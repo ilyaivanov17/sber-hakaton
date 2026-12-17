@@ -146,7 +146,7 @@ A→B почти не изменился. Для A→B mean BA по Pack ост�
 
 ### P5 — EXP-007: mask-aware sensor-domain shift audit (код добавлен)
 
-Добавлены scripts/mox_exp007_domain_shift.py, tests/test_exp007_domain_shift.py и протокол experiments/exp007_mask_aware_domain_shift.md. Скрипт читает локальный baseline feature cache и ровно один TEST fold на sample_id. Он отдельно сравнивает signal medians по собственным masks сенсоров, paired curve metrics только по общим valid points, mask disagreement, class separability внутри Pack и (опционально) OOF error association с SVC_RBF predictions. Нет обучения модели, адаптации или изменения preprocessing. Локальные unit tests, smoke и full run пока не выполнены; не считать EXP-007 завершённым.
+Добавлены scripts/mox_exp007_domain_shift.py, tests/test_exp007_domain_shift.py и протокол experiments/exp007_mask_aware_domain_shift.md. Скрипт читает локальный baseline feature cache и ровно один TEST fold на sample_id. Он отдельно сравнивает signal medians по собственным masks сенсоров, paired curve metrics только по общим valid points, mask disagreement, class separability внутри Pack и (опционально) OOF error association с SVC_RBF predictions. Нет обучения модели, адаптации или изменения preprocessing. Пользователь подтвердил локальную компиляцию без ошибок, focused tests 5/5, полный suite 28/28 и smoke-test на 40 measurements: 1 360 channel rows, 0 errors. Полный прогон на 2 439 measurements ещё не выполнен; не считать EXP-007 завершённым.
 
 ### P6 — проверить официальный preprocessing
 
