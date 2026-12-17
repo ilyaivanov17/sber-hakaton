@@ -349,3 +349,6 @@ py scripts\mox_train_baseline.py --feature-dir data\processed\exp004_med11_relat
 ~~~
 
 Сравнивать A_to_B и B_to_A отдельно в каждом Pack; A_to_A/B_to_B — диагностические controls. Полный протокол, критерии и список файлов для публикации: experiments/exp004_relative_temperature_features.md. Не загружать NPZ caches или predictions.csv автоматически.
+
+
+**Важно:** кэш, построенный с `--max-samples 12`, предназначен только для проверки feature extraction. Не запускайте trainer на этом кэше: он требует все samples из fold assignments. Полный feature build для 2 439 samples обязателен перед CV evaluation. Trainer теперь проверяет полноту manifest и сообщает число отсутствующих samples до обучения.
