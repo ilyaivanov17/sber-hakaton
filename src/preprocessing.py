@@ -236,6 +236,38 @@ def _extract_direction(frame: pd.DataFrame, direction: str) -> pd.DataFrame:
     # Include both endpoint samples of the selected run of temperature changes.
     return frame.iloc[start:last_diff_index + 1].copy()
 
+def _extract_direction_experimental(
+    frame: pd.DataFrame,
+    direction: str,
+    selector: str,
+) -> pd.DataFrame:
+    """Select a per-sensor sweep using an explicitly experimental rule."""
+    if selector == "baseline":
+        return _extract_direction(frame, direction)
+    if selector != "med11_t005_longest":
+        raise ValueError(f"Unknown direction selector: {selector}")
+
+    temperature = frame["T_mean"].to_numpy(dtype=np.float64)
+    smoothed = (
+        pd.Series(temperature)
+        .rolling(window=11, center=True, min_periods=1)
+        .median()
+        .to_numpy(dtype=np.float64)
+    )
+    delta = np.diff(smoothed)
+    if direction == "heating":
+        run = _longest_run(delta > 0.05)
+    elif direction == "cooling":
+        run = _longest_run(delta < -0.05)
+    else:
+        raise ValueError(f"Unknown direction: {direction}")
+    if run is None:
+        raise PreprocessingError(
+            f"No continuous {direction} segment found with selector {selector}."
+        )
+    start, last_diff_index = run
+    return frame.iloc[start:last_diff_index + 1].copy()
+
 
 def _align_segment(frame: pd.DataFrame, direction: str) -> AlignedSegment:
     frame = frame[
@@ -296,13 +328,16 @@ def preprocess_frame(
     raw: pd.DataFrame,
     source_name: str = "<dataframe>",
     temperature_mapper: Any | None = None,
+    direction_selector: str = "baseline",
+    temperature_coordinate: str = "absolute",
 ) -> tuple[np.ndarray, dict[str, Any]]:
     """Convert the first three ordered segments to (36, 100).
 
-    Optional temperature_mapper(values, direction) maps the selected direction's
-    temperature coordinate before interpolation. Direction runs are always
-    selected on the original sensor temperature, so a calibration cannot change
-    which source time window is selected.
+    Defaults preserve the reconstructed baseline exactly. Experimental options
+    are per-sensor only: med11_t005_longest selects a sweep after a centered
+    11-row median filter with a 0.05 C/sample directional threshold;
+    temperature_coordinate='relative' maps that sweep's own range linearly
+    onto the canonical interpolation grid.
     """
     frame = prepare_frame(raw, source_name)
 
@@ -326,9 +361,27 @@ def preprocess_frame(
     for segment_label, cycle, group in selected:
         segment: dict[str, AlignedSegment] = {}
         for direction in ("cooling", "heating"):
-            # Preserve the original direction-run selection. The optional
-            # temperature mapping changes only the interpolation coordinate.
-            selected_direction = _extract_direction(group, direction)
+            # The baseline selector remains the default; experimental selectors
+            # operate on this sensor's own full cleaned segment only.
+            selected_direction = _extract_direction_experimental(
+                group, direction, direction_selector
+            )
+            if temperature_coordinate == "relative":
+                original_temperature = selected_direction["T_mean"].to_numpy(
+                    dtype=np.float64
+                )
+                temp_min = float(np.min(original_temperature))
+                temp_max = float(np.max(original_temperature))
+                if not np.isfinite(temp_min + temp_max) or temp_max - temp_min <= 1e-8:
+                    raise PreprocessingError(
+                        f"{source_name}: cannot normalize {direction} sweep with zero temperature span."
+                    )
+                mapped_temperature = GRID_MIN_C + (
+                    (original_temperature - temp_min)
+                    / (temp_max - temp_min)
+                ) * (GRID_MAX_C - GRID_MIN_C)
+                selected_direction = selected_direction.copy()
+                selected_direction["T_mean"] = mapped_temperature
             if temperature_mapper is not None:
                 original_temperature = selected_direction["T_mean"].to_numpy(
                     dtype=np.float64
@@ -376,6 +429,8 @@ def preprocess_frame(
         "cycle_values": [cycle for _, cycle, _ in selected],
         "segment_labels": [label for label, _, _ in selected],
         "extra_segment_groups_ignored": max(0, len(grouped) - 3),
+        "direction_selector": direction_selector,
+        "temperature_coordinate": temperature_coordinate,
         "rows_after_cleanup": int(len(frame)),
         "segment_rows": {
             f"{label} [Cycle {cycle}]": int(len(group))
@@ -389,6 +444,14 @@ def preprocess_frame(
 def preprocess_csv(
     path: str | Path,
     temperature_mapper: Any | None = None,
+    direction_selector: str = "baseline",
+    temperature_coordinate: str = "absolute",
 ) -> tuple[np.ndarray, dict[str, Any]]:
     raw = read_measurement_csv(path)
-    return preprocess_frame(raw, str(path), temperature_mapper=temperature_mapper)
+    return preprocess_frame(
+        raw,
+        str(path),
+        temperature_mapper=temperature_mapper,
+        direction_selector=direction_selector,
+        temperature_coordinate=temperature_coordinate,
+    )
