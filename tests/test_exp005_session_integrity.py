@@ -36,7 +36,7 @@ class TestExp005SessionIntegrity(unittest.TestCase):
              "measurement_date": "2026-10-06", "pair_start_epoch_sec": 600, "pair_end_epoch_sec": 610,
              "pair_start_utc": "t2", "pair_end_utc": "t3"},
             {"sample_id": "s3", "pack": "Pack_1", "class_label": "Pack_1::Analyte_3",
-             "measurement_date": "2026-10-07", "pair_start_epoch_sec": 1300, "pair_end_epoch_sec": 1310,
+             "measurement_date": "2026-10-07", "pair_start_epoch_sec": 1700, "pair_end_epoch_sec": 1710,
              "pair_start_utc": "t4", "pair_end_utc": "t5"},
         ]
         summaries, mapping, members = build_candidate_sessions(rows, [15, 30])
