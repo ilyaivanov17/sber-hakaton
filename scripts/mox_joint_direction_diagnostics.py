@@ -406,7 +406,7 @@ def main() -> int:
         "The joint interval is selected from timestamp-aligned A/B temperatures; it is not",
         "yet a proposed final feature definition.",
     ]
-    (out / "report.md").write_text("\\n".join(report) + "\\n", encoding="utf-8")
+    (out / "report.md").write_text("\n".join(report) + "\n", encoding="utf-8")
     print(f"Finished: measurements={len(chosen)}, result_rows={len(records)}, errors={len(errors)}")
     print(f"Reports: {out}")
     return 0 if not errors else 1
