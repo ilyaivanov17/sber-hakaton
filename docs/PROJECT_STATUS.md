@@ -110,7 +110,9 @@ Pack_1–3 представлены 12 контрольными парами н�
 
 ### P1 — разобрать Pack_4 temperature traces
 
-Полный joint-direction diagnostic завершён. Следующий анализ — пары и фазы Pack_4:
+Полный joint-direction diagnostic завершён. Подготовлен отдельный скрипт и протокол EXP-003: [exp003_pack4_temperature_trace_diagnostics.md](../experiments/exp003_pack4_temperature_trace_diagnostics.md). Он выбирает runs на полном собственном потоке каждого сенсора, а timestamp matching оставляет только для post-hoc сравнения. Скрипт и четыре unit-теста добавлены в main, но **ещё не запускались в локальном окружении с исходными данными**. Следующий шаг — smoke-test на 5 парах, затем полный прогон 535 eligible-пар.
+
+Следующий анализ — пары и фазы Pack_4:
 - построить paired temperature-vs-time traces отдельно для групп аналит/воздух/продувка;
 - проверить смещения температурных диапазонов, длительности и фазовые сдвиги A/B;
 - отдельно изучить heating-сегменты с нулевым или низким overlap;
