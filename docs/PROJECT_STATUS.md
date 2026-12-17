@@ -2,7 +2,7 @@
 
 **Дата актуализации:** 18.12.2026  
 **Проверенная ветка:** main  
-**Последний завершённый классификационный эксперимент:** EXP-004A/EXP-004B (commits `1f68153` и `1a5df7c`). **Текущий этап:** EXP-005 Acquisition Session Integrity Audit; реализация добавлена, локальный full run ожидается.  
+**Последняя завершённая оценка модели:** EXP-006 temporal embargo sensitivity (commit `1b820e3`); 0-minute run точно воспроизводит baseline. **Текущий этап:** EXP-007 mask-aware domain-shift audit; код и тесты добавлены, ожидается локальный запуск.  
 **Следующая официальная дата загрузки решения по текущему README:** 11.01.2027 23:59 МСК; защита — 30.01.2027. Сверить даты с последней версией положения.
 
 Подробный устойчивый контекст: [PROJECT_CONTEXT.md](PROJECT_CONTEXT.md).
@@ -13,7 +13,7 @@
 
 EXP-002 (температурная калибровка классификатора) не дал устойчивого улучшения. EXP-003 выполнен на всех 535 eligible-парах Pack_4: независимый per-sensor selector на полном потоке подтверждает низкий температурный overlap (42.63% cooling, 31.57% heating). Перебор альтернативных runs повышает медиану лишь до 42.64% и 35.98%, поэтому дальнейший подбор run selector малоперспективен. У выбранных окон B медианные длительности и температурные размахи примерно вдвое меньше, чем у A; постоянный signed temperature offset не объясняет расхождение.
 
-EXP-004 завершён: EXP-004A (новый selector, абсолютная температура) дал локальные улучшения, но не заменил baseline; EXP-004B (relative temperature) не дал общего выигрыша. Следующий шаг — EXP-005: измерить реальные Timestamp-интервалы 2 439 пар A/B, проверить time-gap candidate sessions против 12 date folds и посчитать 30/60-минутный embargo. Реализация добавлена, локальный запуск ещё не выполнен. Baseline cache и production preprocessing не менять.
+EXP-004 завершён: EXP-004A дал локальные улучшения same-sensor controls, но не стал новым baseline; EXP-004B не дал общего выигрыша. EXP-005 подтвердил временную близость candidate sessions на 2 439 парах, но не доказал physical session leakage. EXP-006 проверил embargo 0/30/60 минут: cross-sensor BA практически не изменился, same-sensor controls немного снизились; 0-minute run точно повторил baseline. Текущий шаг EXP-007 раздельно измеряет сигналовый shift, mask disagreement, class separability и связь с OOF errors. Baseline cache и production preprocessing не менять.
 
 ## 2. Выполнено
 
@@ -22,7 +22,9 @@ EXP-004 завершён: EXP-004A (новый selector, абсолютная т
 - Сформированы metadata manifest и 12 date-blocked folds для 2 439 CV-eligible пар.
 - Реализован и протестирован базовый preprocessing reconstruction; построено 2 439 парных feature tensors (36×100), ошибок — 0.
 - Выполнен EXP-001: bidirectional cross-sensor SVC и same-sensor controls; 96 строк метрик, 19 512 predictions, 0 fold errors.
-- Выполнена диагностика feature shift, validity masks, temperature ranges и выбора heating/cooling участков.
+- Выполнена первичная диагностика feature shift, validity masks, temperature ranges и выбора heating/cooling участков.
+- EXP-005 завершён: 2 439/2 439 пар, 0 ошибок; time-gap sessions остаются эвристикой, а не подтверждёнными физическими сессиями.
+- EXP-006 завершён: 3 запуска (embargo 0/30/60 min), каждый 96 metric rows и 0 fold errors; 0-minute results точно совпали с baseline, exclusions 0/107/212 TRAIN rows.
 - Выполнен полный EXP-002: 2 439 paired measurements, 12/12 folds, 144 metric rows, 29 268 predictions, 0 errors.
 - Joint-direction smoke-test после исправления max-span: 11 пар, 990 candidate rows, 0 errors.
 - **Выполнен полный joint-direction diagnostic:** 571 парное измерение, 51 390 candidate rows, 0 pair-level errors; timestamp tolerance 1 sec. Результаты опубликованы в reports/joint_direction_diagnostics/.
@@ -136,15 +138,21 @@ Pack_1–3 представлены 12 контрольными парами н�
 
 Полный локальный прогон выполнен на 2 439/2 439 eligible-парах, 0 ошибок. Все A/B интервалы внутри пары пересекаются; 1 файл сенсора B имеет немонотонный Timestamp. Календарные границы всех четырёх Pack попадают внутрь больших time-gap candidate groups; 8 переходов между датами имеют разрывы 10.97–413.95 с. Candidate groups по порогам 15/30/60 минут дают 16/10/7 групп; на каждом пороге 5 групп пересекают даты. В 39 fold/session строках один candidate group представлен в TRAIN и TEST (строки повторяются для нескольких folds и порогов). Embargo 30/60 минут удаляет суммарно 107/212 fold-TRAIN строк и сохраняет все классы во всех 12 folds. Результаты локально: reports/exp005_session_integrity/. Эти результаты подтверждают временную близость, но не доказывают physical session leakage.
 
-### P4 — EXP-006: temporal embargo sensitivity (подготовлен)
+### P4 — EXP-006: temporal embargo sensitivity (завершён)
 
-Отдельный runner scripts/mox_train_embargo.py повторяет 12 folds, SVC/Dummy, A→B/B→A и same-sensor controls при embargo 0/30/60 минут. Он не меняет baseline trainer или feature cache. Это анализ чувствительности к временной близости, а не session-independent CV. Полный локальный запуск ожидается.
+Полный локальный запуск выполнен для embargo 0/30/60 минут: каждый вариант дал 96 metric rows и 0 fold errors. 0-minute результат точно воспроизвёл старый baseline (максимальная разница BA по 96 строкам — 0.0). При 30/60 мин исключено 107/212 TRAIN rows; все 12 folds сохранили все 6 классов.
 
-### P5 — проверить официальный preprocessing
+A→B почти не изменился. Для A→B mean BA по Pack оставался около baseline; отдельные изменения были не более нескольких тысячных. B→A снизился умеренно в Pack_1/Pack_3 при 60/30–60 мин, Pack_2/Pack_4 почти неизменны. Same-sensor controls немного снизились, особенно B→B в Pack_4. Вывод: embargo 30/60 min не объясняет плохой cross-sensor transfer. Primary date-blocked CV и baseline остаются без изменений; embargo — только sensitivity analysis.
+
+### P5 — EXP-007: mask-aware sensor-domain shift audit (код добавлен)
+
+Добавлены scripts/mox_exp007_domain_shift.py, tests/test_exp007_domain_shift.py и протокол experiments/exp007_mask_aware_domain_shift.md. Скрипт читает локальный baseline feature cache и ровно один TEST fold на sample_id. Он отдельно сравнивает signal medians по собственным masks сенсоров, paired curve metrics только по общим valid points, mask disagreement, class separability внутри Pack и (опционально) OOF error association с SVC_RBF predictions. Нет обучения модели, адаптации или изменения preprocessing. Локальные unit tests, smoke и full run пока не выполнены; не считать EXP-007 завершённым.
+
+### P6 — проверить официальный preprocessing
 
 Сверить одни и те же CSV и промежуточные выходы с notebook организаторов. Особое внимание: порядок первых трёх групп, разбор UserLabel/Cycle, правило выбора длиннейшего run, фильтрация T_mean, интерполяция и знак компенсации. Не менять основной pipeline до сопоставления.
 
-### P6 — модельная настройка после аудита
+### P7 — модельная настройка после аудита
 
 После завершения аудита данных и сверки официального preprocessing сформулировать новые ablation experiments; рассматривать SVC C/gamma, альтернативные классификаторы и domain adaptation только при подтверждённых данных и допустимости inference-протоколом:
 - отдельно проверить несколько заранее заданных значений SVC C/gamma;
@@ -152,7 +160,7 @@ Pack_1–3 представлены 12 контрольными парами н�
 - выбирать модель только внутри корректной validation-стратегии;
 - не подменять основной baseline до независимого подтверждения выигрыша.
 
-### P7 — стабилизация решения
+### P8 — стабилизация решения
 
 После появления честного выигрыша: зафиксировать зависимости, чистую установку, end-to-end инструкцию, финальную модель/сборку, отчёт с метриками и презентацию.
 
