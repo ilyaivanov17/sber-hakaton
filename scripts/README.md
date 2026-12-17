@@ -264,3 +264,35 @@ py scripts\\mox_train_temperature_calibrated_baseline.py --data-root "C:\\Users\
 - `fold_errors.csv` — ошибки запуска.
 
 ВАЖНО: метод использует парные неразмеченные показания обоих сенсоров из TRAIN для настройки координаты source-сенсора. Это допустимо только при подтверждении правил организаторами. Результаты остаются исследовательскими до проверки официальной реализации preprocessing и соответствия пар экспериментов.
+
+
+---
+
+## Актуальный статус EXP-002 и joint-direction diagnostics — 18.12.2026
+
+### EXP-002: полный запуск завершён
+
+Полный запуск выполнен для 2 439 paired measurements:
+- 12/12 date folds;
+- 144 metric rows;
+- 29 268 prediction rows;
+- 0 fold/feature/model errors.
+
+Актуальные результаты находятся в reports/temperature_calibrated_baseline_full/. Вывод: identity совпадает с прежним baseline, affine и isotonic не дают устойчивого выигрыша. См. experiments/exp002_temperature_calibrated_classification.md и docs/PROJECT_STATUS.md.
+
+### Joint-direction diagnostics: актуальный smoke-test
+
+После исправления распаковки independent_span smoke-test завершился:
+- 11 пар (5 Pack_4 и по 2 контрольные пары Pack_1–3);
+- 990 candidate rows;
+- 0 pair-level errors.
+
+Это только smoke-test. Полный independent diagnostic после последнего исправления ещё требуется выполнить:
+
+~~~bat
+py scripts\mox_joint_direction_diagnostics.py --data-root "<DATA_ROOT>"
+~~~
+
+Результаты сохраняются в reports/joint_direction_diagnostics/. Анализировать independent-варианты отдельно от mean/both: совместные варианты используют оба сенсора и могут быть только диагностическим ориентиром, если на inference доступен один сенсор.
+
+После каждого нового full-run обновить docs/PROJECT_STATUS.md и соответствующий review_*.md. Не заменять результаты smoke-test полными результатами и наоборот.

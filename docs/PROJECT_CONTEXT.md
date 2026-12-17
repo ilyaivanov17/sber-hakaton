@@ -1,0 +1,346 @@
+# Контекст проекта MOX Gas Sensor Transfer
+
+**Назначение:** этот документ предназначен для быстрого восстановления контекста в новом чате. Он описывает не только то, что уже сделано, но и ограничения, из-за которых результаты пока нельзя считать окончательным решением.
+
+**Последняя сверка:** 18.12.2026  
+**Репозиторий:** https://github.com/ilyaivanov17/sber-hakaton  
+**Основная ветка:** main
+
+Сначала читать также:
+- [AI-инструкции](../AGENTS.md)
+- [Текущий статус и план](PROJECT_STATUS.md)
+
+---
+
+## 1. Задача
+
+Проект выполняется для хакатона Сколтех × Сбер. Цель — разработать воспроизводимый preprocessing и/или ML-метод, который обучается на одном экземпляре MOX-газового сенсора и переносится на парный аналогичный сенсор с минимальной потерей качества.
+
+Главный сценарий:
+- A — один сенсор;
+- B — второй сенсор;
+- A→B — обучение на A, проверка на B;
+- B→A — обучение на B, проверка на A.
+
+Целевые метки — Analyte_1…Analyte_6 отдельно внутри каждого Pack. Одинаковый номер метки из разных Pack нельзя считать одним и тем же химическим классом без подтверждения организаторов.
+
+Файлы air используются как фоновые/контрольные измерения, но в EXP-001 не являются седьмым supervised-классом.
+
+## 2. Источники и качество подтверждения
+
+В корне репозитория лежат официальные документы:
+- Challenge_final_Задание.pdf — задание;
+- Technical_description_design_Описание_принципа_действи_системы.pdf — техническое описание;
+- Положение_хакатона_Сколтех_Сбер_ценные_призы.pdf — положение.
+
+Также в корне лежит текстовое описание preprocessing: 2026.07.14 - data_preprocessing_pipeline.md.
+
+**Критический пробел:** исходный notebooks/example_run.ipynb и исходный код transform-классов организаторов пока отсутствуют в репозитории. src/preprocessing.py — самостоятельная реконструкция tracked Markdown-описания. Поэтому текущие метрики исследовательские и не должны называться воспроизведением официального baseline до проверки на оригинальном коде.
+
+Пары экспериментов также предварительные:
+- Pack_1: exp150 ↔ exp151;
+- Pack_2: exp161 ↔ exp165;
+- Pack_3: exp167 ↔ exp168;
+- Pack_4: exp171 ↔ exp172.
+
+Наличие одинаковых времён в именах файлов и высокая синхронизация строк не доказывают, что это официально утверждённые физические пары. Нужно подтверждение организаторов.
+
+## 3. Данные и единицы наблюдения
+
+Исходный датасет, по текущей инвентаризации:
+- около 6 021 CSV-файла;
+- около 19,1 млн строк;
+- четыре пакета Pack_1…Pack_4.
+
+Структура локального датасета ожидается примерно такой:
+
+~~~text
+<DATA_ROOT>/
+  Pack_1/
+  Pack_2/
+  Pack_3/
+  Pack_4/
+~~~
+
+Один measurement-файл Analyte_n — один sample. Парные файлы A/B одного запуска образуют один sample_id. Временные строки одного measurement не являются независимыми объектами train/test.
+
+### Строгая синхронизация
+
+Полная проверка от 17.12.2026:
+- обработано 2 876 кандидатных пар файлов, ошибок — 0;
+- сопоставлено one-to-one 9 073 133 строки;
+- агрегированное покрытие строк: A — 99,9183%, B — 99,9004%;
+- медианный абсолютный сдвиг p50 по файлам — 0,035 с, p95 — 0,087 с; максимальный сдвиг — 1 с;
+- совпадение известных фаз UserLabel — 99,8207%.
+
+Ограничения:
+- у стороны B есть 269 дополнительных файлов Pack_1 без пары на стороне A;
+- у одной пары Pack_4 / Analyte_6 на стороне B 518 строк без пары, покрытие B — 85,79%;
+- 16 211 несовпадений фаз среди 9 043 420 строк с двумя известными фазами; основная концентрация расхождений — Pack_3 и границы переключения фаз.
+
+Подробности: reports/strict_sync/review_2026-12-17.md.
+
+### Основной CV-набор
+
+После отбора primary-CV measurements:
+- 2 439 парных измерений;
+- feature extraction выполнен для всех 2 439, ошибок — 0;
+- 12 date-blocked folds: Pack_1 — 3 даты, Pack_2 — 2, Pack_3 — 4, Pack_4 — 3;
+- дата Pack_4 2026-10-22 исключена из primary CV по причине неполного состава классов/записей;
+- классы остаются pack-scoped.
+
+Основные файлы:
+- reports/baseline/measurement_manifest.csv;
+- reports/baseline/fold_assignments.csv;
+- reports/baseline/fold_summary.csv;
+- configs/baseline_protocol.json.
+
+## 4. Текущий preprocessing и признаки
+
+Основной код: src/preprocessing.py. Эталонное текстовое описание: 2026.07.14 - data_preprocessing_pipeline.md.
+
+### Последовательность преобразований
+
+1. Прочитать measurement CSV, обработать Timestamp и UserLabel, разделить UserLabel/Cycle, привести R1–R17 к числам и построить T_mean.
+2. Сгруппировать данные по уникальным комбинациям (UserLabel, Cycle), сохранив порядок первого появления.
+3. Использовать первые три упорядоченные группы. В текущем коде сами позиции групп являются частью feature definition; нельзя без проверки переопределять их только по текстовому названию фазы.
+4. Для каждой группы выделить наиболее длинные непрерывные участки нагрева и охлаждения. Базовый порог разности соседних температур — 0,2 °C; выбор выполняется по исходной T_mean каждого сенсора независимо.
+5. Ограничить температурную область 168–395 °C, обработать температурную координату Butterworth low-pass первого порядка (fs=40, fc=1), привести координату к монотонному виду и выполнить cubic interpolation на 100 равноотстоящих точек.
+6. Преобразовать сопротивления в проводимость: G = 1 / clip(R, 1, 10 400 000), верхнее ограничение проводимости — 1.
+7. Вне реального температурного диапазона значения заполняются нулём; validity mask показывает, где интерполяция действительно поддержана наблюдениями.
+8. Компенсация трёх сегментов в текстовом описании выражается как (segment_1 + segment_3) / 2 - segment_2. В фактическом коде индексы передаются позиционно; это соответствует средней величине внешних сегментов минус средний.
+9. Результат одного measurement — float32 матрица формы (36, 100):
+   - cooling: 17 conductance channels + 1 mask;
+   - heating: 17 conductance channels + 1 mask.
+
+Модельный скрипт flatten-ит матрицу в 3 600 признаков.
+
+### Важная неоднозначность порядка сегментов
+
+Техническое описание указывает группировку по (UserLabel, Cycle) в порядке появления, но не присваивает именам групп фиксированные индексы. Проверка feature_manifest от 17.12.2026 нашла одинаковый порядок сегментов A/B в 2 427 успешно пересчитанных measurements и описывает его как:
+
+**продувка → аналит → воздух**.
+
+При этом configs/baseline_protocol.json содержит историческое поле segments_expected_in_order со значением air → analyte → purge. Эти сведения противоречат друг другу по порядку, хотя компенсация симметрично усредняет первую и третью позиции. Не использовать названия групп для смены индексов, пока не сверены оригинальный notebook организаторов и семантика файлов. У 12 записей со статусом cached порядок сегментов не проверялся.
+
+## 5. Протокол оценки
+
+Основной протокол находится в configs/baseline_protocol.json и experiments/exp001_baseline_protocol.md.
+
+- Split: leave-one-acquisition-date-out внутри каждого Pack.
+- В каждом fold одна полная дата — TEST, остальные допустимые даты — TRAIN.
+- Парные A/B файлы одного sample_id должны находиться в одном split.
+- Scaler обучается только на source-side TRAIN.
+- Для A→B: обучение на A TRAIN, тест на B TEST.
+- Для B→A: обучение на B TRAIN, тест на A TEST.
+- A→A и B→B — внутрисенсорные диагностические контроли.
+- Главная метрика — balanced accuracy (BA); дополнительно macro precision, macro recall и confusion matrix.
+- Dummy_prior — базовая модель контроля.
+- При шести классах BA около 0,1667 соответствует уровню случайного/тривиального baseline в текущем протоколе.
+
+Не объединять классы из разных Pack и не смешивать две transfer-направленности без явного описания.
+
+## 6. Архитектура репозитория
+
+~~~text
+AGENTS.md                         инструкции AI/разработчикам
+README.md                         краткая точка входа и ссылки
+docs/PROJECT_CONTEXT.md           постоянный технический контекст
+docs/PROJECT_STATUS.md            актуальный статус и следующие шаги
+docs/official/                    официальные документы/ссылки
+experiments/                      гипотезы и протоколы экспериментов
+configs/                          JSON-конфиги протоколов
+src/preprocessing.py              реконструкция preprocessing
+scripts/                           CLI для диагностики и экспериментов
+tests/                             синтетические unit/regression tests
+reports/                           агрегированные выходы и интерпретации
+data/raw/                          локальные исходные данные, Git ignored
+data/processed/                    локальные feature caches, Git ignored
+models/checkpoints/                локальные модели, Git ignored
+~~~
+
+### Главные скрипты
+
+| Скрипт | Назначение |
+|---|---|
+| scripts/inspect_mox_dataset.py | Инвентаризация CSV и качества колонок |
+| scripts/mox_pair_diagnostics.py | Предварительная диагностика пар файлов и каналов |
+| scripts/mox_strict_sync_check.py | Полная взаимно-однозначная синхронизация строк, фаз и Cycle |
+| scripts/mox_prepare_manifest.py | Metadata manifest и date folds |
+| scripts/mox_build_features.py | Построение парных NPZ-признаков локально |
+| scripts/mox_train_baseline.py | EXP-001 cross-sensor baseline и same-sensor controls |
+| scripts/mox_feature_shift_diagnostics.py | Read-only сравнение признаков A/B и validity masks |
+| scripts/mox_temperature_range_audit.py | Аудит температурных диапазонов исходных сегментов |
+| scripts/mox_joint_direction_diagnostics.py | Диагностика выбора участков нагрева/охлаждения |
+| scripts/mox_temperature_calibration_diagnostics.py | Диагностика temperature mapping |
+| scripts/mox_train_temperature_calibrated_baseline.py | EXP-002: влияние temperature mapping на классификацию |
+
+## 7. Что уже показали эксперименты
+
+### EXP-001 — baseline и same-sensor controls
+
+Полный результат: reports/baseline/model_results_with_controls/.
+
+SVC_RBF, средняя BA по folds:
+
+| Pack | A→B | B→A | A→A | B→B |
+|---|---:|---:|---:|---:|
+| Pack_1 | 0.1667 | 0.2340 | 0.3739 | 0.3843 |
+| Pack_2 | 0.1639 | 0.1639 | 0.3408 | 0.2345 |
+| Pack_3 | 0.1667 | 0.1829 | 0.4383 | 0.5512 |
+| Pack_4 | 0.1624 | 0.1761 | 0.1854 | 0.3059 |
+
+Итого: 96 metric rows, 19 512 predictions, 0 fold errors. В A→B качество почти случайное во всех Pack. В B→A есть небольшой сигнал в Pack_1 и Pack_3, но перенос в целом не продемонстрирован. Same-sensor controls заметно выше в Pack_1–3, что поддерживает гипотезу межсенсорного сдвига. В Pack_4 низкий A→A score указывает, что там могут быть и дополнительные проблемы.
+
+### Feature shift diagnostic
+
+Полный отчёт: reports/feature_shift/report.md и review_2026-12-17.md.
+
+Медианное совместное покрытие validity masks (A и B одновременно):
+- Pack_1: cooling 71%, heating 78%;
+- Pack_2: cooling 66%, heating 74%;
+- Pack_3: cooling 77%, heating 73%;
+- Pack_4: cooling 0%, heating 0%.
+
+В Pack_1–3 R1/R2 демонстрируют заметные парные различия по масштабу при часто высокой корреляции формы кривых. Большие относительные MAE R11/R12 нельзя интерпретировать: абсолютные значения сигналов близки к нулю.
+
+### Температурный аудит и выбор участков
+
+Отчёты:
+- reports/temperature_audit/review_2026-12-17.md;
+- reports/joint_direction_diagnostics/review_full_2026-12-18.md;
+- reports/joint_direction_diagnostics/review_independent_smoke_2026-12-18.md;
+- reports/joint_direction_diagnostics/review_max_span_experiment_2026-12-18.md;
+- reports/joint_direction_diagnostics/review_max_span_bugfix_2026-12-18.md.
+
+Ключевые наблюдения:
+- В Pack_4 при независимом выборе самого длинного run по исходному правилу температурные диапазоны A/B почти не пересекаются: ранее оценено около 18,7% сетки для cooling и 0% для heating.
+- Диагностический совместный режим mean_med11_t005 на 571 паре давал для Pack_4 около 92,5% cooling и 93,7% heating overlap. Но он использует температуру обоих сенсоров и не является одиночным inference-правилом.
+- Более поздний independent smoke на 11 парах после обновления скрипта: 990 candidate rows, 0 errors. Для ind_med11_t005 Pack_4 median overlap 58,8% cooling и 41,2% heating; на heating 20% сегментов имеют нулевое пересечение. Для Pack_3 — 63,9% cooling и 76,4% heating.
+- Варианты max-span после bugfix присутствуют в последнем smoke-выходе; их нужно оценить на полном наборе. Smoke на 11 парах не является доказательством улучшения.
+
+Вывод: расхождение выбора участков — реальная диагностическая проблема. Совместное окно — полезный верхний ориентир, но нельзя использовать его как final preprocessing, если при инференсе будет только один сенсор. Нужен полный audit deployable independent-вариантов.
+
+### EXP-002 — температурная калибровка и классификация
+
+Полный результат: reports/temperature_calibrated_baseline_full/.
+
+- 2 439 paired measurements загружены;
+- 12/12 folds обработаны;
+- 144 metric rows, 29 268 prediction rows;
+- 0 errors.
+- Identity воспроизводит исходный baseline на всех 24 SVC fold scores.
+- Affine улучшил 6 fold scores, не изменил 11, ухудшил 7; среднее изменение относительно identity по 24 оценкам: −0,0031 BA.
+- Isotonic улучшил 6, не изменил 11, ухудшил 7; среднее изменение: −0,0062 BA.
+
+Средняя BA SVC по Pack/direction:
+
+| Pack | Direction | Identity | Affine | Isotonic |
+|---|---|---:|---:|---:|
+| Pack_1 | A→B | 0.1667 | 0.1667 | 0.1667 |
+| Pack_1 | B→A | 0.2340 | 0.1926 | 0.1996 |
+| Pack_2 | A→B | 0.1639 | 0.1903 | 0.1768 |
+| Pack_2 | B→A | 0.1639 | 0.1667 | 0.1667 |
+| Pack_3 | A→B | 0.1667 | 0.1667 | 0.1667 |
+| Pack_3 | B→A | 0.1829 | 0.1784 | 0.1632 |
+| Pack_4 | A→B | 0.1624 | 0.1713 | 0.1632 |
+| Pack_4 | B→A | 0.1761 | 0.1705 | 0.1760 |
+
+Температурная калибровка не дала устойчивого выигрыша классификации. Не включать affine/isotonic в final pipeline как доказанное улучшение. EXP-002 использует парные неразмеченные TRAIN-измерения целевого сенсора; допустимость по правилам должна быть подтверждена отдельно.
+
+## 8. Ключевые открытые вопросы
+
+1. Подтвердить у организаторов физические пары экспериментов A/B в каждом Pack.
+2. Получить подтверждённое соответствие Analyte_1…Analyte_6 реальным веществам и уточнить, одинаковы ли номера внутри одного Pack для A и B.
+3. Получить исходный notebook/example_run.ipynb или transform source, сверить src/preprocessing.py на нескольких одинаковых measurements и исправить выявленные различия.
+4. Уточнить допустимость использования неразмеченных записей целевого сенсора, парной калибровки и любой domain adaptation по правилам хакатона.
+5. Разобрать фазовые границы/циклы и специфические проблемы Pack_3 и Pack_4.
+6. Зафиксировать финальный submission protocol: что именно доступно на этапе обучения и инференса, как формируется hidden test и какая метрика официальная.
+
+## 9. Команды для локальной работы (Windows CMD)
+
+Выполнять из корня репозитория.
+
+Установка и unit-tests:
+
+~~~bat
+py -m pip install -r requirements.txt
+py -m unittest discover -s tests -v
+~~~
+
+Пересборка manifest из полного strict-sync отчёта (только если manifest/folds нужно обновить):
+
+~~~bat
+py scripts\mox_prepare_manifest.py --input reports\strict_sync\row_alignment_1to1.csv --config configs\baseline_protocol.json --out reports\baseline
+~~~
+
+Построение локального feature cache:
+
+~~~bat
+py scripts\mox_build_features.py --data-root "<DATA_ROOT>"
+~~~
+
+Обучение baseline:
+
+~~~bat
+py scripts\mox_train_baseline.py
+~~~
+
+Диагностика признаков A/B:
+
+~~~bat
+py scripts\mox_feature_shift_diagnostics.py
+~~~
+
+Аудит температурных диапазонов:
+
+~~~bat
+py scripts\mox_temperature_range_audit.py --data-root "<DATA_ROOT>"
+~~~
+
+Smoke-test независимого выбора температурных участков:
+
+~~~bat
+py scripts\mox_joint_direction_diagnostics.py --data-root "<DATA_ROOT>" --max-pack4 5 --controls-per-pack 2
+~~~
+
+Полный диагностический прогон независимых/совместных вариантов:
+
+~~~bat
+py scripts\mox_joint_direction_diagnostics.py --data-root "<DATA_ROOT>"
+~~~
+
+EXP-002 smoke:
+
+~~~bat
+py scripts\mox_train_temperature_calibrated_baseline.py --data-root "<DATA_ROOT>" --smoke-per-class-date 1 --out reports\temperature_calibrated_baseline_smoke
+~~~
+
+EXP-002 full:
+
+~~~bat
+py scripts\mox_train_temperature_calibrated_baseline.py --data-root "<DATA_ROOT>" --out reports\temperature_calibrated_baseline_full
+~~~
+
+Не запускать полную обработку заново, если уже есть валидный manifest/cache и задача не требует их пересчёта. Feature cache и raw CSV не коммитить.
+
+## 10. Локальная среда и воспроизводимость
+
+По текущим файлам:
+- поддерживаемая версия Python указана в README как 3.11+;
+- requirements.txt фиксирует numpy==2.5.4 и pandas==3.1.2;
+- scipy и scikit-learn указаны без точных pin-версий;
+- тесты: tests/test_preprocessing.py и tests/test_temperature_calibration.py.
+
+В истории работы пользователь запускал unit suite: 5 тестов прошли; smoke и full EXP-002 завершились без ошибок. Это сведения о предыдущем локальном запуске пользователя, а не утверждение, что текущий commit был повторно протестирован в новой среде. Для полной воспроизводимости следует зафиксировать все версии зависимостей и выполнить чистую установку.
+
+## 11. Правила ведения документации
+
+После каждого нового шага:
+- добавлять отдельный experiment protocol или update к существующему;
+- сохранять полный отчёт в reports/<experiment>/;
+- записывать команду, параметры, число measurements/folds/predictions и errors;
+- отдельно указывать smoke/full;
+- записывать метрики по Pack и направлению;
+- явно писать, что было измерено, что является гипотезой и какие условия остаются неподтверждёнными;
+- обновлять docs/PROJECT_STATUS.md и, если затронуты постоянные решения, этот документ.
