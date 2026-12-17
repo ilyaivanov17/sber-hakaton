@@ -109,3 +109,10 @@ py scripts\mox_train_baseline.py --feature-dir data\processed\exp004_med11_relat
 ## Дальнейшая модельная настройка
 
 Если один вариант признаков покажет устойчивый cross-sensor выигрыш, следующий эксперимент отдельно сравнит несколько значений SVC C/gamma и несколько подходящих классификаторов с заранее заданным поиском/validation-протоколом. До этого менять hyperparameters преждевременно: текущий EXP-004 должен изолировать эффект новых признаков.
+
+
+## Важное замечание о smoke-test
+
+Нельзя запускать `mox_train_baseline.py` на кэше, построенном с `--max-samples 12`. Эти первые 12 строк manifest — только smoke-test feature extraction (в текущей сортировке это первые измерения Pack_1), а trainer требует features для **всех sample_id, упомянутых в fold_assignments.csv**. До полного feature build trainer закономерно не сможет обработать folds. Сначала завершить оба полных feature build на всех 2 439 измерениях и проверить в каждом `feature_report.md`: attempted=2439, processed/cached=2439, errors=0. Только после этого запускать два trainer commands.
+
+В trainer добавлена предварительная проверка полноты cache: при недостающих sample_id он завершится с понятной ошибкой до fold loop, вместо создания 12 пустых fold results.
