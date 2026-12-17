@@ -352,3 +352,16 @@ py scripts\mox_train_baseline.py --feature-dir data\processed\exp004_med11_relat
 
 
 **Важно:** кэш, построенный с `--max-samples 12`, предназначен только для проверки feature extraction. Не запускайте trainer на этом кэше: он требует все samples из fold assignments. Полный feature build для 2 439 samples обязателен перед CV evaluation. Trainer теперь проверяет полноту manifest и сообщает число отсутствующих samples до обучения.
+
+
+## EXP-005 — acquisition session integrity audit
+
+Run from the repository root in Windows CMD:
+
+```bat
+py -m py_compile scripts\mox_exp005_session_integrity.py
+py -m unittest discover -s tests -v
+py scripts\mox_exp005_session_integrity.py --data-root "C:\Users\User\Desktop\Датасеты для хакатона" --out reports\exp005_session_integrity
+```
+
+The script reads only each source CSV's Timestamp column. It writes metadata-only A/B intervals, chronology gaps, time-gap candidate sessions, fold/session overlap and embargo class-coverage summaries. Candidate sessions are not confirmed physical sessions. See `experiments/exp005_session_integrity_audit.md`.
