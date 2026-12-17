@@ -318,3 +318,34 @@ py scripts\mox_pack4_trace_diagnostics.py --data-root "C:\Users\User\Desktop\Д�
 ```
 
 Выходы в `reports/pack4_trace_diagnostics/`: агрегаты, метрики по паре/сегменту, список всех кандидатных монотонных runs и SVG-графики температурных кривых для пар с наименьшим heating overlap. Скрипт не копирует исходные CSV, не меняет feature cache и не обучает модель. Полный протокол: `experiments/exp003_pack4_temperature_trace_diagnostics.md`.
+
+
+## EXP-004: per-sensor sweep selector и относительная температурная координата
+
+В preprocessing добавлены экспериментальные параметры, при этом вызов по умолчанию сохраняет baseline selector и абсолютную шкалу. Экспериментальные режимы запрещено записывать в baseline feature cache.
+
+Два варианта:
+- med11 absolute: independent median11 / threshold 0.05 °C/sample / longest run, интерполяция по абсолютной температуре;
+- med11 relative: тот же независимый selector, затем собственный min/max каждого sweep линейно переводится на сетку 168–395 °C.
+
+Smoke-build по 12 измерений:
+
+~~~bat
+git pull
+py -m py_compile src\preprocessing.py
+py -m py_compile scripts\mox_build_features.py
+py -m unittest discover -s tests -v
+py scripts\mox_build_features.py --data-root "C:\Users\User\Desktop\Датасеты для хакатона" --max-samples 12 --direction-selector med11_t005_longest --temperature-coordinate absolute --out data\processed\exp004_med11_absolute
+py scripts\mox_build_features.py --data-root "C:\Users\User\Desktop\Датасеты для хакатона" --max-samples 12 --direction-selector med11_t005_longest --temperature-coordinate relative --out data\processed\exp004_med11_relative
+~~~
+
+Проверить оба feature_report.md: 12 processed/cached, errors=0. Затем выполнить те же две команды без --max-samples 12 для всех 2 439 CV-eligible измерений.
+
+Повторная оценка тем же SVC RBF / Dummy, теми же folds:
+
+~~~bat
+py scripts\mox_train_baseline.py --feature-dir data\processed\exp004_med11_absolute --out reports\exp004_med11_absolute
+py scripts\mox_train_baseline.py --feature-dir data\processed\exp004_med11_relative --out reports\exp004_med11_relative
+~~~
+
+Сравнивать A_to_B и B_to_A отдельно в каждом Pack; A_to_A/B_to_B — диагностические controls. Полный протокол, критерии и список файлов для публикации: experiments/exp004_relative_temperature_features.md. Не загружать NPZ caches или predictions.csv автоматически.
