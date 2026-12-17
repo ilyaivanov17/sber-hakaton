@@ -2,7 +2,7 @@
 
 **Назначение:** этот документ предназначен для быстрого восстановления контекста в новом чате. Он описывает не только то, что уже сделано, но и ограничения, из-за которых результаты пока нельзя считать окончательным решением.
 
-**Последняя сверка:** 18.12.2026; EXP-004 завершён, EXP-005 подготовлен к локальному аудиту.  
+**Последняя сверка:** 18.12.2026; EXP-005 и EXP-006 завершены, EXP-007 — диагностический код добавлен, ожидается локальный запуск.  
 **Репозиторий:** https://github.com/ilyaivanov17/sber-hakaton  
 **Основная ветка:** main
 
@@ -344,3 +344,24 @@ py scripts\mox_train_temperature_calibrated_baseline.py --data-root "<DATA_ROOT>
 - записывать метрики по Pack и направлению;
 - явно писать, что было измерено, что является гипотезой и какие условия остаются неподтверждёнными;
 - обновлять docs/PROJECT_STATUS.md и, если затронуты постоянные решения, этот документ.
+
+
+## 12. Последнее обновление: EXP-006 и EXP-007
+
+### EXP-006 — temporal embargo sensitivity
+
+Три полных локальных запуска выполнены с embargo 0, 30 и 60 минут. Каждый дал 96 metric rows и 0 fold errors. Запуск 0 минут точно воспроизвёл baseline по всем 96 строкам (максимальная разница BA — 0.0). Embargo 30/60 минут исключил 107/212 TRAIN measurements; все 12 folds сохранили все 6 классов.
+
+Cross-sensor A→B почти не изменился. В B→A наблюдалось умеренное снижение в отдельных Pack при более широком embargo; same-sensor controls также слегка снизились. Поэтому 30/60-минутный embargo не объясняет baseline transfer gap и не заменяет primary date-blocked CV. Это sensitivity analysis, а не доказанный session-independent split.
+
+### EXP-007 — mask-aware feature-domain shift
+
+Добавлены скрипт scripts/mox_exp007_domain_shift.py, unit tests tests/test_exp007_domain_shift.py и protocol experiments/exp007_mask_aware_domain_shift.md. Скрипт читает готовые локальные NPZ features и fold assignments, выбирает единственный TEST fold для каждого sample_id и формирует:
+- paired per-channel metrics для 17 каналов отдельно по cooling/heating;
+- signal medians по собственной validity mask каждого сенсора;
+- curve MAE/correlation только по общим valid points (при менее чем 3 точках — NaN);
+- mask coverage/disagreement;
+- class separability A/B отдельно внутри каждого Pack;
+- опциональную post-hoc связь sample shift score с OOF errors SVC_RBF через --predictions.
+
+EXP-007 не меняет preprocessing/cache и не обучает classifier или adaptation. Локальные тесты и smoke/full run ещё не подтверждены пользователем.
