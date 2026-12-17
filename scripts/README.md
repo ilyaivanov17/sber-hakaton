@@ -78,3 +78,22 @@ The current `mox_train_baseline.py` also evaluates two controls using the same d
 - `B_to_B`: train on sensor B TRAIN samples, test on sensor B TEST samples.
 
 These controls are diagnostic only and are not cross-sensor transfer scores. If same-sensor scores are substantially higher than A_to_B/B_to_A, a sensor-domain shift is likely. If same-sensor scores are also near chance, inspect label quality, feature construction and within-sensor class separability before attempting domain adaptation. The feature cache is reused; there is no need to rerun feature extraction.
+
+## Диагностика межсенсорного сдвига признаков
+
+После построения кэша признаков запустите read-only диагностику парных тензоров A/B:
+
+```bat
+py scripts\mox_feature_shift_diagnostics.py
+```
+
+По умолчанию скрипт читает `data/processed/baseline_features/feature_manifest.csv` и NPZ-файлы из `data/processed/baseline_features/cache/`, а результаты записывает в `reports/feature_shift/`.
+
+Основные выходы:
+- `report.md` — краткая сводка масок и каналов с наибольшим относительным сдвигом;
+- `feature_shift_by_channel.csv` — парные различия по каждому из R1–R17 отдельно для cooling/heating;
+- `feature_shift_by_temperature.csv` — профиль различий по 100 температурным точкам;
+- `feature_shift_masks.csv` — покрытие и несовпадение validity masks;
+- `feature_shift_errors.csv` — ошибки чтения кэша.
+
+Скрипт не использует классовые метки, не обучает модель, не подбирает калибровку и не изменяет кэш. Это описательная диагностика. Не использовать её сводные различия для калибровки на TEST: любые параметры адаптации должны оцениваться только внутри TRAIN каждого fold и после уточнения правил организаторов.
