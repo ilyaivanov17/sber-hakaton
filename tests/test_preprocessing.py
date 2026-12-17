@@ -82,6 +82,37 @@ class TestPreprocessing(unittest.TestCase):
         self.assertGreater(metadata["cooling_valid_grid_points"], 0)
         self.assertGreater(metadata["heating_valid_grid_points"], 0)
 
+    def test_explicit_baseline_options_preserve_default_features(self):
+        raw = make_synthetic_measurement()
+        default, _ = preprocess_frame(raw, "synthetic-default")
+        explicit, _ = preprocess_frame(
+            raw,
+            "synthetic-explicit",
+            direction_selector="baseline",
+            temperature_coordinate="absolute",
+        )
+        np.testing.assert_array_equal(default, explicit)
+
+    def test_relative_med11_selector_produces_full_validity_masks(self):
+        raw = make_synthetic_measurement()
+        features, metadata = preprocess_frame(
+            raw,
+            "synthetic-exp004-relative",
+            direction_selector="med11_t005_longest",
+            temperature_coordinate="relative",
+        )
+        self.assertEqual(features.shape, (36, 100))
+        self.assertTrue(np.isfinite(features).all())
+        np.testing.assert_array_equal(features[17], np.ones(100, dtype=np.float32))
+        np.testing.assert_array_equal(features[35], np.ones(100, dtype=np.float32))
+        self.assertEqual(metadata["direction_selector"], "med11_t005_longest")
+        self.assertEqual(metadata["temperature_coordinate"], "relative")
+
+    def test_unknown_experimental_selector_is_rejected(self):
+        raw = make_synthetic_measurement()
+        with self.assertRaises(ValueError):
+            preprocess_frame(raw, "synthetic-invalid", direction_selector="unknown")
+
 
 if __name__ == "__main__":
     unittest.main()
