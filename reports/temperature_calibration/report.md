@@ -1,8 +1,8 @@
 # Paired temperature calibration diagnostics
 
-- Selected measurements: **48**
-- Successfully loaded measurements: **48**
-- Segment/variant result rows: **1152**
+- Selected measurements: **2439**
+- Successfully loaded measurements: **2439**
+- Segment/variant result rows: **58536**
 - Errors: **0**
 - Timestamp tolerance: **1.000 sec**
 - Direction smoothing: median window **11 rows**
@@ -25,38 +25,38 @@ unlabeled calibration data are permitted by the organizers before deployment.
 
 | Pack | Direction | Variant | Segments | Median MAE °C | MAE improvement % | Median temporal IoU % | Median range overlap % | Zero temporal overlap % |
 |---|---|---|---:|---:|---:|---:|---:|---:|
-| Pack_1 | A_to_B | affine_all | 36 | 8.700 | 0.98 | 75.84 | 82.43 | 0.00 |
-| Pack_1 | A_to_B | affine_direction | 36 | 7.193 | 15.31 | 75.84 | 82.43 | 0.00 |
-| Pack_1 | A_to_B | identity | 36 | 8.539 | 0.00 | 75.84 | 82.45 | 0.00 |
-| Pack_1 | A_to_B | isotonic_direction | 36 | 2.669 | 67.19 | 75.84 | 80.75 | 0.00 |
-| Pack_1 | B_to_A | affine_all | 36 | 8.640 | 0.73 | 75.84 | 85.53 | 0.00 |
-| Pack_1 | B_to_A | affine_direction | 36 | 5.055 | 34.33 | 75.84 | 78.07 | 0.00 |
-| Pack_1 | B_to_A | identity | 36 | 8.539 | 0.00 | 75.84 | 82.45 | 0.00 |
-| Pack_1 | B_to_A | isotonic_direction | 36 | 3.463 | 55.53 | 75.84 | 77.54 | 0.00 |
-| Pack_2 | A_to_B | affine_all | 36 | 8.349 | 1.58 | 80.00 | 84.77 | 0.00 |
-| Pack_2 | A_to_B | affine_direction | 36 | 5.107 | 39.10 | 80.00 | 76.36 | 0.00 |
-| Pack_2 | A_to_B | identity | 36 | 8.440 | 0.00 | 80.00 | 80.95 | 0.00 |
-| Pack_2 | A_to_B | isotonic_direction | 36 | 2.984 | 65.18 | 80.00 | 77.83 | 0.00 |
-| Pack_2 | B_to_A | affine_all | 36 | 8.136 | 4.61 | 80.00 | 78.89 | 0.00 |
-| Pack_2 | B_to_A | affine_direction | 36 | 6.996 | 19.27 | 80.00 | 78.89 | 0.00 |
-| Pack_2 | B_to_A | identity | 36 | 8.440 | 0.00 | 80.00 | 80.95 | 0.00 |
-| Pack_2 | B_to_A | isotonic_direction | 36 | 2.192 | 74.33 | 80.00 | 79.13 | 0.00 |
-| Pack_3 | A_to_B | affine_all | 36 | 5.799 | -1.55 | 84.76 | 89.49 | 0.00 |
-| Pack_3 | A_to_B | affine_direction | 36 | 6.265 | 0.48 | 84.76 | 91.88 | 0.00 |
-| Pack_3 | A_to_B | identity | 36 | 5.664 | 0.00 | 84.76 | 91.12 | 0.00 |
-| Pack_3 | A_to_B | isotonic_direction | 36 | 6.191 | 1.65 | 84.76 | 90.26 | 0.00 |
-| Pack_3 | B_to_A | affine_all | 36 | 6.114 | -7.65 | 84.76 | 90.87 | 0.00 |
-| Pack_3 | B_to_A | affine_direction | 36 | 5.876 | 5.74 | 84.76 | 84.75 | 0.00 |
-| Pack_3 | B_to_A | identity | 36 | 5.664 | 0.00 | 84.76 | 91.12 | 0.00 |
-| Pack_3 | B_to_A | isotonic_direction | 36 | 6.127 | -0.52 | 84.76 | 86.26 | 0.00 |
-| Pack_4 | A_to_B | affine_all | 36 | 5.104 | -2.35 | 45.01 | 42.95 | 11.11 |
-| Pack_4 | A_to_B | affine_direction | 36 | 2.154 | 56.13 | 45.01 | 39.17 | 11.11 |
-| Pack_4 | A_to_B | identity | 36 | 4.967 | 0.00 | 45.01 | 43.40 | 11.11 |
-| Pack_4 | A_to_B | isotonic_direction | 36 | 1.345 | 73.87 | 45.01 | 39.32 | 11.11 |
-| Pack_4 | B_to_A | affine_all | 36 | 4.965 | -0.05 | 45.01 | 43.38 | 11.11 |
-| Pack_4 | B_to_A | affine_direction | 36 | 2.354 | 54.36 | 45.01 | 43.43 | 11.11 |
-| Pack_4 | B_to_A | identity | 36 | 4.967 | 0.00 | 45.01 | 43.40 | 11.11 |
-| Pack_4 | B_to_A | isotonic_direction | 36 | 1.332 | 73.09 | 45.01 | 43.61 | 11.11 |
+| Pack_1 | A_to_B | affine_all | 2061 | 8.451 | 1.01 | 76.00 | 82.43 | 0.00 |
+| Pack_1 | A_to_B | affine_direction | 2061 | 7.116 | 12.87 | 76.00 | 82.43 | 0.00 |
+| Pack_1 | A_to_B | identity | 2061 | 8.413 | 0.00 | 76.00 | 82.45 | 0.00 |
+| Pack_1 | A_to_B | isotonic_direction | 2061 | 2.574 | 67.42 | 76.00 | 80.47 | 0.00 |
+| Pack_1 | B_to_A | affine_all | 2061 | 8.408 | 0.63 | 76.00 | 85.43 | 0.00 |
+| Pack_1 | B_to_A | affine_direction | 2061 | 4.931 | 34.10 | 76.00 | 78.02 | 0.00 |
+| Pack_1 | B_to_A | identity | 2061 | 8.413 | 0.00 | 76.00 | 82.45 | 0.00 |
+| Pack_1 | B_to_A | isotonic_direction | 2061 | 3.409 | 56.61 | 76.00 | 76.18 | 0.00 |
+| Pack_2 | A_to_B | affine_all | 1044 | 8.079 | 1.77 | 80.12 | 84.75 | 0.00 |
+| Pack_2 | A_to_B | affine_direction | 1044 | 4.778 | 39.25 | 80.12 | 76.68 | 0.00 |
+| Pack_2 | A_to_B | identity | 1044 | 8.202 | 0.00 | 80.12 | 81.31 | 0.00 |
+| Pack_2 | A_to_B | isotonic_direction | 1044 | 2.543 | 69.34 | 80.12 | 77.79 | 0.00 |
+| Pack_2 | B_to_A | affine_all | 1044 | 7.824 | 4.58 | 80.12 | 79.36 | 0.00 |
+| Pack_2 | B_to_A | affine_direction | 1044 | 6.527 | 20.04 | 80.12 | 79.36 | 0.00 |
+| Pack_2 | B_to_A | identity | 1044 | 8.202 | 0.00 | 80.12 | 81.31 | 0.00 |
+| Pack_2 | B_to_A | isotonic_direction | 1044 | 1.729 | 78.86 | 80.12 | 80.31 | 0.00 |
+| Pack_3 | A_to_B | affine_all | 2607 | 6.114 | -1.50 | 81.56 | 88.57 | 0.00 |
+| Pack_3 | A_to_B | affine_direction | 2607 | 5.749 | 12.95 | 81.56 | 89.91 | 0.00 |
+| Pack_3 | A_to_B | identity | 2607 | 6.018 | 0.00 | 81.56 | 88.72 | 0.00 |
+| Pack_3 | A_to_B | isotonic_direction | 2607 | 5.635 | 13.70 | 81.56 | 89.07 | 0.00 |
+| Pack_3 | B_to_A | affine_all | 2607 | 6.396 | -5.96 | 81.56 | 88.55 | 0.00 |
+| Pack_3 | B_to_A | affine_direction | 2607 | 5.586 | 14.50 | 81.56 | 83.75 | 0.00 |
+| Pack_3 | B_to_A | identity | 2607 | 6.018 | 0.00 | 81.56 | 88.72 | 0.00 |
+| Pack_3 | B_to_A | isotonic_direction | 2607 | 5.660 | 14.30 | 81.56 | 87.41 | 0.00 |
+| Pack_4 | A_to_B | affine_all | 1605 | 5.133 | -2.38 | 44.16 | 42.30 | 8.47 |
+| Pack_4 | A_to_B | affine_direction | 1605 | 2.129 | 56.84 | 44.16 | 39.29 | 8.47 |
+| Pack_4 | A_to_B | identity | 1605 | 4.998 | 0.00 | 44.16 | 42.63 | 8.47 |
+| Pack_4 | A_to_B | isotonic_direction | 1605 | 1.231 | 75.64 | 44.16 | 39.65 | 8.47 |
+| Pack_4 | B_to_A | affine_all | 1605 | 5.004 | -0.01 | 44.16 | 42.62 | 8.47 |
+| Pack_4 | B_to_A | affine_direction | 1605 | 2.285 | 53.96 | 44.16 | 43.30 | 8.47 |
+| Pack_4 | B_to_A | identity | 1605 | 4.998 | 0.00 | 44.16 | 42.63 | 8.47 |
+| Pack_4 | B_to_A | isotonic_direction | 1605 | 1.257 | 75.14 | 44.16 | 43.18 | 8.47 |
 
 ## Interpretation cautions
 
