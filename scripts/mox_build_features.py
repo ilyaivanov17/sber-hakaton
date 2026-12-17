@@ -79,7 +79,7 @@ def main() -> int:
                 "sample_id": sample_id, "pack": row.pack, "class_label": row.class_label,
                 "measurement_date": row.measurement_date, "feature_file": f"cache/{cache_name}",
                 "status": "cached", "shape_A": "36x100", "shape_B": "36x100",
-                "phase_order_A": "", "phase_order_B": "",
+                "segment_order_A": "", "segment_order_B": "",
             })
             continue
 
@@ -111,8 +111,8 @@ def main() -> int:
                 "sample_id": sample_id, "pack": row.pack, "class_label": row.class_label,
                 "measurement_date": row.measurement_date, "feature_file": f"cache/{cache_name}",
                 "status": "ok", "shape_A": "36x100", "shape_B": "36x100",
-                "phase_order_A": ";".join(meta_a["phase_order"]),
-                "phase_order_B": ";".join(meta_b["phase_order"]),
+                "segment_order_A": ";".join(meta_a["segment_order"]),
+                "segment_order_B": ";".join(meta_b["segment_order"]),
                 "cooling_mask_points_A": meta_a["cooling_valid_grid_points"],
                 "heating_mask_points_A": meta_a["heating_valid_grid_points"],
                 "cooling_mask_points_B": meta_b["cooling_valid_grid_points"],
