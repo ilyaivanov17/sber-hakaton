@@ -1,0 +1,1 @@
+"""MOX hackathon source package."""
