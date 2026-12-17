@@ -34,6 +34,11 @@ VARIANTS = (
     ("ind_med21_t005", 21, 0.05, "independent"),
     ("ind_med41_t005", 41, 0.05, "independent"),
     ("ind_med81_t005", 81, 0.05, "independent"),
+    # Independent selector chooses the run with the largest temperature excursion,
+    # rather than the run with the most rows.
+    ("ind_span_med11_t020", 11, 0.20, "independent_span"),
+    ("ind_span_med11_t005", 11, 0.05, "independent_span"),
+    ("ind_span_med21_t005", 21, 0.05, "independent_span"),
 )
 
 
@@ -87,6 +92,29 @@ def longest_run(mask: np.ndarray):
     return int(best[0]), int(best[-1] + 2)
 
 
+def max_span_run(mask: np.ndarray, temperature: np.ndarray):
+    """Choose the monotonic run with the largest endpoint temperature excursion.
+
+    Ties are resolved by longer duration in rows. A run must contain at least
+    three samples; singleton/noisy changes are not treated as a thermal sweep.
+    """
+    idx = np.flatnonzero(mask)
+    if not idx.size:
+        return None
+    breaks = np.flatnonzero(np.diff(idx) > 1) + 1
+    runs = [run for run in np.split(idx, breaks) if len(run) >= 2]
+    if not runs:
+        return None
+
+    def score(run: np.ndarray):
+        start, stop = int(run[0]), int(run[-1] + 2)
+        span = abs(float(temperature[stop - 1] - temperature[start]))
+        return span, len(run)
+
+    best = max(runs, key=score)
+    return int(best[0]), int(best[-1] + 2)
+
+
 def current_range(frame: pd.DataFrame, direction: str):
     try:
         selected = _extract_direction(frame, direction)
@@ -125,11 +153,17 @@ def choose_run(a: np.ndarray, b: np.ndarray, direction: str,
         )
         return longest_run(mask), sa, sb
 
-    if mode == "independent":
+    if mode in ("independent", "independent_span"):
         if direction == "heating":
-            run_a, run_b = longest_run(da > threshold), longest_run(db > threshold)
+            mask_a, mask_b = da > threshold, db > threshold
         else:
-            run_a, run_b = longest_run(da < -threshold), longest_run(db < -threshold)
+            mask_a, mask_b = da < -threshold, db < -threshold
+        selector = longest_run if mode == "independent" else max_span_run
+        if mode == "independent":
+            run_a, run_b = selector(mask_a), selector(mask_b)
+        else:
+            run_a = selector(mask_a, sa)
+            run_b = selector(mask_b, sb)
         return (run_a, run_b), sa, sb
 
     raise ValueError(f"Unknown mode: {mode}")
