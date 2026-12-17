@@ -132,9 +132,13 @@ Pack_1–3 представлены 12 контрольными парами н�
 
 Новый feature builder запрещает записывать экспериментальные варианты в data/processed/baseline_features. Исходные CSV и NPZ cache не загружать в GitHub.
 
-### P3 — EXP-005: acquisition session integrity audit (выполняется)
+### P3 — EXP-005: acquisition session integrity audit (завершён)
 
-Скрипт: `scripts/mox_exp005_session_integrity.py`; protocol: `experiments/exp005_session_integrity_audit.md`. Он читает только Timestamp из исходных CSV и должен сформировать `measurement_intervals.csv`, `chronology_gaps.csv`, `candidate_sessions.csv`, `fold_session_overlap.csv` и `embargo_summary.csv`. Candidate sessions — временные группы по gap-порогам, не подтверждённые физические сессии. Локальный полный запуск на 2 439 measurements пока ожидается.
+Полный локальный прогон выполнен на 2 439/2 439 eligible-парах, 0 ошибок. Все A/B интервалы внутри пары пересекаются; 1 файл сенсора B имеет немонотонный Timestamp. Календарные границы всех четырёх Pack попадают внутрь больших time-gap candidate groups; 8 переходов между датами имеют разрывы 10.97–413.95 с. Candidate groups по порогам 15/30/60 минут дают 16/10/7 групп; на каждом пороге 5 групп пересекают даты. В 39 fold/session строках один candidate group представлен в TRAIN и TEST (строки повторяются для нескольких folds и порогов). Embargo 30/60 минут удаляет суммарно 107/212 fold-TRAIN строк и сохраняет все классы во всех 12 folds. Результаты локально: reports/exp005_session_integrity/. Эти результаты подтверждают временную близость, но не доказывают physical session leakage.
+
+### P4 — EXP-006: temporal embargo sensitivity (подготовлен)
+
+Отдельный runner scripts/mox_train_embargo.py повторяет 12 folds, SVC/Dummy, A→B/B→A и same-sensor controls при embargo 0/30/60 минут. Он не меняет baseline trainer или feature cache. Это анализ чувствительности к временной близости, а не session-independent CV. Полный локальный запуск ожидается.
 
 ### P5 — проверить официальный preprocessing
 
