@@ -18,11 +18,18 @@ if str(ROOT) not in sys.path:
 from src.preprocessing import GRID_MAX_C, GRID_MIN_C, _extract_direction, read_measurement_csv  # noqa: E402
 
 VARIANTS = (
+    # Paired selection: temperature direction is derived from the mean of A and B.
     ("mean_raw_t020", 1, 0.20, "mean"),
     ("mean_med5_t020", 5, 0.20, "mean"),
     ("mean_med11_t020", 11, 0.20, "mean"),
     ("mean_med11_t005", 11, 0.05, "mean"),
+    # Strictly common direction: both sensors must move in the same direction.
     ("both_med11_t005", 11, 0.05, "both"),
+    # Deployable diagnostic: each sensor selects its own run from its own temperature only.
+    ("ind_raw_t020", 1, 0.20, "independent"),
+    ("ind_med5_t020", 5, 0.20, "independent"),
+    ("ind_med11_t020", 11, 0.20, "independent"),
+    ("ind_med11_t005", 11, 0.05, "independent"),
 )
 
 
@@ -99,18 +106,29 @@ def smooth(values: np.ndarray, window: int) -> np.ndarray:
 
 def choose_run(a: np.ndarray, b: np.ndarray, direction: str,
                window: int, threshold: float, mode: str):
+    """Select a paired common run or independent runs for A and B."""
     sa, sb = smooth(a, window), smooth(b, window)
     da, db = np.diff(sa), np.diff(sb)
+
     if mode == "mean":
         derivative = np.diff((sa + sb) / 2.0)
         mask = derivative > threshold if direction == "heating" else derivative < -threshold
-    elif mode == "both":
+        return longest_run(mask), sa, sb
+
+    if mode == "both":
         mask = ((da > threshold) & (db > threshold)) if direction == "heating" else (
             (da < -threshold) & (db < -threshold)
         )
-    else:
-        raise ValueError(f"Unknown mode: {mode}")
-    return longest_run(mask), sa, sb
+        return longest_run(mask), sa, sb
+
+    if mode == "independent":
+        if direction == "heating":
+            run_a, run_b = longest_run(da > threshold), longest_run(db > threshold)
+        else:
+            run_a, run_b = longest_run(da < -threshold), longest_run(db < -threshold)
+        return (run_a, run_b), sa, sb
+
+    raise ValueError(f"Unknown mode: {mode}")
 
 
 def inspect_segment(sample_id: str, pack: str, segment_index: int,
@@ -144,29 +162,60 @@ def inspect_segment(sample_id: str, pack: str, segment_index: int,
                 "current_rows_A": ca[0], "current_min_A_C": ca[1], "current_max_A_C": ca[2],
                 "current_rows_B": cb[0], "current_min_B_C": cb[1], "current_max_B_C": cb[2],
             }
-            if run is None:
+
+            # For paired modes, both sensors use one shared time interval. For the
+            # independent mode, A and B choose their intervals using only their own
+            # temperature trace; overlap is then measured after selection.
+            if mode == "independent":
+                run_a, run_b = run
+            else:
+                run_a = run_b = run
+
+            if run_a is None or run_b is None:
                 rec.update({
                     "joint_run_rows": 0, "joint_run_duration_sec": 0.0,
+                    "selected_run_rows_A": 0, "selected_run_rows_B": 0,
+                    "selected_run_duration_sec_A": 0.0, "selected_run_duration_sec_B": 0.0,
                     "joint_min_A_C": np.nan, "joint_max_A_C": np.nan,
                     "joint_min_B_C": np.nan, "joint_max_B_C": np.nan,
                     "joint_coverage_A_pct": 0.0, "joint_coverage_B_pct": 0.0,
                     "joint_overlap_C": 0.0, "joint_overlap_grid_pct": 0.0,
                     "direction_agreement_pct": np.nan,
+                    "temporal_overlap_rows": 0,
                 })
             else:
-                start, stop = run
-                xa, xb = ta[start:stop], tb[start:stop]
-                da, db = np.diff(sa[start:stop]), np.diff(sb[start:stop])
-                if direction == "heating":
-                    agree = np.mean((da > 0) & (db > 0)) if len(da) else np.nan
-                else:
-                    agree = np.mean((da < 0) & (db < 0)) if len(da) else np.nan
+                start_a, stop_a = run_a
+                start_b, stop_b = run_b
+                xa = ta[start_a:stop_a]
+                xb = tb[start_b:stop_b]
                 lo_a, hi_a = float(np.min(xa)), float(np.max(xa))
                 lo_b, hi_b = float(np.min(xb)), float(np.max(xb))
                 overlap = max(0.0, min(hi_a, hi_b, GRID_MAX_C) - max(lo_a, lo_b, GRID_MIN_C))
+
+                rows_a, rows_b = stop_a - start_a, stop_b - start_b
+                duration_a = float(times[stop_a - 1] - times[start_a])
+                duration_b = float(times[stop_b - 1] - times[start_b])
+
+                common_start = max(start_a, start_b)
+                common_stop = min(stop_a, stop_b)
+                temporal_rows = max(0, common_stop - common_start)
+                if temporal_rows >= 2:
+                    da_common = np.diff(sa[common_start:common_stop])
+                    db_common = np.diff(sb[common_start:common_stop])
+                    if direction == "heating":
+                        agree = np.mean((da_common > 0) & (db_common > 0))
+                    else:
+                        agree = np.mean((da_common < 0) & (db_common < 0))
+                else:
+                    agree = np.nan
+
                 rec.update({
-                    "joint_run_rows": int(stop - start),
-                    "joint_run_duration_sec": float(times[stop - 1] - times[start]),
+                    "joint_run_rows": int(min(rows_a, rows_b)),
+                    "joint_run_duration_sec": float(min(duration_a, duration_b)),
+                    "selected_run_rows_A": int(rows_a),
+                    "selected_run_rows_B": int(rows_b),
+                    "selected_run_duration_sec_A": duration_a,
+                    "selected_run_duration_sec_B": duration_b,
                     "joint_min_A_C": lo_a, "joint_max_A_C": hi_a,
                     "joint_min_B_C": lo_b, "joint_max_B_C": hi_b,
                     "joint_coverage_A_pct": clip_coverage(lo_a, hi_a),
@@ -174,6 +223,7 @@ def inspect_segment(sample_id: str, pack: str, segment_index: int,
                     "joint_overlap_C": overlap,
                     "joint_overlap_grid_pct": 100.0 * overlap / (GRID_MAX_C - GRID_MIN_C),
                     "direction_agreement_pct": 100.0 * agree if np.isfinite(agree) else np.nan,
+                    "temporal_overlap_rows": temporal_rows,
                 })
             records.append(rec)
     return records
@@ -252,6 +302,11 @@ def main() -> int:
             median_aligned_rows=("aligned_rows", "median"),
             median_run_rows=("joint_run_rows", "median"),
             median_run_duration_sec=("joint_run_duration_sec", "median"),
+            median_selected_rows_A=("selected_run_rows_A", "median"),
+            median_selected_rows_B=("selected_run_rows_B", "median"),
+            median_selected_duration_A_sec=("selected_run_duration_sec_A", "median"),
+            median_selected_duration_B_sec=("selected_run_duration_sec_B", "median"),
+            median_temporal_overlap_rows=("temporal_overlap_rows", "median"),
             median_overlap_grid_pct=("joint_overlap_grid_pct", "median"),
             p10_overlap_grid_pct=("joint_overlap_grid_pct", lambda x: x.quantile(.10)),
             zero_overlap_pct=("joint_overlap_grid_pct", lambda x: 100.0 * (x <= 0).mean()),
