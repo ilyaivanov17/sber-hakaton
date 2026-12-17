@@ -1,7 +1,7 @@
 # Joint direction-run diagnostic
 
 - Paired measurements selected: **11**
-- Candidate rows: **792**
+- Candidate rows: **990**
 - Pair-level errors: **0**
 - Timestamp tolerance: **1.000 sec**
 
