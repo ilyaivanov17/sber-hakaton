@@ -1,0 +1,53 @@
+{
+  "experiment_id": "baseline_001",
+  "description": "First supervised cross-sensor baseline; independent experiment per Pack.",
+  "seed": 42,
+  "class_mode": "pack_scoped",
+  "classes": ["Analyte_1", "Analyte_2", "Analyte_3", "Analyte_4", "Analyte_5", "Analyte_6"],
+  "control_run_types": ["air"],
+  "exclude_dates_from_primary_cv": {"Pack_4": ["2026-10-22"]},
+  "split": {
+    "method": "leave_one_acquisition_date_out",
+    "group_key": "measurement_date",
+    "scope": "within_pack",
+    "paired_sensor_files_stay_in_same_split": true,
+    "require_all_classes_in_train_and_test": true
+  },
+  "transfer_directions": ["A_to_B", "B_to_A"],
+  "primary_metrics": ["balanced_accuracy", "precision_macro", "recall_macro", "confusion_matrix"],
+  "quality_flags": {
+    "coverage_warning_below_pct": 99.0,
+    "phase_warning_below_pct": 99.0,
+    "cycle_warning_below_pct": 98.0,
+    "warnings_exclude_sample_by_default": false
+  },
+  "baseline_model": {
+    "name": "SVC",
+    "kernel": "rbf",
+    "C": 1.0,
+    "gamma": "scale",
+    "class_weight": "balanced",
+    "preprocessing": "StandardScaler fitted on training split only"
+  },
+  "official_preprocessing_reference": {
+    "temperature_min_c": 168,
+    "temperature_max_c": 395,
+    "temperature_grid_points": 100,
+    "resistance_channels": "R1-R17",
+    "conductance": "G=1/clip(R, 1, 10400000)",
+    "conductance_max": 1.0,
+    "temperature_lowpass_order": 1,
+    "temperature_lowpass_fs": 40,
+    "temperature_lowpass_fc": 1,
+    "segments_expected_in_order": ["air", "analyte", "purge"],
+    "compensation": "mean(air, purge) - analyte",
+    "output_shape_per_measurement": [36, 100],
+    "validity_masks": true
+  },
+  "preprocessing_implementation_status": "Reconstruction from the tracked pipeline description; validate against the organizers' example_run.ipynb before treating results as official.",
+  "open_protocol_questions": [
+    "Confirm candidate experiment pairings within each Pack.",
+    "Confirm that Analyte_1..Analyte_6 are the correct six target classes within each Pack.",
+    "Confirm whether the organizers permit unlabeled target-sensor records or paired adaptation during training."
+  ]
+}
