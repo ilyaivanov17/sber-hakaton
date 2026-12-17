@@ -28,3 +28,43 @@ py mox_strict_sync_check.py "C:\ПУТЬ\К\Датасеты для хакато
 Команда выше — шаблон; замените путь на локальный. Для короткого smoke-test допустим `--max-pairs-per-group 3`, но такой отчёт содержит только выборку и не заменяет полную проверку.
 
 В версии скрипта от 17.12.2026 Cycle извлекается из встроенного поля `UserLabel` после первой запятой, если отдельной колонки `Cycle` в CSV нет. После запуска загрузите четыре выходных файла в `reports/strict_sync/`, заменив тестовый отчёт.
+
+
+## Baseline: manifest, features, training
+
+Run commands from the repository root in Windows CMD or PowerShell.
+
+Install the additional dependencies and run the synthetic preprocessing tests:
+
+```bat
+py -m pip install -r requirements.txt
+py -m unittest discover -s tests -v
+```
+
+Regenerate the metadata manifest and date folds from the complete strict-sync report:
+
+```bat
+py scripts\mox_prepare_manifest.py --input reports\strict_sync\row_alignment_1to1.csv --config configs\baseline_protocol.json --out reports\baseline
+```
+
+First run a feature-extraction smoke test on 12 paired measurements:
+
+```bat
+py scripts\mox_build_features.py --data-root "C:\Users\User\Desktop\Датасеты для хакатона" --max-samples 12
+```
+
+If the smoke test produces feature tensors of shape (36, 100) and no errors, process all eligible samples:
+
+```bat
+py scripts\mox_build_features.py --data-root "C:\Users\User\Desktop\Датасеты для хакатона"
+```
+
+Then train/evaluate the first bidirectional baseline:
+
+```bat
+py scripts\mox_train_baseline.py
+```
+
+Feature arrays are written only to data/processed/baseline_features, which is ignored by Git. Do not upload raw CSV files or the NPZ cache. Upload only feature_report.md, feature_errors.csv (if non-empty), and aggregated model reports/metrics after review.
+
+IMPORTANT: src/preprocessing.py is an independent reconstruction of the documented transform sequence. The organizers' original notebooks/example_run.ipynb and transform source code are not currently in this repository. Compare the output on several files against the official implementation before interpreting SVC metrics as a faithful official-pipeline baseline. If the official notebook is available, add it to docs/official or notebooks (without raw data) and use it to validate this reconstruction.
