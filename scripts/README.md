@@ -296,3 +296,25 @@ py scripts\mox_joint_direction_diagnostics.py --data-root "<DATA_ROOT>"
 Результаты сохраняются в reports/joint_direction_diagnostics/. Анализировать independent-варианты отдельно от mean/both: совместные варианты используют оба сенсора и могут быть только диагностическим ориентиром, если на inference доступен один сенсор.
 
 После каждого нового full-run обновить docs/PROJECT_STATUS.md и соответствующий review_*.md. Не заменять результаты smoke-test полными результатами и наоборот.
+
+
+## EXP-003: нативные температурные кривые Pack_4
+
+Новый скрипт `mox_pack4_trace_diagnostics.py` исследует каждый сенсор на полном собственном очищенном сегменте: выбор heating/cooling run больше не ограничен предварительно сопоставленными строками A/B. Сопоставление по Timestamp используется только после независимого выбора — для анализа температурного смещения и временного пересечения.
+
+Smoke-test:
+
+```bat
+git pull
+py -m py_compile scripts\\mox_pack4_trace_diagnostics.py
+py -m unittest discover -s tests -p test_pack4_trace_diagnostics.py -v
+py scripts\\mox_pack4_trace_diagnostics.py --data-root "C:\\Users\\User\\Desktop\\Датасеты для хакатона" --max-measurements 5 --trace-samples 2
+```
+
+Полный прогон после успешного smoke-test:
+
+```bat
+py scripts\\mox_pack4_trace_diagnostics.py --data-root "C:\\Users\\User\\Desktop\\Датасеты для хакатона"
+```
+
+Выходы в `reports/pack4_trace_diagnostics/`: агрегаты, метрики по паре/сегменту, список всех кандидатных монотонных runs и SVG-графики температурных кривых для пар с наименьшим heating overlap. Скрипт не копирует исходные CSV, не меняет feature cache и не обучает модель. Полный протокол: `experiments/exp003_pack4_temperature_trace_diagnostics.md`.
