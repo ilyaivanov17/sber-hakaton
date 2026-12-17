@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""Train and evaluate the first cross-sensor SVC baseline on local feature cache.
+"""Train cross-sensor SVC and same-sensor diagnostic controls on local features.
 
-Each fold is leave-one-acquisition-date-out within a Pack. A->B trains on
-sensor A TRAIN samples and tests on sensor B TEST samples; B->A is symmetric.
-The scaler is fitted only on the source-side training fold.
+Each fold is leave-one-acquisition-date-out within a Pack. A->B and B->A are
+the cross-sensor transfer tasks. A->A and B->B are same-sensor controls that
+help separate domain-shift problems from weak class separability. The scaler
+is fitted only on the relevant source-side training fold.
 """
 from __future__ import annotations
 
@@ -99,13 +100,20 @@ def main() -> int:
                     f"class coverage after feature extraction: train missing={missing_train}, test missing={missing_test}"
                 )
 
-            for direction in ("A_to_B", "B_to_A"):
+            for direction in ("A_to_B", "B_to_A", "A_to_A", "B_to_B"):
+                x_train_a = np.vstack([item[2] for item in train_items])
+                x_train_b = np.vstack([item[3] for item in train_items])
+                x_test_a = np.vstack([item[2] for item in test_items])
+                x_test_b = np.vstack([item[3] for item in test_items])
+
                 if direction == "A_to_B":
-                    x_train = np.vstack([item[2] for item in train_items])
-                    x_test = np.vstack([item[3] for item in test_items])
-                else:
-                    x_train = np.vstack([item[3] for item in train_items])
-                    x_test = np.vstack([item[2] for item in test_items])
+                    x_train, x_test = x_train_a, x_test_b
+                elif direction == "B_to_A":
+                    x_train, x_test = x_train_b, x_test_a
+                elif direction == "A_to_A":
+                    x_train, x_test = x_train_a, x_test_a
+                else:  # B_to_B
+                    x_train, x_test = x_train_b, x_test_b
 
                 models = {
                     "SVC_RBF": Pipeline([
@@ -207,7 +215,9 @@ def main() -> int:
         "",
         "## Interpretation notes",
         "",
-        "- Compare SVC_RBF against Dummy_prior; a score close to the dummy baseline is not useful transfer.",
+        "- A_to_B and B_to_A are the cross-sensor transfer tasks; compare SVC_RBF against Dummy_prior.",
+        "- A_to_A and B_to_B are same-sensor diagnostic controls, not cross-sensor transfer scores.",
+        "- If same-sensor BA is high but cross-sensor BA is low, domain shift is the main suspect. If both are low, inspect labels, features and preprocessing first.",
         "- Inspect per-fold metrics, predictions and confusion_matrix.csv before drawing conclusions.",
         "- Results are exploratory until the reconstructed feature pipeline is checked against the organizers' original notebook and the exp-pair map is confirmed.",
         "- Do not pool class labels across Packs.",
