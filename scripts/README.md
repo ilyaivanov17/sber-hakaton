@@ -224,3 +224,43 @@ py scripts\\mox_temperature_calibration_diagnostics.py --data-root "C:\\Users\\U
 После первого smoke-test выявлено, что временные интервалы нагрева/охлаждения повторно выбирались на уже преобразованной температурной кривой. Это могло искусственно менять временные границы после нелинейной калибровки (особенно isotonic). Исправлено: исходные интервалы теперь выбираются по некалиброванным кривым источника и цели, а после этого калибровка меняет только температурные значения источника. Таким образом, temporal IoU не должен зависеть от типа отображения; меняется только температурное пересечение.
 
 Добавлены unit-тесты в `tests/test_temperature_calibration.py`, проверяющие неизменность выбранных временных индексов для heating и cooling. Результаты первого smoke-test относятся к предыдущей версии метрики. После `git pull` нужно повторно выполнить unit-тесты и smoke-test, затем заменить отчёты в `reports/temperature_calibration/`. Полный прогон до этой повторной проверки не запускать.
+
+
+## Классификация с температурной калибровкой — EXP-002
+
+После полного температурного аудита добавлен `mox_train_temperature_calibrated_baseline.py`. Он проверяет не только MAE температур, но и влияет ли калибровка на cross-sensor Balanced Accuracy.
+
+Протокол на каждом date-blocked fold:
+- Для A→B и B→A калибровка обучается только на парных неразмеченных TRAIN-измерениях.
+- Исходные heating/cooling runs выбираются по температуре исходного датчика; калибровка меняет только температурную координату последующей интерполяции.
+- Признаки source TRAIN пересчитываются с калибровкой.
+- Признаки target TEST берутся из неизменённого baseline feature cache.
+- StandardScaler и SVC обучаются только на source TRAIN.
+- Сравниваются `identity`, `affine_direction`, `isotonic_direction`; модельные варианты — SVC RBF и Dummy prior.
+- Используются те же Pack-scoped классы и те же date folds, что и в EXP-001.
+
+Сначала unit-тесты и smoke-test: по одному измерению на каждый класс внутри каждой даты:
+
+```bat
+git pull
+py -m unittest discover -s tests -v
+py -m py_compile scripts\\mox_train_temperature_calibrated_baseline.py
+py scripts\\mox_train_temperature_calibrated_baseline.py --data-root "C:\\Users\\User\\Desktop\\Датасеты для хакатона" --smoke-per-class-date 1 --out reports\\temperature_calibrated_baseline_smoke
+```
+
+При ожидаемой полноте всех 12 date folds smoke-test выберет 72 измерения, даст 144 строки метрик и 864 предсказания. Проверяйте, что ошибок 0 и что в summary присутствуют все Pack, направления и варианты.
+
+Только после проверки smoke-test запускайте полный эксперимент:
+
+```bat
+py scripts\\mox_train_temperature_calibrated_baseline.py --data-root "C:\\Users\\User\\Desktop\\Датасеты для хакатона"
+```
+
+Выходы в `reports/temperature_calibrated_baseline/`:
+- `report.md` — протокол и сводные метрики;
+- `metrics_summary.csv` и `metrics_by_fold.csv` — BA, macro precision/recall;
+- `predictions.csv` и `confusion_matrix.csv` — проверяемые ошибки классификации;
+- `calibration_parameters_by_fold.csv` — параметры только train-fold калибровок;
+- `fold_errors.csv` — ошибки запуска.
+
+ВАЖНО: метод использует парные неразмеченные показания обоих сенсоров из TRAIN для настройки координаты source-сенсора. Это допустимо только при подтверждении правил организаторами. Результаты остаются исследовательскими до проверки официальной реализации preprocessing и соответствия пар экспериментов.
