@@ -303,6 +303,7 @@ def preprocess_frame(
     temperature coordinate before interpolation. Direction runs are always
     selected on the original sensor temperature, so a calibration cannot change
     which source time window is selected.
+    """
     frame = prepare_frame(raw, source_name)
 
     grouped: list[tuple[str, str, pd.DataFrame]] = []
