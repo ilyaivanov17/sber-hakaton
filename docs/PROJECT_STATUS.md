@@ -13,7 +13,7 @@
 
 EXP-002 (температурная калибровка классификатора) не дал устойчивого улучшения. EXP-003 выполнен на всех 535 eligible-парах Pack_4: независимый per-sensor selector на полном потоке подтверждает низкий температурный overlap (42.63% cooling, 31.57% heating). Перебор альтернативных runs повышает медиану лишь до 42.64% и 35.98%, поэтому дальнейший подбор run selector малоперспективен. У выбранных окон B медианные длительности и температурные размахи примерно вдвое меньше, чем у A; постоянный signed temperature offset не объясняет расхождение.
 
-Следующий технический шаг — EXP-004: сравнить independent med11/t005 selector на абсолютной температурной координате и на относительной per-sweep координате, затем повторить прежнюю SVC CV на тех же 12 folds. Baseline cache и production preprocessing не менять. Одновременно остаются открытыми вопросы организаторов по физическим парам, меткам, официальному preprocessing и inference-сценарию.
+EXP-004 завершён: EXP-004A (новый selector, абсолютная температура) дал локальные улучшения, но не заменил baseline; EXP-004B (relative temperature) не дал общего выигрыша. Следующий шаг — EXP-005: измерить реальные Timestamp-интервалы 2 439 пар A/B, проверить time-gap candidate sessions против 12 date folds и посчитать 30/60-минутный embargo. Реализация добавлена, локальный запуск ещё не выполнен. Baseline cache и production preprocessing не менять.
 
 ## 2. Выполнено
 
@@ -122,21 +122,25 @@ Pack_1–3 представлены 12 контрольными парами н�
 
 Вывод: простая смена longest на max-span и перебор альтернативных runs не устраняют проблему. Это диагностический результат, не оценка классификатора. В локальном output остались два SVG от smoke-test (14 файлов в plots при 12 sample_id в trace_selection); на метрики это не влияет, но скрипту стоит очищать старые plots перед повторным запуском.
 
-### P2 — EXP-004: экспериментальная температура как признак
+### P2 — EXP-004 завершён: экспериментальная температура как признак
 
-Подготовлены два независимых per-sensor варианта без изменения baseline:
+Проверены два независимых per-sensor варианта без изменения baseline:
 - med11_t005_longest + абсолютная температура 168–395 °C;
 - тот же selector + относительное линейное преобразование собственного диапазона каждого sweep на 168–395 °C.
 
-Протокол: [exp004_relative_temperature_features.md](../experiments/exp004_relative_temperature_features.md). Для каждого варианта построить отдельный локальный cache на 2 439 CV-eligible measurements и повторить прежний SVC RBF / Dummy evaluation на тех же 12 date folds. Сравнить A→B, B→A, A→A, B→B по каждому Pack. Не подбирать гиперпараметры SVC до получения эффекта от новых признаков.
+Протокол: [exp004_relative_temperature_features.md](../experiments/exp004_relative_temperature_features.md). Оба feature cache и обучения завершены: 2 439/2 439 measurements, 96 metric rows и 0 fold errors для каждого варианта. Результаты: reports/exp004_med11_absolute/ и reports/exp004_med11_relative/. Ни один вариант не улучшил общий cross-sensor результат в обоих направлениях; production baseline не менять.
 
 Новый feature builder запрещает записывать экспериментальные варианты в data/processed/baseline_features. Исходные CSV и NPZ cache не загружать в GitHub.
 
-### P3 — проверить официальный preprocessing
+### P3 — EXP-005: acquisition session integrity audit (выполняется)
+
+Скрипт: `scripts/mox_exp005_session_integrity.py`; protocol: `experiments/exp005_session_integrity_audit.md`. Он читает только Timestamp из исходных CSV и должен сформировать `measurement_intervals.csv`, `chronology_gaps.csv`, `candidate_sessions.csv`, `fold_session_overlap.csv` и `embargo_summary.csv`. Candidate sessions — временные группы по gap-порогам, не подтверждённые физические сессии. Локальный полный запуск на 2 439 measurements пока ожидается.
+
+### P4 — проверить официальный preprocessing
 
 Сверить одни и те же CSV и промежуточные выходы с notebook организаторов. Особое внимание: порядок первых трёх групп, разбор UserLabel/Cycle, правило выбора длиннейшего run, фильтрация T_mean, интерполяция и знак компенсации. Не менять основной pipeline до сопоставления.
 
-### P4 — модельная настройка после EXP-004
+### P5 — модельная настройка после аудита
 
 Если один из EXP-004 feature variants покажет устойчивый cross-sensor выигрыш в обоих направлениях и не разрушит same-sensor controls/результаты остальных Pack:
 - отдельно проверить несколько заранее заданных значений SVC C/gamma;
@@ -144,7 +148,7 @@ Pack_1–3 представлены 12 контрольными парами н�
 - выбирать модель только внутри корректной validation-стратегии;
 - не подменять основной baseline до независимого подтверждения выигрыша.
 
-### P5 — стабилизация решения
+### P6 — стабилизация решения
 
 После появления честного выигрыша: зафиксировать зависимости, чистую установку, end-to-end инструкцию, финальную модель/сборку, отчёт с метриками и презентацию.
 
