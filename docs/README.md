@@ -6,7 +6,9 @@
 - [PROJECT_STATUS.md](PROJECT_STATUS.md) — статус на текущую дату, открытые вопросы и следующий план работ.
 - [../AGENTS.md](../AGENTS.md) — правила для AI-ассистентов и разработчиков.
 - [Разбор joint-direction diagnostics](../reports/joint_direction_diagnostics/review_2026-12-18.md) — выводы полного прогона на 571 парном измерении.
-- [EXP-003: нативные температурные кривые Pack_4](../experiments/exp003_pack4_temperature_trace_diagnostics.md) — следующий диагностический этап перед изменением признаков и обучением модели.
+- [EXP-003: протокол нативных температурных кривых Pack_4](../experiments/exp003_pack4_temperature_trace_diagnostics.md).
+- [Разбор полного EXP-003](../reports/pack4_trace_diagnostics/review_2026-12-18.md) — результаты 535 пар и основания для следующего шага.
+- [EXP-004: независимая абсолютная/относительная температурная координата](../experiments/exp004_relative_temperature_features.md) — следующий контролируемый эксперимент признаков и SVC.
 
 Остальные разделы:
 - [official/](official/) — официальные документы хакатона; исходные PDF находятся в корне репозитория и доступны по ссылкам из official/README.md.
