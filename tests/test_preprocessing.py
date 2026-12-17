@@ -61,6 +61,27 @@ class TestPreprocessing(unittest.TestCase):
         self.assertGreater(metadata["cooling_valid_grid_points"], 0)
         self.assertGreater(metadata["heating_valid_grid_points"], 0)
 
+    def test_temperature_mapper_changes_coordinate_after_direction_selection(self):
+        raw = make_synthetic_measurement()
+        baseline, _ = preprocess_frame(raw, "synthetic")
+        calls = []
+
+        def mapper(values, direction):
+            calls.append(direction)
+            offset = 3.0 if direction == "heating" else -3.0
+            return values + offset
+
+        calibrated, metadata = preprocess_frame(
+            raw, "synthetic-calibrated", temperature_mapper=mapper
+        )
+        self.assertEqual(calibrated.shape, (36, 100))
+        self.assertTrue(np.isfinite(calibrated).all())
+        self.assertIn("heating", calls)
+        self.assertIn("cooling", calls)
+        self.assertFalse(np.allclose(calibrated, baseline))
+        self.assertGreater(metadata["cooling_valid_grid_points"], 0)
+        self.assertGreater(metadata["heating_valid_grid_points"], 0)
+
 
 if __name__ == "__main__":
     unittest.main()
