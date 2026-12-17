@@ -8,7 +8,9 @@
      (монотонно, один файл не может попасть в две пары).
   3) Внутри каждой пары сопоставляет строки Timestamp методом one-to-one:
      каждая строка каждого сенсора используется не более одного раза.
-  4) Независимо проверяет совпадение нормализованной UserLabel и Cycle.
+  4) Независимо проверяет совпадение нормализованной фазы и Cycle.
+     Если отдельной колонки Cycle нет, извлекает Cycle из части UserLabel
+     после первой запятой (как в официальном preprocessing pipeline).
   5) Записывает только агрегаты, без сырых измерений.
 
 Пары exp внутри Pack — предварительная гипотеза, не подтверждение организаторов.
@@ -160,14 +162,39 @@ def read_index(path: Path) -> tuple[pd.DataFrame, dict[str, Any]]:
             df[ts_col] = pd.to_numeric(df[ts_col], errors="coerce")
             df = df.dropna(subset=[ts_col]).copy()
             df["_ts"] = df[ts_col].astype("float64")
-            df["_phase"] = df[label_col].map(normalize_phase) if label_col else "unknown"
-            df["_cycle"] = df[cycle_col].map(normalize_cycle) if cycle_col else None
+
+            # В официальном pipeline UserLabel может иметь формат
+            # "фаза, номер_цикла". Если отдельной колонки Cycle нет,
+            # извлекаем номер цикла из части после первой запятой.
+            embedded_cycle_available = False
+            embedded_cycle = None
+            if label_col is not None:
+                label_values = df[label_col].astype("string")
+                label_parts = label_values.str.split(",", n=1, expand=True)
+                phase_values = label_parts.iloc[:, 0]
+                df["_phase"] = phase_values.map(normalize_phase)
+                if label_parts.shape[1] > 1:
+                    embedded_cycle = label_parts.iloc[:, 1]
+                    embedded_cycle_available = bool(embedded_cycle.notna().any())
+            else:
+                df["_phase"] = "unknown"
+
+            if cycle_col is not None:
+                df["_cycle"] = df[cycle_col].map(normalize_cycle)
+                cycle_source = str(cycle_col)
+            elif embedded_cycle_available:
+                df["_cycle"] = embedded_cycle.map(normalize_cycle)
+                cycle_source = f"{label_col} (часть после первой запятой)"
+            else:
+                df["_cycle"] = None
+                cycle_source = ""
+
             df = df.sort_values("_ts", kind="mergesort").reset_index(drop=True)
             meta = {
                 "has_userlabel": label_col is not None,
-                "has_cycle": cycle_col is not None,
+                "has_cycle": cycle_col is not None or embedded_cycle_available,
                 "label_column": str(label_col) if label_col else "",
-                "cycle_column": str(cycle_col) if cycle_col else "",
+                "cycle_column": cycle_source,
                 "n_bad_timestamp": int(pd.to_numeric(
                     pd.read_csv(path, usecols=[ts_col], encoding=encoding, low_memory=False)[ts_col],
                     errors="coerce"
@@ -366,12 +393,14 @@ def main() -> int:
         "`coverage_A_pct` и `coverage_B_pct` показывают долю сопоставленных строк с обеих сторон.",
         "`phase_equal_pct` — доля совпавших нормализованных UserLabel среди строк, где обе метки известны. "
         "`cycle_equal_pct` — совпадение Cycle при наличии поля у обоих сенсоров. "
+        "Cycle читается из отдельной колонки, а при её отсутствии — из части UserLabel после первой запятой. "
         "`phase_and_cycle_equal_pct` — совпадение обоих полей одновременно.",
         "`phase_agreement.csv` содержит таблицу переходов phase_A → phase_B, включая несовпадения.",
         "", "## Важные ограничения", "",
         "- Пары exp внутри Pack предварительные и должны быть подтверждены организаторами.",
         "- Сопоставление строк использует Timestamp и монотонное one-to-one правило; это не доказывает тождество физических каналов.",
-        "- Если Cycle отсутствует в CSV, поле сравнения Cycle будет недоступно, а не будет считаться совпавшим.",
+        "- Cycle извлекается из отдельной колонки, если она есть; иначе — из части UserLabel после первой запятой. "
+        "Если оба варианта отсутствуют, сравнение Cycle недоступно.",
         "- При большом числе пар обработка может занять несколько минут; для теста используйте `--max-pairs-per-group 3`.",
     ]
     if successful:
