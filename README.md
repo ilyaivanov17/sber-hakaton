@@ -26,13 +26,13 @@
 - [x] EXP-001 SVC baseline и same-sensor controls: 96 строк метрик, 19 512 predictions, 0 fold errors.
 - [x] Диагностика feature shift, validity masks, температурных диапазонов и выбора heating/cooling интервалов.
 - [x] Полный EXP-002 temperature-calibrated classification: 2 439 measurements, 12/12 folds, 144 metric rows, 29 268 predictions, 0 errors.
-- [x] Smoke-test joint-direction diagnostics после исправления max-span bug: 11 пар, 990 candidate rows, 0 errors.
+- [x] Полный joint-direction diagnostics после исправления max-span bug: 571 пар, 51 390 candidate rows, 0 pair-level errors.
 
 ### Главный нерешённый результат
 
 Cross-sensor классификация пока не продемонстрирована: SVC BA близка к 0,1667 для шести классов. Same-sensor controls существенно выше в Pack_1–3, особенно Pack_3 B→B (0.5512). Простая affine/isotonic температурная калибровка не дала устойчивого выигрыша в классификации.
 
-Полный независимый прогон новых вариантов выбора температурных интервалов после последнего исправления ещё не завершён. Оригинальный preprocessing организаторов, карта пар A/B, семантика меток и допустимость paired-unlabeled adaptation требуют подтверждения.
+Полный independent joint-direction diagnostic завершён, но независимый выбор окна не решает Pack_4. Следующий этап — EXP-003: анализ нативных температурных кривых каждого сенсора на полном собственном потоке (без предварительного timestamp matching). Оригинальный preprocessing организаторов, карта пар A/B, семантика меток и допустимость paired-unlabeled adaptation всё ещё требуют подтверждения.
 
 ## Структура
 
