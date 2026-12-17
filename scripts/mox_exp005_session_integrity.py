@@ -38,7 +38,8 @@ def infer_timestamp_unit(values: np.ndarray, requested: str = "auto") -> str:
     """Infer Unix seconds or milliseconds from magnitude; fail on ambiguous inputs."""
     if requested in {"s", "ms"}:
         return requested
-    finite = np.abs(values[np.isfinite(values)])
+    values_array = np.asarray(values, dtype=np.float64)
+    finite = np.abs(values_array[np.isfinite(values_array)])
     if not finite.size:
         raise ValueError("Timestamp column has no finite numeric values")
     magnitude = float(np.median(finite))
