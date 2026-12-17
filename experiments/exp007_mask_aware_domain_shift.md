@@ -43,7 +43,7 @@ Class separability оценивается отдельно для A и B вну�
 
 ~~~bat
 py -m py_compile scripts\mox_exp007_domain_shift.py
-py -m unittest tests.test_exp007_domain_shift -v
+py -m unittest discover -s tests -p test_exp007_domain_shift.py -v
 ~~~
 
 Smoke-test:
