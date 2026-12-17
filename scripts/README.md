@@ -68,3 +68,13 @@ py scripts\mox_train_baseline.py
 Feature arrays are written only to data/processed/baseline_features, which is ignored by Git. Do not upload raw CSV files or the NPZ cache. Upload only feature_report.md, feature_errors.csv (if non-empty), and aggregated model reports/metrics after review.
 
 IMPORTANT: src/preprocessing.py is an independent reconstruction of the documented transform sequence. The organizers' original notebooks/example_run.ipynb and transform source code are not currently in this repository. Compare the output on several files against the official implementation before interpreting SVC metrics as a faithful official-pipeline baseline. If the official notebook is available, add it to docs/official or notebooks (without raw data) and use it to validate this reconstruction.
+
+
+## Same-sensor diagnostic controls (added after EXP-001 baseline)
+
+The current `mox_train_baseline.py` also evaluates two controls using the same date-blocked folds:
+
+- `A_to_A`: train on sensor A TRAIN samples, test on sensor A TEST samples.
+- `B_to_B`: train on sensor B TRAIN samples, test on sensor B TEST samples.
+
+These controls are diagnostic only and are not cross-sensor transfer scores. If same-sensor scores are substantially higher than A_to_B/B_to_A, a sensor-domain shift is likely. If same-sensor scores are also near chance, inspect label quality, feature construction and within-sensor class separability before attempting domain adaptation. The feature cache is reused; there is no need to rerun feature extraction.
