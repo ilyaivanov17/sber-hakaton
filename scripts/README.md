@@ -115,3 +115,24 @@ py scripts\mox_temperature_range_audit.py --data-root "ПУТЬ_К_ПАПКЕ_С
 - `temperature_audit_errors.csv` — ошибки чтения.
 
 Скрипт читает исходные CSV локально; сырые измерения не копируются в отчёты. Для быстрого smoke-test можно указать `--max-pack4 5 --controls-per-pack 2`.
+
+
+## Совместная диагностика нагрева/охлаждения A/B
+
+После температурного аудита запустите диагностический эксперимент (он не меняет основной preprocessing):
+
+    py scripts\mox_joint_direction_diagnostics.py --data-root "ПУТЬ_К_ПАПКЕ_С_ДАТАСЕТОМ"
+
+По умолчанию обрабатываются все eligible-пары Pack_4 и по 12 равномерно выбранных контрольных пар Pack_1–3. Скрипт взаимно-однозначно сопоставляет строки A/B по Timestamp и сравнивает текущий независимый выбор самого длинного heating/cooling run с несколькими диагностическими вариантами совместного окна: исходная температура и медианное сглаживание (5/11 строк), пороги 0.20/0.05 °C на шаг, а также требование однонаправленного движения обоих сенсоров.
+
+Smoke-test:
+
+    py scripts\mox_joint_direction_diagnostics.py --data-root "ПУТЬ_К_ПАПКЕ_С_ДАТАСЕТОМ" --max-pack4 5 --controls-per-pack 2
+
+Выходы в reports/joint_direction_diagnostics/:
+- report.md — параметры запуска;
+- joint_direction_summary.csv — медианы по Pack/варианту/направлению;
+- joint_direction_candidates.csv — показатели каждого сегмента и сравнение с текущими independent runs;
+- joint_direction_errors.csv — ошибки пар.
+
+Это только диагностический эксперимент. Он не меняет production preprocessing и не предлагает финальное использование пары A/B на этапе inference.
