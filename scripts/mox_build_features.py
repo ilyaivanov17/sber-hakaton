@@ -35,12 +35,35 @@ def main() -> int:
     parser.add_argument("--max-samples", type=int, default=0,
                         help="Process only first N samples for smoke test; 0 means all eligible samples.")
     parser.add_argument("--overwrite", action="store_true", help="Rebuild existing NPZ feature files.")
+    parser.add_argument(
+        "--direction-selector",
+        choices=["baseline", "med11_t005_longest"],
+        default="baseline",
+        help="Per-sensor heating/cooling run selector. Experimental selector must use a separate output directory.",
+    )
+    parser.add_argument(
+        "--temperature-coordinate",
+        choices=["absolute", "relative"],
+        default="absolute",
+        help="Keep absolute temperature or normalize each selected run to the canonical range.",
+    )
     args = parser.parse_args()
 
     data_root = Path(args.data_root).expanduser().resolve()
     manifest_path = Path(args.manifest).expanduser().resolve()
     out_dir = Path(args.out).expanduser().resolve()
     cache_dir = out_dir / "cache"
+    baseline_out = (PROJECT_ROOT / "data" / "processed" / "baseline_features").resolve()
+    if (
+        out_dir == baseline_out
+        and (args.direction_selector != "baseline" or args.temperature_coordinate != "absolute")
+    ):
+        print(
+            "ERROR: experimental preprocessing cannot write into baseline_features; "
+            "choose a separate --out directory.",
+            file=sys.stderr,
+        )
+        return 2
 
     if not data_root.is_dir():
         print(f"ERROR: data root not found: {data_root}", file=sys.stderr)
@@ -91,8 +114,16 @@ def main() -> int:
             if not file_b.is_file():
                 raise FileNotFoundError(f"Sensor B file not found: {file_b}")
 
-            features_a, meta_a = preprocess_csv(file_a)
-            features_b, meta_b = preprocess_csv(file_b)
+            features_a, meta_a = preprocess_csv(
+                file_a,
+                direction_selector=args.direction_selector,
+                temperature_coordinate=args.temperature_coordinate,
+            )
+            features_b, meta_b = preprocess_csv(
+                file_b,
+                direction_selector=args.direction_selector,
+                temperature_coordinate=args.temperature_coordinate,
+            )
             if features_a.shape != (36, 100) or features_b.shape != (36, 100):
                 raise ValueError(f"Unexpected shapes: A={features_a.shape}, B={features_b.shape}")
             if not np.isfinite(features_a).all() or not np.isfinite(features_b).all():
@@ -113,6 +144,8 @@ def main() -> int:
                 "status": "ok", "shape_A": "36x100", "shape_B": "36x100",
                 "segment_order_A": ";".join(meta_a["segment_order"]),
                 "segment_order_B": ";".join(meta_b["segment_order"]),
+                "direction_selector": args.direction_selector,
+                "temperature_coordinate": args.temperature_coordinate,
                 "cooling_mask_points_A": meta_a["cooling_valid_grid_points"],
                 "heating_mask_points_A": meta_a["heating_valid_grid_points"],
                 "cooling_mask_points_B": meta_b["cooling_valid_grid_points"],
@@ -138,6 +171,8 @@ def main() -> int:
         f"- Feature pairs processed/cached: **{len(successes)}**",
         f"- Errors: **{len(errors)}**",
         "- Tensor shape per sensor: **(36, 100)**",
+        f"- Direction selector: **{args.direction_selector}**",
+        f"- Temperature coordinate: **{args.temperature_coordinate}**",
         f"- Local feature cache: {cache_dir}",
         "",
         "Raw readings and feature tensors are not uploaded to GitHub.",
