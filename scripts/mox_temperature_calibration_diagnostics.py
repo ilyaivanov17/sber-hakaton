@@ -227,9 +227,18 @@ def longest_direction_run(values: np.ndarray, direction: str):
 
 
 def selected_overlap(
-    mapped_source: np.ndarray, target: np.ndarray, direction: str
+    source: np.ndarray,
+    mapped_source: np.ndarray,
+    target: np.ndarray,
+    direction: str,
 ) -> tuple[float, float, int]:
-    run_s = longest_direction_run(mapped_source, direction)
+    """Compare fixed source/target direction windows after temperature mapping.
+
+    Crucially, the source window is selected from the ORIGINAL source trace.
+    The mapping must not alter time-window selection; otherwise a nonlinear
+    mapping with flat sections can manufacture artificial run-boundary changes.
+    """
+    run_s = longest_direction_run(source, direction)
     run_t = longest_direction_run(target, direction)
     if run_s is None or run_t is None:
         return 0.0, 0.0, 0
@@ -239,12 +248,13 @@ def selected_overlap(
     union_rows = max(s1, t1) - min(s0, t0)
     temporal_iou = 100.0 * inter_rows / union_rows if union_rows else 0.0
 
+    # Compare mapped source temperatures with target temperatures in the same
+    # source/target windows selected before applying any calibration.
     xs, xt = mapped_source[s0:s1], target[t0:t1]
     lo = max(float(np.min(xs)), float(np.min(xt)), GRID_MIN_C)
     hi = min(float(np.max(xs)), float(np.max(xt)), GRID_MAX_C)
     grid_overlap = 100.0 * max(0.0, hi - lo) / (GRID_MAX_C - GRID_MIN_C)
     return temporal_iou, grid_overlap, int(inter_rows)
-
 
 def evaluate_segment(
     sample: dict[str, Any],
@@ -279,7 +289,7 @@ def evaluate_segment(
         else:
             corr = np.nan
         temporal_iou, grid_overlap, inter_rows = selected_overlap(
-            mapped, target, direction_name
+            source, mapped, target, direction_name
         )
         records.append({
             "fold_id": fold_id,
@@ -596,6 +606,7 @@ def main() -> int:
         "## Interpretation cautions",
         "",
         "- These are temperature-alignment diagnostics, not classification scores.",
+        "- Heating/cooling time windows are selected from the original source and target traces before calibration; mapping changes temperature values/range metrics but cannot change the selected time indices.",
         "- Results are summarized over held-out measurement segments; samples from the",
         "  same acquisition date never appear on both sides of a fold.",
         "- The calibration uses paired A/B temperature traces from TRAIN measurements.",
