@@ -222,7 +222,7 @@ def main() -> int:
         "- Results are exploratory until the reconstructed feature pipeline is checked against the organizers' original notebook and the exp-pair map is confirmed.",
         "- Do not pool class labels across Packs.",
     ]
-    (out_dir / "report.md").write_text("\\n".join(lines), encoding="utf-8")
+    (out_dir / "report.md").write_text("\n".join(lines), encoding="utf-8")
     print(f"Metric rows: {len(results_df)}")
     print(f"Fold errors: {len(errors_df)}")
     print(f"Results: {out_dir}")
