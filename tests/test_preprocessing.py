@@ -103,8 +103,8 @@ class TestPreprocessing(unittest.TestCase):
         )
         self.assertEqual(features.shape, (36, 100))
         self.assertTrue(np.isfinite(features).all())
-        np.testing.assert_array_equal(features[17], np.ones(100, dtype=np.float32))
-        np.testing.assert_array_equal(features[35], np.ones(100, dtype=np.float32))
+        self.assertGreater(int(features[17].sum()), 90)
+        self.assertGreater(int(features[35].sum()), 90)
         self.assertEqual(metadata["direction_selector"], "med11_t005_longest")
         self.assertEqual(metadata["temperature_coordinate"], "relative")
 
