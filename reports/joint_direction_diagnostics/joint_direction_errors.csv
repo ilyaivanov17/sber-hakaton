@@ -1,1 +1,12 @@
 ﻿sample_id,pack,error
+Pack_1__Analyte_6__20261006_120457,Pack_1,TypeError: slice indices must be integers or have an __index__ method
+Pack_1__Analyte_5__20261008_163925,Pack_1,TypeError: slice indices must be integers or have an __index__ method
+Pack_2__Analyte_2__20261012_124432,Pack_2,TypeError: slice indices must be integers or have an __index__ method
+Pack_2__Analyte_4__20261013_160654,Pack_2,TypeError: slice indices must be integers or have an __index__ method
+Pack_3__Analyte_1__20261016_175951,Pack_3,TypeError: slice indices must be integers or have an __index__ method
+Pack_3__Analyte_4__20261019_184001,Pack_3,TypeError: slice indices must be integers or have an __index__ method
+Pack_4__Analyte_6__20261019_185947,Pack_4,TypeError: slice indices must be integers or have an __index__ method
+Pack_4__Analyte_6__20261019_190509,Pack_4,TypeError: slice indices must be integers or have an __index__ method
+Pack_4__Analyte_5__20261019_190824,Pack_4,TypeError: slice indices must be integers or have an __index__ method
+Pack_4__Analyte_1__20261019_191139,Pack_4,TypeError: slice indices must be integers or have an __index__ method
+Pack_4__Analyte_1__20261019_191610,Pack_4,TypeError: slice indices must be integers or have an __index__ method
