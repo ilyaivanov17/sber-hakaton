@@ -23,6 +23,14 @@ from sklearn.preprocessing import StandardScaler
 from sklearn.svm import SVC
 
 
+def _missing_feature_ids(
+    required_sample_ids: list[str],
+    feature_map: dict[str, str],
+) -> list[str]:
+    """Return fold sample IDs unavailable in the selected feature manifest."""
+    return sorted({str(sample_id) for sample_id in required_sample_ids} - set(feature_map))
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description="Evaluate the SVC cross-sensor baseline.")
     parser.add_argument("--feature-dir", default="data/processed/baseline_features")
@@ -47,6 +55,19 @@ def main() -> int:
     feature_df = pd.read_csv(feature_manifest_path, encoding="utf-8-sig", dtype=str)
     feature_df = feature_df[feature_df["status"].isin(["ok", "cached"])].copy()
     feature_map = dict(zip(feature_df["sample_id"], feature_df["feature_file"]))
+
+    required_sample_ids = fold_df["sample_id"].astype(str).unique().tolist()
+    missing_feature_ids = _missing_feature_ids(required_sample_ids, feature_map)
+    if missing_feature_ids:
+        examples = ", ".join(missing_feature_ids[:10])
+        print(
+            "ERROR: incomplete feature cache. "
+            f"{len(missing_feature_ids)}/{len(required_sample_ids)} CV samples are missing. "
+            "Build the full feature cache (do not use --max-samples) before training. "
+            f"Examples: {examples}",
+            file=sys.stderr,
+        )
+        return 2
 
     class_order_by_pack = {
         pack: [f"{pack}::{name}" for name in config.get("classes", [])]
