@@ -182,3 +182,38 @@ Smoke-test показал, что \`ind_med11_t005\` не всегда даёт 
 ## Исправление max-span diagnostics
 
 В версии от 18.12.2026 исправлена распаковка пар независимых интервалов для режима \`independent_span\`. Также summary/report теперь перезаписываются при любом исходе выполнения, чтобы исключить старые агрегаты рядом с пустой выборкой. После \`git pull\` повторить smoke-test. Предыдущий запуск с 0 result rows считать невалидным.
+
+
+## Калибровка температурной шкалы между сенсорами (EXP-002 diagnostic)
+
+Новый скрипт `mox_temperature_calibration_diagnostics.py` проверяет, можно ли перевести температуру источника в шкалу парного датчика. Он не использует метки веществ для обучения калибровки и не меняет production preprocessing.
+
+Протокол:
+- Leave-one-acquisition-date-out отдельно внутри каждого Pack.
+- Для каждого fold преобразование обучается только на парных, неразмеченных TRAIN-измерениях.
+- TEST-дата используется только для оценки; пары из TEST не участвуют в обучении калибровки.
+- Отдельно проверяются A→B и B→A.
+- Сравниваются identity, глобальная affine-калибровка, direction-specific affine и direction-specific isotonic mapping.
+- На отложенных сегментах считаются MAE/RMSE температуры, корреляция, временное пересечение выбранных heating/cooling runs и пересечение температурных диапазонов.
+
+Сначала выполнить smoke-test на 12 измерениях каждого Pack:
+
+```bat
+git pull
+py -m py_compile scripts\\mox_temperature_calibration_diagnostics.py
+py scripts\\mox_temperature_calibration_diagnostics.py --data-root "C:\\Users\\User\\Desktop\\Датасеты для хакатона" --max-samples-per-pack 12
+```
+
+Если smoke-test проходит без ошибок и summary содержит результаты по всем четырём Pack, выполнить полный прогон:
+
+```bat
+py scripts\\mox_temperature_calibration_diagnostics.py --data-root "C:\\Users\\User\\Desktop\\Датасеты для хакатона"
+```
+
+Результаты сохраняются в `reports/temperature_calibration/`:
+- `report.md` — сводка протокола и метрик;
+- `temperature_calibration_summary.csv` — агрегаты по Pack, направлению и варианту;
+- `temperature_calibration_by_segment.csv` — результаты каждого тестового сегмента;
+- `temperature_calibration_errors.csv` — ошибки загрузки/обработки.
+
+ВАЖНО: калибровка обучается на парных TRAIN A/B температурах. Она применима на одиночном сенсоре только при условии, что такое парное неразмеченное калибровочное множество доступно и разрешено правилами хакатона. Это диагностический эксперимент, не финальный алгоритм и не изменение production preprocessing.
