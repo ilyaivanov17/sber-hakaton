@@ -92,8 +92,23 @@ def greedy_file_match(a_items: list[dict[str, Any]], b_items: list[dict[str, Any
     return pairs, len(a) - len(used_a), len(b) - len(used_b)
 
 
+def is_missing_scalar(value: Any) -> bool:
+    """Безопасно определить пропуск, не вычисляя bool(pd.NA)."""
+    if value is None:
+        return True
+    try:
+        missing = pd.isna(value)
+    except (TypeError, ValueError):
+        return False
+    # Для скалярного значения pd.isna возвращает bool/np.bool_.
+    # Массивы и неоднозначные nullable-значения не используем как условие.
+    if isinstance(missing, (bool, np.bool_)):
+        return bool(missing)
+    return False
+
+
 def normalize_phase(value: Any) -> str:
-    if pd.isna(value):
+    if is_missing_scalar(value):
         return "unknown"
     raw = str(value).strip()
     txt = raw.lower()
@@ -116,7 +131,7 @@ def normalize_phase(value: Any) -> str:
 
 
 def normalize_cycle(value: Any) -> str | None:
-    if pd.isna(value):
+    if is_missing_scalar(value):
         return None
     s = str(value).strip()
     if s.lower() in ("", "nan", "none", "null"):
@@ -169,13 +184,28 @@ def read_index(path: Path) -> tuple[pd.DataFrame, dict[str, Any]]:
             embedded_cycle_available = False
             embedded_cycle = None
             if label_col is not None:
-                label_values = df[label_col].astype("string")
-                label_parts = label_values.str.split(",", n=1, expand=True)
-                phase_values = label_parts.iloc[:, 0]
-                df["_phase"] = phase_values.map(normalize_phase)
-                if label_parts.shape[1] > 1:
-                    embedded_cycle = label_parts.iloc[:, 1]
-                    embedded_cycle_available = bool(embedded_cycle.notna().any())
+                # Разбираем значения скалярно: pandas StringDtype/str.split
+                # может сохранять pd.NA, который нельзя использовать как bool.
+                phase_values = []
+                cycle_values = []
+                for value in df[label_col].astype("object").tolist():
+                    if is_missing_scalar(value):
+                        phase_values.append(None)
+                        cycle_values.append(None)
+                        continue
+                    raw_label = str(value)
+                    if "," in raw_label:
+                        phase_text, cycle_text = raw_label.split(",", 1)
+                        phase_values.append(phase_text)
+                        cycle_values.append(cycle_text)
+                    else:
+                        phase_values.append(raw_label)
+                        cycle_values.append(None)
+                df["_phase"] = pd.Series(phase_values, index=df.index, dtype="object").map(normalize_phase)
+                embedded_cycle = pd.Series(cycle_values, index=df.index, dtype="object")
+                embedded_cycle_available = any(
+                    not is_missing_scalar(value) for value in cycle_values
+                )
             else:
                 df["_phase"] = "unknown"
 
@@ -247,10 +277,19 @@ def analyze_file_pair(a_info, b_info, file_delta, tolerance_sec: float):
     cycles_a = a.loc[ia, "_cycle"].to_numpy(dtype=object) if n else np.array([], dtype=object)
     cycles_b = b.loc[ib, "_cycle"].to_numpy(dtype=object) if n else np.array([], dtype=object)
 
-    phase_valid = (phases_a != "unknown") & (phases_b != "unknown")
-    phase_equal = phases_a == phases_b
-    cycle_valid = np.array([(x is not None and y is not None) for x, y in zip(cycles_a, cycles_b)], dtype=bool)
-    cycle_equal = cycles_a == cycles_b
+    # Все метки после normalize_* должны быть обычными str/None.
+    # Явно приводим их к bool-массивам, чтобы pd.NA не мог распространиться
+    # в логические маски и вызвать "boolean value of NA is ambiguous".
+    phase_valid = np.fromiter(
+        (x != "unknown" and y != "unknown" for x, y in zip(phases_a, phases_b)),
+        dtype=bool, count=n,
+    )
+    phase_equal = np.fromiter((x == y for x, y in zip(phases_a, phases_b)), dtype=bool, count=n)
+    cycle_valid = np.fromiter(
+        (x is not None and y is not None for x, y in zip(cycles_a, cycles_b)),
+        dtype=bool, count=n,
+    )
+    cycle_equal = np.fromiter((x == y for x, y in zip(cycles_a, cycles_b)), dtype=bool, count=n)
     phase_cycle_valid = phase_valid & cycle_valid
     phase_cycle_equal = phase_equal & cycle_equal
 
