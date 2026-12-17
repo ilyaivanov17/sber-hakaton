@@ -14,3 +14,9 @@
 - вывод и следующий шаг.
 
 Отрицательные результаты тоже сохранять: они помогают не повторять неудачные варианты.
+
+
+## Текущие протоколы
+
+- `exp001_baseline_protocol.md` — baseline cross-sensor SVC и same-sensor controls.
+- `exp002_temperature_calibrated_classification.md` — проверка влияния train-only температурной калибровки на cross-sensor классификацию.
