@@ -56,6 +56,16 @@ Flatten до 3600 признаков — простой первый вариа�
 
 Основное сводное число по каждому направлению — среднее BA по date folds; дополнительно показывать BA каждого fold, чтобы было видно влияние конкретной даты. Не объединять все строки в одну confusion matrix без сохранения fold-метаданных.
 
-## Статус
+## Фактический результат EXP-001 — 18.12.2026
 
-Manifest и 12 date-blocked folds уже построены и сохранены в reports/baseline. Подготовлены scripts/mox_build_features.py и scripts/mox_train_baseline.py. Feature extraction и расчёт метрик на локальных raw CSV ещё не выполнены; raw CSV и NPZ cache остаются только на компьютере пользователя. Реализация preprocessing пока является реконструкцией по текстовому описанию и требует сверки с example_run.ipynb организаторов.
+- Построены признаки для 2 439 CV-eligible пар, ошибок extraction: 0.
+- Выполнены 12 date-blocked folds (3 + 2 + 4 + 3 по Pack).
+- Сохранено 96 строк метрик для двух transfer-направлений и двух same-sensor controls, 19 512 predictions, fold errors: 0.
+- Cross-sensor BA SVC: A→B — 0.1624–0.1667; B→A — 0.1639–0.2340. Для шести классов случайный ориентир BA = 0.1667.
+- Same-sensor BA SVC: A→A — 0.1854–0.4383; B→B — 0.2345–0.5512.
+- Подробный результат: `reports/baseline/model_results_with_controls/`.
+
+Результат остаётся исследовательским, потому что `src/preprocessing.py` — реконструкция по Markdown, а не проверенная копия notebook организаторов. Также требуется подтвердить пары экспериментов и соответствие меток веществ.
+
+Скрипты feature extraction и training используют локальные raw CSV/NPZ cache; эти данные не хранятся в Git.
+
