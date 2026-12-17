@@ -58,4 +58,4 @@ Flatten до 3600 признаков — простой первый вариа�
 
 ## Статус
 
-Схема manifest и split готовится на основе полного отчёта строгой синхронизации. Метрики модели ещё не рассчитаны; raw CSV остаются только локально у пользователя.
+Manifest и 12 date-blocked folds уже построены и сохранены в reports/baseline. Подготовлены scripts/mox_build_features.py и scripts/mox_train_baseline.py. Feature extraction и расчёт метрик на локальных raw CSV ещё не выполнены; raw CSV и NPZ cache остаются только на компьютере пользователя. Реализация preprocessing пока является реконструкцией по текстовому описанию и требует сверки с example_run.ipynb организаторов.
