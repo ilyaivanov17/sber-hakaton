@@ -39,7 +39,7 @@ def as_float(value: Any) -> float | None:
 
 
 def extract_datetime(file_path: str) -> tuple[str, str]:
-    filename = str(file_path).replace("\\\\", "/").rsplit("/", 1)[-1]
+    filename = str(file_path).replace("\\", "/").rsplit("/", 1)[-1]
     match = FILENAME_RE.search(filename)
     if not match:
         raise ValueError(f"Cannot extract date/time from filename: {file_path}")
