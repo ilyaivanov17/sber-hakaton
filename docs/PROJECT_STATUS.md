@@ -2,7 +2,7 @@
 
 **Дата актуализации:** 18.12.2026  
 **Проверенная ветка:** main  
-**Последний известный commit до этой документационной правки:** 00d197bb1e6b3f494a94da30c46011c9b2174977  
+**Коммит с результатами полного joint-direction diagnostics:** `7b31b7c`  
 **Следующая официальная дата загрузки решения по текущему README:** 11.01.2027 23:59 МСК; защита — 30.01.2027. Сверить даты с последней версией положения.
 
 Подробный устойчивый контекст: [PROJECT_CONTEXT.md](PROJECT_CONTEXT.md).
@@ -11,7 +11,9 @@
 
 Инфраструктура данных, строгая синхронизация, feature extraction и baseline-оценка уже созданы. Но перенос классификации A↔B пока не продемонстрирован: cross-sensor Balanced Accuracy близка к 0,1667 (ориентир для шести классов), хотя same-sensor controls в части Pack существенно выше.
 
-Простая калибровка температуры не решила проблему. Следующий приоритет — подтвердить корректность пар/меток и официального preprocessing, а затем разобраться с выбором heating/cooling интервалов и межсенсорными различиями признаков. Не стоит сейчас добавлять сложные модели без этих проверок.
+EXP-002 (температурная калибровка классификатора) не дал устойчивого улучшения. Полный joint-direction diagnostic завершён: независимый выбор окон выглядит приемлемо на контрольных парах Pack_1–3, но не решает проблему температурного overlap Pack_4, особенно для heating. Совместное окно по средней температуре A/B даёт высокий overlap, но использует оба сенсора и допустимо только при соответствующем inference-сценарии.
+
+Главные приоритеты остаются прежними: подтвердить пары/семантику меток и официальный preprocessing, выяснить доступность одного или двух сенсоров при inference, затем отдельно проверить альтернативные признаки на том же CV protocol. Baseline не менять.
 
 ## 2. Выполнено
 
@@ -22,8 +24,10 @@
 - Выполнен EXP-001: bidirectional cross-sensor SVC и same-sensor controls; 96 строк метрик, 19 512 predictions, 0 fold errors.
 - Выполнена диагностика feature shift, validity masks, temperature ranges и выбора heating/cooling участков.
 - Выполнен полный EXP-002: 2 439 paired measurements, 12/12 folds, 144 metric rows, 29 268 predictions, 0 errors.
-- После исправления max-span diagnostics пройден smoke-test joint-direction script: 11 пар, 990 candidate rows, 0 errors.
-- Unit suite ранее запускался пользователем успешно: 5 тестов прошли. Текущий commit после последнего изменения документации отдельно ещё не проверялся.
+- Joint-direction smoke-test после исправления max-span: 11 пар, 990 candidate rows, 0 errors.
+- **Выполнен полный joint-direction diagnostic:** 571 парное измерение, 51 390 candidate rows, 0 pair-level errors; timestamp tolerance 1 sec. Результаты опубликованы в reports/joint_direction_diagnostics/.
+- Пользовательский запуск `py -m py_compile scripts\\mox_joint_direction_diagnostics.py` завершился без ошибок.
+- Unit suite ранее запускался пользователем успешно: 5 тестов прошли. Полный joint-direction запуск не является повторным запуском unit suite.
 
 ## 3. Ключевые численные результаты
 
@@ -61,17 +65,33 @@ Identity полностью воспроизводит baseline на 24 соот
 
 Полный отчёт: reports/temperature_calibrated_baseline_full/report.md.
 
-### Диагностика сегментации и температурного overlap
+### Joint-direction diagnostic: полный прогон 571 пар
 
-Feature shift report показал медианное совместное покрытие validity masks 66–78% в Pack_1–3 и 0% в Pack_4 по текущей независимой реконструкции.
+Метрика overlap — доля сетки 168–395 °C, покрытая пересечением выбранных температурных диапазонов A и B; это не процент совпадения строк по времени. Независимые варианты выбирают своё окно по температурному ряду каждого сенсора, но диагностика выполняется на timestamp-matched строках A/B.
 
-Для Pack_4:
-- старый independent longest-run: около 18,7% температурного overlap cooling и 0% heating;
-- совместный mean_med11_t005 на выборке 571 pair: около 92,5% cooling и 93,7% heating;
-- joint mean использует обе температуры и не является deployable single-sensor rule;
-- последний independent smoke после bugfix: 11 pairs, 990 rows, 0 errors. Для ind_med11_t005 Pack_4 overlap 58,8% cooling и 41,2% heating; 20% heating segments имеют нулевой overlap.
+Для `ind_med11_t005`:
 
-Полный независимый прогон после последнего bugfix ещё не зафиксирован. См. reports/joint_direction_diagnostics/.
+| Pack | Групп | Cooling median / p10 | Heating median / p10 | Zero-overlap cooling / heating |
+|---|---:|---:|---:|---:|
+| Pack_1 | 36 | 82.44% / 77.19% | 81.45% / 81.11% | 0% / 0% |
+| Pack_2 | 36 | 81.56% / 77.75% | 82.27% / 78.24% | 0% / 0% |
+| Pack_3 | 36 | 91.01% / 80.16% | 94.74% / 91.27% | 0% / 0% |
+| Pack_4 | 1 605 | 42.63% / 23.80% | 31.56% / 1.30% | 1.74% / 8.97% |
+
+Pack_1–3 представлены 12 контрольными парами на Pack, не полной выборкой. Pack_4 включает 535 eligible-пар; 1 605 строк summary — это 535 пар × 3 сегментные группы.
+
+В Pack_4 проблема стабильна во всех трёх группах (аналит, воздух, продувка): медианный overlap около 41.6–42.7% cooling и 31.4–31.7% heating. При `ind_med11_t005` медианное покрытие температурной сетки диапазоном A/B: cooling 77.92% / 44.86%, heating 74.96% / 41.01%. Медианная длина выбранных окон A/B — 239/129 строк cooling и 232/124 heating.
+
+`ind_span_med11_t005` не дал существенного улучшения (42.64% cooling, 31.75% heating). Порог `t020` существенно хуже в Pack_4: median overlap 18.69% cooling и 0% heating; zero-overlap 17.76% / 66.04%.
+
+Совместный ориентир `mean_med11_t005` даёт в Pack_4 92.50% cooling и 93.68% heating median overlap, без нулевых пересечений, но выбирает единое окно по средней температуре A/B. Это paired-sensor вариант, не single-sensor rule.
+
+Подробный разбор: [review_2026-12-18.md](../reports/joint_direction_diagnostics/review_2026-12-18.md). Основные файлы:
+- reports/joint_direction_diagnostics/report.md
+- reports/joint_direction_diagnostics/joint_direction_summary.csv
+- reports/joint_direction_diagnostics/joint_direction_candidates.csv
+
+Вывод: не менять production preprocessing и baseline. Новый метод выбора окна пока не подтверждён как общее решение для всех Pack и не оценивался как классификатор.
 
 ## 4. Блокирующие вопросы
 
@@ -86,28 +106,28 @@ Feature shift report показал медианное совместное по
 
 ### P0 — подтвердить ограничения задачи
 
-Получить ответы организаторов на вопросы о парах, метках, официальной предобработке и допустимых данных target sensor. Не делать метод, который использует недоступные или запрещённые во время inference данные.
+Получить ответы организаторов на вопросы о парах, метках, официальной предобработке и допустимых данных target sensor. Уточнить, какие сенсоры доступны в момент inference. Не делать метод, который использует недоступные или запрещённые во время inference данные.
 
-### P1 — закончить диагностику независимого выбора температурного окна
+### P1 — разобрать Pack_4 temperature traces
 
-Последний smoke-test joint-direction после bugfix прошёл. Следующий запуск — полный, с актуальной версией скрипта:
+Полный joint-direction diagnostic завершён. Следующий анализ — пары и фазы Pack_4:
+- построить paired temperature-vs-time traces отдельно для групп аналит/воздух/продувка;
+- проверить смещения температурных диапазонов, длительности и фазовые сдвиги A/B;
+- отдельно изучить heating-сегменты с нулевым или низким overlap;
+- выяснить, сколько строк теряется из-за timestamp matching и влияет ли это на границы выбранных run.
 
-~~~bat
-git pull
-py -m py_compile scripts\mox_joint_direction_diagnostics.py
-py scripts\mox_joint_direction_diagnostics.py --data-root "C:\Users\User\Desktop\Датасеты для хакатона"
-~~~
-
-В последнем отчёте сравнить все independent-варианты отдельно от joint mean/both ориентиров. В первую очередь оценивать температурное и временное пересечение, нулевые overlap сегменты, p10, длину/длительность выбранных интервалов и устойчивость между Pack. Не считать совместный вариант final preprocessing.
+Не делать вывод о физической причине до анализа самих кривых и подтверждения официального preprocessing.
 
 ### P2 — проверить официальный preprocessing
 
-Сверить несколько одних и тех же CSV и промежуточные выходы с notebook организаторов. Особое внимание: порядок первых трёх групп, разбор UserLabel/Cycle, правило выбора длиннейшего run, фильтрация T_mean, интерполяция и знак компенсации. Не менять основной pipeline до сопоставления.
+Сверить одни и те же CSV и промежуточные выходы с notebook организаторов. Особое внимание: порядок первых трёх групп, разбор UserLabel/Cycle, правило выбора длиннейшего run, фильтрация T_mean, интерполяция и знак компенсации. Не менять основной pipeline до сопоставления.
 
 ### P3 — отдельный эксперимент признаков и модели
 
 Только после P0–P2:
 - завести отдельный экспериментальный вариант preprocessing, не перезаписывая baseline;
+- если inference single-sensor, проверять independent selector на полном потоке одного сенсора, не используя pair matching;
+- если paired-sensor preprocessing разрешён, отдельно проверить `mean_med11_t005` как paired-вариант;
 - перестроить отдельный feature cache;
 - обучить и оценить на тех же 12 date folds;
 - сравнить с EXP-001 identity и same-sensor controls;
@@ -119,6 +139,6 @@ py scripts\mox_joint_direction_diagnostics.py --data-root "C:\Users\User\Desktop
 
 ## 6. Локальные команды и безопасность Git
 
-Команды выполняются из корня репозитория. Сырые CSV и NPZ-кэш не загружать в GitHub. Перед добавлением отчётов обязательно проверять git status --short и размеры файлов. Обычно сохранять report.md, metrics_summary.csv, metrics_by_fold.csv, calibration_parameters_by_fold.csv, confusion_matrix.csv и fold_errors.csv; predictions.csv добавлять только при осознанной необходимости.
+Команды выполняются из корня репозитория. Сырые CSV и NPZ-кэш не загружать в GitHub. Перед добавлением отчётов обязательно проверять `git status --short` и размеры файлов. Обычно сохранять report.md, metrics_summary.csv, metrics_by_fold.csv, calibration_parameters_by_fold.csv, confusion_matrix.csv и fold_errors.csv; `predictions.csv` добавлять только при осознанной необходимости.
 
-После каждого эксперимента обновить этот файл и соответствующий protocol.
+После каждого эксперимента обновлять этот файл и соответствующий protocol/review.
