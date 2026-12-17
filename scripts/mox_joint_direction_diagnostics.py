@@ -1,0 +1,283 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""Diagnose paired A/B temperature-direction run selection without changing features."""
+from __future__ import annotations
+
+import argparse
+import sys
+from pathlib import Path, PurePosixPath
+from typing import Any
+
+import numpy as np
+import pandas as pd
+
+ROOT = Path(__file__).resolve().parents[1]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
+from src.preprocessing import GRID_MAX_C, GRID_MIN_C, _extract_direction, read_measurement_csv  # noqa: E402
+
+VARIANTS = (
+    ("mean_raw_t020", 1, 0.20, "mean"),
+    ("mean_med5_t020", 5, 0.20, "mean"),
+    ("mean_med11_t020", 11, 0.20, "mean"),
+    ("mean_med11_t005", 11, 0.05, "mean"),
+    ("both_med11_t005", 11, 0.05, "both"),
+)
+
+
+def resolve(root: Path, rel: str) -> Path:
+    return root.joinpath(*PurePosixPath(str(rel).replace("\\", "/")).parts)
+
+
+def groups_by_key(frame: pd.DataFrame) -> dict[tuple[str, str], pd.DataFrame]:
+    out = {}
+    for (label, cycle), group in frame.groupby(
+        ["_segment_label", "_cycle"], sort=False, dropna=False
+    ):
+        key = ("" if pd.isna(label) else str(label),
+               "" if pd.isna(cycle) else str(cycle))
+        out[key] = group.reset_index(drop=True)
+    return out
+
+
+def timestamp_seconds(frame: pd.DataFrame) -> np.ndarray:
+    values = pd.to_numeric(frame["Timestamp"], errors="coerce").to_numpy(dtype=float)
+    finite = values[np.isfinite(values)]
+    scale = 0.001 if finite.size and np.nanmedian(np.abs(finite)) > 1e11 else 1.0
+    return values * scale
+
+
+def align_one_to_one(a: pd.DataFrame, b: pd.DataFrame, tolerance: float):
+    """Greedy chronological 1:1 match; each source row is used at most once."""
+    ta, tb = timestamp_seconds(a), timestamp_seconds(b)
+    ia, ib, dt = [], [], []
+    i = j = 0
+    while i < len(ta) and j < len(tb):
+        delta = float(ta[i] - tb[j])
+        if abs(delta) <= tolerance:
+            ia.append(i); ib.append(j); dt.append(abs(delta))
+            i += 1; j += 1
+        elif delta < 0:
+            i += 1
+        else:
+            j += 1
+    return np.asarray(ia, int), np.asarray(ib, int), np.asarray(dt, float)
+
+
+def longest_run(mask: np.ndarray):
+    """Return row interval [start, stop) for the longest contiguous true diff run."""
+    idx = np.flatnonzero(mask)
+    if not idx.size:
+        return None
+    breaks = np.flatnonzero(np.diff(idx) > 1) + 1
+    best = max(np.split(idx, breaks), key=len)
+    # A true diff at i spans rows i and i+1.
+    return int(best[0]), int(best[-1] + 2)
+
+
+def current_range(frame: pd.DataFrame, direction: str):
+    try:
+        selected = _extract_direction(frame, direction)
+        t = selected["T_mean"].to_numpy(dtype=float)
+        return len(selected), float(np.min(t)), float(np.max(t))
+    except Exception:
+        return 0, np.nan, np.nan
+
+
+def clip_coverage(lo: float, hi: float) -> float:
+    if not np.isfinite(lo) or not np.isfinite(hi):
+        return 0.0
+    return 100.0 * max(0.0, min(hi, GRID_MAX_C) - max(lo, GRID_MIN_C)) / (GRID_MAX_C - GRID_MIN_C)
+
+
+def smooth(values: np.ndarray, window: int) -> np.ndarray:
+    if window <= 1:
+        return values.copy()
+    return pd.Series(values).rolling(window, center=True, min_periods=1).median().to_numpy()
+
+
+def choose_run(a: np.ndarray, b: np.ndarray, direction: str,
+               window: int, threshold: float, mode: str):
+    sa, sb = smooth(a, window), smooth(b, window)
+    da, db = np.diff(sa), np.diff(sb)
+    if mode == "mean":
+        derivative = np.diff((sa + sb) / 2.0)
+        mask = derivative > threshold if direction == "heating" else derivative < -threshold
+    elif mode == "both":
+        mask = ((da > threshold) & (db > threshold)) if direction == "heating" else (
+            (da < -threshold) & (db < -threshold)
+        )
+    else:
+        raise ValueError(f"Unknown mode: {mode}")
+    return longest_run(mask), sa, sb
+
+
+def inspect_segment(sample_id: str, pack: str, segment_index: int,
+                    key: tuple[str, str], fa: pd.DataFrame, fb: pd.DataFrame,
+                    tolerance: float) -> list[dict[str, Any]]:
+    ia, ib, dt = align_one_to_one(fa, fb, tolerance)
+    if len(ia) < 4:
+        raise ValueError(f"{key}: only {len(ia)} aligned rows within {tolerance:.3f}s")
+
+    ta = fa["T_mean"].to_numpy(dtype=float)[ia]
+    tb = fb["T_mean"].to_numpy(dtype=float)[ib]
+    times = (timestamp_seconds(fa)[ia] + timestamp_seconds(fb)[ib]) / 2.0
+    common = {
+        "sample_id": sample_id, "pack": pack, "segment_index": segment_index,
+        "segment_label": key[0], "cycle": key[1],
+        "aligned_rows": int(len(ia)),
+        "alignment_coverage_pct": 100.0 * len(ia) / max(1, min(len(fa), len(fb))),
+        "timestamp_delta_p50_sec": float(np.quantile(dt, .50)),
+        "timestamp_delta_p95_sec": float(np.quantile(dt, .95)),
+        "timestamp_delta_max_sec": float(np.max(dt)),
+    }
+    records = []
+    for direction in ("cooling", "heating"):
+        ca, cb = current_range(fa, direction), current_range(fb, direction)
+        for variant, window, threshold, mode in VARIANTS:
+            run, sa, sb = choose_run(ta, tb, direction, window, threshold, mode)
+            rec = {
+                **common, "direction": direction, "variant": variant,
+                "smoothing_window_rows": window, "threshold_C_per_sample": threshold,
+                "selection_mode": mode,
+                "current_rows_A": ca[0], "current_min_A_C": ca[1], "current_max_A_C": ca[2],
+                "current_rows_B": cb[0], "current_min_B_C": cb[1], "current_max_B_C": cb[2],
+            }
+            if run is None:
+                rec.update({
+                    "joint_run_rows": 0, "joint_run_duration_sec": 0.0,
+                    "joint_min_A_C": np.nan, "joint_max_A_C": np.nan,
+                    "joint_min_B_C": np.nan, "joint_max_B_C": np.nan,
+                    "joint_coverage_A_pct": 0.0, "joint_coverage_B_pct": 0.0,
+                    "joint_overlap_C": 0.0, "joint_overlap_grid_pct": 0.0,
+                    "direction_agreement_pct": np.nan,
+                })
+            else:
+                start, stop = run
+                xa, xb = ta[start:stop], tb[start:stop]
+                da, db = np.diff(sa[start:stop]), np.diff(sb[start:stop])
+                if direction == "heating":
+                    agree = np.mean((da > 0) & (db > 0)) if len(da) else np.nan
+                else:
+                    agree = np.mean((da < 0) & (db < 0)) if len(da) else np.nan
+                lo_a, hi_a = float(np.min(xa)), float(np.max(xa))
+                lo_b, hi_b = float(np.min(xb)), float(np.max(xb))
+                overlap = max(0.0, min(hi_a, hi_b, GRID_MAX_C) - max(lo_a, lo_b, GRID_MIN_C))
+                rec.update({
+                    "joint_run_rows": int(stop - start),
+                    "joint_run_duration_sec": float(times[stop - 1] - times[start]),
+                    "joint_min_A_C": lo_a, "joint_max_A_C": hi_a,
+                    "joint_min_B_C": lo_b, "joint_max_B_C": hi_b,
+                    "joint_coverage_A_pct": clip_coverage(lo_a, hi_a),
+                    "joint_coverage_B_pct": clip_coverage(lo_b, hi_b),
+                    "joint_overlap_C": overlap,
+                    "joint_overlap_grid_pct": 100.0 * overlap / (GRID_MAX_C - GRID_MIN_C),
+                    "direction_agreement_pct": 100.0 * agree if np.isfinite(agree) else np.nan,
+                })
+            records.append(rec)
+    return records
+
+
+def main() -> int:
+    p = argparse.ArgumentParser(description="Compare independent and paired time-aligned direction runs.")
+    p.add_argument("--data-root", required=True, help="Folder containing Pack_1, Pack_2, ...")
+    p.add_argument("--manifest", default="reports/baseline/measurement_manifest.csv")
+    p.add_argument("--out", default="reports/joint_direction_diagnostics")
+    p.add_argument("--controls-per-pack", type=int, default=12)
+    p.add_argument("--max-pack4", type=int, default=0, help="0 means all eligible Pack_4 pairs.")
+    p.add_argument("--max-time-delta-sec", type=float, default=1.0)
+    args = p.parse_args()
+
+    root = Path(args.data_root).expanduser().resolve()
+    manifest_path = Path(args.manifest).expanduser().resolve()
+    out = Path(args.out).expanduser().resolve()
+    if not root.is_dir() or not manifest_path.is_file():
+        print("ERROR: data root or measurement manifest not found.", file=sys.stderr); return 2
+    if args.max_time_delta_sec <= 0:
+        print("ERROR: --max-time-delta-sec must be positive.", file=sys.stderr); return 2
+
+    m = pd.read_csv(manifest_path, encoding="utf-8-sig", low_memory=False)
+    required = {"sample_id", "pack", "file_A", "file_B", "primary_cv_eligible"}
+    missing = required - set(m.columns)
+    if missing:
+        print(f"ERROR: manifest missing columns: {sorted(missing)}", file=sys.stderr); return 2
+    m = m[m["primary_cv_eligible"].astype(str).str.lower().eq("true")].copy()
+    m = m.sort_values(["pack", "measurement_date", "measurement_time", "run_type"])
+
+    chosen: list[dict[str, Any]] = []
+    for pack in ("Pack_1", "Pack_2", "Pack_3"):
+        part = m[m["pack"] == pack]
+        count = min(max(0, args.controls_per_pack), len(part))
+        if count:
+            chosen.extend(part.iloc[np.linspace(0, len(part) - 1, count, dtype=int)].to_dict("records"))
+    p4 = m[m["pack"] == "Pack_4"]
+    if args.max_pack4 > 0:
+        p4 = p4.head(args.max_pack4)
+    chosen.extend(p4.to_dict("records"))
+    if not chosen:
+        print("ERROR: no eligible paired measurements selected.", file=sys.stderr); return 2
+
+    records, errors = [], []
+    for index, row in enumerate(chosen, start=1):
+        sid, pack = str(row["sample_id"]), str(row["pack"])
+        try:
+            path_a, path_b = resolve(root, str(row["file_A"])), resolve(root, str(row["file_B"]))
+            if not path_a.is_file() or not path_b.is_file():
+                raise FileNotFoundError(f"Missing pair file: A={path_a.is_file()} B={path_b.is_file()}")
+            fa, fb = read_measurement_csv(path_a), read_measurement_csv(path_b)
+            ga, gb = groups_by_key(fa), groups_by_key(fb)
+            if set(ga) != set(gb):
+                raise ValueError(f"Segment keys differ: A-only={set(ga)-set(gb)}, B-only={set(gb)-set(ga)}")
+            if list(ga) != list(gb):
+                raise ValueError(f"Segment order differs: A={list(ga)}, B={list(gb)}")
+            for segment_index, key in enumerate(ga, start=1):
+                records.extend(inspect_segment(
+                    sid, pack, segment_index, key, ga[key], gb[key], args.max_time_delta_sec
+                ))
+        except Exception as exc:
+            errors.append({"sample_id": sid, "pack": pack, "error": f"{type(exc).__name__}: {exc}"})
+        if index % 25 == 0 or index == len(chosen):
+            print(f"Processed {index}/{len(chosen)} paired measurements")
+
+    out.mkdir(parents=True, exist_ok=True)
+    detail = pd.DataFrame(records)
+    pd.DataFrame(errors, columns=["sample_id", "pack", "error"]).to_csv(
+        out / "joint_direction_errors.csv", index=False, encoding="utf-8-sig"
+    )
+    detail.to_csv(out / "joint_direction_candidates.csv", index=False, encoding="utf-8-sig")
+    if not detail.empty:
+        summary = detail.groupby(["pack", "variant", "direction"], dropna=False).agg(
+            segments=("sample_id", "size"),
+            median_aligned_rows=("aligned_rows", "median"),
+            median_run_rows=("joint_run_rows", "median"),
+            median_run_duration_sec=("joint_run_duration_sec", "median"),
+            median_overlap_grid_pct=("joint_overlap_grid_pct", "median"),
+            p10_overlap_grid_pct=("joint_overlap_grid_pct", lambda x: x.quantile(.10)),
+            zero_overlap_pct=("joint_overlap_grid_pct", lambda x: 100.0 * (x <= 0).mean()),
+            median_coverage_A_pct=("joint_coverage_A_pct", "median"),
+            median_coverage_B_pct=("joint_coverage_B_pct", "median"),
+            median_direction_agreement_pct=("direction_agreement_pct", "median"),
+            no_run_pct=("joint_run_rows", lambda x: 100.0 * (x <= 0).mean()),
+        ).reset_index()
+        summary.to_csv(out / "joint_direction_summary.csv", index=False, encoding="utf-8-sig")
+        report = [
+            "# Joint direction-run diagnostic",
+            "",
+            f"- Paired measurements selected: **{len(chosen)}**",
+            f"- Candidate rows: **{len(detail)}**",
+            f"- Pair-level errors: **{len(errors)}**",
+            f"- Timestamp tolerance: **{args.max_time_delta_sec:.3f} sec**",
+            "",
+            "Diagnostic only: the production preprocessing pipeline is not modified.",
+            "The joint interval is selected from timestamp-aligned A/B temperatures; it is not",
+            "yet a proposed final feature definition.",
+        ]
+        (out / "report.md").write_text("\n".join(report) + "\n", encoding="utf-8")
+    print(f"Finished: measurements={len(chosen)}, result_rows={len(records)}, errors={len(errors)}")
+    print(f"Reports: {out}")
+    return 0 if not errors else 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
