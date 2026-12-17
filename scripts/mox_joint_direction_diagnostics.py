@@ -204,7 +204,7 @@ def inspect_segment(sample_id: str, pack: str, segment_index: int,
             # For paired modes, both sensors use one shared time interval. For the
             # independent mode, A and B choose their intervals using only their own
             # temperature trace; overlap is then measured after selection.
-            if mode == "independent":
+            if mode in ("independent", "independent_span"):
                 run_a, run_b = run
             else:
                 run_a = run_b = run
@@ -335,11 +335,40 @@ def main() -> int:
             print(f"Processed {index}/{len(chosen)} paired measurements")
 
     out.mkdir(parents=True, exist_ok=True)
-    detail = pd.DataFrame(records)
-    pd.DataFrame(errors, columns=["sample_id", "pack", "error"]).to_csv(
+    detail_columns = [
+        "sample_id", "pack", "segment_index", "segment_label", "cycle",
+        "aligned_rows", "alignment_coverage_pct", "timestamp_delta_p50_sec",
+        "timestamp_delta_p95_sec", "timestamp_delta_max_sec", "direction",
+        "variant", "smoothing_window_rows", "threshold_C_per_sample", "selection_mode",
+        "current_rows_A", "current_min_A_C", "current_max_A_C",
+        "current_rows_B", "current_min_B_C", "current_max_B_C",
+        "joint_run_rows", "joint_run_duration_sec",
+        "selected_run_rows_A", "selected_run_rows_B",
+        "selected_run_duration_sec_A", "selected_run_duration_sec_B",
+        "selected_start_time_A_sec", "selected_end_time_A_sec",
+        "selected_start_time_B_sec", "selected_end_time_B_sec",
+        "joint_min_A_C", "joint_max_A_C", "joint_min_B_C", "joint_max_B_C",
+        "joint_coverage_A_pct", "joint_coverage_B_pct", "joint_overlap_C",
+        "joint_overlap_grid_pct", "direction_agreement_pct", "temporal_overlap_rows",
+    ]
+    detail = pd.DataFrame(records, columns=detail_columns)
+    error_frame = pd.DataFrame(errors, columns=["sample_id", "pack", "error"])
+    error_frame.to_csv(
         out / "joint_direction_errors.csv", index=False, encoding="utf-8-sig"
     )
-    detail.to_csv(out / "joint_direction_candidates.csv", index=False, encoding="utf-8-sig")
+    detail.to_csv(
+        out / "joint_direction_candidates.csv", index=False, encoding="utf-8-sig"
+    )
+
+    summary_columns = [
+        "pack", "variant", "direction", "segments", "median_aligned_rows",
+        "median_run_rows", "median_run_duration_sec", "median_selected_rows_A",
+        "median_selected_rows_B", "median_selected_duration_A_sec",
+        "median_selected_duration_B_sec", "median_temporal_overlap_rows",
+        "median_overlap_grid_pct", "p10_overlap_grid_pct", "zero_overlap_pct",
+        "median_coverage_A_pct", "median_coverage_B_pct",
+        "median_direction_agreement_pct", "no_run_pct",
+    ]
     if not detail.empty:
         summary = detail.groupby(["pack", "variant", "direction"], dropna=False).agg(
             segments=("sample_id", "size"),
@@ -359,20 +388,25 @@ def main() -> int:
             median_direction_agreement_pct=("direction_agreement_pct", "median"),
             no_run_pct=("joint_run_rows", lambda x: 100.0 * (x <= 0).mean()),
         ).reset_index()
-        summary.to_csv(out / "joint_direction_summary.csv", index=False, encoding="utf-8-sig")
-        report = [
-            "# Joint direction-run diagnostic",
-            "",
-            f"- Paired measurements selected: **{len(chosen)}**",
-            f"- Candidate rows: **{len(detail)}**",
-            f"- Pair-level errors: **{len(errors)}**",
-            f"- Timestamp tolerance: **{args.max_time_delta_sec:.3f} sec**",
-            "",
-            "Diagnostic only: the production preprocessing pipeline is not modified.",
-            "The joint interval is selected from timestamp-aligned A/B temperatures; it is not",
-            "yet a proposed final feature definition.",
-        ]
-        (out / "report.md").write_text("\n".join(report) + "\n", encoding="utf-8")
+    else:
+        summary = pd.DataFrame(columns=summary_columns)
+    summary.to_csv(
+        out / "joint_direction_summary.csv", index=False, encoding="utf-8-sig"
+    )
+
+    report = [
+        "# Joint direction-run diagnostic",
+        "",
+        f"- Paired measurements selected: **{len(chosen)}**",
+        f"- Candidate rows: **{len(detail)}**",
+        f"- Pair-level errors: **{len(errors)}**",
+        f"- Timestamp tolerance: **{args.max_time_delta_sec:.3f} sec**",
+        "",
+        "Diagnostic only: the production preprocessing pipeline is not modified.",
+        "The joint interval is selected from timestamp-aligned A/B temperatures; it is not",
+        "yet a proposed final feature definition.",
+    ]
+    (out / "report.md").write_text("\\n".join(report) + "\\n", encoding="utf-8")
     print(f"Finished: measurements={len(chosen)}, result_rows={len(records)}, errors={len(errors)}")
     print(f"Reports: {out}")
     return 0 if not errors else 1
