@@ -365,3 +365,18 @@ py scripts\mox_exp005_session_integrity.py --data-root "C:\Users\User\Desktop\Д
 ```
 
 The script reads only each source CSV's Timestamp column. It writes metadata-only A/B intervals, chronology gaps, time-gap candidate sessions, fold/session overlap and embargo class-coverage summaries. Candidate sessions are not confirmed physical sessions. See `experiments/exp005_session_integrity_audit.md`.
+
+
+## EXP-006 — temporal embargo sensitivity
+
+This separate runner does not modify the primary baseline trainer or cache. It repeats SVC/Dummy evaluation with the same folds and filters only TRAIN records that are within a selected time distance of any TEST interval. Run 0 minutes as a reproduction control, then 30 and 60 minutes:
+
+```bat
+py -m py_compile scripts\mox_train_embargo.py tests\test_exp006_embargo.py
+py -m unittest discover -s tests -v
+py scripts\mox_train_embargo.py --embargo-minutes 0 --out reports\exp006_embargo_00
+py scripts\mox_train_embargo.py --embargo-minutes 30 --out reports\exp006_embargo_30
+py scripts\mox_train_embargo.py --embargo-minutes 60 --out reports\exp006_embargo_60
+```
+
+This tests local temporal adjacency only. It does not hold out full multi-day candidate sessions and must not be described as session-independent CV. See experiments/exp006_temporal_embargo.md.
