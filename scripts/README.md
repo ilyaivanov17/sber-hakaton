@@ -177,3 +177,8 @@ Smoke-test показал, что \`ind_med11_t005\` не всегда даёт 
     py scripts\mox_joint_direction_diagnostics.py --data-root "ПУТЬ_К_ПАПКЕ_С_ДАТАСЕТОМ" --max-pack4 5 --controls-per-pack 2
 
 Сравните новые \`ind_span_*\` с \`ind_med11_t005\` и парным диагностическим ориентиром \`mean_med11_t005\`. Это экспериментальный критерий, не production preprocessing.
+
+
+## Исправление max-span diagnostics
+
+В версии от 18.12.2026 исправлена распаковка пар независимых интервалов для режима \`independent_span\`. Также summary/report теперь перезаписываются при любом исходе выполнения, чтобы исключить старые агрегаты рядом с пустой выборкой. После \`git pull\` повторить smoke-test. Предыдущий запуск с 0 result rows считать невалидным.
