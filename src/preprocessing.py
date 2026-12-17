@@ -119,7 +119,7 @@ def _mean_temperature(frame: pd.DataFrame) -> pd.Series:
 
 
 def prepare_frame(raw: pd.DataFrame, source_name: str = "<dataframe>") -> pd.DataFrame:
-    """Apply the documented CSV cleanup and extract phase/cycle columns."""
+    """Apply CSV cleanup and preserve the original UserLabel/Cycle segment keys."""
     frame = raw.copy()
     frame.columns = [str(column).strip() for column in frame.columns]
     if "Timestamp" not in frame.columns:
@@ -132,26 +132,32 @@ def prepare_frame(raw: pd.DataFrame, source_name: str = "<dataframe>") -> pd.Dat
     frame = frame.sort_values("Timestamp", kind="mergesort")
     frame = frame.drop_duplicates(subset=["Timestamp"], keep="first").copy()
 
-    label_parts = frame["UserLabel"].astype("object").map(
-        lambda value: str(value).split(",", 1) if not _is_missing(value) else []
-    )
-    phase_raw = label_parts.map(lambda parts: parts[0].strip() if parts else None)
-    embedded_cycle = label_parts.map(
-        lambda parts: parts[1].strip() if len(parts) > 1 else None
-    )
+    def split_user_label(value: Any) -> tuple[str | None, str | None]:
+        if _is_missing(value):
+            return None, None
+        parts = str(value).split(",", 1)
+        label = parts[0].strip()
+        embedded_cycle = parts[1].strip() if len(parts) > 1 else None
+        return (label or None), embedded_cycle
 
-    separate_cycle = (
-        frame["Cycle"].astype("object")
-        if "Cycle" in frame.columns
-        else pd.Series([None] * len(frame), index=frame.index, dtype="object")
-    )
-    if any(not _is_missing(value) for value in separate_cycle.tolist()):
-        cycle_raw = separate_cycle
+    label_parts = frame["UserLabel"].map(split_user_label)
+    frame["_segment_label"] = label_parts.map(lambda parts: parts[0])
+    embedded_cycle = label_parts.map(lambda parts: parts[1])
+
+    if "Cycle" in frame.columns:
+        separate_cycle = frame["Cycle"].astype("object")
+        cycle_raw = pd.Series(
+            [
+                separate if not _is_missing(separate) else embedded
+                for separate, embedded in zip(separate_cycle.tolist(), embedded_cycle.tolist())
+            ],
+            index=frame.index,
+            dtype="object",
+        )
     else:
         cycle_raw = embedded_cycle
-
-    frame["_phase"] = phase_raw.map(normalize_phase)
     frame["_cycle"] = cycle_raw.map(normalize_cycle)
+
     frame["T_mean"] = _mean_temperature(frame)
 
     # The documented default replaces unparseable/missing resistance readings
@@ -164,15 +170,16 @@ def prepare_frame(raw: pd.DataFrame, source_name: str = "<dataframe>") -> pd.Dat
 
     frame = frame.dropna(subset=["T_mean"]).copy()
     frame = frame[
-        (frame["_phase"] != "unknown")
+        frame["_segment_label"].notna()
         & frame["_cycle"].notna()
-        & (frame["_cycle"].astype(str).str.len() > 0)
+        & frame["_segment_label"].astype(str).str.len().gt(0)
     ].copy()
     if frame.empty:
-        raise PreprocessingError(f"{source_name}: no rows left after label/temperature cleanup.")
+        raise PreprocessingError(
+            f"{source_name}: no rows left after UserLabel/Cycle/temperature cleanup."
+        )
 
     return frame.reset_index(drop=True)
-
 
 def read_measurement_csv(path: str | Path) -> pd.DataFrame:
     """Read the minimal set of columns required by the documented pipeline."""
@@ -286,37 +293,40 @@ def _align_segment(frame: pd.DataFrame, direction: str) -> AlignedSegment:
 
 
 def preprocess_frame(raw: pd.DataFrame, source_name: str = "<dataframe>") -> tuple[np.ndarray, dict[str, Any]]:
-    """Convert one measurement DataFrame to the documented (36, 100) tensor."""
+    """Convert the first three ordered UserLabel/Cycle segments to (36, 100)."""
     frame = prepare_frame(raw, source_name)
 
     grouped: list[tuple[str, str, pd.DataFrame]] = []
-    for (phase, cycle), group in frame.groupby(["_phase", "_cycle"], sort=False, dropna=False):
-        if phase != "unknown" and cycle is not None:
-            grouped.append((str(phase), str(cycle), group))
+    for (segment_label, cycle), group in frame.groupby(
+        ["_segment_label", "_cycle"], sort=False, dropna=False
+    ):
+        grouped.append((str(segment_label), str(cycle), group))
 
-    observed_phases = [phase for phase, _, _ in grouped]
-    if tuple(observed_phases) != PHASE_ORDER:
+    # The organizers' pipeline groups by (UserLabel, Cycle), then uses
+    # segment indices 0, 1 and 2 as measurement cycles 1, 2 and 3.
+    if len(grouped) < 3:
+        observed = [(label, cycle) for label, cycle, _ in grouped]
         raise PreprocessingError(
-            f"{source_name}: expected phase groups in order {PHASE_ORDER}, got {tuple(observed_phases)}. "
-            "Check UserLabel parsing/order before using this measurement."
+            f"{source_name}: expected at least three ordered UserLabel/Cycle segments, "
+            f"found {len(grouped)}: {observed}"
         )
 
-    aligned: dict[str, dict[str, AlignedSegment]] = {}
-    cycles = []
-    for phase, cycle, group in grouped:
-        cycles.append(cycle)
-        aligned[phase] = {}
+    selected = grouped[:3]
+    aligned: list[dict[str, AlignedSegment]] = []
+    for segment_label, cycle, group in selected:
+        segment: dict[str, AlignedSegment] = {}
         for direction in ("cooling", "heating"):
-            segment = _extract_direction(group, direction)
-            aligned[phase][direction] = _align_segment(segment, direction)
+            selected_direction = _extract_direction(group, direction)
+            segment[direction] = _align_segment(selected_direction, direction)
+        aligned.append(segment)
 
     blocks = []
     for direction in ("cooling", "heating"):
-        air = aligned["air"][direction]
-        analyte = aligned["analyte"][direction]
-        purge = aligned["purge"][direction]
-        common_mask = air.mask & analyte.mask & purge.mask
-        compensated = (air.values + purge.values) / 2.0 - analyte.values
+        first = aligned[0][direction]
+        second = aligned[1][direction]
+        third = aligned[2][direction]
+        common_mask = first.mask & second.mask & third.mask
+        compensated = (first.values + third.values) / 2.0 - second.values
         compensated[:, ~common_mask] = 0.0
         block = np.vstack([compensated, common_mask.astype(np.float32)[None, :]])
         blocks.append(block)
@@ -327,19 +337,23 @@ def preprocess_frame(raw: pd.DataFrame, source_name: str = "<dataframe>") -> tup
     if not np.isfinite(features).all():
         raise PreprocessingError(f"{source_name}: feature tensor contains NaN or infinity.")
 
+    segment_order = [
+        f"{label} [Cycle {cycle}]" for label, cycle, _ in selected
+    ]
     metadata = {
-        "phase_order": list(observed_phases),
-        "cycle_values": cycles,
+        "segment_order": segment_order,
+        "cycle_values": [cycle for _, cycle, _ in selected],
+        "segment_labels": [label for label, _, _ in selected],
+        "extra_segment_groups_ignored": max(0, len(grouped) - 3),
         "rows_after_cleanup": int(len(frame)),
         "segment_rows": {
-            phase: int(len(group))
-            for phase, _, group in grouped
+            f"{label} [Cycle {cycle}]": int(len(group))
+            for label, cycle, group in selected
         },
         "cooling_valid_grid_points": int(blocks[0][-1].sum()),
         "heating_valid_grid_points": int(blocks[1][-1].sum()),
     }
     return features, metadata
-
 
 def preprocess_csv(path: str | Path) -> tuple[np.ndarray, dict[str, Any]]:
     raw = read_measurement_csv(path)
