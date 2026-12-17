@@ -10,10 +10,10 @@ from src.preprocessing import normalize_phase, preprocess_frame
 
 def make_synthetic_measurement() -> pd.DataFrame:
     rows = []
-    phases = [
-        ("воздух, цикл 1", "air", 0.0),
-        ("аналит, цикл 1", "analyte", 0.2),
-        ("продувка, цикл 1", "purge", 0.4),
+    segments = [
+        ("Analyte_1, цикл 1", 0.0),
+        ("Analyte_1, цикл 2", 0.2),
+        ("Analyte_1, цикл 3", 0.4),
     ]
     n_half = 160
     cooling = np.linspace(395.0, 168.0, n_half, endpoint=True)
@@ -22,7 +22,7 @@ def make_synthetic_measurement() -> pd.DataFrame:
     ts = 1_800_000_000_000.0
     row_index = 0
 
-    for raw_label, _, phase_offset in phases:
+    for raw_label, segment_offset in segments:
         for temp in temperature_cycle:
             row = {
                 "Timestamp": ts + row_index * 100.0,
@@ -34,7 +34,7 @@ def make_synthetic_measurement() -> pd.DataFrame:
                 row[f"R{channel_index}"] = (
                     800_000.0 + channel_index * 20_000.0
                     + (temp - 168.0) * (120.0 + channel_index)
-                    + phase_offset * 100_000.0
+                    + segment_offset * 100_000.0
                 )
             rows.append(row)
             row_index += 1
@@ -42,17 +42,22 @@ def make_synthetic_measurement() -> pd.DataFrame:
 
 
 class TestPreprocessing(unittest.TestCase):
-    def test_russian_phase_normalization(self):
-        self.assertEqual(normalize_phase("воздух, цикл 1"), "air")
-        self.assertEqual(normalize_phase("аналит, цикл 1"), "analyte")
-        self.assertEqual(normalize_phase("продувка, цикл 1"), "purge")
+    def test_russian_phase_normalization_helper(self):
+        # Kept as a text-normalization utility; phase names are not used to
+        # identify p1/p2/p3 in the official feature pipeline.
+        self.assertEqual(normalize_phase("воздух"), "air")
+        self.assertEqual(normalize_phase("аналит"), "analyte")
+        self.assertEqual(normalize_phase("продувка"), "purge")
 
-    def test_feature_tensor_contract(self):
+    def test_feature_tensor_uses_ordered_userlabel_cycle_segments(self):
         features, metadata = preprocess_frame(make_synthetic_measurement(), "synthetic")
         self.assertEqual(features.shape, (36, 100))
         self.assertEqual(features.dtype, np.float32)
         self.assertTrue(np.isfinite(features).all())
-        self.assertEqual(metadata["phase_order"], ["air", "analyte", "purge"])
+        self.assertEqual(metadata["cycle_values"], ["1", "2", "3"])
+        self.assertEqual(len(metadata["segment_order"]), 3)
+        self.assertEqual(metadata["segment_labels"], ["Analyte_1"] * 3)
+        self.assertEqual(metadata["extra_segment_groups_ignored"], 0)
         self.assertGreater(metadata["cooling_valid_grid_points"], 0)
         self.assertGreater(metadata["heating_valid_grid_points"], 0)
 
