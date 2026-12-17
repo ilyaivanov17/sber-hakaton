@@ -153,3 +153,12 @@ Pack_1–3 представлены 12 контрольными парами н�
 Команды выполняются из корня репозитория. Сырые CSV и NPZ-кэш не загружать в GitHub. Перед добавлением отчётов обязательно проверять `git status --short` и размеры файлов. Обычно сохранять report.md, metrics_summary.csv, metrics_by_fold.csv, calibration_parameters_by_fold.csv, confusion_matrix.csv и fold_errors.csv; `predictions.csv` добавлять только при осознанной необходимости.
 
 После каждого эксперимента обновлять этот файл и соответствующий protocol/review.
+
+
+### EXP-004: smoke build выполнен, CV пока не оценён
+
+Пользователь выполнил py_compile и полный unit suite: 12/12 тестов прошли. Для обоих вариантов EXP-004 построено по 12 измерений без ошибок; это только feature-builder smoke-test (первые 12 samples, Pack_1), не полный cache для CV.
+
+Trainer был запущен на неполных кэшах и вернул 0 metric rows / 12 fold errors для каждого варианта. Это ожидаемо: полный trainer требует features для всех sample_id из fold_assignments.csv. Эти результаты не являются оценкой SVC и не означают BA=0. **Полный feature build на всех 2 439 eligible-парах ещё не выполнен, поэтому EXP-004 model evaluation не состоялся.**
+
+В trainer добавлена preflight-проверка полноты cache, которая теперь остановит неполный запуск до fold loop. Проверить новую версию, затем выполнить оба полных feature build по протоколу EXP-004; только после feature_report success/cached=2439 и errors=0 запускать trainer.
