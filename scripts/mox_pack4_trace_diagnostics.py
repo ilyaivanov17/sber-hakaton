@@ -177,8 +177,8 @@ def run_fields(run, suffix: str) -> dict[str, Any]:
         "temperature_max_C", "temperature_span_C", "endpoint_delta_C",
     )
     if run is None:
-        return {f"{name}_{suffix}": (0 if name == "rows" else np.nan) for name in names}
-    return {f"{name}_{suffix}": run[name] for name in names}
+        return {f"selected_{name}_{suffix}": (0 if name == "rows" else np.nan) for name in names}
+    return {f"selected_{name}_{suffix}": run[name] for name in names}
 
 
 def candidate_pair_upper_bounds(runs_a, runs_b) -> tuple[float, float]:
@@ -291,10 +291,14 @@ def make_trace_plot(
     trace_groups = []
     for key in ga:
         item = {"label": key[0], "cycle": key[1]}
+        all_times = np.concatenate([
+            timestamp_seconds(ga[key]), timestamp_seconds(gb[key])
+        ])
+        time_origin = float(np.min(all_times)) if len(all_times) else 0.0
         for sensor, group in (("A", ga[key]), ("B", gb[key])):
             times = timestamp_seconds(group)
             if len(times):
-                times = (times - float(np.min(times))) / 60.0
+                times = (times - time_origin) / 60.0
             item[sensor] = {
                 "time": times,
                 "temp": group["T_mean"].to_numpy(dtype=float),
@@ -477,8 +481,8 @@ def main() -> int:
                 "p10_overlap_pct": float(overlaps.quantile(0.10)),
                 "zero_overlap_pct": float(100.0 * (overlaps <= 0).mean()),
                 "median_temporal_overlap_pct": float(group["temporal_overlap_shorter_run_pct"].median()),
-                "median_run_rows_A": float(group["rows_A_A"].median()),
-                "median_run_rows_B": float(group["rows_A_B"].median()),
+                "median_run_rows_A": float(group["selected_rows_A"].median()),
+                "median_run_rows_B": float(group["selected_rows_B"].median()),
                 "median_candidate_runs_A": float(group["run_count_A"].median()),
                 "median_candidate_runs_B": float(group["run_count_B"].median()),
                 "median_candidate_best_overlap_pct": float(group["candidate_pair_best_temperature_overlap_pct"].median()),
