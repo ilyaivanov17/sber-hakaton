@@ -38,7 +38,7 @@ Embargo distance is the minimum temporal separation between a TRAIN paired inter
 
 ```cmd
 py -m py_compile scripts\mox_exp005_session_integrity.py
-py -m unittest tests.test_exp005_session_integrity -v
+py -m unittest discover -s tests -v
 py scripts\mox_exp005_session_integrity.py --data-root "C:\Users\User\Desktop\Датасеты для хакатона" --out reports\exp005_session_integrity
 ```
 
