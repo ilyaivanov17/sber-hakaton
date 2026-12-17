@@ -292,7 +292,18 @@ def _align_segment(frame: pd.DataFrame, direction: str) -> AlignedSegment:
     return AlignedSegment(values=output.astype(np.float32), mask=mask.astype(bool))
 
 
-def preprocess_frame(raw: pd.DataFrame, source_name: str = "<dataframe>") -> tuple[np.ndarray, dict[str, Any]]:
+def preprocess_frame(
+    raw: pd.DataFrame,
+    source_name: str = "<dataframe>",
+    temperature_mapper: Any | None = None,
+) -> tuple[np.ndarray, dict[str, Any]]:
+    """Convert the first three ordered segments to (36, 100).
+
+    Optional temperature_mapper(values, direction) maps the selected direction's
+    temperature coordinate before interpolation. Direction runs are always
+    selected on the original sensor temperature, so a calibration cannot change
+    which source time window is selected.
+    """
     """Convert the first three ordered UserLabel/Cycle segments to (36, 100)."""
     frame = prepare_frame(raw, source_name)
 
@@ -316,7 +327,28 @@ def preprocess_frame(raw: pd.DataFrame, source_name: str = "<dataframe>") -> tup
     for segment_label, cycle, group in selected:
         segment: dict[str, AlignedSegment] = {}
         for direction in ("cooling", "heating"):
+            # Preserve the original direction-run selection. The optional
+            # temperature mapping changes only the interpolation coordinate.
             selected_direction = _extract_direction(group, direction)
+            if temperature_mapper is not None:
+                original_temperature = selected_direction["T_mean"].to_numpy(
+                    dtype=np.float64
+                )
+                mapped_temperature = np.asarray(
+                    temperature_mapper(original_temperature, direction),
+                    dtype=np.float64,
+                )
+                if mapped_temperature.shape != original_temperature.shape:
+                    raise PreprocessingError(
+                        f"{source_name}: temperature mapper returned shape "
+                        f"{mapped_temperature.shape}, expected {original_temperature.shape}."
+                    )
+                if not np.isfinite(mapped_temperature).all():
+                    raise PreprocessingError(
+                        f"{source_name}: temperature mapper returned non-finite values."
+                    )
+                selected_direction = selected_direction.copy()
+                selected_direction["T_mean"] = mapped_temperature
             segment[direction] = _align_segment(selected_direction, direction)
         aligned.append(segment)
 
@@ -355,6 +387,9 @@ def preprocess_frame(raw: pd.DataFrame, source_name: str = "<dataframe>") -> tup
     }
     return features, metadata
 
-def preprocess_csv(path: str | Path) -> tuple[np.ndarray, dict[str, Any]]:
+def preprocess_csv(
+    path: str | Path,
+    temperature_mapper: Any | None = None,
+) -> tuple[np.ndarray, dict[str, Any]]:
     raw = read_measurement_csv(path)
-    return preprocess_frame(raw, str(path))
+    return preprocess_frame(raw, str(path), temperature_mapper=temperature_mapper)
