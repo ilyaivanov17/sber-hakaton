@@ -35,3 +35,13 @@ venv/
 *.tmp
 .DS_Store
 Thumbs.db
+
+# EXP-007 local diagnostic tables (keep pair-level results out of Git)
+/reports/exp007_domain_shift*/exp007_pair_channel_metrics.csv
+/reports/exp007_domain_shift*/exp007_sample_shift.csv
+/reports/exp007_domain_shift*/exp007_shift_by_class_date.csv
+/reports/exp007_domain_shift*/exp007_masks_by_class_date.csv
+/reports/exp007_domain_shift*/exp007_class_separability.csv
+/reports/exp007_domain_shift*/exp007_oof_error_association.csv
+/reports/exp007_domain_shift*/exp007_oof_error_by_shift_quartile.csv
+/reports/exp007_domain_shift*/exp007_errors.csv
