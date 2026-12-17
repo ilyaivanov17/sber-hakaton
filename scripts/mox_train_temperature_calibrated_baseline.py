@@ -147,41 +147,63 @@ def load_cached_pair(
 def build_source_features(
     rows: list[dict[str, Any]],
     source_sensor: str,
-    variant: str,
+    variants: tuple[str, ...],
     fitted: dict[str, Any],
     data_root: Path,
-    feature_dir: Path,
-    feature_map: dict[str, str],
-    feature_cache: dict[str, tuple[np.ndarray, np.ndarray]],
-) -> np.ndarray:
-    mapper = make_temperature_mapper(variant, fitted)
-    features: list[np.ndarray] = []
+) -> dict[str, np.ndarray | Exception]:
+    """Build calibrated variants while reading each source CSV only once."""
+    requested = [
+        variant for variant in variants
+        if variant in ("affine_direction", "isotonic_direction")
+    ]
+    mappers = {
+        variant: make_temperature_mapper(variant, fitted)
+        for variant in requested
+    }
+    features: dict[str, list[np.ndarray]] = {variant: [] for variant in requested}
+    errors: dict[str, Exception] = {}
+
     for row in rows:
         sample_id = str(row["sample_id"])
-        if variant == "identity":
-            pair = load_cached_pair(
-                sample_id, feature_dir, feature_map, feature_cache
-            )
-            feature = pair[0] if source_sensor == "A" else pair[1]
-        else:
-            source_path = resolve(data_root, str(row[f"file_{source_sensor}"]))
+        source_path = resolve(data_root, str(row[f"file_{source_sensor}"]))
+        try:
             if not source_path.is_file():
                 raise FileNotFoundError(f"{sample_id}: source file not found: {source_path}")
             raw = read_measurement_csv(source_path)
-            tensor, _ = preprocess_frame(
-                raw,
-                str(source_path),
-                temperature_mapper=mapper,
+        except Exception as exc:
+            for variant in requested:
+                errors.setdefault(
+                    variant,
+                    RuntimeError(f"{sample_id}: cannot load {source_path}: {exc}"),
+                )
+            continue
+
+        for variant in requested:
+            if variant in errors:
+                continue
+            try:
+                tensor, _ = preprocess_frame(
+                    raw, str(source_path), temperature_mapper=mappers[variant]
+                )
+                if tensor.shape != (36, 100) or not np.isfinite(tensor).all():
+                    raise ValueError(f"{sample_id}: invalid calibrated tensor")
+                features[variant].append(
+                    tensor.reshape(-1).astype(np.float32)
+                )
+            except Exception as exc:
+                errors[variant] = exc
+
+    result: dict[str, np.ndarray | Exception] = {}
+    for variant in requested:
+        if variant in errors:
+            result[variant] = errors[variant]
+        elif not features[variant]:
+            result[variant] = ValueError(
+                f"No source training features were constructed for {variant}."
             )
-            if tensor.shape != (36, 100) or not np.isfinite(tensor).all():
-                raise ValueError(f"{sample_id}: invalid calibrated tensor")
-            feature = tensor.reshape(-1)
-        features.append(np.asarray(feature, dtype=np.float32))
-
-    if not features:
-        raise ValueError("No source training features were constructed.")
-    return np.vstack(features)
-
+        else:
+            result[variant] = np.vstack(features[variant])
+    return result
 
 def build_target_features(
     rows: list[dict[str, Any]],
@@ -484,18 +506,35 @@ def main() -> int:
                 })
                 continue
 
+            calibrated_features = build_source_features(
+                train_records,
+                source_sensor,
+                ("affine_direction", "isotonic_direction"),
+                fitted,
+                data_root,
+            )
+
             for variant in VARIANTS:
                 try:
-                    x_train = build_source_features(
-                        train_records,
-                        source_sensor,
-                        variant,
-                        fitted,
-                        data_root,
-                        feature_dir,
-                        feature_map,
-                        feature_cache,
-                    )
+                    if variant == "identity":
+                        identity_pairs = [
+                            load_cached_pair(
+                                str(row["sample_id"]),
+                                feature_dir,
+                                feature_map,
+                                feature_cache,
+                            )
+                            for row in train_records
+                        ]
+                        x_train = np.vstack([
+                            pair[0] if source_sensor == "A" else pair[1]
+                            for pair in identity_pairs
+                        ])
+                    else:
+                        calibrated_result = calibrated_features[variant]
+                        if isinstance(calibrated_result, Exception):
+                            raise calibrated_result
+                        x_train = calibrated_result
                     if x_train.shape[0] != len(y_train) or x_test.shape[0] != len(y_test):
                         raise ValueError(
                             f"feature/label size mismatch: train={x_train.shape}, "
