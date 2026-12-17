@@ -201,13 +201,13 @@ Smoke-test показал, что \`ind_med11_t005\` не всегда даёт 
 ```bat
 git pull
 py -m py_compile scripts\\mox_temperature_calibration_diagnostics.py
-py scripts\\mox_temperature_calibration_diagnostics.py --data-root "C:\\Users\\User\\Desktop\\Датасеты для хакатона" --max-samples-per-pack 12
+py scripts\\mox_temperature_calibration_diagnostics.py --data-root "C:\Users\User\Desktop\Датасеты для хакатона" --max-samples-per-pack 12
 ```
 
 Если smoke-test проходит без ошибок и summary содержит результаты по всем четырём Pack, выполнить полный прогон:
 
 ```bat
-py scripts\\mox_temperature_calibration_diagnostics.py --data-root "C:\\Users\\User\\Desktop\\Датасеты для хакатона"
+py scripts\\mox_temperature_calibration_diagnostics.py --data-root "C:\Users\User\Desktop\Датасеты для хакатона"
 ```
 
 Результаты сохраняются в `reports/temperature_calibration/`:
@@ -245,7 +245,7 @@ py scripts\\mox_temperature_calibration_diagnostics.py --data-root "C:\\Users\\U
 git pull
 py -m unittest discover -s tests -v
 py -m py_compile scripts\\mox_train_temperature_calibrated_baseline.py
-py scripts\\mox_train_temperature_calibrated_baseline.py --data-root "C:\\Users\\User\\Desktop\\Датасеты для хакатона" --smoke-per-class-date 1 --out reports\\temperature_calibrated_baseline_smoke
+py scripts\\mox_train_temperature_calibrated_baseline.py --data-root "C:\Users\User\Desktop\Датасеты для хакатона" --smoke-per-class-date 1 --out reports\\temperature_calibrated_baseline_smoke
 ```
 
 При ожидаемой полноте всех 12 date folds smoke-test выберет 72 измерения, даст 144 строки метрик и 864 предсказания. Проверяйте, что ошибок 0 и что в summary присутствуют все Pack, направления и варианты.
@@ -253,7 +253,7 @@ py scripts\\mox_train_temperature_calibrated_baseline.py --data-root "C:\\Users\
 Только после проверки smoke-test запускайте полный эксперимент:
 
 ```bat
-py scripts\\mox_train_temperature_calibrated_baseline.py --data-root "C:\\Users\\User\\Desktop\\Датасеты для хакатона"
+py scripts\\mox_train_temperature_calibrated_baseline.py --data-root "C:\Users\User\Desktop\Датасеты для хакатона"
 ```
 
 Выходы в `reports/temperature_calibrated_baseline/`:
@@ -306,15 +306,15 @@ Smoke-test:
 
 ```bat
 git pull
-py -m py_compile scripts\\mox_pack4_trace_diagnostics.py
+py -m py_compile scripts\mox_pack4_trace_diagnostics.py
 py -m unittest discover -s tests -p test_pack4_trace_diagnostics.py -v
-py scripts\\mox_pack4_trace_diagnostics.py --data-root "C:\\Users\\User\\Desktop\\Датасеты для хакатона" --max-measurements 5 --trace-samples 2
+py scripts\mox_pack4_trace_diagnostics.py --data-root "C:\Users\User\Desktop\Датасеты для хакатона" --max-measurements 5 --trace-samples 2
 ```
 
 Полный прогон после успешного smoke-test:
 
 ```bat
-py scripts\\mox_pack4_trace_diagnostics.py --data-root "C:\\Users\\User\\Desktop\\Датасеты для хакатона"
+py scripts\mox_pack4_trace_diagnostics.py --data-root "C:\Users\User\Desktop\Датасеты для хакатона"
 ```
 
 Выходы в `reports/pack4_trace_diagnostics/`: агрегаты, метрики по паре/сегменту, список всех кандидатных монотонных runs и SVG-графики температурных кривых для пар с наименьшим heating overlap. Скрипт не копирует исходные CSV, не меняет feature cache и не обучает модель. Полный протокол: `experiments/exp003_pack4_temperature_trace_diagnostics.md`.
