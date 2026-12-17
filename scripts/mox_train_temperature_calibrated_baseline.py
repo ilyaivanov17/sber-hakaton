@@ -320,6 +320,10 @@ def main() -> int:
 
     selected_ids = set(manifest["sample_id"].astype(str))
     folds = folds[folds["sample_id"].astype(str).isin(selected_ids)].copy()
+    manifest_lookup = {
+        str(row["sample_id"]): row
+        for row in manifest.to_dict("records")
+    }
     feature_manifest = feature_manifest[
         feature_manifest["status"].isin(["ok", "cached"])
     ].copy()
@@ -400,8 +404,20 @@ def main() -> int:
         class_order = class_order_by_pack[pack]
         train_rows = fold[fold["split"] == "TRAIN"].sort_values("sample_id")
         test_rows = fold[fold["split"] == "TEST"].sort_values("sample_id")
-        train_records = train_rows.to_dict("records")
-        test_records = test_rows.to_dict("records")
+        # Fold assignments hold IDs/labels/splits; enrich them with local
+        # manifest paths and measurement metadata for raw paired-file access.
+        def enrich_fold_row(row: dict[str, Any]) -> dict[str, Any]:
+            sample_id = str(row["sample_id"])
+            if sample_id not in manifest_lookup:
+                raise KeyError(f"{sample_id}: missing from selected measurement manifest")
+            return {**manifest_lookup[sample_id], **row}
+
+        train_records = [
+            enrich_fold_row(row) for row in train_rows.to_dict("records")
+        ]
+        test_records = [
+            enrich_fold_row(row) for row in test_rows.to_dict("records")
+        ]
 
         y_train = np.asarray([str(row["class_label"]) for row in train_records], dtype=str)
         y_test = np.asarray([str(row["class_label"]) for row in test_records], dtype=str)
