@@ -339,6 +339,15 @@ def preprocess_frame(
     temperature_coordinate='relative' maps that sweep's own range linearly
     onto the canonical interpolation grid.
     """
+    if direction_selector not in {"baseline", "med11_t005_longest"}:
+        raise ValueError(f"Unknown direction selector: {direction_selector}")
+    if temperature_coordinate not in {"absolute", "relative"}:
+        raise ValueError(f"Unknown temperature coordinate: {temperature_coordinate}")
+    if temperature_mapper is not None and temperature_coordinate != "absolute":
+        raise ValueError(
+            "temperature_mapper cannot be combined with relative temperature coordinates."
+        )
+
     frame = prepare_frame(raw, source_name)
 
     grouped: list[tuple[str, str, pd.DataFrame]] = []
