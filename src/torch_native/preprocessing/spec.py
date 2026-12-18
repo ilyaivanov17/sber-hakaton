@@ -16,6 +16,7 @@ _SWEEP_TIE_BREAK_POLICIES = {"earliest", "latest"}
 _SHORT_FILTER_POLICIES = {"reject", "skip"}
 _FILTER_EDGE_POLICIES = {"steady_state", "zero_state", "reflect_pad"}
 _INTERPOLATION_DOMAINS = {"resistance", "conductance"}
+_INTERPOLATION_BOUNDARY_CONDITIONS = {"not_a_knot"}
 _MONOTONICITY_POLICIES = {"reject", "drop_non_increasing"}
 _COMPENSATION_DIRECTIONS = {"air_minus_cycle2", "cycle2_minus_air"}
 _CSV_REPAIR_POLICIES = {"strict_known_repairs", "reject_malformed"}
@@ -45,6 +46,8 @@ class PreprocessingSpec:
     filter_edge_policy: str | None = None
     filter_pad_length: int | None = None
     interpolation_kind: str = "cubic"
+    interpolation_boundary_condition: str = "not_a_knot"
+    interpolation_min_points: int = 4
     interpolation_domain: str | None = None
     monotonicity_policy: str | None = None
     compensation_direction: str | None = None
@@ -91,6 +94,8 @@ class PreprocessingSpec:
             raise PreprocessingSpecError("filter_cutoff_hz must lie strictly below the Nyquist frequency.")
         if self.interpolation_kind != "cubic":
             raise PreprocessingSpecError("Only the documented cubic interpolation kind is currently represented.")
+        if self.interpolation_min_points < 4:
+            raise PreprocessingSpecError("Cubic interpolation requires interpolation_min_points >= 4.")
 
         self._validate_choice("sweep_tie_break_policy", self.sweep_tie_break_policy, _SWEEP_TIE_BREAK_POLICIES)
         self._validate_choice("filter_application", self.filter_application, _FILTER_APPLICATIONS)
@@ -102,6 +107,7 @@ class PreprocessingSpec:
             raise PreprocessingSpecError("filter_pad_length is only valid when filter_edge_policy is reflect_pad.")
         if self.filter_application == "causal" and self.filter_edge_policy == "reflect_pad":
             raise PreprocessingSpecError("reflect_pad is only supported for zero_phase_filtfilt filtering.")
+        self._validate_choice("interpolation_boundary_condition", self.interpolation_boundary_condition, _INTERPOLATION_BOUNDARY_CONDITIONS)
         self._validate_choice("interpolation_domain", self.interpolation_domain, _INTERPOLATION_DOMAINS)
         self._validate_choice("monotonicity_policy", self.monotonicity_policy, _MONOTONICITY_POLICIES)
         self._validate_choice("compensation_direction", self.compensation_direction, _COMPENSATION_DIRECTIONS)
@@ -132,6 +138,19 @@ class PreprocessingSpec:
         if self.filter_edge_policy == "reflect_pad" and self.filter_pad_length is None:
             unresolved.append("filter_pad_length")
         return tuple(unresolved)
+
+    @property
+    def interpolation_unresolved_fields(self) -> tuple[str, ...]:
+        names = ("interpolation_domain", "monotonicity_policy")
+        return tuple(name for name in names if getattr(self, name) is None)
+
+    def require_interpolation_configured(self) -> "PreprocessingSpec":
+        if self.interpolation_unresolved_fields:
+            missing = ", ".join(self.interpolation_unresolved_fields)
+            raise PreprocessingSpecError(
+                "Cubic interpolation is not configured; explicitly set: " + missing
+            )
+        return self
 
     @property
     def is_executable(self) -> bool:
