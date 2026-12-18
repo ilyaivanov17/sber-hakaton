@@ -84,7 +84,7 @@
 
 - 2026.07.14 - data_preprocessing_pipeline.md в корне репозитория — описание notebook default pipeline.
 - src/preprocessing.py — существующая независимая reconstruction, изучена read-only.
-- Инвентаризирован src/torch_native: preprocessing module пока отсутствует; tests/torch_native/test_preprocessing.py и scripts/build_torch_cache.py также отсутствуют.
+- В src/torch_native/preprocessing добавлены spec.py, segmentation.py, features.py и package exports; tests/torch_native/test_preprocessing.py содержит новые synthetic tests. csv_reader.py, filtering.py, interpolation.py и scripts/build_torch_cache.py пока отсутствуют.
 
 Подробное сравнение каждого этапа и unresolved questions: [PT-004 preprocessing audit](PT004_PREPROCESSING_RECONSTRUCTION_AUDIT.md).
 
