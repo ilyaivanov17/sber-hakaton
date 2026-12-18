@@ -54,6 +54,19 @@ class TestTorchMetrics(unittest.TestCase):
         )
         self.assertTrue(torch.isfinite(diagnostic.balanced_accuracy))
 
+    @unittest.skipUnless(torch.cuda.is_available(), "CUDA is not available in this environment.")
+    def test_confusion_matrix_cuda_with_deterministic_algorithms(self) -> None:
+        y_true = torch.tensor([0, 1, 2, 0, 1, 2], dtype=torch.int64, device="cuda")
+        y_pred = torch.tensor([0, 1, 0, 0, 2, 2], dtype=torch.int64, device="cuda")
+        previous = torch.are_deterministic_algorithms_enabled()
+        try:
+            torch.use_deterministic_algorithms(True)
+            result = compute_classification_metrics(y_true, y_pred, class_count=3)
+            self.assertEqual(result.confusion_matrix.device.type, "cuda")
+            self.assertAlmostEqual(float(result.balanced_accuracy.item()), 2.0 / 3.0, places=8)
+        finally:
+            torch.use_deterministic_algorithms(previous)
+
     def test_shape_range_and_device_contracts(self) -> None:
         with self.assertRaises(ValueError):
             build_confusion_matrix(
