@@ -175,7 +175,7 @@ class TestTemperatureGridInterpolation(unittest.TestCase):
             spec=interpolation_spec(monotonicity="drop_non_increasing"),
         )
         self.assertEqual(result.source_indices.tolist(), [0, 1, 4, 5])
-        self.assertEqual(result.mask.tolist(), [True] * 11)
+        self.assertEqual(result.mask.tolist(), [True] * 9 + [False] * 2)
 
     def test_cubic_interpolation_requires_four_retained_samples(self) -> None:
         temperature = torch.tensor([0.0, 2.0, 1.0, 3.0], dtype=torch.float64)
