@@ -93,13 +93,21 @@ def _validate_history(
     for expected_epoch, record in enumerate(history, start=1):
         if not isinstance(record, EpochRecord):
             raise TypeError("Training history entries must be EpochRecord values.")
-        if isinstance(record.epoch, bool) or record.epoch != expected_epoch:
-            raise ValueError("Training history epochs must be contiguous and start at one.")
-        if not math.isfinite(float(record.train_loss)) or record.train_loss < 0:
+        if type(record.epoch) is not int or record.epoch != expected_epoch:
+            raise ValueError("Training history epochs must be contiguous integers and start at one.")
+        if (
+            type(record.train_loss) not in {int, float}
+            or not math.isfinite(float(record.train_loss))
+            or record.train_loss < 0
+        ):
             raise ValueError("Training history contains invalid train_loss.")
         score = record.validation_balanced_accuracy
         if score is not None:
-            if not math.isfinite(float(score)) or not 0.0 <= float(score) <= 1.0:
+            if (
+                type(score) not in {int, float}
+                or not math.isfinite(float(score))
+                or not 0.0 <= float(score) <= 1.0
+            ):
                 raise ValueError("Training history contains invalid validation Balanced Accuracy.")
             validation_scores[record.epoch] = float(score)
         serialized.append(
