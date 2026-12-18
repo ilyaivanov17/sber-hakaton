@@ -1,7 +1,7 @@
 # Архитектура финального PyTorch-only pipeline
 
 **Дата:** 18.12.2026  
-**Статус:** PT-001 architecture, PT-002 primitives, PT-003 sensor-isolated IO, PT-005A fold validation and PT-005B MLP model contract completed and verified by user; PT-005C1 source-only training loop implemented, user verification pending; PT-004 preprocessing remains blocked on official reference.  
+**Статус:** PT-001 architecture, PT-002 primitives, PT-003 sensor-isolated IO, PT-005A fold validation, PT-005B MLP and PT-005C1 source-only training loop completed and verified by user; PT-005C2 safe inference checkpoint implemented, user verification pending; PT-004 preprocessing remains blocked on official reference.
 **Рабочая ветка:** `exp011-model-development`  
 **Связанный план:** [WORK_PLAN_PYTORCH_ONLY.md](WORK_PLAN_PYTORCH_ONLY.md)
 
@@ -64,6 +64,7 @@ src/torch_native/
     reproducibility.py  # random + torch seeds and deterministic options
     model.py             # PyTorch model
     training.py          # fit, inner validation, early stopping
+    checkpoint.py        # versioned safe inference checkpoint
     inference.py         # predict from one sensor input only
 
 scripts/
@@ -209,6 +210,19 @@ Feature manifest содержит следующие обязательные к
 - 11 synthetic tests cover fixed-epoch fit, validation-only early stopping, source-only normalization, class/Pack contracts, same-seed repeatability, prediction and invalid settings. Local user test results are pending.
 - This is one-fold training infrastructure, not an outer-fold runner. Checkpoint safe-save/load, inner-date-fold orchestration and CLI remain separate follow-up tasks.
 
+### Safe inference checkpoint (PT-005C2)
+
+- Public API: `save_training_checkpoint(path, result, overwrite=False)` and `load_training_checkpoint(path, expected_pack, expected_class_order, expected_sensor, expected_preprocessing_version, device='cpu')`.
+- Checkpoint schema v1 stores only dense CPU tensors and primitive Python values in a plain dictionary: MLP state_dict, NormalizerState tensors, Pack/class/sensor/preprocessing identity, TrainingConfig, aggregate epoch history and best epoch.
+- No custom model/dataclass objects, optimizer instances, NumPy arrays, raw measurements, sample-level predictions/features or labels are serialized.
+- Load always calls `torch.load(path, map_location='cpu', weights_only=True)`; exact top-level/metadata/state keys and model/normalizer tensor layout, shape, dtype, device and finiteness are checked before reconstruction.
+- Caller must explicitly match Pack, exact class order, sensor A/B and preprocessing_version. Any mismatch rejects the checkpoint.
+- Model and normalizer are moved to the explicitly requested device after validation; model is returned in eval mode.
+- Save writes a temporary file in the destination directory and atomically replaces the target. Existing file overwrite is prohibited by default.
+- This is an inference artifact, not a resumable training snapshot: optimizer state is deliberately absent. Checkpoint stores only aggregate epoch history.
+- 12 synthetic tests cover round-trip predictions/state, direct weights_only load, overwrite policy, identity mismatch, schema/payload/tensor corruption and CUDA round-trip. Local user compile/unit test confirmation is pending.
+
+
 
 ### Fold-plan loader (PT-005A)
 
@@ -260,6 +274,7 @@ Feature manifest содержит следующие обязательные к
 | `folds.py` | CSV-to-FoldPlan; manifest date/Pack reconciliation; same cohort per Pack; each sample in TEST once; TRAIN class coverage; no TEST labels exposed | duplicate/unknown IDs, wrong fold ID/date/role, mixed Pack, incomplete cohort, missing TRAIN class |
 | `model.py` | single-sensor [N,36,100] forward; finite [N,6] logits; one-step synthetic optimizer update; inference mode restoration; deterministic initialization; CPU/CUDA smoke | invalid shape/masks/dropout, invalid logits, wrong device for inference |
 | `training.py` | source-only normalizer/class weights; finite epoch loss/gradients; fixed epoch mode; inner-validation BA early stopping; seeded same-device repeatability; single-sensor prediction | missing TRAIN/validation class, Pack/class mismatch, unpaired validation arguments, invalid config, malformed feature tensors |
+| `checkpoint.py` | safe weights_only round-trip; model/normalizer restoration; Pack/class/sensor/preprocessing identity gate; atomic save; CPU/CUDA restore | wrong task identity, schema/keys/state corruption, invalid normalizer/history, overwrite denied |
 | `io.py` / `dataset.py` | sensor-specific .pt round trip; metadata/schema validation; CPU dtype/shape preservation | missing file/key, wrong sensor/sample id, schema mismatch, corrupted tensor, prove source loader does not open target file |
 | `preprocessing/*` | sweep order, direction/run boundaries, filter golden vectors, interpolation reference points, conductance, compensation and masks | missing segments, tied runs, non-monotonic temperature, insufficient grid support, missing/invalid resistance, edge behaviour |
 | `inference.py` | batch prediction from one sensor input, logits/prediction shapes, CPU/CUDA parity within tolerance | requires second sensor input, wrong shape, non-finite inputs, checkpoint schema mismatch |
