@@ -98,6 +98,7 @@ class TestTorchCheckpointIO(unittest.TestCase):
         save_training_checkpoint(self.path, self.result)
         payload = torch.load(self.path, map_location="cpu", weights_only=True)
 
+        self.assertEqual(set(payload), {"schema_version", "checkpoint_type", "metadata", "model_state", "normalizer_state"})
         self.assertEqual(payload["schema_version"], CHECKPOINT_SCHEMA_VERSION)
         self.assertEqual(payload["checkpoint_type"], CHECKPOINT_TYPE)
         self.assertTrue(all(isinstance(value, torch.Tensor) for value in payload["model_state"].values()))
