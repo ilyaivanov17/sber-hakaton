@@ -1230,6 +1230,7 @@ def audit_full_dataset(
             "accepted_header_schema_variant_count": len(schema_counts),
             "accepted_header_schemas_from_bounded_inventory": header_schemas,
             "accepted_header_schema_counts_from_bounded_inventory": inventory_schema_counts,
+            "actual_header_schema_variant_count_from_full_pass": len(full_pass_header_schemas),
             "actual_header_schemas_from_full_pass": full_pass_header_schemas,
             "files_with_header_changed_since_inventory": sum(
                 item.get("header_matches_inventory") is False for item in file_records
@@ -1309,8 +1310,8 @@ def _format_pct(value: float | None) -> str:
 
 def _format_channel_table(channels: dict[str, Any]) -> list[str]:
     lines = [
-        "| Канал | Raw rows (знаменатель) | Валидных | Отсутствует | Некорректно | Ниже ADC min | Выше ADC max | Raw coverage | Accepted rows (знаменатель) | Accepted valid | Accepted coverage |",
-        "|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|",
+        "| Канал | Raw denominator | Raw valid | Raw missing | Raw invalid | Ниже ADC min | Выше ADC max | Raw coverage | Accepted denominator | Accepted valid | Accepted missing | Accepted invalid | Accepted coverage |",
+        "|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|",
     ]
     for channel in CHANNEL_NAMES:
         values = channels[channel]
@@ -1321,6 +1322,8 @@ def _format_channel_table(channels: dict[str, Any]) -> list[str]:
             f"{raw['above_adc_max']} | {_format_pct(raw['coverage_pct'])} | "
             f"{values['accepted']['denominator_accepted_records']} | "
             f"{values['accepted']['valid_numeric']} | "
+            f"{values['accepted']['missing']} | "
+            f"{values['accepted']['invalid']} | "
             f"{_format_pct(values['accepted']['coverage_pct'])} |"
         )
     return lines
@@ -1343,7 +1346,9 @@ def render_full_audit_markdown(report: dict[str, Any]) -> str:
         f"- Принятых файлов обработано: **{completion['accepted_files_attempted']}**",
         f"- Успешно нормализовано: **{completion['accepted_files_successfully_normalized']}**",
         f"- Ошибки файловой нормализации: **{completion['accepted_files_with_file_errors']}**",
-        f"- Заголовков среди принятых файлов: **{report['inventory']['accepted_header_schema_variant_count']}**",
+        f"- Вариантов заголовка в bounded inventory: **{report['inventory']['accepted_header_schema_variant_count']}**",
+        f"- Вариантов заголовка при полном проходе: **{report['inventory']['actual_header_schema_variant_count_from_full_pass']}**",
+        f"- Файлов с изменившимся заголовком: **{report['inventory']['files_with_header_changed_since_inventory']}**",
         f"- Уникальных путей inventory: **{report['inventory']['unique_relative_paths']}**",
         f"- Обработано ровно один раз: **{completion['accepted_files_attempted_exactly_once']}**",
         f"- Все inventory entries учтены: **{completion['all_inventory_entries_accounted']}**",
@@ -1448,13 +1453,14 @@ def render_full_audit_markdown(report: dict[str, Any]) -> str:
         "",
         "## 4. Источники и качество температуры",
         "",
-        "| Pack | experiment_class | Источник температуры | Файлов |",
-        "|---|---|---|---:|",
+        "| Pack | experiment_class | Источник температуры | Файлов (знаменатель) | Source files |",
+        "|---|---|---:|---:|---:|",
     ]
     for item in report["by_pack_and_experiment_class"]:
         for source, count in item["temperature_source_file_counts"].items():
             lines.append(
-                f"| {item['pack']} | {item['experiment_class_group']} | {source} | {count} |"
+                f"| {item['pack']} | {item['experiment_class_group']} | {source} | "
+                f"{item['files_total']} | {count} |"
             )
     lines += [
         "",
@@ -1507,9 +1513,13 @@ def render_full_audit_markdown(report: dict[str, Any]) -> str:
         absences = item["channel_absence"]
         lines.append(
             f"- {item['pack']} / {item['experiment_class'] or UNKNOWN_EXPERIMENT_CLASS} / "
-            f"{item['sensor_experiment_id']} ({item['sensor_side']}): "
+            f"{item['sensor_experiment_id']} ({item['sensor_side']}), files={item['files_total']}: "
             f"all-records-missing={', '.join(absences['absent_or_blank_in_all_records']) or 'none'}; "
-            f"no-numeric={', '.join(absences['no_numeric_valid_values']) or 'none'}."
+            f"header-absent={', '.join(absences['column_absent_in_every_file']) or 'none'}; "
+            f"partial={', '.join(absences['partial_channels']) or 'none'}; "
+            f"no-numeric={', '.join(absences['no_numeric_valid_values']) or 'none'}; "
+            f"high-invalid={', '.join(absences['invalid_rate_at_or_above_warning_threshold']) or 'none'}; "
+            f"out-of-ADC={', '.join(absences['out_of_adc_range_rate_at_or_above_warning_threshold']) or 'none'}."
         )
 
     overall_absence = overall["channel_absence"]
