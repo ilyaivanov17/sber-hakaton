@@ -12,11 +12,20 @@ FORBIDDEN_TENSOR_BRIDGES = {"numpy", "from_numpy"}
 class TestTorchNativeDependencyPolicy(unittest.TestCase):
     def test_runtime_package_has_no_banned_imports_or_numpy_bridges(self) -> None:
         repo_root = Path(__file__).resolve().parents[2]
-        runtime_root = repo_root / "src" / "torch_native"
-        self.assertTrue(runtime_root.is_dir(), f"Runtime package not found: {runtime_root}")
+        runtime_roots = (
+            repo_root / "src" / "torch_native",
+            repo_root / "tests" / "torch_native",
+        )
+        for root in runtime_roots:
+            self.assertTrue(root.is_dir(), f"Required package not found: {root}")
 
         violations: list[str] = []
-        for source_path in sorted(runtime_root.rglob("*.py")):
+        source_paths = sorted(
+            source_path
+            for root in runtime_roots
+            for source_path in root.rglob("*.py")
+        )
+        for source_path in source_paths:
             tree = ast.parse(source_path.read_text(encoding="utf-8"), filename=str(source_path))
             for node in ast.walk(tree):
                 if isinstance(node, ast.Import):
