@@ -1,19 +1,19 @@
 # Текущий статус проекта
 
 **Дата актуализации:** 18.12.2026  
-**Рабочая ветка эксперимента:** exp011-model-development. EXP-012 full-run aggregates and review are published; EXP-013 runner, focused tests and protocol are staged, but local validation and execution are pending.
-**Последняя завершённая модельная оценка:** EXP-012 PyTorch source-only — 12/12 outer folds, 48 metric rows, 96 tuning records, 0 errors; CUDA full run завершён. Средняя transfer BA: A→B 0.2124, B→A 0.2100; same-sensor controls A→A 0.3326 и B→B 0.3637. Результат выше uniform 6-class reference 0.1667, но заметно ниже same-sensor controls и содержит class-specific failures. Предыдущий EXP-011 ExtraTrees остаётся сравнительным research reference. EXP-012 unit tests 10/10 и py_compile пройдены. Официальный preprocessing/hidden-test protocol всё ещё не подтверждён; target adaptation заблокирована до ответа организаторов.
+**Рабочая ветка эксперимента:** exp011-model-development; полный EXP-013 опубликован commit ce5d327.  
+**Последняя завершённая модельная оценка:** EXP-013 PyTorch source-only top-2 — 12/12 outer folds, 48 metric rows, 80 inner tuning records, 0 fold errors на CUDA. Средняя BA: A→B 0.2110, B→A 0.2078; controls A→A 0.3290 и B→B 0.3594. Относительно EXP-012 transfer немного снизился: Δ A→B −0.0014, Δ B→A −0.0022. Top-2 selector на всех 24 outer source-model runs выбрал R1/R2 для cooling и heating; адаптивного выигрыша не обнаружено. Pack_2 (4 runs) и Pack_4 (4 runs) использовали tuning fallback. EXP-013 не становится новым лучшим кандидатом. Официальный preprocessing parity, hidden-test/scoring и target-data policy всё ещё не подтверждены; target adaptation заблокирована до ответа организаторов.
 **Следующая официальная дата загрузки решения по текущему README:** 11.01.2027 23:59 МСК; защита — 30.01.2027. Сверить даты с последней версией положения.
 
 Подробный устойчивый контекст: [PROJECT_CONTEXT.md](PROJECT_CONTEXT.md).
 
 ## 1. Краткое резюме
 
-Инфраструктура данных, строгая синхронизация, feature extraction и baseline-оценка уже созданы. EXP-012 теперь показывает ограниченный above-chance перенос A↔B (средняя BA около 0.21 против 0.1667), но same-sensor controls существенно выше (0.33–0.36), а ошибки отдельных классов остаются выраженными. Поэтому надёжный перенос классификации пока не продемонстрирован.
+Инфраструктура данных, строгая синхронизация, feature extraction и baseline-оценка уже созданы. Два source-only PyTorch эксперимента (EXP-012 и EXP-013) показывают ограниченный above-chance transfer BA около 0.21 против uniform reference 0.1667, но same-sensor controls существенно выше (около 0.33–0.36), а ошибки отдельных классов остаются выраженными. EXP-013 с top-2 не улучшил EXP-012. Надёжный перенос классификации пока не продемонстрирован.
 
 EXP-002 (температурная калибровка классификатора) не дал устойчивого улучшения. EXP-003 выполнен на всех 535 eligible-парах Pack_4: независимый per-sensor selector на полном потоке подтверждает низкий температурный overlap (42.63% cooling, 31.57% heating). Перебор альтернативных runs повышает медиану лишь до 42.64% и 35.98%, поэтому дальнейший подбор run selector малоперспективен. У выбранных окон B медианные длительности и температурные размахи примерно вдвое меньше, чем у A; постоянный signed temperature offset не объясняет расхождение.
 
-EXP-004 завершён: EXP-004A дал локальные улучшения same-sensor controls, но не стал новым baseline; EXP-004B не дал общего выигрыша. EXP-005 подтвердил временную близость candidate sessions на 2 439 парах, но не доказал physical session leakage. EXP-006 проверил embargo 0/30/60 минут: cross-sensor BA практически не изменился, same-sensor controls немного снизились; 0-minute run точно повторил baseline. EXP-007–011 завершены; их результаты описаны ниже и в отдельных experiment-документах. Текущий модельный приоритет — узкий EXP-013: PyTorch top-2 channel selection, мотивированный EXP-009, с повторной селекцией только на inner TRAIN и финальной селекцией на outer source TRAIN. Это проверочный кандидат, а не утверждённая новая модель. Параллельно необходимо сверить reconstructed preprocessing с оригинальным notebook организаторов. Широкий model sweep не запускать; baseline cache и production preprocessing не менять.
+EXP-004 завершён: EXP-004A дал локальные улучшения same-sensor controls, но не стал новым baseline; EXP-004B не дал общего выигрыша. EXP-005 подтвердил временную близость candidate sessions на 2 439 парах, но не доказал physical session leakage. EXP-006 проверил embargo 0/30/60 минут: cross-sensor BA практически не изменился, same-sensor controls немного снизились; 0-minute run точно повторил baseline. EXP-007–011 завершены; их результаты описаны ниже и в отдельных experiment-документах. EXP-013 уже завершён и не показал улучшения относительно EXP-012. Текущий приоритет — не новый model sweep, а preprocessing parity с оригинальным notebook/transform code организаторов и получение официальных ответов по split, scoring, inference scenario и target-data policy. Широкий model sweep не запускать; baseline cache и production preprocessing не менять.
 
 ## 2. Выполнено
 
@@ -423,3 +423,50 @@ Detailed protocol and class-wise review: [EXP-012](../experiments/exp012_pytorch
 ### EXP-013 smoke-test checkpoint (18.12.2026)
 
 Runner compilation succeeded, four focused tests passed, and one-fold CUDA smoke completed with 4 metric rows and 0 fold errors. Full 12-fold evaluation remains pending. Do not infer model-quality improvement from this smoke-test.
+
+
+## 22. EXP-013 — полный 12-fold review и решение (18.12.2026)
+
+Полный результат опубликован в рабочей ветке exp011-model-development, commit ce5d327. Локальный пользовательский лог подтверждает CUDA, 12/12 outer folds, 48 metric rows и 0 fold errors. Run metadata: Python 3.12.1, PyTorch 2.16.0+cu135, NumPy 2.5.5, NVIDIA GeForce RTX 3060 Laptop GPU, seed 42. В tuning_by_fold.csv — 80 успешных inner tuning records.
+
+### Balanced Accuracy
+
+| Pack | A→B | B→A | A→A control | B→B control |
+|---|---:|---:|---:|---:|
+| Pack_1 (3 folds) | 0.1982 | 0.2547 | 0.3292 | 0.2696 |
+| Pack_2 (2 folds) | 0.1729 | 0.2003 | 0.2790 | 0.2981 |
+| Pack_3 (4 folds) | 0.2581 | 0.2092 | 0.4471 | 0.4776 |
+| Pack_4 (3 folds) | 0.1865 | 0.1641 | 0.2046 | 0.3323 |
+| **Все folds (fold-weighted mean)** | **0.2110** | **0.2078** | **0.3290** | **0.3594** |
+
+Сравнение с EXP-012 на тех же folds:
+- A→B: 0.2124 → 0.2110 (Δ −0.0014);
+- B→A: 0.2100 → 0.2078 (Δ −0.0022);
+- A→A control: 0.3326 → 0.3290;
+- B→B control: 0.3637 → 0.3594.
+
+По Pack transfer delta EXP-013 − EXP-012:
+| Pack | Δ A→B | Δ B→A |
+|---|---:|---:|
+| Pack_1 | 0.0000 | +0.0315 |
+| Pack_2 | −0.0134 | 0.0000 |
+| Pack_3 | 0.0000 | −0.0217 |
+| Pack_4 | +0.0033 | −0.0115 |
+
+### Selector stability and tuning fallbacks
+
+В 24 final outer source-model runs выбран один и тот же набор: cooling R1/R2, heating R1/R2. Это означает, что адаптивный selection фактически свёлся к фиксированному top-2 набору.
+
+Четыре Pack_2 source-model runs использовали fallback_fewer_than_two_train_dates (inner_folds=0, фиксированные 50 epochs). Ещё четыре Pack_4 runs для outer dates 2026-10-20 и 2026-10-21 использовали fallback_inner_channel_selection_failed:ValueError (inner_folds=0, 50 epochs). Runner сохраняет только тип исключения, поэтому точная причина Pack_4 fallback из текущего run log не установлена. Outer run при этом завершился без fold errors.
+
+### Интерпретация и решение
+
+- EXP-013 не улучшил общий transfer BA относительно EXP-012: оба transfer направления немного ухудшились.
+- Один локальный плюс Pack_1 B→A не является устойчивым меж-Pack улучшением.
+- Same-sensor controls остаются существенно выше transfer; class-specific errors остаются предметом диагностики.
+- EXP-013 — законченный исследовательский отрицательный/нейтральный результат, не production baseline.
+- Не расширять hyperparameter grid и не выбирать модель по outer TEST.
+- Не менять reconstructed production preprocessing, baseline cache или EXP-012.
+- Следующий приоритет: оригинальный organizer notebook/transform code, parity audit, ответы по class mapping, official split/scoring, target data и реальному inference сценариям. Target adaptation запрещена проектным протоколом до явного разрешения.
+
+Агрегаты: reports/exp013_pytorch_source_top2/. Подробный экспериментальный разбор: experiments/exp013_pytorch_source_top2.md. Исторический раздел 21 ниже описывает состояние до полного запуска EXP-013; текущим считается этот раздел 22.
