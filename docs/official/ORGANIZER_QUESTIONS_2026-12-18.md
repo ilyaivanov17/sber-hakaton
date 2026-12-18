@@ -29,4 +29,4 @@
 - номер/версию notebook и transform-кода, если предоставлены;
 - отдельную отметку по каждому вопросу: подтверждено / запрещено / уточняется.
 
-До получения ответов не использовать unlabeled target data, парную калибровку или target labels в адаптации; не менять production preprocessing; не запускать EXP-012.
+До получения ответов не использовать unlabeled target data, парную калибровку или target labels в адаптации. Source-only PyTorch baseline можно разрабатывать на текущих внутренних folds без target adaptation; результаты не называть официальным конкурсным score до подтверждения hidden-test protocol.
