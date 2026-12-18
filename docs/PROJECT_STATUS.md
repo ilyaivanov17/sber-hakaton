@@ -2,6 +2,7 @@
 
 **Дата актуализации:** 18.12.2026  
 **Рабочая ветка эксперимента:** exp011-model-development; полный EXP-013 опубликован commit ce5d327.  
+**Подробный промт для нового чата:** [CHATGPT_HANDOFF.md](CHATGPT_HANDOFF.md).  
 **Последняя завершённая модельная оценка:** EXP-013 PyTorch source-only top-2 — 12/12 outer folds, 48 metric rows, 80 inner tuning records, 0 fold errors на CUDA. Средняя BA: A→B 0.2110, B→A 0.2078; controls A→A 0.3290 и B→B 0.3594. Относительно EXP-012 transfer немного снизился: Δ A→B −0.0014, Δ B→A −0.0022. Top-2 selector на всех 24 outer source-model runs выбрал R1/R2 для cooling и heating; адаптивного выигрыша не обнаружено. Pack_2 (4 runs) и Pack_4 (4 runs) использовали tuning fallback. EXP-013 не становится новым лучшим кандидатом. Официальный preprocessing parity, hidden-test/scoring и target-data policy всё ещё не подтверждены; target adaptation заблокирована до ответа организаторов.
 **Следующая официальная дата загрузки решения по текущему README:** 11.01.2027 23:59 МСК; защита — 30.01.2027. Сверить даты с последней версией положения.
 
@@ -417,14 +418,14 @@ Detailed protocol and class-wise review: [EXP-012](../experiments/exp012_pytorch
 
 В каждом inner fold каналы выбираются заново на inner TRAIN. После tuning selector обучается на полном outer source TRAIN. Те же физические IDs применяются к source TRAIN/source TEST/target TEST; маски валидности сохраняются. Target TRAIN и target labels для подбора не используются. EXP-012, baseline cache и src/preprocessing.py не изменяются.
 
-**Статус проверки на 18.12.2026:** файлы добавлены в рабочую ветку; локальные py_compile, focused tests, CUDA smoke и full 12-fold run ещё не подтверждены. До результатов EXP-013 не считать улучшением. После полного прогона сравнить per-fold и per-class показатели с EXP-012 по тем же folds, отдельно для A→B и B→A; Pack_2 fallback анализировать отдельно.
+**Исторический статус на момент первоначальной записи (до полного запуска):** runner и протокол были опубликованы, а локальные py_compile, focused tests, CUDA smoke и full 12-fold run ещё ожидали подтверждения. Этот checkpoint более не актуален; фактический compile/tests/smoke/full-run результат и сравнение с EXP-012 приведены в разделе 22.
 
 
 ### EXP-013 smoke-test checkpoint (18.12.2026; историческая запись до полного запуска)
 
 Этот checkpoint superseded разделом 22 ниже. Полный run и review завершены.
 
-Runner compilation succeeded, four focused tests passed, and one-fold CUDA smoke completed with 4 metric rows and 0 fold errors. Full 12-fold evaluation remains pending. Do not infer model-quality improvement from this smoke-test.
+Runner compilation succeeded, four focused tests passed, and one-fold CUDA smoke completed with 4 metric rows and 0 fold errors. На момент первоначальной записи full 12-fold evaluation ещё ожидался; впоследствии он был выполнен и reviewed (см. раздел 22). Smoke-test сам по себе не доказывает улучшение качества.
 
 
 ## 22. EXP-013 — полный 12-fold review и решение (18.12.2026)
