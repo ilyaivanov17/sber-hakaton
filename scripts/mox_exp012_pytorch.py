@@ -633,12 +633,14 @@ def run_experiment(args: argparse.Namespace) -> int:
 
     for fold_number, fold_id in enumerate(fold_ids, start=1):
         fold_rows = [row for row in folds if row["fold_id"] == fold_id]
+        current_pack = ""
         try:
             packs = sorted({row["pack"] for row in fold_rows})
             test_dates = sorted({row["test_date"] for row in fold_rows if row["split"] == "TEST"})
             if len(packs) != 1 or len(test_dates) != 1:
                 raise ValueError(f"Fold must contain one Pack and one TEST date; got {packs}/{test_dates}.")
             pack, test_date = packs[0], test_dates[0]
+            current_pack = pack
             train_rows = [row for row in fold_rows if row["split"] == "TRAIN"]
             test_rows = [row for row in fold_rows if row["split"] == "TEST"]
             if not train_rows or not test_rows:
@@ -735,7 +737,7 @@ def run_experiment(args: argparse.Namespace) -> int:
         except Exception as exc:
             error_rows.append({
                 "fold_id": fold_id,
-                "pack": "" if "pack" not in locals() else pack,
+                "pack": current_pack,
                 "error": f"{type(exc).__name__}: {exc}",
             })
             print(f"ERROR {fold_id}: {type(exc).__name__}: {exc}", file=sys.stderr, flush=True)
