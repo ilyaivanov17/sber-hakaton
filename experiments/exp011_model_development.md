@@ -30,7 +30,7 @@ EXP-011 — исследовательский эксперимент. Он не
 
 - \`SVC_RBF_baseline\` — точный контроль EXP-001: исходные C, gamma и class_weight из \`configs/baseline_protocol.json\`.
 - \`SVC_RBF_tuned\` — RBF SVC, подбор C из \`{0.1, 1, 10, 100}\` (плюс baseline C) и gamma из \`{scale, 1e-4, 1e-3, 1e-2}\` (плюс baseline gamma).
-- \`LinearSVC_tuned\` — линейный SVM, C из \`{0.01, 0.1, 1, 10}\`, class_weight balanced.
+- \`LinearSVC_fixed\` — линейный SVM с заранее фиксированным C=1 и class_weight balanced; внутренний перебор отключён, чтобы не выполнять сотни дорогих liblinear fit-вызовов.
 - \`ExtraTrees\` — 300 деревьев, max_features=sqrt, min_samples_leaf=2, class_weight balanced; параметры заранее фиксированы, без поиска.
 
 ## 5. Внутренний подбор параметров
@@ -39,10 +39,10 @@ EXP-011 — исследовательский эксперимент. Он не
 
 - Даты acquisition извлекаются из timestamp suffix \`sample_id\` (\`YYYYMMDD_HHMMSS\`).
 - Внутри outer TRAIN применяется GroupKFold с исключением целой acquisition date.
-- Все candidate models сравниваются по macro recall над шестью pack-scoped классами.
+- \`SVC_RBF_tuned\` выбирает параметры по macro recall над шестью pack-scoped классами; \`LinearSVC_fixed\` и \`ExtraTrees\` используют заранее заданные параметры.
 - \`train_top2\` selector заново обучается по inner TRAIN каждой внутренней итерации.
 - Для финального outer fit \`train_top2\` заново выбирается по всему outer TRAIN.
-- Если в outer TRAIN меньше двух acquisition dates, либо хотя бы один inner split не поддерживает все шесть классов/корректный top-2 selection, гиперпараметры не подбираются. Записывается причина, используются fallback-параметры: EXP-001 C/gamma для RBF и C=1 для LinearSVC.
+- Если в outer TRAIN меньше двух acquisition dates, либо хотя бы один inner split не поддерживает все шесть классов/корректный top-2 selection, поиск параметров RBF отключается с записью причины и используются EXP-001 C/gamma. \`LinearSVC_fixed\` всегда использует заранее заданный C=1; \`ExtraTrees\` остаётся фиксированным.
 - ExtraTrees остаётся заранее заданным контрольным альтернативным алгоритмом.
 
 Таким образом, отсутствие внутренней возможности подбора не приводит к использованию outer TEST или случайного sample-level split.
@@ -55,7 +55,7 @@ EXP-011 — исследовательский эксперимент. Он не
 - 12 outer folds, 384 metric rows (12 × 4 directions × 2 variants × 4 model choices), если все folds завершились;
 - 0 fold errors;
 - \`baseline_full\` + \`SVC_RBF_baseline\` должно точно воспроизвести EXP-001 на совпадающих 48 строках SVC_RBF (max |ΔBA| = 0);
-- tuning records должны показывать только outer TRAIN даты и inner validation даты;
+- tuning records для RBF должны показывать только outer TRAIN даты и inner validation даты; фиксированные модели не используют inner validation;
 - все 6 классов присутствуют в outer TRAIN и TEST;
 - для Pack без inner date CV должен быть отмечен fallback, без подмены на случайный sample split.
 
