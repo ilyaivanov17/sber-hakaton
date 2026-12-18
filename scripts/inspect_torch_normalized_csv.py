@@ -799,6 +799,23 @@ def audit_full_dataset(
         )
     if len(accepted_items) + len(rejected_items) != len(inventory_items):
         raise ValueError("Inventory accepted/rejected entry counts do not sum to total entries.")
+    for item in accepted_items:
+        size = item.get("file_size_bytes")
+        columns = item.get("columns")
+        if not isinstance(size, int) or size < 0:
+            raise ValueError(
+                f"Accepted inventory entry {item.get('relative_path')!r} "
+                "has no valid file_size_bytes snapshot."
+            )
+        if (
+            not isinstance(columns, list)
+            or not columns
+            or any(not isinstance(column, str) or not column for column in columns)
+        ):
+            raise ValueError(
+                f"Accepted inventory entry {item.get('relative_path')!r} "
+                "has no valid columns snapshot."
+            )
 
     manifest_index, manifest_row_count = _manifest_index(manifest_file)
     protocol = json.loads(protocol_file.read_text(encoding="utf-8"))
@@ -1497,18 +1514,18 @@ def render_full_audit_markdown(report: dict[str, Any]) -> str:
         "",
         "## 4. Источники и качество температуры",
         "",
-        "| Pack | experiment_class | Источник температуры | Файлов (знаменатель) | Source files |",
+        "| Pack | experiment_class | Источник температуры | Успешно нормализованных файлов (знаменатель) | Source files |",
         "|---|---|---:|---:|---:|",
     ]
     for item in report["by_pack_and_experiment_class"]:
         for source, count in item["temperature_source_file_counts"].items():
             lines.append(
                 f"| {item['pack']} | {item['experiment_class_group']} | {source} | "
-                f"{item['files_total']} | {count} |"
+                f"{item['files_normalized']} | {count} |"
             )
     lines += [
         "",
-        "| Pack | experiment_class | Строк всего | Температура валидна | Пропущена | Некорректна |",
+        "| Pack | experiment_class | Logical data rows (denominator) | Temperature valid | Missing | Invalid |",
         "|---|---|---:|---:|---:|---:|",
     ]
     for item in report["by_pack_and_experiment_class"]:
