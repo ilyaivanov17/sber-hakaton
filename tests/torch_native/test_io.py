@@ -200,33 +200,35 @@ class TestTorchFeatureIO(unittest.TestCase):
             validate_feature_manifest_rows([row])
 
     def test_load_sensor_by_reference_is_label_free_and_path_safe(self) -> None:
-        sample_id = "reference-only-sample"
-        path = self.root / "cache" / "reference-only.pt"
-        save_sensor_tensor(
-            path,
-            sample_id=sample_id,
-            sensor="B",
-            preprocessing_version=PREPROCESSING_VERSION,
-            features=valid_features(),
-        )
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            sample_id = "reference-only-sample"
+            path = root / "cache" / "reference-only.pt"
+            save_sensor_tensor(
+                path,
+                sample_id=sample_id,
+                sensor="B",
+                preprocessing_version=PREPROCESSING_VERSION,
+                features=valid_features(),
+            )
 
-        loaded = load_sensor_by_reference(
-            self.root,
-            expected_sample_id=sample_id,
-            relative_path="cache/reference-only.pt",
-            expected_sensor="B",
-            expected_preprocessing_version=PREPROCESSING_VERSION,
-        )
-        self.assertTrue(torch.equal(loaded, valid_features()))
-
-        with self.assertRaisesRegex(ValueError, "unsafe path component"):
-            load_sensor_by_reference(
-                self.root,
+            loaded = load_sensor_by_reference(
+                root,
                 expected_sample_id=sample_id,
-                relative_path="../outside.pt",
+                relative_path="cache/reference-only.pt",
                 expected_sensor="B",
                 expected_preprocessing_version=PREPROCESSING_VERSION,
             )
+            self.assertTrue(torch.equal(loaded, valid_features()))
+
+            with self.assertRaisesRegex(ValueError, "unsafe path component"):
+                load_sensor_by_reference(
+                    root,
+                    expected_sample_id=sample_id,
+                    relative_path="../outside.pt",
+                    expected_sensor="B",
+                    expected_preprocessing_version=PREPROCESSING_VERSION,
+                )
 
     def test_sensor_loader_does_not_require_the_other_sensor_file(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
