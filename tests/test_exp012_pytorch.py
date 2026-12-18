@@ -92,7 +92,7 @@ class Exp012PyTorchTests(unittest.TestCase):
         ba, precision, recall, matrix = exp.macro_metrics(y_true, y_pred, 3)
         self.assertAlmostEqual(ba, 2.0 / 3.0)
         self.assertAlmostEqual(recall, 2.0 / 3.0)
-        self.assertAlmostEqual(precision, 2.0 / 3.0)
+        self.assertAlmostEqual(precision, (2.0 / 3.0 + 1.0 + 0.5) / 3.0)
         self.assertEqual(int(matrix.sum()), len(y_true))
         self.assertEqual(matrix.shape, (3, 3))
 
