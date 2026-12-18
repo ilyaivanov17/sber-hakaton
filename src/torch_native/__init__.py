@@ -18,6 +18,7 @@ from src.torch_native.metrics import (
 from src.torch_native.io import (
     CACHE_SCHEMA_VERSION,
     MANIFEST_FIELDS,
+    load_sensor_by_reference,
     load_sensor_from_manifest,
     load_sensor_tensor,
     read_feature_manifest,
@@ -96,6 +97,7 @@ __all__ = [
     "compute_classification_metrics",
     "encode_labels",
     "fit_normalizer",
+    "load_sensor_by_reference",
     "load_sensor_from_manifest",
     "load_sensor_tensor",
     "read_feature_manifest",
