@@ -3,7 +3,7 @@
 **Актуальность:** 18.12.2026  
 **Репозиторий:** `ilyaivanov17/sber-hakaton`  
 **Рабочая ветка:** `exp011-model-development`  
-**Статус:** PT-001–PT-003 завершены и локально проверены; PT-004 заблокирован до получения официального preprocessing reference; PT-005A (fold-plan loader) реализован, локальная проверка ожидается. Архитектура: [PYTORCH_ONLY_ARCHITECTURE.md](PYTORCH_ONLY_ARCHITECTURE.md).
+**Статус:** PT-001–PT-003 завершены и локально проверены; PT-005A (fold-plan integrity) завершён и локально проверен; PT-005B (MLP model contract) реализован, локальная проверка ожидается; PT-004 остаётся заблокирован до получения официального preprocessing reference. Архитектура: [PYTORCH_ONLY_ARCHITECTURE.md](PYTORCH_ONLY_ARCHITECTURE.md).
 
 > **Этот файл — единственная точка правды о текущем этапе инженерной миграции.**  
 > `docs/PROJECT_STATUS.md` остаётся источником фактов о завершённых исследованиях и метриках. Этот файл отвечает на вопросы: что делаем сейчас, что уже завершили, что заблокировано, что делать следующим и какие правила нельзя нарушать.
@@ -69,7 +69,7 @@
 | 2 | Реализовать базовые численные примитивы на PyTorch: contracts, source-TRAIN-only normalization, BA/macro metrics, confusion matrix | **DONE** | Пользователь подтвердил py_compile и 23/23 tests в Python 3.12 / PyTorch 2.16.0+cu135; оба CUDA-теста реально прошли |
 | 3 | Реализовать metadata CSV и sensor-isolated `.pt` storage/loader | **DONE** | Пользователь подтвердил `py_compile` и 37/37 focused tests в Windows venv (Python 3.12 / PyTorch 2.16.0+cu135, CUDA=True), включая все 3 CUDA-specific tests; старый NPZ cache не затронут |
 | 4 | Реализовать preprocessing на PyTorch в отдельном модуле: segmentation, temperature filtering, interpolation, conductance, compensation, masks | **BLOCKED: official reference** | Получен оригинальный notebook/transform code или письменное достаточно точное описание; проведён parity audit промежуточных результатов |
-| 5 | Собрать новый source-only PyTorch train/validation/inference runner без NumPy-мостов | **IN PROGRESS (PT-005A)** | Fold-plan integrity; затем синтетический end-to-end test, разрешённые source-only данные и single-sensor inference |
+| 5 | Собрать новый source-only PyTorch train/validation/inference runner без NumPy-мостов | **IN PROGRESS (PT-005B)** | Model contract и синтетический train/inference smoke; далее training orchestration и checkpoint contract |
 | 6 | Проверить воспроизводимость и качество после parity | **BLOCKED: stages 4–5** | Unit/smoke/full checks; контроль метрик на одинаковых folds; per-Pack/per-direction/per-class review; отчёт о различиях |
 | 7 | Подготовить финальную сборку и документацию сдачи | NOT STARTED | Чистая установка, локальный запуск, зафиксированные версии/seeds/configs, модельные артефакты и отчёт |
 
@@ -77,38 +77,48 @@
 
 ## 5. Текущая задача
 
-**ID:** PT-005A  
+**ID:** PT-005B  
 **Этап:** 5 — source-only PyTorch train/validation/inference runner  
 **Статус:** IMPLEMENTED; USER VERIFICATION PENDING
 
-### Почему сейчас выполняется PT-005A
+### Основание
 
-PT-004 (raw-signal preprocessing) остаётся **BLOCKED: official reference**. При этом проверку split/fold integrity можно и нужно реализовать независимо: она работает только с metadata CSV и не зависит от того, как были получены готовые feature tensors. Это не означает, что PT-004 закрыт или что текущие features прошли official parity.
+PT-005A (fold-plan integrity) завершён и локально проверен: py_compile без ошибок, focused suite 49/49 OK в Windows venv, включая 3 CUDA-specific tests.
 
-### Цель PT-005A
+PT-004 (raw-signal preprocessing) остаётся **BLOCKED: official reference**. PT-005B не использует raw sensor CSV или существующий feature cache: модель проверяется только на синтетических tensors, чтобы безопасно развивать ML-инфраструктуру независимо от parity.
 
-Реализовать безопасный parser fold_assignments.csv, который сверяет роли TRAIN/TEST с metadata feature manifest до открытия каких-либо .pt файлов и выдаёт объект fold без TEST labels.
+### Цель PT-005B
 
-### Контракт и проверки
+Выделить минимальную single-sensor MLP-модель в независимый PyTorch-only runtime package и проверить базовый forward/backward/inference contract на синтетических данных. Это архитектурный port baseline EXP-012, не новый model sweep и не оценка transfer quality.
 
-- Читает только CSV и уже подготовленные metadata rows; .pt tensors не открывает.
-- Проверяет схему CSV, ISO dates, ожидаемый fold_id = Pack_leave_date_YYYY-MM-DD, Pack/sample identity и согласованность роли с measurement_date.
-- Требует один и тот же sample cohort во всех folds одного Pack; sample_id уникален внутри fold и появляется в TEST ровно один раз за весь date-blocked CV.
-- Проверяет совпадение TRAIN class_label с metadata и наличие всех шести Pack-scoped классов в каждом TRAIN.
-- Возвращает train_sample_ids, выровненные train_class_labels и test_sample_ids. TEST labels не включаются в FoldPlan; поле class_label CSV-строк с ролью TEST намеренно не читается.
-- Не загружает сенсорные признаки, не обучает модель и не снимает блокировку official preprocessing parity.
+### Контракт модели
+
+- Вход: один готовый feature batch torch.float32 [N, 36, 100]; модель не принимает пару A/B.
+- Архитектура: flatten 3 600 → Linear(128) → GELU → Dropout(0.20) → Linear(64) → GELU → Dropout(0.20) → Linear(6).
+- Dropout можно задать при создании модели; значение должно быть конечным и находиться в [0, 1). Перебор архитектур/параметров не добавлялся.
+- Forward проверяет существующий feature contract и возвращает конечные logits torch.float32 [N, 6].
+- Модель не выполняет preprocessing или нормализацию. Статистики должны быть fit только на source TRAIN с fit_normalizer() и применены вызывающим кодом до forward.
+- predict_classes(model, features) получает только один sensor tensor, не принимает labels/второй сенсор, переключает model в eval на время inference и восстанавливает исходный train/eval mode.
+- Вход inference должен быть на том же device, что и параметры модели; скрытой передачи между CPU/CUDA нет.
 
 ### Изменённые файлы
 
-- src/torch_native/folds.py — FoldPlan и read_fold_assignments().
-- src/torch_native/__init__.py — публичный экспорт fold API.
-- tests/torch_native/test_folds.py — 12 синтетических тестов split integrity и отсутствия TEST labels в API.
+- src/torch_native/model.py — MLPClassifier, архитектурный контракт и predict_classes().
+- src/torch_native/__init__.py — публичный экспорт model API.
+- tests/torch_native/test_model.py — 8 синтетических tests: logits contract, input validation, dropout validation, prediction/mode restoration, one-step optimizer update, repeatable initialization и CUDA forward/backward/inference.
+
+### Границы текущей задачи
+
+- Это unit/synthetic smoke, не полноценный training runner.
+- Не реализованы inner CV, early stopping, checkpoint serialization, CLI, real-cache dataset loading или official preprocessing.
+- Не делаются выводы о BA/transfer и не запускаются EXP-012/013 повторно.
+- PT-004 parity и официальные правила target-data остаются отдельными блокерами до real-data run.
 
 ### Локальная проверка
 
-GitHub source review выполнен. Пользовательский py_compile прошёл. В focused suite запущено 49 тестов: 48 прошли, один завершился ERROR в helper test fixture test_rejects_missing_required_columns до вызова parser (DictWriter отказался игнорировать лишний test_date при намеренно урезанном header). Исправлено в отдельном commit; ожидается повторный локальный прогон. PT-005A пока не считать закрытым.
+Новая реализация опубликована в GitHub; GitHub source review и локальные пользовательские py_compile/unit tests ещё не выполнены. При добавлении 8 model tests focused suite должен содержать 57 tests; в CUDA-enabled среде ожидается выполнение всех 4 CUDA-specific tests.
 
-**Следующий шаг:** выполнить git pull --ff-only, затем повторить python -m unittest discover -s tests\torch_native -v; py_compile уже прошёл на предыдущей версии кода, но после обновления с fix его также следует повторить.
+**Следующий шаг:** выполнить git pull --ff-only, py_compile для model module/tests/exports и python -m unittest discover -s tests\torch_native -v; ожидаемый результат — 57/57 OK.
 
 ## 5.1. Закрытая задача PT-003
 
@@ -162,6 +172,28 @@ PT-002 выполнена. Пользователь предоставил фа�
 
 Untracked user files observed before pull (`git`, `py`, local reports, predictions, training histories) остаются пользовательскими и не изменяются. Не добавлять и не удалять их автоматически.
 
+## 5.3. Закрытая задача PT-005A
+
+**Этап:** 5 — fold-plan integrity  
+**Статус:** DONE — реализация и локальная проверка подтверждены пользователем.
+
+### Реализация и гарантии
+
+- src/torch_native/folds.py: FoldPlan и read_fold_assignments().
+- tests/torch_native/test_folds.py: 12 synthetic tests.
+- Parser читает metadata rows и date-fold CSV; не открывает .pt tensors.
+- Проверяет Pack/sample/date/split consistency, cohort completeness, duplicate IDs, exactly-once TEST assignment across folds и шесть TRAIN classes.
+- Возвращаемый FoldPlan содержит TRAIN labels, но для TEST хранит только sample IDs; TEST class_label из CSV не читается.
+
+### Фактическая проверка пользователя
+
+Пользователь подтвердил в Windows CMD (Python 3.12 / PyTorch 2.16.0+cu135, CUDA=True):
+- py_compile для folds.py и test_folds.py завершился без ошибок.
+- Полный python -m unittest discover -s tests\torch_native -v: 49 tests, OK.
+- Все 12 fold tests прошли, включая тест отсутствующих колонок после исправления тестового DictWriter helper; все 3 существующих CUDA-specific tests также прошли.
+
+PT-005A не подтверждает official split approval и не меняет блокировку PT-004.
+
 ## 6. Предварительный эскиз архитектуры
 
 Детальная и актуальная спецификация модулей, API и тестов находится в [PYTORCH_ONLY_ARCHITECTURE.md](PYTORCH_ONLY_ARCHITECTURE.md). Эскиз ниже сохранён как краткая схема; при расхождении приоритет у отдельной спецификации.
@@ -170,6 +202,7 @@ Untracked user files observed before pull (`git`, `py`, local reports, predictio
 src/torch_native/
     __init__.py
     contracts.py
+    model.py             # single-sensor MLP model contract
     folds.py            # validated Pack-scoped date-fold plan; no TEST labels exposed       # shape/dtype/schema validation
     io.py              # stdlib CSV/JSON input and metadata
     preprocessing.py   # torch-only signal operations (after parity spec)
@@ -182,6 +215,7 @@ src/torch_native/
 
 tests/torch_native/
     test_contracts.py
+    test_model.py
     test_folds.py
     test_io.py
     test_preprocessing.py
@@ -232,3 +266,6 @@ tests/torch_native/
 | 18.12.2026 | PT-005A implementation | Добавлены `src/torch_native/folds.py`, exports и 12 synthetic fold-integrity tests; work plan, architecture и handoff переключены на проверку PT-005A; PT-004 остался заблокирован | GitHub source review; пользовательские py_compile/unit tests ещё не запускались | IMPLEMENTED; user verification pending; следующий шаг — проверить parser локально в Windows venv |
 
 | 18.12.2026 | PT-005A user verification / fixture fix | Пользователь выполнил pull, py_compile и 49 focused tests. 48 tests passed; `test_rejects_missing_required_columns` завершился ERROR внутри test helper: DictWriter получил лишний key `test_date` при заголовке без этого столбца. Исправлен helper `test_folds.py`: `extrasaction="ignore"`, чтобы сформировать намеренно malformed CSV и проверить parser | Реальный пользовательский лог: py_compile без ошибок; unittest — 49 run, 1 error, остальные 48 OK. Исправление опубликовано commit a96c33bb8ee3e8f57755be56ecfbb4eadc97c979; новый локальный прогон ещё не выполнен | PT-005A IMPLEMENTED; retest pending; следующий шаг — pull + py_compile + 49/49 retest |
+
+| 18.12.2026 | PT-005A user verification | Пользователь повторил py_compile и focused unittest после исправления test fixture | Windows CMD; Python 3.12 / PyTorch 2.16.0+cu135; py_compile без ошибок; 49/49 tests OK, включая 12 fold tests и 3 CUDA-specific tests | DONE; следующий шаг PT-005B: single-sensor MLP model contract |
+| 18.12.2026 | PT-005B implementation | Добавлены src/torch_native/model.py, exports и 8 synthetic model tests: forward, validation, one-step train, prediction, determinism, CUDA | GitHub source review; пользовательские py_compile/unit tests ещё не запускались | IMPLEMENTED; user verification pending; следующий шаг — локальная проверка полного focused suite (57 tests) |
