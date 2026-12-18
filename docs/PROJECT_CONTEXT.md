@@ -444,3 +444,21 @@ Same-sensor контроль A→A: 1 fold лучше, 8 хуже, 3 равны;
 Канальный отбор стабилен: top-2 всегда выбирает R1/R2 для обеих фаз и обоих source sensors во всех folds и направлениях. `train_all_scored` совпадает с top-2 кроме Pack_3 source B, где к R1/R2 каждый fold добавляется R11 для cooling и heating. В Pack_3 B→A средняя BA all-scored 0.1884 против 0.1961 top-2; B→B 0.5117 против 0.5078. Это не подтверждает, что третий канал улучшает transfer.
 
 Итог: EXP-009 даёт ограниченный exploratory сигнал для межсенсорного переноса в Pack_1–3, но не новый baseline: метрики всё ещё близки к random six-class benchmark, folds немного, а same-sensor controls часто ухудшаются. Production preprocessing/cache/baseline не изменять. Дальнейший приоритет — разобрать confusion matrices и per-class recall/error pairs для cross-sensor `baseline_full` vs `train_top2`; отдельно проверить, не связаны ли небольшие выигрыши BA с нестабильным восстановлением отдельных классов.
+
+## 18. EXP-009 pooled OOF class-error review (18.12.2026)
+
+Для cross-sensor SVC_RBF `baseline_full` vs `train_top2` пользователь свёл `confusion_matrix.csv` по folds и рассчитал pooled OOF per-class recall.
+
+Основные изменения:
+- Pack_1 A→B: baseline распознаёт только Analyte_6 (recall 1.000); top-2 восстанавливает часть Analyte_1/2/3 (0.115/0.185/0.133), но Analyte_6 снижается до 0.632; Analyte_4/5 остаются 0.
+- Pack_3 A→B: baseline также распознаёт только Analyte_6; top-2 повышает recall Analyte_4 до 0.220 и Analyte_5 до 0.308, но Analyte_6 падает до 0.473.
+- Pack_2 A→B: baseline recall Analyte_1/5 = 0.558/0.391; top-2 меняет доминирующий распознаваемый класс на Analyte_2/5 = 0.569/0.391, Analyte_1 становится 0.
+- Pack_3 B→A: Analyte_6 растёт 0.062→0.479 и Analyte_1 0.507→0.581, но Analyte_5 падает 0.308→0.035.
+- Pack_1 B→A: улучшаются Analyte_1/2/6, ухудшаются Analyte_4/5.
+- Pack_4 per-class recall совпадает у baseline и top-2.
+
+Топовые ошибочные пары подтверждают перераспределение ошибок. Для Pack_3 A→B baseline часто предсказывает Analyte_6 для истинных Analyte_1–5; top-2 снижает эти counts (например, true Analyte_2→predicted Analyte_6: 173→75), но создаёт/увеличивает ошибки в Analyte_5 (true Analyte_1→predicted Analyte_5: 0→75; true Analyte_3→Analyte_5: 0→71). В Pack_3 B→A истинный Analyte_6→predicted Analyte_5 снижается 57→3, но растут некоторые ошибки в Analyte_6. Вывод: top-2 меняет confusion topology; это не равнозначно устранению domain shift.
+
+Pooled OOF recall вычислен по суммарным counts, не как среднее per-fold recall; не смешивать эти величины. Каждый Pack использует собственное пространство шести классов, labels между Pack не объединять. Физическая семантика Analyte_1…6 и корректность A/B pairing всё ещё требуют официального подтверждения.
+
+Дальнейшая работа: read-only аудит predictions/confusion с per-fold/per-class recalls, support counts, истинным/predicted class distribution и confusion pair changes; оценить consistency эффектов по датам. Пока не запускать новый estimator sweep и не менять production baseline/preprocessing/cache.
