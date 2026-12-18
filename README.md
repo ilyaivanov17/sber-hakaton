@@ -15,32 +15,37 @@
 
 ## Текущий статус — 18.12.2026
 
-### Выполнено (актуально на 18.12.2026)
-
+### Выполнено
 - [x] Data inventory, strict A/B timestamp synchronization, metadata manifest и 12 date-blocked folds.
-- [x] Reconstructed preprocessing, paired 36×100 feature cache для 2 439 eligible measurements.
+- [x] Reconstructed preprocessing и paired 36×100 feature cache для 2 439 eligible measurements.
 - [x] EXP-001 baseline и same-sensor controls.
-- [x] EXP-002 temperature-calibrated classifier; устойчивого общего выигрыша нет.
-- [x] EXP-003 Pack_4 native temperature traces.
-- [x] EXP-004 absolute/relative temperature feature diagnostics; общего улучшения нет.
-- [x] EXP-005 acquisition-time integrity audit.
-- [x] EXP-006 temporal embargo sensitivity; embargo 30/60 min не объяснил низкий cross-sensor BA.
-- [x] EXP-007 mask-aware domain-shift audit.
-- [x] EXP-008 channel informativeness audit.
-- [x] EXP-009 train-only channel ablation: 12 folds, 288 metric rows, 58 536 predictions, 0 errors; baseline parity exact.
+- [x] EXP-002–008: temperature calibration, trace, session, embargo, domain-shift и channel diagnostics.
+- [x] EXP-009 train-only channel ablation и EXP-010 prediction-level error audit.
+- [x] EXP-011 model development: 12/12 outer folds, 384 metric rows, 78 048 local predictions, 144 tuning rows, 0 fold errors; SVC baseline parity 48/48, max |ΔBA| = 0. Все агрегаты опубликованы в `reports/exp011_model_development_v2/`.
 
-### Текущий этап — EXP-011
+### Последний результат EXP-011
+Для `baseline_full` средняя cross-sensor Balanced Accuracy:
 
-EXP-010 завершён: 58 536 OOF predictions, 288 prediction groups, 879 integrity checks без ошибок; все 288 Balanced Accuracy совпали с пересчётом из predictions (max |ΔBA| = 0). Агрегированные отчёты опубликованы в reports/exp010_prediction_error_audit/.
+| Pack | A→B ExtraTrees | A→B SVC baseline | B→A ExtraTrees | B→A SVC baseline |
+|---|---:|---:|---:|---:|
+| Pack_1 | 0.2606 | 0.1667 | 0.2360 | 0.2340 |
+| Pack_2 | 0.2070 | 0.1639 | 0.1457 | 0.1639 |
+| Pack_3 | 0.2659 | 0.1667 | 0.2473 | 0.1829 |
+| Pack_4 | 0.1822 | 0.1624 | 0.1781 | 0.1761 |
 
-Подготовлен EXP-011 date-aware model development: сравнение baseline SVC RBF, tuned RBF-SVC, LinearSVC и ExtraTrees на тех же внешних date-blocked folds. Внутренний подбор и train_top2 selection ограничены outer TRAIN; код, tests и protocol добавлены. Локальная проверка и запуск пока ожидаются. См. [protocol](experiments/exp011_model_development.md).
+ExtraTrees улучшил A→B на 12/12 outer folds; B→A неоднороден — 6 folds лучше, 6 хуже. LinearSVC оставлен вспомогательным из-за ConvergenceWarning. Ни одна модель не объявлена production baseline.
 
-### Главный нерешённый результат
+### Текущий этап — проверка соответствия требованиям организаторов
+Публичное описание организаторов формулирует задачу как перенос модели распознавания запахов с одного сенсора на другой с сохранением BACC и минимальной дополнительной калибровкой. EXP-011 — source-only, zero-extra-calibration reference; он полезен как контроль, но сам по себе ещё не реализует и не подтверждает метод адаптации.
 
-Cross-sensor классификация остаётся слабой: средние SVC Balanced Accuracy для A→B/B→A близки к случайному ориентиру 0,1667 для шести классов. EXP-009 показал среднее улучшение train_top2 в 6 из 8 Pack × direction комбинаций, но fold-level результаты смешанные, same-sensor controls часто ухудшились, а pooled OOF review указывает на перераспределение ошибок между классами. До sample-level EXP-010 review это не подтверждённое улучшение классификации.
+Перед EXP-012 нужно сверить текст задания и положения из официальных PDF с нашим protocol:
+- допустимая информация/данные целевого сенсора и объём калибровки;
+- официальный состав классов и сопоставление Pack/сенсоров;
+- способ построения hidden test и точное агрегирование BACC;
+- требуемый формат submission и ограничения на preprocessing/inference.
 
-README содержит историческую сводку и раньше отмечал EXP-005 незавершённым; этот milestone block синхронизирован с более поздними PROJECT_STATUS/PROJECT_CONTEXT и протоколами. Официальные требования хакатона этим изменением не интерпретируются и не дополняются.
- 
+Реконструированный `src/preprocessing.py` ещё не сверен с оригинальным `example_run.ipynb`/transform code. Поэтому метрики остаются исследовательскими. См. [официальные документы](docs/official/README.md), [статус проекта](docs/PROJECT_STATUS.md), [контекст](docs/PROJECT_CONTEXT.md) и [handoff](docs/CHATGPT_HANDOFF.md).
+
 ## Структура
 
 - docs/ — документация проекта и официальные документы;
