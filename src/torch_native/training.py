@@ -9,7 +9,12 @@ from collections.abc import Sequence
 import torch
 from torch import nn
 
-from src.torch_native.contracts import CLASS_COUNT, validate_feature_batch, validate_label_tensor
+from src.torch_native.contracts import (
+    CLASS_COUNT,
+    pack_class_order,
+    validate_feature_batch,
+    validate_label_tensor,
+)
 from src.torch_native.metrics import compute_classification_metrics
 from src.torch_native.model import DEFAULT_DROPOUT, MLPClassifier
 from src.torch_native.normalization import NormalizerState, apply_normalizer, fit_normalizer
@@ -100,9 +105,11 @@ def _validate_run_identity(
     if any(not value for value in canonical_classes):
         raise ValueError("class_order entries must be non-empty strings.")
     if len(set(canonical_classes)) != CLASS_COUNT:
-        raise ValueError("class_order must contain six unique labels.")
+        raise ValueError(f"class_order must contain {CLASS_COUNT} unique labels.")
     if any(not value.startswith(f"{pack}::") for value in canonical_classes):
         raise ValueError("Every class_order label must be scoped to the selected Pack.")
+    if canonical_classes != pack_class_order(pack):
+        raise ValueError("class_order must be air followed by Analyte_1 through Analyte_6.")
     return pack, canonical_classes, sensor, preprocessing_version
 
 
@@ -136,8 +143,8 @@ def train_source_model(
 
     No outer TEST tensor or label is accepted by this API. The normalizer and
     class weights are fitted exclusively from source_train_features/labels.
-    If validation data is supplied, all six classes must be represented there
-    because early stopping uses six-class balanced accuracy. Without validation,
+    If validation data is supplied, all seven classes must be represented there
+    because early stopping uses seven-class balanced accuracy. Without validation,
     exactly config.max_epochs are run.
     """
     if not isinstance(config, TrainingConfig):
