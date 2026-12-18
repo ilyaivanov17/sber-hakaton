@@ -228,13 +228,13 @@ class TestFullDatasetNormalizationAudit(unittest.TestCase):
             )
             data_file = data_root / Path(*relative.split("/"))
             data_file.write_text(
-                "Timestamp,UserLabel,Cycle,Chip_T0_C,Chip_T1_C,R1,R2\\n"
-                '1000,"воздух,1",1,200,202,10,20\\n'
-                '1001,"аналит,1",1,201,203,11,21\\n'
-                '1002,"продувка,1",1,202,204,12,22\\n'
-                '1003,"воздух,2",2,203,205,13,23\\n'
-                '1004,"аналит,2",2,204,206,14,24\\n'
-                '1005,"продувка,2",2,205,207,15,25\\n',
+                "Timestamp,UserLabel,Cycle,Chip_T0_C,Chip_T1_C,R1,R2\n"
+                '1000,"воздух,1",1,200,202,10,20\n'
+                '1001,"аналит,1",1,201,203,11,21\n'
+                '1002,"продувка,1",1,202,204,12,22\n'
+                '1003,"воздух,2",2,203,205,13,23\n'
+                '1004,"аналит,2",2,204,206,14,24\n'
+                '1005,"продувка,2",2,205,207,15,25\n',
                 encoding="utf-8",
             )
             inventory_data = json.loads(inventory.read_text(encoding="utf-8"))
