@@ -196,7 +196,7 @@ Feature manifest содержит следующие обязательные к
 - predict_classes(model, features) получает только один sensor batch. Он проверяет общий device, включает eval/inference mode на время предсказания и восстанавливает исходное состояние модели.
 - Модель не выполняет preprocessing или нормализацию; fit/apply нормализатора остаётся обязанностью вызывающего training/inference code. Class mapping хранится отдельно и всегда Pack-scoped.
 - Synthetic tests проверяют logits, shape/mask/dropout rejection, optimizer step с finite gradients, повторяемую инициализацию и CUDA forward/backward/inference. Эти проверки подтверждают программный контракт, не transfer quality и не official preprocessing parity.
-- PT-005B model module itself does not include training orchestration. PT-005C1 adds a one-run training loop and optional inner-validation early stopping; outer-fold/inner-date orchestration, checkpoint I/O and CLI are still not implemented.
+- PT-005B model module itself does not include training orchestration. PT-005C1 adds a one-run source-only training loop and optional inner-validation early stopping; PT-005C2 adds the safe inference checkpoint format. Outer-fold/inner-date orchestration, dataset integration and CLI are still not implemented.
 ### Source-only training loop (PT-005C1)
 
 - Public API: train_source_model(source_train_features, source_train_labels, *, pack, class_order, sensor, preprocessing_version, config, validation_features, validation_labels, device). The API deliberately has no outer TEST/target arguments.
