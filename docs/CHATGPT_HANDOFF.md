@@ -3,7 +3,7 @@
 **Актуальность:** 18.12.2026  
 **Репозиторий:** ilyaivanov17/sber-hakaton  
 **Рабочая ветка:** exp011-model-development  
-**Текущий инженерный статус:** PT-006 локально подтверждён: py_compile passed, **99/99 focused tests OK**, все **7 CUDA-specific tests passed**. PT-004A частично реализован и опубликован: versioned PreprocessingSpec, PyTorch sweep segmentation, conductance, explicit compensation и feature-layout primitives + 23 synthetic tests; локальная проверка этих новых файлов ожидается. CSV reader, Butterworth filter и cubic interpolation ещё не реализованы; parity-critical policies остаются открытыми.  
+**Текущий инженерный статус:** PT-006 локально подтверждён: py_compile passed, **99/99 focused tests OK**, все **7 CUDA-specific tests passed**. PT-004A частично реализован и опубликован: versioned PreprocessingSpec, PyTorch sweep segmentation, conductance, explicit compensation и feature-layout primitives + 25 synthetic tests; локальная проверка этих новых файлов ожидается. CSV reader, Butterworth filter и cubic interpolation ещё не реализованы; parity-critical policies остаются открытыми.  
 **Активная задача и единственная точка правды:** [WORK_PLAN_PYTORCH_ONLY.md](WORK_PLAN_PYTORCH_ONLY.md). Перед продолжением прочитать этот план, соответствующие исходники и тесты; работать только над указанной активной задачей.
 **Последний подтверждённый пользовательский результат:** пользователь синхронизировал локальную ветку до `20accb3`; PT-006 suite остаётся подтверждённым как **99/99 OK**, включая **7 CUDA tests**. PT-004A код опубликован после `20accb3`; его локальный compile/test run ещё ожидается.  
 **Назначение:** этот файл — готовый рабочий промт и актуальная сводка для нового чата. Он дополняет, но не заменяет AGENTS.md.
@@ -98,7 +98,7 @@
 СЛЕДУЮЩИЙ ПРИОРИТЕТ:
 1. Синхронизировать ветку до последнего PT-004A commit; локальный HEAD пользователя на последнем логе был 20accb3.
 2. Выполнить py_compile новых файлов `src/torch_native/preprocessing/__init__.py`, `spec.py`, `segmentation.py`, `features.py`, корневого `src/torch_native/__init__.py` и `tests/torch_native/test_preprocessing.py`.
-3. Запустить весь `tests\\torch_native` suite. Ожидается **122 tests**, включая **8 CUDA-specific tests** при CUDA=True. Пользовательский фактический лог обязателен для перехода в status verified.
+3. Запустить весь `tests\\torch_native` suite. Ожидается **124 tests**, включая **8 CUDA-specific tests** при CUDA=True. Пользовательский фактический лог обязателен для перехода в status verified.
 4. Не менять `src/preprocessing.py`, NPZ cache, raw CSV, EXP-001–013, checkpoints, training histories, sample-level predictions или локальные reports.
 5. Следующий кодовый приоритет после принятия PT-004A — документировать и реализовать Butterworth filter с explicit edge/short-series policies; cubic interpolation и raw CSV repair — отдельные задачи. Compensation sign/order не угадывать; никакого real-data competition scoring до разрешения ambiguity и parity review.
 
