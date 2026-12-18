@@ -28,13 +28,15 @@ def find_longest_directional_sweep(
     temperature_c: torch.Tensor,
     direction: SweepDirection,
     threshold_c: float = 0.2,
+    *,
+    tie_break_policy: Literal["earliest", "latest"],
 ) -> SweepBounds:
     """Find the longest contiguous run of qualifying adjacent temperature steps.
 
     A step qualifies only when its signed delta is strictly greater than
     threshold_c for heating or strictly less than -threshold_c for cooling.
     Returned half-open bounds include both endpoint samples of every
-    qualifying delta. If several runs have equal length, the earliest wins.
+    qualifying delta. Equal-length runs use the explicitly selected tie policy.
     """
     if not isinstance(temperature_c, torch.Tensor):
         raise TypeError("temperature_c must be a torch.Tensor.")
@@ -55,6 +57,9 @@ def find_longest_directional_sweep(
     else:
         qualifies = delta < -threshold_c
 
+    if tie_break_policy not in ("earliest", "latest"):
+        raise ValueError("tie_break_policy must be 'earliest' or 'latest'.")
+
     qualifying_steps = torch.nonzero(qualifies, as_tuple=False).flatten()
     if qualifying_steps.numel() == 0:
         raise ValueError(
@@ -70,8 +75,11 @@ def find_longest_directional_sweep(
     run_ends = torch.cat((qualifying_steps[breaks - 1], qualifying_steps[-1:]))
     run_lengths = run_ends - run_starts + 1
 
-    # torch.argmax returns the first maximum, preserving earliest-run tie breaking.
-    best = int(torch.argmax(run_lengths).item())
+    best_candidates = torch.nonzero(run_lengths == run_lengths.max(), as_tuple=False).flatten()
+    if tie_break_policy == "earliest":
+        best = int(best_candidates[0].item())
+    else:
+        best = int(best_candidates[-1].item())
     start = int(run_starts[best].item())
     last_delta_index = int(run_ends[best].item())
 
