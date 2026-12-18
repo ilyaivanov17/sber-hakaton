@@ -1,7 +1,7 @@
 # Текущий статус проекта
 
 **Дата актуализации:** 18.12.2026  
-**Рабочая ветка эксперимента:** exp011-model-development (EXP-012 aggregate results committed as 4da89a2; documentation review follows in this branch).
+**Рабочая ветка эксперимента:** exp011-model-development. EXP-012 full-run aggregates and review are published; EXP-013 runner, focused tests and protocol are staged, but local validation and execution are pending.
 **Последняя завершённая модельная оценка:** EXP-012 PyTorch source-only — 12/12 outer folds, 48 metric rows, 96 tuning records, 0 errors; CUDA full run завершён. Средняя transfer BA: A→B 0.2124, B→A 0.2100; same-sensor controls A→A 0.3326 и B→B 0.3637. Результат выше uniform 6-class reference 0.1667, но заметно ниже same-sensor controls и содержит class-specific failures. Предыдущий EXP-011 ExtraTrees остаётся сравнительным research reference. EXP-012 unit tests 10/10 и py_compile пройдены. Официальный preprocessing/hidden-test protocol всё ещё не подтверждён; target adaptation заблокирована до ответа организаторов.
 **Следующая официальная дата загрузки решения по текущему README:** 11.01.2027 23:59 МСК; защита — 30.01.2027. Сверить даты с последней версией положения.
 
@@ -13,7 +13,7 @@
 
 EXP-002 (температурная калибровка классификатора) не дал устойчивого улучшения. EXP-003 выполнен на всех 535 eligible-парах Pack_4: независимый per-sensor selector на полном потоке подтверждает низкий температурный overlap (42.63% cooling, 31.57% heating). Перебор альтернативных runs повышает медиану лишь до 42.64% и 35.98%, поэтому дальнейший подбор run selector малоперспективен. У выбранных окон B медианные длительности и температурные размахи примерно вдвое меньше, чем у A; постоянный signed temperature offset не объясняет расхождение.
 
-EXP-004 завершён: EXP-004A дал локальные улучшения same-sensor controls, но не стал новым baseline; EXP-004B не дал общего выигрыша. EXP-005 подтвердил временную близость candidate sessions на 2 439 парах, но не доказал physical session leakage. EXP-006 проверил embargo 0/30/60 минут: cross-sensor BA практически не изменился, same-sensor controls немного снизились; 0-minute run точно повторил baseline. EXP-007–011 завершены; их результаты описаны ниже и в отдельных experiment-документах. Текущий приоритет — проверка соответствия официальной постановке, не новый model sweep. Baseline cache и production preprocessing не менять.
+EXP-004 завершён: EXP-004A дал локальные улучшения same-sensor controls, но не стал новым baseline; EXP-004B не дал общего выигрыша. EXP-005 подтвердил временную близость candidate sessions на 2 439 парах, но не доказал physical session leakage. EXP-006 проверил embargo 0/30/60 минут: cross-sensor BA практически не изменился, same-sensor controls немного снизились; 0-minute run точно повторил baseline. EXP-007–011 завершены; их результаты описаны ниже и в отдельных experiment-документах. Текущий модельный приоритет — узкий EXP-013: PyTorch top-2 channel selection, мотивированный EXP-009, с повторной селекцией только на inner TRAIN и финальной селекцией на outer source TRAIN. Это проверочный кандидат, а не утверждённая новая модель. Параллельно необходимо сверить reconstructed preprocessing с оригинальным notebook организаторов. Широкий model sweep не запускать; baseline cache и production preprocessing не менять.
 
 ## 2. Выполнено
 
@@ -404,3 +404,17 @@ Compared with EXP-011 baseline_full ExtraTrees, the PyTorch MLP does not show a 
 **Decision:** EXP-012 passes the technical full-run gate, but is not a validated transfer solution or official competition score. Do not start a broad hyperparameter sweep. The next priority is preprocessing parity against the organizers' notebook/transform code, confirmation of class mapping and official hidden-test/scoring rules, and clarification of target-data policy. Only after parity should a narrow, predeclared source-only PyTorch improvement be evaluated. Target adaptation remains off-limits until explicitly confirmed.
 
 Detailed protocol and class-wise review: [EXP-012](../experiments/exp012_pytorch_source_only.md#14-полный-12-fold-запуск-и-review-результатов-18122026). Aggregate reports: reports/exp012_pytorch_source_only/.
+
+
+## 21. EXP-013 — PyTorch source-only top-2 channel selection (протокол добавлен, запуск ожидается)
+
+Гипотеза основана на EXP-009: source-TRAIN-only выбор двух физических каналов на каждую фазу дал небольшой прирост cross-sensor SVC BA в 6 из 8 сочетаний Pack × направление. EXP-012 использовал все 17 каналов на каждой фазе. Проверяется, снизит ли top-2 вход переобучение MLP на сенсор-специфичные признаки.
+
+Добавлены:
+- scripts/mox_exp013_pytorch_top2.py — PyTorch runner;
+- tests/test_exp013_pytorch_top2.py — focused tests селектора;
+- experiments/exp013_pytorch_source_top2.md — зафиксированный протокол и команды запуска.
+
+В каждом inner fold каналы выбираются заново на inner TRAIN. После tuning selector обучается на полном outer source TRAIN. Те же физические IDs применяются к source TRAIN/source TEST/target TEST; маски валидности сохраняются. Target TRAIN и target labels для подбора не используются. EXP-012, baseline cache и src/preprocessing.py не изменяются.
+
+**Статус проверки на 18.12.2026:** файлы добавлены в рабочую ветку; локальные py_compile, focused tests, CUDA smoke и full 12-fold run ещё не подтверждены. До результатов EXP-013 не считать улучшением. После полного прогона сравнить per-fold и per-class показатели с EXP-012 по тем же folds, отдельно для A→B и B→A; Pack_2 fallback анализировать отдельно.
