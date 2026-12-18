@@ -15,7 +15,6 @@ import codecs
 import csv
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Mapping
 
 
 RAW_REQUIRED_COLUMNS = ("Timestamp", "UserLabel")
