@@ -1284,11 +1284,24 @@ def audit_full_dataset(
             "row_rejection_reasons": dict(sorted(row_rejection_reasons.items())),
             "duplicate_timestamp_reasons": dict(sorted(duplicate_reasons.items())),
             "row_rejection_denominator_logical_data_records": overall_aggregate["logical_data_records"],
+            "unique_valid_timestamp_rows": (
+                overall_aggregate["valid_timestamp_rows"]
+                - overall_aggregate["duplicate_timestamp_rows"]
+            ),
             "row_rejection_pct_of_logical_data_records": _percentage(
                 overall_aggregate["rejected_rows"], overall_aggregate["logical_data_records"]
             ),
+            "invalid_timestamp_pct_of_logical_data_records": _percentage(
+                overall_aggregate["invalid_timestamp_rows"], overall_aggregate["logical_data_records"]
+            ),
             "valid_timestamp_pct_of_logical_data_records": _percentage(
                 overall_aggregate["valid_timestamp_rows"], overall_aggregate["logical_data_records"]
+            ),
+            "duplicate_pct_of_logical_data_records": _percentage(
+                overall_aggregate["duplicate_timestamp_rows"], overall_aggregate["logical_data_records"]
+            ),
+            "duplicate_pct_of_valid_timestamp_rows": _percentage(
+                overall_aggregate["duplicate_timestamp_rows"], overall_aggregate["valid_timestamp_rows"]
             ),
             "accepted_pct_of_logical_data_records": _percentage(
                 overall_aggregate["accepted_rows"], overall_aggregate["logical_data_records"]
@@ -1382,13 +1395,15 @@ def render_full_audit_markdown(report: dict[str, Any]) -> str:
         "",
         "### Разделение знаменателей строк",
         "",
-        "| Множество | Число строк | Доля от логических data records |",
-        "|---|---:|---:|",
-        f"| Все непустые логические data records | {overall['logical_data_records']} | 100.00% |",
-        f"| С корректным Timestamp | {overall['valid_timestamp_rows']} | {_format_pct(_percentage(overall['valid_timestamp_rows'], overall['logical_data_records']))} |",
-        f"| Дубликаты Timestamp (отдельно исключены) | {overall['duplicate_timestamp_rows']} | {_format_pct(_percentage(overall['duplicate_timestamp_rows'], overall['logical_data_records']))} |",
-        f"| Приняты после нормализации | {overall['accepted_rows']} | {_format_pct(_percentage(overall['accepted_rows'], overall['logical_data_records']))} |",
-        f"| Отклонены нормализатором | {overall['rejected_rows']} | {_format_pct(_percentage(overall['rejected_rows'], overall['logical_data_records']))} |",
+        "| Множество | Число строк | Доля от logical data records | Доля от valid Timestamp rows |",
+        "|---|---:|---:|---:|",
+        f"| Все непустые логические data records | {overall['logical_data_records']} | 100.00% | n/a |",
+        f"| С корректным Timestamp | {overall['valid_timestamp_rows']} | {_format_pct(_percentage(overall['valid_timestamp_rows'], overall['logical_data_records']))} | 100.00% |",
+        f"| С некорректным Timestamp | {overall['invalid_timestamp_rows']} | {_format_pct(_percentage(overall['invalid_timestamp_rows'], overall['logical_data_records']))} | n/a |",
+        f"| Дубликаты Timestamp (отдельно исключены) | {overall['duplicate_timestamp_rows']} | {_format_pct(_percentage(overall['duplicate_timestamp_rows'], overall['logical_data_records']))} | {_format_pct(_percentage(overall['duplicate_timestamp_rows'], overall['valid_timestamp_rows']))} |",
+        f"| Уникальные валидные Timestamp после dedup | {overall['unique_valid_timestamp_rows']} | {_format_pct(_percentage(overall['unique_valid_timestamp_rows'], overall['logical_data_records']))} | {_format_pct(_percentage(overall['unique_valid_timestamp_rows'], overall['valid_timestamp_rows']))} |",
+        f"| Приняты после нормализации | {overall['accepted_rows']} | {_format_pct(_percentage(overall['accepted_rows'], overall['logical_data_records']))} | n/a |",
+        f"| Отклонены нормализатором (включая invalid Timestamp) | {overall['rejected_rows']} | {_format_pct(_percentage(overall['rejected_rows'], overall['logical_data_records']))} | n/a |",
         "",
         f"- Физических строк файлов (с заголовками и multiline quoted fields): **{overall['physical_file_lines_including_headers']}**",
         f"- Пустых физических записей, пропущенных CSV reader: **{overall['blank_physical_records']}**",
