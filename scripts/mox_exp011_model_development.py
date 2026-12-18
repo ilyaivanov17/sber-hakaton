@@ -42,12 +42,11 @@ except ModuleNotFoundError:
 
 
 VARIANTS = ("baseline_full", "train_top2")
-MODEL_NAMES = ("SVC_RBF_baseline", "SVC_RBF_tuned", "LinearSVC_tuned", "ExtraTrees")
+MODEL_NAMES = ("SVC_RBF_baseline", "SVC_RBF_tuned", "LinearSVC_fixed", "ExtraTrees")
 SENSOR_INDEX = {"A": 2, "B": 3}
 ATOL = 1e-12
 RBF_C_GRID = (0.1, 1.0, 10.0, 100.0)
 RBF_GAMMA_GRID = ("scale", 1e-4, 1e-3, 1e-2)
-LINEAR_C_GRID = (0.01, 0.1, 1.0, 10.0)
 
 
 def measurement_date_from_id(sample_id: str) -> str:
@@ -90,13 +89,14 @@ def make_estimator(model_name: str, params: dict[str, Any], config: dict[str, An
                 class_weight=model_cfg.get("class_weight", "balanced"),
             )),
         ])
-    if model_name == "LinearSVC_tuned":
+    if model_name == "LinearSVC_fixed":
         return Pipeline([
             ("scaler", StandardScaler()),
             ("classifier", LinearSVC(
-                C=float(params["C"]),
+                C=float(params.get("C", 1.0)),
                 class_weight="balanced",
-                max_iter=100000,
+                max_iter=20000,
+                tol=1e-3,
                 dual=True,
                 random_state=int(config.get("seed", 42)),
             )),
@@ -120,8 +120,6 @@ def candidate_grid(model_name: str, config: dict[str, Any]) -> list[dict[str, An
         c_values = list(dict.fromkeys([float(model_cfg.get("C", 1.0)), *RBF_C_GRID]))
         gamma_values = list(dict.fromkeys([model_cfg.get("gamma", "scale"), *RBF_GAMMA_GRID]))
         return [{"C": c, "gamma": gamma} for c in c_values for gamma in gamma_values]
-    if model_name == "LinearSVC_tuned":
-        return [{"C": c} for c in LINEAR_C_GRID]
     raise ValueError(f"No parameter grid for {model_name}")
 
 
@@ -285,10 +283,10 @@ def build_report(
         "",
         "- SVC_RBF_baseline: unchanged EXP-001 parameters; parity control.",
         "- SVC_RBF_tuned: C in {0.1, 1, 10, 100} plus the baseline C; gamma in {scale, 1e-4, 1e-3, 1e-2} plus baseline gamma.",
-        "- LinearSVC_tuned: C in {0.01, 0.1, 1, 10}.",
+        "- LinearSVC_fixed: C=1, fixed a priori; no inner search. The linear model is retained as a reference while avoiding repeated expensive liblinear fits.",
         "- ExtraTrees: 300 trees, sqrt feature sampling, min_samples_leaf=2, balanced class weights.",
         "",
-        "All inner search scores are macro recall over the six Pack-scoped classes. Search tables retain selected parameters and inner-fold counts.",
+        "SVC_RBF_tuned is selected by inner-fold macro recall over the six Pack-scoped classes. LinearSVC_fixed and ExtraTrees use predeclared settings.",
         "",
         "## Mean outer-fold Balanced Accuracy",
         "",
@@ -461,16 +459,20 @@ def main() -> int:
                             "SVC_RBF_tuned", inner_data, n_inner_groups,
                             fallback_rbf, config,
                         )
-                        linear_params, linear_score, linear_status, linear_folds, linear_candidates = tune_parameters(
-                            "LinearSVC_tuned", inner_data, n_inner_groups,
-                            fallback_linear, config,
-                        )
+                        # Keep a fixed linear reference model. Inner-CV grid search for
+                        # LinearSVC caused hundreds of slow liblinear fits and did not
+                        # change the outer-fold evaluation protocol.
+                        linear_params = fallback_linear
+                        linear_score = np.nan
+                        linear_status = "fixed_predeclared"
+                        linear_folds = 0
+                        linear_candidates = 1
                         model_params["SVC_RBF_tuned"] = rbf_params
-                        model_params["LinearSVC_tuned"] = linear_params
+                        model_params["LinearSVC_fixed"] = linear_params
                         model_params["ExtraTrees"] = {}
                         model_params["SVC_RBF_baseline"] = fallback_rbf
                         tuning_status["SVC_RBF_tuned"] = rbf_status
-                        tuning_status["LinearSVC_tuned"] = linear_status
+                        tuning_status["LinearSVC_fixed"] = linear_status
                         tuning_status["ExtraTrees"] = "fixed_predeclared"
                         tuning_status["SVC_RBF_baseline"] = "fixed_exp001_reference"
 
@@ -488,7 +490,7 @@ def main() -> int:
                             },
                             {
                                 "pack": pack, "fold_id": fold_id, "source_sensor": source_sensor,
-                                "variant": variant, "model": "LinearSVC_tuned",
+                                "variant": variant, "model": "LinearSVC_fixed",
                                 "selected_params": json.dumps(linear_params, sort_keys=True),
                                 "best_inner_macro_recall": linear_score,
                                 "n_inner_dates": n_inner_groups, "n_inner_folds": linear_folds,
