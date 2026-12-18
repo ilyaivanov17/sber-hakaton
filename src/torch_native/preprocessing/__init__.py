@@ -1,4 +1,14 @@
 """Torch-native MOX preprocessing primitives."""
+from src.torch_native.preprocessing.normalization import (
+    CHANNEL_NAMES,
+    RawMeasurementRecord,
+    RawRowIssue,
+    RawRowNormalizationError,
+    RawRowNormalizationResult,
+    RawRowNormalizationSummary,
+    normalize_raw_measurement_csv,
+    normalize_raw_measurement_rows,
+)
 from src.torch_native.preprocessing.csv_reader import (
     RawCSVReadError,
     RawCSVReadResult,
@@ -39,6 +49,14 @@ __all__ = [
     "DEFAULT_PREPROCESSING_SPEC",
     "PreprocessingSpec",
     "PreprocessingSpecError",
+    "CHANNEL_NAMES",
+    "RawMeasurementRecord",
+    "RawRowIssue",
+    "RawRowNormalizationError",
+    "RawRowNormalizationResult",
+    "RawRowNormalizationSummary",
+    "normalize_raw_measurement_csv",
+    "normalize_raw_measurement_rows",
     "RawCSVReadError",
     "RawCSVReadResult",
     "RawCSVInspectionResult",
