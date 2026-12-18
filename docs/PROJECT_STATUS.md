@@ -179,3 +179,6 @@ A→B почти не изменился. Для A→B mean BA по Pack ост�
 ### EXP-007 результаты (первичный review)
 
 Полный mask-aware domain-shift audit обработал 2 439/2 439 measurements, 82 926 channel rows, 0 ошибок. Pack_1–3 имеют median common mask coverage 68.5–78%; Pack_4 — 0% в cooling/heating, поэтому paired curve metrics для Pack_4 не поддержаны. Максимальные robust shift values для R11 Pack_3 heating не интерпретировать: R11/R12 имеют ранее подтверждённые near-zero signal levels, из-за чего нормирующий IQR может быть нестабилен. R1/R2 Pack_3 — кандидаты для дополнительной проверки. OOF error association не показывает устойчивой положительной корреляции; анализ не контролирует class/date confounding. См. experiments/exp007_results_review_2026-12-18.md.
+
+
+**EXP-007 OOF-only fix:** после пользовательского OOF join выявлена ошибка pandas dtype: string columns из sample-shift CSV агрегировались как строки. Исправлено явным `pd.to_numeric(..., errors="coerce")` для shift score и mask metrics; добавлен regression test для string-valued CSV input. Commit `b54cffd`. Требуется локальный py_compile/unit tests и повтор OOF-only join; полный 2 439-sample feature diagnostic повторять не нужно.
