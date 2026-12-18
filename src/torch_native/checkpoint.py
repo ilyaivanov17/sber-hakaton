@@ -12,7 +12,7 @@ from typing import Any
 
 import torch
 
-from src.torch_native.contracts import CLASS_COUNT, MASK_ROWS, SIGNAL_ROWS
+from src.torch_native.contracts import INPUT_SHAPE, MASK_ROWS, SIGNAL_ROWS
 from src.torch_native.model import MLPClassifier
 from src.torch_native.normalization import NormalizerState
 from src.torch_native.training import EpochRecord, TrainingConfig, TrainingResult, _validate_run_identity
@@ -43,7 +43,7 @@ def _validate_normalizer_state(state: NormalizerState) -> None:
             raise TypeError(f"normalizer {name} must be a torch.Tensor.")
         if value.layout != torch.strided:
             raise ValueError(f"normalizer {name} must be a dense tensor.")
-        if tuple(value.shape) != (36,) or value.dtype != torch.float32:
+        if tuple(value.shape) != (INPUT_SHAPE[0],) or value.dtype != torch.float32:
             raise ValueError(f"normalizer {name} must be float32 with shape [36].")
         if not bool(torch.isfinite(value).all().item()):
             raise ValueError(f"normalizer {name} contains NaN or infinity.")
@@ -56,7 +56,7 @@ def _validate_normalizer_state(state: NormalizerState) -> None:
         raise TypeError("normalizer valid_counts must be a torch.Tensor.")
     if state.valid_counts.layout != torch.strided:
         raise ValueError("normalizer valid_counts must be a dense tensor.")
-    if tuple(state.valid_counts.shape) != (36,) or state.valid_counts.dtype != torch.int64:
+    if tuple(state.valid_counts.shape) != (INPUT_SHAPE[0],) or state.valid_counts.dtype != torch.int64:
         raise ValueError("normalizer valid_counts must be int64 with shape [36].")
     if state.valid_counts.device != state.means.device:
         raise ValueError("normalizer tensors must share a device.")
