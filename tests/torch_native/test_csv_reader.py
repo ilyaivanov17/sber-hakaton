@@ -215,8 +215,8 @@ class TestRawMeasurementCSVReader(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             path = self._write(
                 directory,
-                'Timestamp,UserLabel,T_mean\\n'
-                '1,"unterminated,200\\n',
+                'Timestamp,UserLabel,T_mean\n'
+                '1,"unterminated,200\n',
             )
             result = inspect_raw_measurement_csv(path, sample_records=0)
             self.assertEqual(result.columns, ("Timestamp", "UserLabel", "T_mean"))
@@ -228,9 +228,9 @@ class TestRawMeasurementCSVReader(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             path = self._write(
                 directory,
-                "Timestamp,UserLabel,T_mean\\n"
-                "1,air,200\\n"
-                '2,"malformed,201\\n',
+                "Timestamp,UserLabel,T_mean\n"
+                "1,air,200\n"
+                '2,"malformed,201\n',
             )
             result = inspect_raw_measurement_csv(path, sample_records=1)
             self.assertEqual(result.sample_records_scanned, 1)
@@ -241,9 +241,9 @@ class TestRawMeasurementCSVReader(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             path = self._write(
                 directory,
-                "Timestamp,UserLabel,T_mean\\n"
-                "1,air,200\\n"
-                "2,Analyte_1,201,unexpected\\n",
+                "Timestamp,UserLabel,T_mean\n"
+                "1,air,200\n"
+                "2,Analyte_1,201,unexpected\n",
             )
             with self.assertRaisesRegex(RawCSVReadError, "malformed sampled row"):
                 inspect_raw_measurement_csv(path, sample_records=2)
@@ -252,9 +252,9 @@ class TestRawMeasurementCSVReader(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             path = self._write(
                 directory,
-                "Timestamp,UserLabel,T_mean\\n"
-                "1,air,200\\n"
-                "2,Analyte_1,201\\n",
+                "Timestamp,UserLabel,T_mean\n"
+                "1,air,200\n"
+                "2,Analyte_1,201\n",
             )
             result = inspect_raw_measurement_csv(path, sample_records=10)
             self.assertEqual(result.sample_records_scanned, 2)
