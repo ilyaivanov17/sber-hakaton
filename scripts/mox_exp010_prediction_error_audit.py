@@ -544,13 +544,13 @@ def main() -> int:
     if errors:
         (out / "report.md").write_text(build_report(enriched, metrics, checks, recon,
             pd.DataFrame(), pd.DataFrame(), pd.DataFrame(), pd.DataFrame()) if False else
-            "# EXP-010 — BLOCKED\\n\\nIntegrity checks failed; no comparisons were built.\\n\\n" +
-            "| Check | Pack | Fold | Direction | Variant | Model | Details |\\n" +
-            "|---|---|---|---|---|---|---|\\n" +
-            "\\n".join(
+            "# EXP-010 — BLOCKED\n\nIntegrity checks failed; no comparisons were built.\n\n" +
+            "| Check | Pack | Fold | Direction | Variant | Model | Details |\n" +
+            "|---|---|---|---|---|---|---|\n" +
+            "\n".join(
                 f"| {r.check_id} | {r.pack} | {r.fold_id} | {r.direction} | {r.variant} | {r.model} | {str(r.details).replace('|', '/')} |"
                 for r in checks[checks.status.eq("ERROR")].itertuples(index=False)
-            ) + "\\n", encoding="utf-8")
+            ) + "\n", encoding="utf-8")
         print(f"Integrity errors: {errors}; comparisons blocked. Results: {out}", file=sys.stderr)
         return 1
     recall, dist, transitions, pairs = analyze(enriched, classes)
