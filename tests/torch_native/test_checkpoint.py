@@ -158,7 +158,7 @@ class TestTorchCheckpointIO(unittest.TestCase):
     def test_load_rejects_wrong_class_order(self) -> None:
         save_training_checkpoint(self.path, self.result)
         wrong = tuple(reversed(CLASS_ORDER))
-        with self.assertRaisesRegex(ValueError, "class_order must follow the canonical order"):
+        with self.assertRaisesRegex(ValueError, "class_order must be air followed by"):
             load_training_checkpoint(self.path, **expected_identity(expected_class_order=wrong))
 
     def test_load_rejects_wrong_sensor(self) -> None:
