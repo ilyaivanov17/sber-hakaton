@@ -1,6 +1,6 @@
 # EXP-012 — PyTorch source-only transfer baseline
 
-**Статус:** протокол запланирован; код и локальные тесты ещё не созданы. Этот эксперимент переводит основную обучаемую модель на framework, указанный в технических требованиях хакатона.
+**Статус:** PyTorch runner и unit-тесты добавлены в ветку; локальные compile/tests и smoke-test ожидают выполнения. Пользовательское окружение PyTorch/CUDA и целостность локального feature cache предварительно проверены. Этот эксперимент переводит основную обучаемую модель на framework, указанный в технических требованиях хакатона.
 
 ## 1. Основание и границы
 
@@ -95,10 +95,10 @@ Outer TEST labels разрешено использовать только по�
 
 ## 8. Reproducibility
 
-- Начальный run — CPU, если он приемлем по времени; так проще получить повторяемый reference на одной платформе.
-- Установить Python/NumPy/PyTorch seeds, seed DataLoader generator и deterministic settings PyTorch где поддерживаются.
-- Зафиксировать версии, OS, CPU/GPU device, число потоков, batch size, learning rate, weight decay, epochs, patience и architecture.
-- PyTorch предупреждает, что полная воспроизводимость не гарантируется между версиями, платформами и CPU/GPU. Требование эксперимента — повторяемость на одной и той же зафиксированной среде/device; cross-platform equality не заявлять.
+- Первый smoke-test выполняется на CUDA, если она доступна; на локальной машине пользователя PyTorch уже обнаружил NVIDIA GeForce RTX 3060 Laptop GPU и успешно выполнил матричное умножение на cuda:0.
+- Устанавливаются Python/NumPy/PyTorch seeds и deterministic settings PyTorch; minibatch order формируется отдельным seeded torch.Generator.
+- Зафиксировать версии, OS, CPU/GPU device, число потоков, batch size, learning rate, weight decay, epochs, patience и architecture в run_metadata.json.
+- PyTorch не гарантирует полную воспроизводимость между версиями, платформами и CPU/GPU. Повторяемость проверять на одной и той же зафиксированной среде/device; cross-platform equality не заявлять.
 
 ## 9. Planned outputs
 
@@ -123,12 +123,59 @@ Outer TEST labels разрешено использовать только по�
 - SVC/ExtraTrees сравниваются только как historical reference, не меняют framework compliance;
 - production preprocessing не изменяется.
 
-## 11. Предварительная локальная подготовка
+## 11. Проверенная локальная среда (18.12.2026)
 
-До установки PyTorch проверить доступные версии Python, Windows build, CPU/GPU, RAM и наличие уже установленного torch. На момент планирования локальный CMD использует Python 3.15 (это видно из пути к pip в предыдущем выводе пользователя). Официальный PyTorch 2.14 release notes объявляют Windows wheels для Python 3.15; install command нужно выбирать для CPU или соответствующей CUDA-конфигурации только после аудита локального устройства.
+Пользователь подготовил отдельное окружение вне репозитория:
+
+- Python 3.12.1, путь `%LOCALAPPDATA%\\sber-hakaton-pytorch-venv`;
+- PyTorch `2.16.0+cu135`;
+- CUDA runtime `13.5`, `torch.cuda.is_available() == True`;
+- NVIDIA GeForce RTX 3060 Laptop GPU, 6 GB VRAM;
+- NumPy `2.5.5`;
+- матричное умножение 2048×2048 успешно выполнено на `cuda:0`; все результаты конечные; NumPy bridge работает.
+
+Сам по себе `nvidia-smi` показывал драйвер 621.47 и CUDA UMD 13.5. Отдельный CUDA Toolkit не устанавливался: используется CUDA-зависимая PyTorch wheel и входящие в неё runtime-библиотеки.
+
+### Проверка локального feature cache
+
+По выводу пользователя от 18.12.2026:
+- manifest существует; 2 439 записей со статусом ok/cached;
+- fold assignment существует; 7 838 строк и 12 уникальных outer folds;
+- отсутствующих sample_id в кэше — 0;
+- первый NPZ существует; `X_A` и `X_B` имеют форму `(36, 100)`, все значения конечные.
+
+### Запуск из Windows CMD
+
+После `git pull` в корне репозитория:
+
+```bat
+"%LOCALAPPDATA%\\sber-hakaton-pytorch-venv\\Scripts\\python.exe" -m py_compile scripts\\mox_exp012_pytorch.py tests\\test_exp012_pytorch.py
+"%LOCALAPPDATA%\\sber-hakaton-pytorch-venv\\Scripts\\python.exe" -m unittest discover -s tests -p test_exp012_pytorch.py -v
+"%LOCALAPPDATA%\\sber-hakaton-pytorch-venv\\Scripts\\python.exe" scripts\\mox_exp012_pytorch.py --max-folds 1 --device cuda --out reports\\exp012_pytorch_source_only_smoke
+```
+
+Сначала проверить compile, все EXP-012 unit tests и один smoke-fold. Full run не запускать, пока smoke не завершится без ошибок и не будут просмотрены `report.md`, `metrics_by_fold.csv`, `tuning_by_fold.csv` и `fold_errors.csv`.
+
+Полный запуск после review smoke:
+
+```bat
+"%LOCALAPPDATA%\\sber-hakaton-pytorch-venv\\Scripts\\python.exe" scripts\\mox_exp012_pytorch.py --device cuda --out reports\\exp012_pytorch_source_only
+```
+
+Скрипт использует только стандартную библиотеку Python, NumPy и PyTorch; он не импортирует pandas или scikit-learn. Исходные CSV и NPZ cache не пересчитываются. Предсказания sample-level остаются локальными.
 
 Источники:
 - Конкурсное задание: `docs/official/Challenge_final_Задание.txt`, раздел «Техническая среда».
 - Положение: `docs/official/Положение_хакатона_Сколтех_Сбер_ценные_призы.txt`, п. 6.2 и 7.5.
-- PyTorch 2.14 release notes: https://pytorch.org/blog/pytorch-2-14-release-blog/
 - PyTorch reproducibility: https://pytorch.org/docs/stable/notes/randomness.html
+
+
+## 12. Реализация EXP-012 в репозитории
+
+Добавлены:
+- `scripts/mox_exp012_pytorch.py` — source-only MLP runner;
+- `tests/test_exp012_pytorch.py` — unit tests нормализации, масок, date split, архитектуры и метрик.
+
+Predeclared candidates отличаются dropout (0.20 / 0.35); архитектура фиксирована: 3600→128→64→6, GELU, AdamW. По inner date-grouped CV выбирается dropout и median best epoch; при неполном inner CV применяется первый фиксированный candidate и заданное число эпох. Нормализация обучается отдельно в каждом inner/outer source TRAIN и затем только применяется к validation/TEST. A→B/B→A — transfer; A→A/B→B — диагностические controls.
+
+Наличие файлов в GitHub не означает, что они уже выполнены локально. До фактического запуска статус остаётся: код добавлен, compile/tests/smoke pending.
