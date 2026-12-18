@@ -3,7 +3,7 @@
 **Актуальность:** 18.12.2026  
 **Репозиторий:** `ilyaivanov17/sber-hakaton`  
 **Рабочая ветка:** `exp011-model-development`  
-**Статус:** PT-001 и PT-002 завершены; PT-003 реализован и ожидает локальной проверки. Архитектура: [PYTORCH_ONLY_ARCHITECTURE.md](PYTORCH_ONLY_ARCHITECTURE.md).
+**Статус:** PT-001, PT-002 и PT-003 завершены и локально проверены; PT-004 заблокирован до получения официального preprocessing reference. Архитектура: [PYTORCH_ONLY_ARCHITECTURE.md](PYTORCH_ONLY_ARCHITECTURE.md).
 
 > **Этот файл — единственная точка правды о текущем этапе инженерной миграции.**  
 > `docs/PROJECT_STATUS.md` остаётся источником фактов о завершённых исследованиях и метриках. Этот файл отвечает на вопросы: что делаем сейчас, что уже завершили, что заблокировано, что делать следующим и какие правила нельзя нарушать.
@@ -67,74 +67,77 @@
 | 0 | Создать постоянный план, журнал и ссылки из входных документов | **DONE** | План доступен из AGENTS/README/status/handoff/context |
 | 1 | Аудит зависимостей финального пути, архитектура модулей, tensor/API contracts и матрица тестов | **DONE** | Спецификация и dependency map опубликованы в `PYTORCH_ONLY_ARCHITECTURE.md` |
 | 2 | Реализовать базовые численные примитивы на PyTorch: contracts, source-TRAIN-only normalization, BA/macro metrics, confusion matrix | **DONE** | Пользователь подтвердил py_compile и 23/23 tests в Python 3.12 / PyTorch 2.16.0+cu135; оба CUDA-теста реально прошли |
-| 3 | Реализовать metadata CSV и sensor-isolated `.pt` storage/loader | **IMPLEMENTED; USER VERIFICATION PENDING** | Код и 14 тестов добавлены; подтвердить py_compile и focused unittest в пользовательском Windows venv; старый NPZ cache не затронут |
+| 3 | Реализовать metadata CSV и sensor-isolated `.pt` storage/loader | **DONE** | Пользователь подтвердил `py_compile` и 37/37 focused tests в Windows venv (Python 3.12 / PyTorch 2.16.0+cu135, CUDA=True), включая все 3 CUDA-specific tests; старый NPZ cache не затронут |
 | 4 | Реализовать preprocessing на PyTorch в отдельном модуле: segmentation, temperature filtering, interpolation, conductance, compensation, masks | **BLOCKED: official reference** | Получен оригинальный notebook/transform code или письменное достаточно точное описание; проведён parity audit промежуточных результатов |
 | 5 | Собрать новый source-only PyTorch train/validation/inference runner без NumPy-мостов | NOT STARTED | Синтетический end-to-end test; разрешённые source-only данные; fold integrity; inference работает с одним входным сенсором |
-| 6 | Проверить воспроизводимость и качество после parity | **BLOCKED: stages 3–5** | Unit/smoke/full checks; контроль метрик на одинаковых folds; per-Pack/per-direction/per-class review; отчёт о различиях |
+| 6 | Проверить воспроизводимость и качество после parity | **BLOCKED: stages 4–5** | Unit/smoke/full checks; контроль метрик на одинаковых folds; per-Pack/per-direction/per-class review; отчёт о различиях |
 | 7 | Подготовить финальную сборку и документацию сдачи | NOT STARTED | Чистая установка, локальный запуск, зафиксированные версии/seeds/configs, модельные артефакты и отчёт |
 
 **Важно:** этап 4 заблокирован только в части подтверждения parity с официальной реализацией. Не подменять отсутствие оригинала предположением, что реконструкция уже совпадает. Можно подготовить интерфейсы и независимые синтетические тесты, явно помечая их как provisional.
 
 ## 5. Текущая задача
 
-**ID:** `PT-003`  
+**ID:** `PT-004`  
+**Этап:** 4 — PyTorch-native preprocessing  
+**Статус:** BLOCKED: official reference
+
+### Цель PT-004
+
+Реализовать preprocessing signals на PyTorch в отдельном модуле, сохранив подтверждённое поведение официального pipeline: segmentation, temperature filtering, interpolation, conductance, compensation и validity masks.
+
+### Блокеры и условия старта
+
+- Оригинальный `example_run.ipynb` и исходные transform-классы организаторов пока не представлены.
+- Точный алгоритм segmentation и границы сегментов не подтверждены.
+- Настройки и порядок Butterworth filtering, cubic interpolation и расчёта conductance требуют source/parity audit.
+- В конкурсном описании компенсация записана как `air - analyte`, а на техническом слайде встречается обратный знак. Выбирать один вариант догадкой нельзя.
+- Официальное соответствие PyTorch-only подхода также ожидает письменного ответа организаторов.
+
+До снятия блокеров допустимы только анализ полученного reference и подготовка явно provisional интерфейсов/синтетических тестов. Не объявлять такую реализацию parity-совместимой и не менять legacy preprocessing или baseline cache.
+
+**Следующий шаг:** получить у организаторов оригинальный notebook/transform code либо письменную спецификацию, однозначно задающую segmentation, filtering, interpolation, conductance и знак/порядок compensation; затем выполнить parity audit.
+
+## 5.1. Закрытая задача PT-003
+
 **Этап:** 3 — metadata CSV и sensor-isolated `.pt` IO  
-**Статус:** IN PROGRESS  
-**Предыдущая задача:** PT-002 завершена и подтверждена пользователем в Windows/CUDA environment; подробности зафиксированы в разделе 5.1.
+**Статус:** DONE — реализация и локальная проверка подтверждены пользователем.
 
-### Цель PT-003
+### Реализация
 
-Реализовать только стандартно-библиотечную работу с feature manifest и sensor-isolated PyTorch `.pt` files. Не выполнять preprocessing и не преобразовывать старый NPZ cache.
-
-### Scope PT-003
-
-Новые файлы:
-- `src/torch_native/io.py` — manifest CSV, path validation, sensor tensor save/load;
-- `tests/torch_native/test_io.py` — round-trip, manifest, schema, error and sensor-isolation tests.
-
-Public API дополнительно экспортирован из `src/torch_native/__init__.py`.
-
-### Требования к формату
-
-- Один файл на один `sample_id` и один сенсор; A и B никогда не записываются в один `.pt` archive.
-- Имена cache-файлов формировать детерминированно по SHA-256 `sample_id`, с суффиксом сенсора (`A`/`B`), не использовать пользовательские идентификаторы как путь напрямую.
-- Payload содержит только безопасные примитивы и один CPU tensor: `schema_version`, `sample_id`, `sensor`, `preprocessing_version`, `features`.
-- `torch.load` вызывать с `map_location='cpu'` и `weights_only=True`.
-- Проверять ожидаемые sample id, sensor, schema version, preprocessing version, tensor shape/dtype/masks/finiteness.
-- Manifest читается/пишется через `csv.DictReader`/`csv.DictWriter`; paths должны быть относительными и не выходить из cache root.
-- Сохранение tensor-файлов и manifest делать атомарно; перезапись запрещена по умолчанию.
-- Загрузчик выбранного сенсора открывает только его путь из manifest; не должен проверять существование или открывать второй сенсорный файл.
+- `src/torch_native/io.py` — Standard Library manifest CSV, path validation, атомарные save/load для sensor tensors.
+- `src/torch_native/__init__.py` — экспорт публичного IO API.
+- `tests/torch_native/test_io.py` — 14 новых IO tests.
+- `tests/torch_native/test_dependency_policy.py` охватывает новый IO module.
+- Каждый sample/sensor хранится отдельно в `.pt`; загрузка выполняется через `torch.load(..., map_location="cpu", weights_only=True)`.
+- Loader выбранного сенсора не открывает и не требует наличия файла второго сенсора.
+- Legacy NPZ cache, raw CSV, `src/preprocessing.py`, старые scripts и historical experiments не изменялись.
 
 ### Acceptance criteria
 
-- [ ] `io.py` использует только Python Standard Library + PyTorch + внутренние torch-native contracts.
-- [ ] A/B хранятся в отдельных `.pt` файлах; payload безопасно загружается с `weights_only=True`.
-- [ ] Round-trip сохраняет tensor точно по значениям, dtype, shape и CPU device.
-- [ ] Ошибки возникают при schema/sample/sensor/preprocessing mismatch, повреждённом payload и неверном tensor.
-- [ ] Manifest round-trip работает для Unicode metadata; duplicate IDs, missing fields, invalid status и traversal/absolute paths отклоняются.
-- [ ] Sensor-specific loader может загрузить A, даже если B-файл отсутствует; B-файл при этом не открывается.
-- [ ] Есть тест на запрет banned imports/NumPy bridges в новом IO module.
-- [ ] `py_compile` и focused tests пройдены в пользовательском Windows venv; CUDA для IO не требуется, поскольку disk tensors хранятся на CPU.
+- [x] Manifest CSV использует Python Standard Library; Unicode round-trip проверен.
+- [x] Sensor A/B сохраняются в отдельных детерминированных и path-safe `.pt` файлах.
+- [x] Payload и tensor schema валидируются при загрузке с `weights_only=True`.
+- [x] Duplicate IDs, missing fields, invalid status, reused paths, cross-Pack labels и unsafe paths отклоняются.
+- [x] Загрузка одного сенсора не требует наличия файла другого сенсора.
+- [x] Dependency-policy test запрещает banned imports и NumPy bridges в новом runtime package.
+- [x] Пользовательский `py_compile` прошёл без ошибок.
+- [x] Все focused unit tests прошли в пользовательском Windows venv.
 
-### Реализация PT-003
+### Фактическая проверка пользователя
 
-Добавлены/изменены:
-- `src/torch_native/io.py` — safe `.pt` save/load, metadata manifest CSV, path validation, atomic writes;
-- `src/torch_native/__init__.py` — exports IO public API;
-- `tests/torch_native/test_io.py` — 14 новых тестов, включая CUDA-to-CPU cache save;
-- `tests/torch_native/test_dependency_policy.py` уже автоматически охватывает новый IO module.
+Пользователь прислал полный лог запуска после `git pull --ff-only` до commit `8f36a69` на `exp011-model-development`:
 
-Статическая проверка кода выполнена чтением GitHub-файлов: новый IO-код использует только Python Standard Library, PyTorch и `src.torch_native.contracts`; runtime не читает NPZ и не импортирует legacy runner. Фактические `py_compile` и unit tests для PT-003 **ещё не запускались**. Ожидается 37 тестов всего в папке `tests/torch_native` (23 ранее подтверждённых PT-002 + 14 новых PT-003), включая 3 CUDA-specific tests.
+- Python 3.12; PyTorch `2.16.0+cu135`; `torch.cuda.is_available()` → `True`.
+- `py_compile` для всех перечисленных runtime-модулей и тестов, включая `io.py` и `test_io.py`, завершился без ошибок.
+- `python -m unittest discover -s tests\torch_native -v`: **37 tests, OK**.
+- Все 14 IO tests прошли; все 3 CUDA-specific tests реально выполнились и завершились успешно.
+- Это подтверждает unit/compile acceptance для PT-003. Smoke/full project run, preprocessing parity и model training в рамках этого этапа не выполнялись.
 
-Manifest требует Pack-scoped `class_label` с префиксом `pack::`, уникальные sensor paths, canonical date, разрешённые statuses `ok/cached` и относительные `.pt` paths без traversal. Каждый `.pt` содержит одну sensor tensor и загружается с `weights_only=True`. `load_sensor_from_manifest()` валидирует metadata row, но не проверяет наличие и не открывает файл второго сенсора.
+### Ограничения
 
-### Ограничения PT-003
+PT-003 не строит cache из raw CSV и не реализует preprocessing. Он принимает готовые feature tensors. Неподтверждённый preprocessing остаётся отдельным блокером PT-004.
 
-Не строить cache из raw CSV: этот этап ожидает готовые tensors и не должен реализовывать неподтверждённый preprocessing. Не читать NPZ и не импортировать NumPy для миграции baseline. Не изменять `scripts/mox_build_features.py`, старый NPZ cache, `src/preprocessing.py`, `requirements.txt` или исторические эксперименты.
-
-**Следующий шаг после PT-003:** PT-004 — подготовить и реализовать torch-native preprocessing только после получения эталонной реализации или достаточного письменного описания от организаторов. Пока официальный reference отсутствует, PT-004 остаётся заблокированным; инженерные scaffolds не должны называться parity-совместимыми.
-
-## 5.1. Закрытая задача PT-002
+## 5.2. Закрытая задача PT-002
 
 PT-002 выполнена. Пользователь предоставил фактический лог запуска в локальном Windows CMD:
 - branch: `exp011-model-development`;
