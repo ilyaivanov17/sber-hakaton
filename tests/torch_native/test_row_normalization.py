@@ -63,7 +63,7 @@ class TestRawMeasurementRowNormalization(unittest.TestCase):
     def test_t_mean_column_has_precedence_and_bad_value_is_not_silently_fallbacked(self) -> None:
         result = self._normalize(
             "Timestamp,UserLabel,T_mean,Chip_T0_C,Chip_T1_C\n"
-            "1000,air,not-a-number,200,202\n"
+            '1000,"air,1",not-a-number,200,202\n'
         )
         self.assertEqual(result.row_count, 0)
         self.assertEqual(result.rejected[0].reason_code, "invalid_temperature")
@@ -72,7 +72,7 @@ class TestRawMeasurementRowNormalization(unittest.TestCase):
     def test_preserves_chip_t0_and_t1_inputs_for_later_tensor_mean(self) -> None:
         result = self._normalize(
             "Timestamp,UserLabel,Chip_T0_C,Chip_T1_C\n"
-            "1000,air,200,202\n"
+            '1000,"air,1",200,202\n'
         )
         self.assertEqual(result.rows[0].temperature_values, (200.0, 202.0))
         self.assertEqual(result.summary.temperature_source, "mean_chip_t0_t1")
@@ -80,7 +80,7 @@ class TestRawMeasurementRowNormalization(unittest.TestCase):
     def test_preserves_chip_temperature_r1_and_r2_inputs(self) -> None:
         result = self._normalize(
             "Timestamp,UserLabel,Chip_T(R1),Chip_T(R2)\n"
-            "1000,air,198,202\n"
+            '1000,"air,1",198,202\n'
         )
         self.assertEqual(result.rows[0].temperature_values, (198.0, 202.0))
         self.assertEqual(result.summary.temperature_source, "mean_chip_t_r1_r2")
