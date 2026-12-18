@@ -268,6 +268,6 @@ Pooled confusion pairs показывают, что Pack_3 A→B top-2 сокр�
 
 Планируемые локальные выходы: per_fold_class_recall.csv, class_distribution.csv, error_transitions.csv, confusion_pair_changes.csv, integrity_checks.csv, report.md и дополнительный balanced_accuracy_reconciliation.csv. Predictions и прочие большие отчёты не загружать в GitHub.
 
-Проверка кода на искусственном fixture подтверждает синтаксис, focused unit tests и работу основных таблиц; это не является прогоном на 58 536 реальных EXP-009 predictions. Фактическое число predictions, integrity errors, BA parity и transitions будут записаны только после того, как пользователь выполнит локальные Windows CMD команды из EXP-010 protocol и передаст текстовый вывод.
+Скрипт scripts/mox_exp010_prediction_error_audit.py и regression tests tests/test_exp010_prediction_error_audit.py добавлены в эту ветку. Они ещё ожидают локальной проверки пользователя: py_compile, focused unit tests и full test suite. После успешных тестов пользователь выполнит read-only аудит 58 536 реальных EXP-009 predictions; фактическое число predictions, integrity errors, BA parity и transitions пока неизвестны.
 
 Следующий шаг после локального запуска — review per-fold results по Pack/direction и решение, подтверждается ли реальное исправление samples на нескольких датах. Не запускать новую модель и не менять preprocessing до этого review.
