@@ -25,7 +25,7 @@ EXP-007 описывает эти факторы отдельно. Экспер�
 
 Class separability оценивается отдельно для A и B внутри Pack: range class medians / median within-class IQR. Значение носит описательный характер и не заменяет CV.
 
-Опционально --predictions присоединяет OOF predictions SVC_RBF и показывает error rate по квартилям sample shift score и Spearman association. В association CSV отдельно записываются error rate по всем предсказаниям и по подмножеству с доступным shift score; поле error_rate совпадает с подмножеством, на котором рассчитан Spearman. Это post-hoc анализ связи, не причинный вывод. При низком common coverage интерпретация shift-score association ограничена: per-sensor medians могут соответствовать разным температурным областям.
+Опционально --predictions присоединяет OOF predictions SVC_RBF и показывает error rate по квартилям sample shift score и Spearman association. В association CSV отдельно записываются error rate по всем предсказаниям и по подмножеству с доступным shift score; поле error_rate совпадает с подмножеством, на котором рассчитан Spearman. Числовые поля sample-shift CSV явно преобразуются из строк в numeric перед агрегацией. Это post-hoc анализ связи, не причинный вывод. При низком common coverage интерпретация shift-score association ограничена: per-sensor medians могут соответствовать разным температурным областям.
 
 ## 3. Защита от методологических ошибок
 
