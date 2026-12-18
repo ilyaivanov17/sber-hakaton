@@ -3,7 +3,7 @@
 **Актуальность:** 18.12.2026  
 **Репозиторий:** `ilyaivanov17/sber-hakaton`  
 **Рабочая ветка:** `exp011-model-development`  
-**Статус:** PT-001–PT-003, PT-005A, PT-005B и PT-005C1 завершены и локально проверены; PT-005C2 (safe inference checkpoint) реализован, локальная проверка ожидается; PT-004 заблокирован до получения официального preprocessing reference. Архитектура: [PYTORCH_ONLY_ARCHITECTURE.md](PYTORCH_ONLY_ARCHITECTURE.md).
+**Статус:** PT-001–PT-003 и PT-005A–PT-005C2 завершены и локально проверены; PT-005D (fold/dataset/single-fold transfer inference integration) реализован, локальная проверка ожидается; PT-004 заблокирован до получения официального preprocessing reference. Архитектура: [PYTORCH_ONLY_ARCHITECTURE.md](PYTORCH_ONLY_ARCHITECTURE.md).
 
 > **Этот файл — единственная точка правды о текущем этапе инженерной миграции.**  
 > `docs/PROJECT_STATUS.md` остаётся источником фактов о завершённых исследованиях и метриках. Этот файл отвечает на вопросы: что делаем сейчас, что уже завершили, что заблокировано, что делать следующим и какие правила нельзя нарушать.
@@ -69,7 +69,7 @@
 | 2 | Реализовать базовые численные примитивы на PyTorch: contracts, source-TRAIN-only normalization, BA/macro metrics, confusion matrix | **DONE** | Пользователь подтвердил py_compile и 23/23 tests в Python 3.12 / PyTorch 2.16.0+cu135; оба CUDA-теста реально прошли |
 | 3 | Реализовать metadata CSV и sensor-isolated `.pt` storage/loader | **DONE** | Пользователь подтвердил `py_compile` и 37/37 focused tests в Windows venv (Python 3.12 / PyTorch 2.16.0+cu135, CUDA=True), включая все 3 CUDA-specific tests; старый NPZ cache не затронут |
 | 4 | Реализовать preprocessing на PyTorch в отдельном модуле: segmentation, temperature filtering, interpolation, conductance, compensation, masks | **BLOCKED: official reference** | Получен оригинальный notebook/transform code или письменное достаточно точное описание; проведён parity audit промежуточных результатов |
-| 5 | Собрать новый source-only PyTorch train/validation/inference runner без NumPy-мостов | **IN PROGRESS (PT-005C2)** | Source-only train + safe inference checkpoint; далее fold/dataset/inference integration |
+| 5 | Собрать новый source-only PyTorch train/validation/inference runner без NumPy-мостов | **IN PROGRESS (PT-005D)** | Source-only train/checkpoint + fold-aware sensor-isolated dataset и target-TEST-only inference integration |
 | 6 | Проверить воспроизводимость и качество после parity | **BLOCKED: stages 4–5** | Unit/smoke/full checks; контроль метрик на одинаковых folds; per-Pack/per-direction/per-class review; отчёт о различиях |
 | 7 | Подготовить финальную сборку и документацию сдачи | NOT STARTED | Чистая установка, локальный запуск, зафиксированные версии/seeds/configs, модельные артефакты и отчёт |
 
@@ -77,51 +77,56 @@
 
 ## 5. Текущая задача
 
-**ID:** PT-005C2
-**Этап:** 5 — source-only PyTorch train/validation/inference runner
+**ID:** PT-005D  
+**Этап:** 5 — fold/dataset/single-fold transfer inference integration  
 **Статус:** IMPLEMENTED; USER VERIFICATION PENDING
 
 ### Основание
 
-PT-005A fold-plan integrity, PT-005B single-sensor MLP contract and PT-005C1 source-only training loop реализованы и локально проверены пользователем:
+PT-005A–PT-005C2 теперь завершены и локально проверены пользователем:
 - PT-005A: py_compile passed; 49/49 tests OK.
 - PT-005B: py_compile passed; 57/57 tests OK, включая 4 CUDA-specific tests.
-- PT-005C1: py_compile passed; 68/68 tests OK; source-only normalizer/class weights, validation-only early stopping and same-seed CPU repeatability проверены на synthetic tensors.
+- PT-005C1: py_compile passed; 68/68 tests OK; source-only normalizer/class weights, validation-only early stopping и same-seed CPU repeatability проверены на synthetic tensors.
+- PT-005C2: py_compile passed; 81/81 tests OK, включая 5 реально выполненных CUDA-specific tests. Checkpoint restore на CUDA прошёл.
 
-PT-004 (raw-signal preprocessing) остаётся **BLOCKED: official reference**. PT-005C2 checkpoint is created only from the synthetic training result in tests; no real MOX data or feature cache is read.
+PT-004 (raw-signal preprocessing) остаётся **BLOCKED: official reference**. PT-005D использует исключительно synthetic .pt features; real MOX cache и raw CSV не читаются.
 
-### Цель PT-005C2
+### Цель PT-005D
 
-Добавить versioned inference-checkpoint format, который безопасно сохраняет модель, source-TRAIN normalizer, Pack/class/sensor/preprocessing identity и training metadata, а затем восстанавливает inference-ready TrainingResult.
+Соединить валидированный FoldPlan, per-sensor feature IO, source-only training и single-sensor inference в один проверяемый one-fold transfer path. Доказать, что A→B и B→A используют только source TRAIN выбранного сенсора и target TEST выбранного сенсора, а target labels недоступны загрузчику и prediction API.
 
-### Контракт checkpoint
+### Контракт dataset/inference
 
-- Public API: save_training_checkpoint(path, result, overwrite=False) and load_training_checkpoint(path, expected_pack, expected_class_order, expected_sensor, expected_preprocessing_version, device='cpu').
-- Payload содержит только dense CPU tensors, строки, числа, списки, dictionaries и None. Никаких Python model/dataclass objects, optimizer instances, NumPy arrays или sample-level rows.
-- Загрузка всегда выполняется через torch.load(..., map_location='cpu', weights_only=True); schema version, model architecture ID, exact key sets, tensor names/shapes/dtypes/layout/finiteness, normalizer invariants, history и TrainingConfig проверяются до восстановления модели.
-- Caller обязан явно подтвердить Pack, точный Pack-scoped class order, single sensor A/B и preprocessing_version; несовпадение блокирует загрузку.
-- Модель, normalizer и metadata восстанавливаются на явно указанном target device; model возвращается в eval mode.
-- Save атомарный через временный файл в каталоге назначения; overwrite по умолчанию запрещён.
-- Это inference checkpoint, не resumable training snapshot: optimizer state не сохраняется. Checkpoint содержит только агрегированную epoch history, не sample-level predictions/features/labels.
+- load_sensor_by_reference() открывает один файл выбранного сенсора по безопасному относительному пути без необходимости читать весь manifest row или class label.
+- load_source_train_batch() формирует labels только из FoldPlan.train_class_labels, проверяет явный Pack-scoped class_order и загружает только TRAIN tensors выбранного source sensor.
+- load_target_test_batch() принимает только FoldPlan.test_sample_ids, возвращает TargetTestBatch(sample_ids, features) без поля labels и открывает только выбранный target sensor. Код dataset не обращается к manifest class_label и пути противоположного сенсора.
+- run_transfer_inference() сначала загружает source TRAIN и завершает train_source_model(); лишь после этого загружает target TEST, применяет source-TRAIN normalizer и вызывает predict_classes(). Target labels, target TRAIN и paired target sensor не входят в API.
+- Prediction result хранит target TEST sample IDs и CPU torch.int64 class indices; class meanings остаются в явном Pack-scoped class order training artifact.
+- A→A/B→B controls намеренно не входят в transfer runner; одинаковый source/target sensor отклоняется.
+- Synthetic integration tests используют Mapping guard, падающий при чтении class_label, и отсутствующие opposite-sensor/source-TEST/target-TRAIN files. Отдельно проверяются A→B и B→A, mismatch preprocessing version и CUDA inference.
 
 ### Изменённые файлы
 
-- src/torch_native/checkpoint.py — schema v1, validation, atomic save/load с weights_only=True.
-- src/torch_native/__init__.py — публичный export checkpoint API.
-- tests/torch_native/test_checkpoint.py — 13 synthetic tests на round-trip, weights_only loading, overwrite, identity mismatch, schema/payload/tensor corruption и CUDA restore.
+- src/torch_native/io.py — label-free load_sensor_by_reference(); прежний manifest loader использует общий безопасный path.
+- src/torch_native/dataset.py — SourceTrainBatch, TargetTestBatch, source TRAIN / target TEST loaders.
+- src/torch_native/inference.py — one-fold run_transfer_inference().
+- src/torch_native/__init__.py — публичные exports нового API.
+- tests/torch_native/test_io.py — path-safe и label-free reference-loader test.
+- tests/torch_native/test_inference.py — 7 synthetic dataset/inference tests, включая A→B, B→A и CUDA.
 
 ### Границы текущей задачи
 
-- Не реализованы CLI, real-cache dataset loading, fold orchestration или outer TEST evaluation.
-- Не сохраняется optimizer state; для продолжения обучения потребуется отдельный формат/протокол и отдельный explicit decision.
-- Никакие реальные MOX данные и legacy cache не читаются или не изменяются.
-- PT-004 official preprocessing parity и target-data policy остаются блокерами перед real-data evaluation.
+- Это one-fold integration helper, не полный outer/inner CV orchestrator и не CLI.
+- В runner не реализован inner-date validation/tuning; он выполняет фиксированный TrainingConfig без validation.
+- Он не вычисляет outer TEST метрики и не принимает target labels.
+- Checkpoint save/load реализован отдельно в PT-005C2; текущий helper возвращает TrainingResult и predictions в памяти.
+- PT-004 official preprocessing parity и официальная политика target data остаются отдельными блокерами до real-data evaluation.
 
 ### Локальная проверка
 
-GitHub source review выполнен. Пользовательские py_compile/unit tests checkpoint.py и новых 13 tests ещё не запускались. После добавления ожидается 81 focused tests; в CUDA-enabled среде — 5 CUDA-specific tests.
+GitHub source review выполнен. Пользовательские py_compile/unit tests PT-005D ещё не запускались. После добавления ожидается **89 focused tests**, из них **6 CUDA-specific tests** в CUDA-enabled среде.
 
-**Следующий шаг:** выполнить git pull --ff-only, py_compile для checkpoint.py, __init__.py и test_checkpoint.py, затем python -m unittest discover -s tests\torch_native -v; ожидается 81/81 OK.
+**Следующий шаг:** выполнить git pull --ff-only, py_compile перечисленных runtime-модулей и тестов, затем полный python -m unittest discover -s tests\torch_native -v; ожидается 89/89 OK.
 
 ## 5.1. Закрытая задача PT-003
 
@@ -240,6 +245,29 @@ Synthetic model tests не являются real-data smoke, training evaluation
 
 PT-005C1 не запускает real MOX training и не снимает блокировку PT-004.
 
+## 5.6. Закрытая задача PT-005C2
+
+**Этап:** 5 — safe inference checkpoint  
+**Статус:** DONE — реализация и локальная проверка подтверждены пользователем.
+
+### Реализация
+
+- src/torch_native/checkpoint.py: versioned inference checkpoint schema v1, atomic save/load, загрузка только с weights_only=True.
+- Checkpoint фиксирует model architecture ID, model state, source-TRAIN NormalizerState, Pack/class/sensor/preprocessing identity, TrainingConfig, aggregate epoch history и best epoch.
+- Caller обязан явно подтвердить Pack, порядок классов, сенсор и preprocessing version. Несовпадение или повреждённая схема/state отклоняются.
+- Это inference artifact, не resumable training snapshot: optimizer state не сохраняется.
+- tests/torch_native/test_checkpoint.py: 13 synthetic tests.
+
+### Фактическая проверка пользователя
+
+Пользователь выполнил git pull --ff-only, py_compile и полный focused unittest в Windows CMD:
+- Python 3.12; PyTorch 2.16.0+cu135; CUDA доступна.
+- py_compile завершился без ошибок.
+- python -m unittest discover -s tests\torch_native -v: **81 tests, OK**.
+- Все **5 CUDA-specific tests** реально выполнились и прошли, включая CUDA checkpoint save/load и inference.
+
+Smoke/full real-data run не выполнялись; PT-004 preprocessing parity остаётся заблокированным.
+
 ## 6. Предварительный эскиз архитектуры
 
 Детальная и актуальная спецификация модулей, API и тестов находится в [PYTORCH_ONLY_ARCHITECTURE.md](PYTORCH_ONLY_ARCHITECTURE.md). Эскиз ниже сохранён как краткая схема; при расхождении приоритет у отдельной спецификации.
@@ -323,3 +351,5 @@ tests/torch_native/
 
 | 18.12.2026 | PT-005C1 user verification | Пользователь выполнил py_compile и полный focused unittest после pull | Windows CMD; Python 3.12 / PyTorch 2.16.0+cu135; py_compile без ошибок; **68/68 tests OK**, включая все 4 CUDA-specific tests, source-only normalizer/class weights, validation early stopping и repeatability tests | DONE; следующий шаг PT-005C2: safe inference checkpoint schema/save-load |
 | 18.12.2026 | PT-005C2 implementation | Добавлены src/torch_native/checkpoint.py, public exports и 13 synthetic checkpoint tests; безопасный payload primitive+tensors only, schema validation, weights_only=True, identity gate и atomic save | GitHub source review; py_compile/unit tests для новых файлов ещё не запускались | IMPLEMENTED; user verification pending; следующий шаг — локальная проверка focused suite (81 tests) |
+| 18.12.2026 | PT-005C2 user verification | Пользователь выполнил git pull --ff-only, py_compile и полный focused unittest в Windows CMD | Python 3.12 / PyTorch 2.16.0+cu135; CUDA=True; py_compile без ошибок; **81/81 tests OK**, включая все 5 CUDA-specific tests | DONE; следующий шаг PT-005D: synthetic fold/dataset/transfer inference integration |
+| 18.12.2026 | PT-005D implementation | Добавлены label-free sensor reference loader, source TRAIN / target TEST batches и one-fold A→B/B→A inference runner; добавлены synthetic leakage tests | GitHub source review; локальные py_compile/unit tests ещё не запускались; ожидается 89 tests, 6 CUDA-specific | IMPLEMENTED; user verification pending; следующий шаг — локальная проверка полного focused suite |
