@@ -2,6 +2,8 @@
 from src.torch_native.preprocessing.csv_reader import (
     RawCSVReadError,
     RawCSVReadResult,
+    RawCSVInspectionResult,
+    inspect_raw_measurement_csv,
     read_raw_measurement_csv,
     validate_raw_measurement_columns,
 )
@@ -39,6 +41,8 @@ __all__ = [
     "PreprocessingSpecError",
     "RawCSVReadError",
     "RawCSVReadResult",
+    "RawCSVInspectionResult",
+    "inspect_raw_measurement_csv",
     "SweepBounds",
     "assemble_feature_sample",
     "butterworth_filter_temperature",
