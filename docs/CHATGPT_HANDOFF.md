@@ -79,7 +79,7 @@
 - Старый локальный untracked clutter не трогать.
 
 СЛЕДУЮЩИЙ ПРИОРИТЕТ:
-1. В Windows CMD выполнить git pull --ff-only, py_compile всех PT-002/PT-003/PT-005A модулей и python -m unittest discover -s tests\torch_native -v; ожидается 49/49 tests. Не запускать повторно старые EXP-012/013.
+1. В Windows CMD выполнить git pull --ff-only после fix commit a96c33b, повторить py_compile и python -m unittest discover -s tests\torch_native -v; подтвердить 49/49 tests. Предыдущий запуск: py_compile passed, 48 tests passed и 1 test-fixture error; не считать suite закрытым до retest. Не запускать повторно старые EXP-012/013.
 2. Если PT-005A пройдёт, закрыть fold-plan contract и перейти к PT-005B: минимальный PyTorch source-only train/inference scaffold с синтетическими tensors, безопасным source TRAIN, нормализацией, deterministic settings и single-sensor inference. Реальный feature run остаётся зависимым от PT-004 parity.
 3. PT-004 всё ещё заблокирован: запросить у организаторов оригинальный example_run.ipynb/transform code и точные ответы по segmentation, filtering, interpolation, conductance, compensation sign/order и PyTorch-only compliance. Не повторять локальный поиск notebook в уже проверенных каталогах без новых указаний.
 4. После получения reference выполнить ограниченный parity audit; не менять production path до отчёта о расхождениях и отдельного решения.
