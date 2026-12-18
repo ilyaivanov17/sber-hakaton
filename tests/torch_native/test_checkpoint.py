@@ -94,6 +94,38 @@ class TestTorchCheckpointIO(unittest.TestCase):
         self.assertTrue(torch.equal(restored.normalizer.valid_counts, self.result.normalizer.valid_counts))
         self.assertFalse(restored.model.training)
 
+    def test_round_trip_preserves_validation_history_and_best_epoch(self) -> None:
+        features, labels = make_batch()
+        result = train_source_model(
+            features,
+            labels,
+            pack=PACK,
+            class_order=CLASS_ORDER,
+            sensor=SENSOR,
+            preprocessing_version=PREPROCESSING_VERSION,
+            config=TrainingConfig(
+                max_epochs=3,
+                batch_size=6,
+                patience=2,
+                min_delta=1.0,
+                seed=119,
+            ),
+            validation_features=features,
+            validation_labels=labels,
+        )
+        save_training_checkpoint(self.path, result)
+        restored = load_training_checkpoint(self.path, **expected_identity())
+
+        self.assertEqual(restored.history, result.history)
+        self.assertEqual(restored.best_epoch, result.best_epoch)
+        self.assertEqual(
+            restored.best_validation_balanced_accuracy,
+            result.best_validation_balanced_accuracy,
+        )
+        self.assertTrue(
+            all(record.validation_balanced_accuracy is not None for record in restored.history)
+        )
+
     def test_payload_is_compatible_with_weights_only_loading(self) -> None:
         save_training_checkpoint(self.path, self.result)
         payload = torch.load(self.path, map_location="cpu", weights_only=True)
