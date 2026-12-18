@@ -3,9 +3,9 @@
 **Актуальность:** 18.12.2026  
 **Репозиторий:** ilyaivanov17/sber-hakaton  
 **Рабочая ветка:** exp011-model-development  
-**Текущий инженерный статус:** PT-006 локально подтверждён: py_compile passed, **99/99 focused tests OK**, все **7 CUDA-specific tests passed**. PT-004A локально подтверждён: **124/124 tests OK**. PT-004B first-order Butterworth реализован; пользователь сообщил **139/139 focused tests OK**, но отдельного `py_compile` log не прислал. PT-004C not-a-knot cubic interpolation опубликована с 19 synthetic tests и ожидает локальной проверки. CSV reader/repair и raw→feature orchestration ещё не реализованы; SciPy/original transform parity не заявляется.  
+**Текущий инженерный статус:** PT-006 локально подтверждён: py_compile и **99/99 focused tests OK**, все **7 CUDA-specific tests passed**. PT-004A/B/C подтверждены пользователем: **124/124**, **139/139**, **158/158 tests OK**; для PT-004C также подтверждён py_compile. PT-004D Standard Library CSV reader опубликован с 20 synthetic tests, локальная проверка pending. Численная обработка raw rows, единый raw→feature orchestration и official preprocessing parity ещё не готовы.  
 **Активная задача и единственная точка правды:** [WORK_PLAN_PYTORCH_ONLY.md](WORK_PLAN_PYTORCH_ONLY.md). Перед продолжением прочитать этот план, соответствующие исходники и тесты; работать только над указанной активной задачей.
-**Последний подтверждённый пользовательский результат:** полный `tests\\torch_native` suite завершился **139 tests, OK за 12.849 s** после PT-004B. В сообщении не было вывода `py_compile` или `git log`, поэтому точный проверенный commit и compile status не фиксируются. PT-004C опубликована позже этого прогона и локально ещё не проверена.  
+**Последний подтверждённый пользовательский результат:** после sync до `fe99bbb` пользователь выполнил `py_compile` без ошибок и полный suite: **158 tests, OK за 18.256 s** (PT-004C). PT-004D добавлена позже; её локальная проверка ожидается.  
 **Назначение:** этот файл — готовый рабочий промт и актуальная сводка для нового чата. Он дополняет, но не заменяет AGENTS.md.
 **Единый план текущих задач:** [WORK_PLAN_PYTORCH_ONLY.md](WORK_PLAN_PYTORCH_ONLY.md). Ответы конференции: [ORGANIZER_CLARIFICATIONS_2026-12-18.md](ORGANIZER_CLARIFICATIONS_2026-12-18.md). Перед продолжением обязательно прочитать эти документы и выполнять только указанную там активную задачу; после сессии обновлять её статус и журнал.
 
@@ -83,7 +83,7 @@
 - EXP-013 smoke, focused tests (4/4), py_compile и полный CUDA-run подтверждены пользователем.
 - Raw/sample-level файлы остались локальными; в GitHub есть только 8 разрешённых агрегированных файлов.
 - Инженерная миграция: PT-001, PT-002 и PT-003 завершены и локально проверены. Для PT-003 пользователь подтвердил 37/37 focused tests, включая все 3 тогдашних CUDA-specific tests.
-- PT-004 активен: read-only audit описан в docs/PT004_PREPROCESSING_RECONSTRUCTION_AUDIT.md. PT-004A добавил versioned spec, torch segmentation with explicit tie-break, conductance, explicit compensation, masks/layout; пользователь подтвердил full suite 124/124. PT-004B добавил `filtering.py` — bilinear first-order Butterworth coefficients, causal/zero-phase implementations, explicit initialization/reflect padding and short-series behavior, plus 15 synthetic tests incl. CUDA. Локальная проверка PT-004B pending. CSV reader/repair and cubic interpolation, monotonicity processing and final cache builder ещё не сделаны; compensation sign/order не угадывать.
+- PT-004 активен: PT-004A/B/C локально проверены пользователем (124/124, 139/139, 158/158; у PT-004C py_compile passed). PT-004D добавил csv_reader.py на Standard Library: strict quoting/row-width checks, explicit encoding, raw order and duplicate timestamps preserved, header schema validated; 20 synthetic tests добавлены, local verification pending. strict_known_repairs не реализован без точных organizer repair rules. Raw-row numeric preparation, full raw→feature orchestration and cache builder остаются следующими инженерными задачами; compensation sign/order, interpolation domain, monotonicity, filtering edges and empty-channel meaning не угадывать.
 - PT-005A fold-plan integrity завершён: folds.py читает metadata CSV без .pt tensors; сверяет date/Pack/cohort, проверяет TEST exactly once и TRAIN class coverage; FoldPlan не содержит TEST labels. Пользователь подтвердил py_compile и 49/49 tests OK в Windows CMD (Python 3.12 / PyTorch 2.16.0+cu135, CUDA=True), включая все 3 тогдашних CUDA-specific tests.
 - PT-005B single-sensor MLP contract завершён: model.py содержит архитектуру 3600→128→64→6 с GELU и dropout 0.20; predict_classes() принимает один sensor tensor. Пользователь подтвердил py_compile и 57/57 tests OK, включая все 4 CUDA-specific tests, в том числе CUDA forward/backward/inference.
 - PT-005C1 source-only training loop завершён: training.py реализует source-TRAIN-only normalization/class weights, AdamW/CrossEntropy, seeded minibatch order и optional inner-validation BA early stopping. В API нет outer TEST/target аргументов. Пользователь подтвердил py_compile и **68/68 tests OK**; все 4 CUDA-specific tests прошли, а training loop проверен на синтетических CPU данных.
@@ -96,12 +96,11 @@
 - External compute services (VM/Kaggle/Colab) are allowed, but final train/inference must run locally offline.
 
 СЛЕДУЮЩИЙ ПРИОРИТЕТ:
-1. Синхронизировать новую PT-004B filtering implementation; проверить HEAD.
-2. Выполнить py_compile новых/изменённых preprocessing files: `src/torch_native/preprocessing/spec.py`, `segmentation.py`, `filtering.py`, `features.py`, оба preprocessing `__init__.py`, `tests/torch_native/test_preprocessing.py` и `tests/torch_native/test_filtering.py`.
-3. Запустить весь `tests\\torch_native` suite. Ожидается **139 tests**, включая **9 CUDA-specific tests** при CUDA=True. Пользовательский фактический лог обязателен для статуса verified.
-4. Не менять `src/preprocessing.py`, NPZ cache, raw CSV, EXP-001–013 и локальные untracked reports.
-5. После принятия PT-004B следующий шаг — cubic interpolation с явным выбором domain/policies; raw CSV repair — отдельный этап. Не заявлять SciPy/original transform parity. Compensation sign/order не угадывать; никакого real-data competition scoring до разрешения ambiguity и parity review.
-
+1. Синхронизировать PT-004D.
+2. Выполнить один локальный compile + full focused-suite прогон (ожидается **178 tests**, включая прежние **10 CUDA-specific** при CUDA=True).
+3. После принятия reader прекратить отдельные test-only этапы и перейти к сквозной реализации raw-row normalization → segmentation → temperature alignment/features → local feature cache .pt.
+4. После появления интегрированного cache выполнить ограниченный end-to-end smoke на локальных данных и показать фактические failure counts/feature coverage, не публикуя raw data.
+5. Не заявлять preprocessing parity и не считать конкурсную BA, пока не разрешены compensation direction, interpolation domain, monotonicity/filter policy и empty-channel semantics. Не менять src/preprocessing.py, старые NPZ/cache, EXP-001–013 и локальные untracked reports.
 ОТЧЁТ ПО КАЖДОМУ ЗАДАНИЮ:
 Сначала коротко сформулируй план, если задача многоэтапная. Затем выполняй работу текущего хода. По завершении сообщи, что проверено непосредственно, что основано только на документах/логах, какие ограничения остались и какой один следующий шаг приоритетен. Сохраняй документацию и Git history чистыми.
 ~~~
