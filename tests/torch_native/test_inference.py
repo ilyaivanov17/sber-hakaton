@@ -9,7 +9,7 @@ from typing import Any
 
 import torch
 
-from src.torch_native.contracts import MASK_ROWS, SIGNAL_ROWS
+from src.torch_native.contracts import CLASS_NAMES, MASK_ROWS, SIGNAL_ROWS
 from src.torch_native.dataset import load_source_train_batch, load_target_test_batch
 from src.torch_native.folds import FOLD_ASSIGNMENT_FIELDS, read_fold_assignments
 from src.torch_native.inference import run_transfer_inference
@@ -18,7 +18,7 @@ from src.torch_native.training import TrainingConfig
 
 
 PACK = "Pack_1"
-CLASS_ORDER = tuple(f"{PACK}::Analyte_{index}" for index in range(1, 7))
+CLASS_ORDER = tuple(f"{PACK}::{name}" for name in CLASS_NAMES)
 PREPROCESSING_VERSION = "synthetic-v1"
 TRAIN_DATE = "2026-10-19"
 TEST_DATE = "2026-10-20"
@@ -63,7 +63,7 @@ class TestTorchFoldDatasetAndTransferInference(unittest.TestCase):
     def _make_manifest_rows(self) -> list[dict[str, str]]:
         rows: list[dict[str, str]] = []
         for measurement_date in (TRAIN_DATE, TEST_DATE):
-            for class_index in range(6):
+            for class_index, class_name in enumerate(CLASS_NAMES):
                 sample_id = f"{measurement_date}-class-{class_index + 1}"
                 rows.append(
                     {
@@ -134,9 +134,9 @@ class TestTorchFoldDatasetAndTransferInference(unittest.TestCase):
 
         self.assertEqual(batch.sample_ids, self.fold_plan.train_sample_ids)
         self.assertEqual(batch.class_labels, self.fold_plan.train_class_labels)
-        self.assertEqual(batch.features.shape, (6, 36, 100))
+        self.assertEqual(batch.features.shape, (len(CLASS_NAMES), 36, 100))
         self.assertEqual(batch.labels.dtype, torch.int64)
-        self.assertEqual(batch.labels.tolist(), [0, 1, 2, 3, 4, 5])
+        self.assertEqual(batch.labels.tolist(), list(range(len(CLASS_NAMES))))
         self.assertFalse(hasattr(batch, "target_labels"))
         self.assertFalse(
             any((self.root / "cache" / f"{sample_id}__B.pt").exists()
@@ -182,7 +182,7 @@ class TestTorchFoldDatasetAndTransferInference(unittest.TestCase):
         self.assertEqual(result.source_sensor, "A")
         self.assertEqual(result.target_sensor, "B")
         self.assertEqual(result.sample_ids, self.fold_plan.test_sample_ids)
-        self.assertEqual(result.predicted_class_indices.shape, (6,))
+        self.assertEqual(tuple(result.predicted_class_indices.shape), (len(CLASS_NAMES),))
         self.assertEqual(result.predicted_class_indices.dtype, torch.int64)
         self.assertEqual(result.predicted_class_indices.device.type, "cpu")
         self.assertFalse(hasattr(result, "target_labels"))
@@ -214,7 +214,7 @@ class TestTorchFoldDatasetAndTransferInference(unittest.TestCase):
         self.assertEqual(result.source_sensor, "B")
         self.assertEqual(result.target_sensor, "A")
         self.assertEqual(result.sample_ids, self.fold_plan.test_sample_ids)
-        self.assertEqual(tuple(result.predicted_class_indices.shape), (6,))
+        self.assertEqual(tuple(result.predicted_class_indices.shape), (len(CLASS_NAMES),))
         self.assertFalse(
             any((self.root / "cache" / f"{sample_id}__A.pt").exists()
                 for sample_id in self.fold_plan.train_sample_ids)
