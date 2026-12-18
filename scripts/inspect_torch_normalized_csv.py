@@ -819,10 +819,11 @@ def audit_full_dataset(
         attempted_paths.add(relative)
 
         manifest_info = manifest_index.get(relative)
-        path = _safe_data_path(root, relative)
+        path = root
         parts = PurePosixPath(relative).parts
         pack_directory = parts[0] if parts and parts[0].startswith("Pack_") else None
         try:
+            path = _safe_data_path(root, relative)
             if not path.is_file():
                 raise FileNotFoundError(f"Inventory-accepted file is missing: {relative}")
             actual_size = path.stat().st_size
