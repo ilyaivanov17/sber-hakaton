@@ -3,7 +3,7 @@
 ## Инженерное обновление PyTorch-only preprocessing (18.12.2026)
 
 - PT-004A/B/C: пользователь подтвердил focused suites **124/124**, **139/139** и **158/158 tests OK**; для PT-004C отдельно подтверждён `py_compile`.
-- PT-004D: добавлены strict Standard Library CSV reader, raw header validation, public exports, 20 synthetic tests и metadata-only inventory CLI. Локальные compile/tests/inventory ожидаются.
+- PT-004D: добавлены strict Standard Library CSV reader, raw header validation, public exports, 24 synthetic tests; bounded inventory (25 records/file by default) и metadata-only inventory CLI. Локальные compile/tests/inventory ожидаются.
 - Reader сохраняет исходные строки и не делает numeric conversion, сортировки, deduplication или эвристического восстановления UserLabel. `strict_known_repairs` не реализован без точных organizer rules.
 - Неоднозначные `interpolation_domain`, `monotonicity_policy`, filter policies, `compensation_direction` и empty-channel semantics не получают production defaults: runtime fail-closed сохраняется.
 - Raw-row normalization, end-to-end feature builder, real-data cache и preprocessing parity не готовы. Исторические результаты/кеши и `src/preprocessing.py` не менялись.
