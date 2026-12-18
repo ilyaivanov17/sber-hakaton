@@ -1,7 +1,7 @@
 # Архитектура финального PyTorch-only pipeline
 
 **Дата:** 18.12.2026  
-**Статус:** PT-001–PT-003 и PT-005A–PT-005D реализованы и локально проверены пользователем; PT-006 (7-классовый конкурсный контракт и paired zero-shot runner) опубликован, локальная проверка ожидается. PT-004 требует самостоятельной torch-native реконструкции; preprocessing parity не подтверждён, знак/порядок компенсации неоднозначен.
+**Статус:** PT-001–PT-003, PT-005A–PT-005D и PT-006 локально проверены пользователем; PT-006 прошёл 99/99 tests и 7 CUDA tests. PT-004A partial implementation опубликована: versioned spec, torch-native segmentation, conductance, explicit compensation и feature layout + 23 synthetic tests; локальная проверка PT-004A ожидается. CSV reader/repair, Butterworth filter и cubic interpolation ещё не реализованы; official preprocessing parity не подтверждён.
 **Рабочая ветка:** `exp011-model-development`  
 **Связанный план:** [WORK_PLAN_PYTORCH_ONLY.md](WORK_PLAN_PYTORCH_ONLY.md)
 
@@ -19,7 +19,7 @@
 - **No pooled result** across the organizer's "four experiments" until their exact definitions and aggregation rule are clarified. Report Pack × direction independently.
 - **Current candidate sync mapping** (exp150/151, exp161/165, exp167/168, exp171/172) remains provisional; the organizer confirmed synchronous test principle, not this exact file map.
 - **Data count estimate:** 2,876 candidate paired rows, including 430 air; one air record is on excluded Pack_4 date 2026-10-22, leaving 429 eligible air rows. With 2,439 eligible analyte rows, the expected 7-class metadata cohort is 2,868 before feature extraction failures.
-- **Current verification:** expected focused suite is 99 tests (7 CUDA-specific), not yet run by the user. All PT-006 integration tests are synthetic. No new 7-class real-data score exists. Historical EXP-001–013 and six-class caches/reports remain unchanged.
+- **Current verification:** PT-006 focused suite is user-verified at 99/99, including 7 CUDA tests. PT-004A adds 23 tests; expected total is 122 tests (8 CUDA-specific), local compile/test run pending. All PT-006/PT-004A tests are synthetic. No new 7-class real-data score exists. Historical EXP-001–013 and six-class caches/reports remain unchanged.
 - Organizers do not plan to provide example_run.ipynb or transform code. Build the preprocessing port from the written description, but do not claim parity while compensation sign/order is unresolved.
 
 ## 1. Область действия
@@ -43,7 +43,7 @@
 |---|---|---|
 | `scripts/mox_prepare_manifest.py` | Python Standard Library: `csv`, `json`, `re`, collections. Создаёт measurement manifest и date-blocked fold assignments. | Можно повторно использовать его форматы/правила после проверки контрактов; численные операции и структуры обучения в новом runtime должны быть torch-native. |
 | `scripts/mox_build_features.py` | pandas читает manifest и записывает CSV; NumPy проверяет массивы и создаёт NPZ; вызывает `src/preprocessing.py`. | Новый loader/cache builder: Standard Library + PyTorch; отдельный per-sensor `.pt` файл. |
-| `src/preprocessing.py` | NumPy + pandas + SciPy (`butter`, `filtfilt`, `interp1d`). Независимая реконструкция официального preprocessing. | Не изменять. Новый `torch_native` preprocessing реализовывать отдельно после получения эталона и parity protocol. |
+| `src/preprocessing.py` | NumPy + pandas + SciPy (`butter`, `filtfilt`, `interp1d`). Независимая реконструкция официального preprocessing. | Не изменять. Переносить отдельно по tracked письменному описанию и PT-004 audit; не объявлять parity без разрешения спорных деталей. |
 | `scripts/mox_exp012_pytorch.py` | PyTorch MLP, но NumPy используется в splits, validation, нормализации, метриках, массиве признаков, seeds, NPZ loading и конвертации `torch.from_numpy()/tensor.numpy()`. | Оставить историческим результатом. Новый runner не импортирует этот модуль. Переносить поведение осознанно в отдельные torch-native компоненты. |
 | `scripts/mox_exp013_pytorch_top2.py` | NumPy selector и преобразования; импортирует helpers EXP-012. | Не переносить selector в минимальный финальный baseline: EXP-013 не улучшил transfer BA относительно EXP-012. Возможный отдельный research extension — только по новой гипотезе. |
 | `tests/test_exp012_pytorch.py`, `tests/test_exp013_pytorch_top2.py` | Синтетические проверки, зависящие от NumPy. | Не переписывать исторические tests. Создать независимый suite `tests/torch_native/` на `unittest` + PyTorch. |
@@ -73,11 +73,12 @@ src/torch_native/
     dataset.py           # sensor-specific tensors and dataset access
     preprocessing/
         __init__.py
-        csv_reader.py    # raw CSV parsing using csv module
-        segmentation.py  # grouping and sweep boundaries
-        filtering.py     # torch-only temperature filter
-        interpolation.py # torch-only interpolation
-        features.py      # conductance, compensation, masks
+        spec.py           # immutable versioned PreprocessingSpec + SHA-256 identity (implemented)
+        csv_reader.py     # raw CSV parsing/repair using csv module (pending)
+        segmentation.py  # torch-native longest directional sweep (partial implementation)
+        filtering.py      # torch-only Butterworth temperature filter (pending)
+        interpolation.py  # torch-only cubic interpolation (pending)
+        features.py       # conductance, explicit compensation, masks and [36,100] layout (partial implementation)
     reproducibility.py  # random + torch seeds and deterministic options
     model.py             # PyTorch model
     training.py          # fit, inner validation, early stopping
