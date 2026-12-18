@@ -128,4 +128,4 @@ Default pipeline документирован как последователь�
 - **Ни один Python runtime-файл, raw CSV, cache или исторический эксперимент не изменён.**
 - Py_compile/unit tests PT-004 не запускались: в этом ходе выполнялся только read-only audit и обновление документации.
 
-**Следующий шаг:** утвердить внутреннюю versioned PreprocessingSpec и реализацию unambiguous torch-native primitives в новом src/torch_native/preprocessing/, сохраняя компенсацию fail-closed до разрешения знака.
+**Следующий шаг:** пользователь синхронизирует PT-004A, запускает py_compile новых preprocessing-модулей и полный focused suite (ожидается 124 tests / 8 CUDA-specific). После подтверждения перейти к отдельной реализации Butterworth filtering; сохранять fail-closed поведение для неразрешённой compensation.
