@@ -461,6 +461,7 @@ def _file_metadata(
         {
             "source_line_number": issue.source_line_number,
             "reason_code": issue.reason_code,
+            "message": issue.message,
         }
         for issue in normalized.rejected
     ]
@@ -468,6 +469,7 @@ def _file_metadata(
         {
             "source_line_number": issue.source_line_number,
             "reason_code": issue.reason_code,
+            "message": issue.message,
         }
         for issue in normalized.duplicates
     ]
