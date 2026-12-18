@@ -6,7 +6,6 @@ import unittest
 from pathlib import Path
 
 from src.torch_native.folds import FOLD_ASSIGNMENT_FIELDS, FoldPlan, read_fold_assignments
-from src.torch_native.io import MANIFEST_FIELDS
 
 
 class TestTorchFoldPlans(unittest.TestCase):
@@ -112,7 +111,9 @@ class TestTorchFoldPlans(unittest.TestCase):
 
         self.assertEqual(len(plans), 2)
         self.assertNotIn("test_class_labels", FoldPlan.__dataclass_fields__)
-        self.assertFalse(any("DO_NOT_USE" in label for p in plans for label in p.train_class_labels))
+        self.assertFalse(
+            any("DO_NOT_USE" in label for plan in plans for label in plan.train_class_labels)
+        )
 
     def test_rejects_duplicate_sample_within_fold(self) -> None:
         rows = [dict(row) for row in self.assignment_rows]
