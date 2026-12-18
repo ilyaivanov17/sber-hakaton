@@ -43,6 +43,23 @@
 - Top-2 не даёт универсального выигрыша; tuned RBF также не даёт устойчивого общего улучшения.
 - Ни preprocessing, ни production baseline не менялись. Перенос всё ещё слабый и результаты exploratory.
 
+## Проверка соответствия требованиям организаторов — открытый блок
+
+Публичное описание от Сколтеха/Codenrock говорит: обучить модель распознавания запахов на данных одного газового сенсора и предложить перенос/адаптацию на другой чип; сохранить BACC при минимальной дополнительной калибровке. Поэтому EXP-011 source-only без target calibration — корректная zero-calibration reference baseline, но ещё не финальный метод адаптации.
+
+Официальные PDF лежат в корне репозитория и перечислены в `docs/official/README.md`, но их полный текст ещё не сверён постранично в текущем чате. Не утверждать полное соответствие правилам, пока не проверены `Challenge_final_Задание.pdf` и `Положение_хакатона_Сколтех_Сбер_ценные_призы.pdf`. Публичная event page не раскрывает детальные правила inference/submission.
+
+Остаются не подтверждены:
+- разрешён ли доступ к unlabelled target sensor и сколько target calibration measurements/labels можно использовать;
+- точный hidden-test split и официальная схема агрегирования BACC;
+- допустимые изменения preprocessing и требования к воспроизводимости/inference;
+- подтверждённая физическая карта A/B и точное соответствие шести классов внутри Pack;
+- соответствие `src/preprocessing.py` официальному `example_run.ipynb` и transform classes.
+
+Соблюдение внутреннего project protocol в EXP-011 проверено: date-blocked outer folds, source-TRAIN-only fit, inner date CV, отсутствие outer TEST date leakage, Pack-scoped classes и exact SVC parity. Это не заменяет проверку условий организаторов.
+
+До сверки официальных PDF не вводить target adaptation, paired target calibration или inference rule, который использует второй сенсор, и не объявлять EXP-011 результатом финального решения.
+
 ## Следующий шаг
 Сделать EXP-012 — узкую проверку ExtraTrees как кандидата, в первую очередь для A→B:
 1. Сохранить те же outer date folds и SVC_RBF baseline control.
