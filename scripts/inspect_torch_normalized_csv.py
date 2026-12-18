@@ -1276,15 +1276,18 @@ def _format_pct(value: float | None) -> str:
 
 def _format_channel_table(channels: dict[str, Any]) -> list[str]:
     lines = [
-        "| Канал | Строк всего (знаменатель) | Валидных чисел | Отсутствует | Некорректно | Ниже ADC min | Выше ADC max | Coverage |",
-        "|---|---:|---:|---:|---:|---:|---:|---:|",
+        "| Канал | Raw rows (знаменатель) | Валидных | Отсутствует | Некорректно | Ниже ADC min | Выше ADC max | Raw coverage | Accepted rows (знаменатель) | Accepted valid | Accepted coverage |",
+        "|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|",
     ]
     for channel in CHANNEL_NAMES:
         raw = channels[channel]["raw"]
         lines.append(
             f"| {channel} | {raw['denominator']} | {raw['valid']} | "
             f"{raw['missing']} | {raw['invalid']} | {raw['below_adc_min']} | "
-            f"{raw['above_adc_max']} | {_format_pct(raw['coverage_pct'])} |"
+            f"{raw['above_adc_max']} | {_format_pct(raw['coverage_pct'])} | "
+            f"{values['accepted']['denominator_accepted_records']} | "
+            f"{values['accepted']['valid_numeric']} | "
+            f"{_format_pct(values['accepted']['coverage_pct'])} |"
         )
     return lines
 
@@ -1318,7 +1321,7 @@ def render_full_audit_markdown(report: dict[str, Any]) -> str:
         f"| Все непустые логические data records | {overall['logical_data_records']} | 100.00% |",
         f"| С корректным Timestamp | {overall['valid_timestamp_rows']} | {_format_pct(_percentage(overall['valid_timestamp_rows'], overall['logical_data_records']))} |",
         f"| Дубликаты Timestamp (отдельно исключены) | {overall['duplicate_timestamp_rows']} | {_format_pct(_percentage(overall['duplicate_timestamp_rows'], overall['logical_data_records']))} |",
-        f"| Приняты после нормализации | {overall['accepted_rows']} | {_format_pct(_format_pct(_percentage(overall['accepted_rows'], overall['logical_data_records'])) if False else _percentage(overall['accepted_rows'], overall['logical_data_records']))} |",
+        f"| Приняты после нормализации | {overall['accepted_rows']} | {_format_pct(_percentage(overall['accepted_rows'], overall['logical_data_records']))} |",
         f"| Отклонены нормализатором | {overall['rejected_rows']} | {_format_pct(_percentage(overall['rejected_rows'], overall['logical_data_records']))} |",
         "",
         f"- Физических строк файлов (с заголовками и multiline quoted fields): **{overall['physical_file_lines_including_headers']}**",
@@ -1358,14 +1361,14 @@ def render_full_audit_markdown(report: dict[str, Any]) -> str:
         "",
         "phase_label — метка фазы внутри measurement. experiment_class — run_type из manifest. Эти поля не смешиваются; никакой class mapping не применялся.",
         "",
-        "| Pack | experiment_class | Файлов | air rows | analyte rows | purge rows | unknown rows | Файлов с пропущенными фазами | Файлов с неполными cycle groups |",
-        "|---|---|---:|---:|---:|---:|---:|---:|---:|",
+        "| Pack | experiment_class | Файлов | Accepted rows (denominator) | air rows | analyte rows | purge rows | unknown rows | Файлов с пропущенными фазами | Файлов с неполными cycle groups |",
+        "|---|---|---:|---:|---:|---:|---:|---:|---:|---:|",
     ]
     for item in report["by_pack_and_experiment_class"]:
         phase = item["phase_counts"]
         lines.append(
             f"| {item['pack']} | {item['experiment_class_group']} | {item['files_normalized']} | "
-            f"{phase.get('air', 0)} | {phase.get('analyte', 0)} | {phase.get('purge', 0)} | "
+            f"{item['accepted_rows']} | {phase.get('air', 0)} | {phase.get('analyte', 0)} | {phase.get('purge', 0)} | "
             f"{phase.get('unknown', 0)} | {item['files_missing_expected_phases']} | "
             f"{item['files_with_incomplete_cycles']} |"
         )
@@ -1374,13 +1377,14 @@ def render_full_audit_markdown(report: dict[str, Any]) -> str:
         "",
         "### Распределение циклов (знаменатель — accepted normalized rows)",
         "",
-        "| Pack | experiment_class | Cycle | Число строк |",
-        "|---|---|---|---:|",
+        "| Pack | experiment_class | Cycle | Accepted rows (denominator) | Cycle rows |",
+        "|---|---|---|---:|---:|",
     ]
     for item in report["by_pack_and_experiment_class"]:
         for cycle, count in item["cycle_counts"].items():
             lines.append(
-                f"| {item['pack']} | {item['experiment_class_group']} | {cycle} | {count} |"
+                f"| {item['pack']} | {item['experiment_class_group']} | {cycle} | "
+                f"{item['accepted_rows']} | {count} |"
             )
 
     lines += [
@@ -1741,6 +1745,9 @@ def main() -> int:
         if args.full_audit:
             json_path = args.json_output.expanduser().resolve()
             markdown_path = args.markdown_output.expanduser().resolve()
+            if not args.overwrite and (json_path.exists() or markdown_path.exists()):
+                existing = [str(p) for p in (json_path, markdown_path) if p.exists()]
+                raise FileExistsError("Refusing to overwrite existing report(s): " + ", ".join(existing))
             if json_path == markdown_path:
                 raise ValueError("JSON and Markdown output paths must be different.")
             root = args.data_root.expanduser().resolve()
