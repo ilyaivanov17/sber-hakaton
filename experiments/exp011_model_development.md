@@ -134,5 +134,5 @@ py scripts\mox_exp011_model_development.py --out reports\exp011_model_developmen
 - train_top2 не даёт универсального преимущества; tuned RBF не даёт стабильного выигрыша.
 - Результаты exploratory. Не менять production pipeline и baseline.
 
-### 9.3 Следующий эксперимент
-EXP-012: узкая проверка ExtraTrees с небольшим заранее заданным grid и inner date-grouped CV только на outer TRAIN. Сохранить те же 12 outer folds, pack-scoped classes, отдельные A→B/B→A и SVC_RBF baseline control. Для split без валидного inner CV использовать документированный fixed fallback. Начать с baseline_full; production preprocessing не менять.
+### 9.3 Статус дальнейшего использования EXP-011
+ExtraTrees baseline_full остаётся наиболее перспективным исследовательским ориентиром (A→B лучше SVC на 12/12 folds), но не становится финальной моделью: технические требования указывают PyTorch и/или TensorFlow для локального обучения. EXP-011 сохраняется для reference/parity/сравнения, а следующий основной эксперимент перепроектирован как PyTorch source-only baseline. См. [EXP-012 protocol](exp012_pytorch_source_only.md). Production preprocessing не меняется.
