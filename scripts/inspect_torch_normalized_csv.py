@@ -407,8 +407,8 @@ def _file_metadata(
         manifest_class_label = manifest_info.get("manifest_class_label", "")
         sensor_side = manifest_info.get("sensor_side")
         sensor_experiment_id = manifest_info.get("sensor_experiment_id")
-        manifest_status = "matched"
-        pack_source = "verified_manifest"
+        manifest_status = "matched_baseline_manifest"
+        pack_source = "baseline_measurement_manifest"
         pack_mismatch = bool(
             pack_directory and manifest_info.get("pack")
             and pack_directory != manifest_info.get("pack")
@@ -870,7 +870,7 @@ def audit_full_dataset(
                     else pack_directory or "UNKNOWN_PACK"
                 ),
                 "pack_source": (
-                    "verified_manifest" if manifest_info and manifest_info.get("pack")
+                    "baseline_measurement_manifest" if manifest_info and manifest_info.get("pack")
                     else "dataset_directory"
                 ),
                 "experiment_class": (
@@ -879,7 +879,7 @@ def audit_full_dataset(
                 "manifest_class_label": (
                     manifest_info.get("manifest_class_label") if manifest_info else None
                 ),
-                "manifest_match_status": "matched" if manifest_info else "not_in_manifest",
+                "manifest_match_status": "matched_baseline_manifest" if manifest_info else "not_in_manifest",
                 "manifest_sample_id": manifest_info.get("sample_id") if manifest_info else None,
                 "sensor_side": manifest_info.get("sensor_side") if manifest_info else None,
                 "sensor_experiment_id": (
@@ -1240,7 +1240,7 @@ def audit_full_dataset(
             "manifest_measurement_rows": manifest_row_count,
             "manifest_sensor_file_path_entries": len(manifest_index),
             "accepted_inventory_files_matched_to_manifest": sum(
-                item.get("manifest_match_status") == "matched" for item in file_records
+                item.get("manifest_match_status") == "matched_baseline_manifest" for item in file_records
             ),
             "accepted_inventory_files_not_in_manifest": sum(
                 item.get("manifest_match_status") == "not_in_manifest" for item in file_records
