@@ -1,6 +1,6 @@
 # EXP-009 — абляция каналов с отбором только по TRAIN
 
-**Статус:** пользователь подтвердил локальные compile/tests/smoke/full run 18.12.2026 (50/50 unit tests, 12/12 folds, 288 metric rows, 58 536 predictions, 0 errors); анализ метрик и baseline parity ещё ожидают review.  
+**Статус:** локальный full run и содержательный review завершены 18.12.2026: 50/50 unit tests, 12/12 folds, 288 metric rows, 58 536 predictions, 0 errors; baseline parity exact. Результат exploratory, production baseline не меняется.  
 **Мотивация:** EXP-008 показал устойчивое лидерство R1/R2 по fold-TRAIN ranking и почти нулевую вариативность/амплитуду большинства каналов в реконструированном feature cache. EXP-009 проверяет, влияет ли удаление слабых каналов на реальную Balanced Accuracy.
 
 ## 1. Варианты
@@ -72,6 +72,34 @@ Top-k ablation остаётся исследовательским. Даже е�
 - compile: успешно;
 - focused tests: 6/6; полный suite: 50/50;
 - smoke на одном fold: 24 metric rows, 3 480 predictions, 0 errors;
-- full: 12 folds, 288 metric rows, 58 536 predictions, 0 errors.
+- full: 12 folds, 288 metric rows, 58 536 predictions, 0 errors;
+- baseline parity: 96 matched `baseline_full` rows, max absolute BA delta = 0.0.
 
-Перед содержательным выводом проверить `report.md`: скрипт должен сопоставить 96 строк `baseline_full` с сохранённым EXP-001 baseline и показать max absolute BA delta 0.0. Если reference не найден или число строк/дельта иные, сначала разобраться с parity. Затем сравнить `train_top2` и `train_all_scored` по Pack, направлению и каждому fold; среднее по всем Pack не является достаточным критерием.
+Пользователь передал `report.md`, `metrics_by_fold.csv` и `selected_channels_by_fold.csv` summaries. Fold-level review и численные результаты приведены ниже.
+
+## 7. Results review (18.12.2026)
+
+### Средняя cross-sensor BA
+
+| Pack | A→B baseline → top-2 | B→A baseline → top-2 |
+|---|---:|---:|
+| Pack_1 | 0.1667 → 0.1750 | 0.2340 → 0.2488 |
+| Pack_2 | 0.1639 → 0.1667 | 0.1639 → 0.1777 |
+| Pack_3 | 0.1667 → 0.1806 | 0.1829 → 0.1961 |
+| Pack_4 | 0.1624 → 0.1624 | 0.1761 → 0.1761 |
+
+Средняя BA выше baseline в 6 из 8 комбинаций Pack × направление. Однако на fold-level A→B даёт 5 улучшений, 2 ухудшения и 5 равенств; B→A — 7 улучшений, 2 ухудшения и 3 равенства. Все Pack_4 fold scores совпали с baseline. При 2–4 folds на Pack это exploratory evidence, а не точная оценка ожидаемого выигрыша.
+
+### Same-sensor controls
+
+Для A→A top-2 выше baseline в 1 fold, ниже в 8 и равен в 3. Для B→B — выше в 2, ниже в 6, равен в 4. Наиболее заметная просадка — Pack_3 B→B, fold 2026-10-17: delta top-2 = −0.0951. Поэтому top-2 не является универсально лучшей feature representation: сокращение может слегка поддерживать межсенсорный transfer, но ухудшать same-sensor discrimination.
+
+### Стабильность выбора каналов и all-scored
+
+Top-2 выбирает R1/R2 во всех folds для обеих фаз, обоих source sensors, всех Pack и направлений. `train_all_scored` совпадает с top-2 кроме Pack_3 при source sensor B: в каждом из четырёх folds он добавляет R11 для cooling и heating (800 vs 600 features). Средняя Pack_3 B→A BA: top-2 0.1961, all-scored 0.1884; Pack_3 B→B: top-2 0.5078, all-scored 0.5117. Дополнительный R11 не улучшает B→A и даёт лишь небольшое среднее изменение B→B при нестабильных отдельных folds.
+
+### Вывод и ограничения
+
+EXP-009 подтверждает точную воспроизводимость `baseline_full` и показывает небольшое улучшение средней cross-sensor BA в Pack_1–3, наиболее заметное в Pack_3. Но абсолютные значения остаются низкими и близкими к random baseline 0.1667; fold-level результаты смешанные; same-sensor controls часто ухудшаются; число folds на Pack мало. Нельзя объявлять `train_top2` победителем или переносить его в production.
+
+Следующий диагностический шаг — сравнить baseline_full и train_top2 по confusion matrix, per-class recall и ошибочным class pairs именно для A→B/B→A. Это позволит понять, восстанавливает ли ablation конкретные классы, или небольшое изменение macro BA обусловлено неустойчивыми fold-level сдвигами. До выяснения официального preprocessing, физических A/B pairings и inference availability baseline/cache/schema остаются неизменными.
