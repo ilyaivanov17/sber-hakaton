@@ -1,4 +1,10 @@
 """Torch-native MOX preprocessing primitives."""
+from src.torch_native.preprocessing.csv_reader import (
+    RawCSVReadError,
+    RawCSVReadResult,
+    read_raw_measurement_csv,
+    validate_raw_measurement_columns,
+)
 from src.torch_native.preprocessing.filtering import (
     butterworth_filter_temperature,
     butterworth_first_order_coefficients,
@@ -31,6 +37,8 @@ __all__ = [
     "DEFAULT_PREPROCESSING_SPEC",
     "PreprocessingSpec",
     "PreprocessingSpecError",
+    "RawCSVReadError",
+    "RawCSVReadResult",
     "SweepBounds",
     "assemble_feature_sample",
     "butterworth_filter_temperature",
@@ -40,5 +48,7 @@ __all__ = [
     "interpolate_resistance_segment",
     "find_longest_directional_sweep",
     "resistance_to_conductance",
+    "read_raw_measurement_csv",
+    "validate_raw_measurement_columns",
     "select_sweep",
 ]
