@@ -87,3 +87,14 @@ git diff --cached --name-only
 ```
 
 Добавлять файлы явно, никогда не использовать `git add .`. Не удалять старые untracked report artifacts автоматически. Не добавлять `predictions.csv`, raw data, NPZ или cache.
+
+## Локальная инвентаризация официального preprocessing — 18.12.2026
+
+Пользователь проверил локальную папку материалов:
+- Pack_1: 1 855 CSV; Pack_2: 830 CSV; Pack_3: 2 050 CSV; Pack_4: 1 286 CSV; всего 6 021 файлов, все CSV, не-CSV материалов внутри Pack-папок нет.
+- Пять диагностических ZIP из корня папки датасетов содержат CSV/Markdown/JSON отчёты, без notebook и preprocessing/transform кода.
+- Точный поиск `example_run.ipynb` и шаблонов preprocessing/transform в Desktop, Downloads и Documents не нашёл оригинальный notebook. Найденная проектная логика — текущая реконструкция, тесты и старая копия проекта; остальные матчи в основном из site-packages/venv.
+- Поиск не исчерпывает содержимое всех 704 архивов из Downloads; следующий шаг — проверить только архивы с тематическими именами MOX/hackathon/Skoltech/Sber/dataset. При отсутствии результата прекратить локальный поиск и запросить исходники у организаторов.
+- Не открывать и не коммитить raw CSV; не распаковывать архивы массово. До получения official transform-кода не делать parity claim и не менять production preprocessing. EXP-012 и target adaptation остаются отложенными.
+
+План и результаты подробнее: `docs/official/ROADMAP_TO_SUBMISSION_2026-12-18.md`.
