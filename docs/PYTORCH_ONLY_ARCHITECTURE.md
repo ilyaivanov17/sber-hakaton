@@ -19,7 +19,7 @@
 - **No pooled result** across the organizer's "four experiments" until their exact definitions and aggregation rule are clarified. Report Pack × direction independently.
 - **Current candidate sync mapping** (exp150/151, exp161/165, exp167/168, exp171/172) remains provisional; the organizer confirmed synchronous test principle, not this exact file map.
 - **Data count estimate:** 2,876 candidate paired rows, including 430 air; one air record is on excluded Pack_4 date 2026-10-22, leaving 429 eligible air rows. With 2,439 eligible analyte rows, the expected 7-class metadata cohort is 2,868 before feature extraction failures.
-- **Current verification:** PT-006 focused suite is user-verified at 99/99, including 7 CUDA tests. PT-004A adds 23 tests; expected total is 122 tests (8 CUDA-specific), local compile/test run pending. All PT-006/PT-004A tests are synthetic. No new 7-class real-data score exists. Historical EXP-001–013 and six-class caches/reports remain unchanged.
+- **Current verification:** PT-006 focused suite is user-verified at 99/99, including 7 CUDA tests. PT-004A adds 25 tests; expected total is 124 tests (8 CUDA-specific), local compile/test run pending. All PT-006/PT-004A tests are synthetic. No new 7-class real-data score exists. Historical EXP-001–013 and six-class caches/reports remain unchanged.
 - Organizers do not plan to provide example_run.ipynb or transform code. Build the preprocessing port from the written description, but do not claim parity while compensation sign/order is unresolved.
 
 ## 1. Область действия
