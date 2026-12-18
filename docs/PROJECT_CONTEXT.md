@@ -370,3 +370,8 @@ EXP-007 не меняет preprocessing/cache и не обучает classifier 
 ## EXP-007 initial review
 
 Полный EXP-007: 2 439 measurements, 82 926 channel rows, 0 errors. Pack_4 median common validity coverage равен 0% в обеих фазах, поэтому paired curve metrics для него не поддержаны. Наибольший robust score R11 Pack_3 heating (до 119) ненадёжен из-за ранее отмеченных near-zero signal levels R11/R12 и малого нормирующего IQR. Кандидаты R1/R2 Pack_3 требуют дополнительной проверки абсолютных значений и разбиения по классу/дате. OOF shift/error Spearman не показывает устойчивой положительной связи; class/date confounding не контролировался. Подробный review — experiments/exp007_results_review_2026-12-18.md. После исправления subset error rates в OOF association скрипте требуется повторить только OOF join, не полный feature audit.
+
+
+### EXP-007 OOF join dtype correction
+
+В режиме `--oof-only` sample-shift CSV читается с dtype=str, поэтому pandas median на coverage/disagreement строках вызывал TypeError. Скрипт обновлён: `sample_shift_score`, `median_common_coverage_pct` и `median_mask_disagreement_pct` явно преобразуются через `pd.to_numeric(errors="coerce")` до merge/aggregation. Добавлен regression test, передающий string-valued sample metrics. Новый commit `b54cffd`; требуется локальная проверка (focused tests 7, весь suite 30) и повтор OOF-only join. Full EXP-007 NPZ analysis заново не нужен.
