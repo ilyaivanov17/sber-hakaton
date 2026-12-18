@@ -61,10 +61,10 @@ py scripts\mox_exp007_domain_shift.py --out reports\exp007_domain_shift
 При наличии OOF predictions (например, локального вывода EXP-006 с embargo 0 минут) дополнительно выполнить:
 
 ~~~bat
-py scripts\mox_exp007_domain_shift.py --out reports\exp007_domain_shift_with_oof --predictions reports\exp006_embargo_00\predictions.csv
+py scripts\mox_exp007_domain_shift.py --oof-only --sample-shift reports\exp007_domain_shift\exp007_sample_shift.csv --predictions reports\exp006_embargo_00\predictions.csv --out reports\exp007_domain_shift_with_oof
 ~~~
 
-Сначала выполните полный прогон без predictions и проверьте число измерений/ошибок. OOF join можно запускать отдельно, не пересчитывая feature cache.
+Сначала выполните полный прогон без predictions и проверьте число измерений/ошибок. OOF join запускается в режиме --oof-only по уже созданному exp007_sample_shift.csv и не перечитывает NPZ feature cache.
 
 ## 5. Выходные файлы
 
