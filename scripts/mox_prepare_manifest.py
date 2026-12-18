@@ -12,8 +12,7 @@ Outputs:
   manifest_report.md       - human-readable summary.
 
 The split unit is the acquisition date within each Pack. A pair of sensor files
-is one sample_id and can never be split across train and test. 'air' files are
-kept in the manifest as controls but are not supervised analyte classes.
+is one sample_id and can never be split across train and test. 'air' is treated as a supervised class or a control according to the selected protocol config.
 """
 from __future__ import annotations
 
@@ -168,6 +167,10 @@ def main() -> int:
         })
 
     expected_classes = [str(x) for x in config.get("classes", [])]
+    if not expected_classes:
+        raise ValueError("Protocol config must define a non-empty classes list.")
+    if "air" in expected_classes and "air" in control_types:
+        raise ValueError("Protocol config cannot classify air as both a supervised class and a control.")
     fold_assignments: list[dict[str, Any]] = []
     fold_summaries: list[dict[str, Any]] = []
     by_pack: dict[str, list[dict[str, Any]]] = defaultdict(list)
@@ -181,8 +184,12 @@ def main() -> int:
             raise ValueError(f"{pack}: need at least two eligible dates for date-blocked CV.")
         observed_classes = {str(x["run_type"]) for x in items}
         missing_classes = sorted(set(expected_classes) - observed_classes)
-        if missing_classes:
-            raise ValueError(f"{pack}: expected classes absent from eligible data: {missing_classes}")
+        unexpected_classes = sorted(observed_classes - set(expected_classes))
+        if missing_classes or unexpected_classes:
+            raise ValueError(
+                f"{pack}: class inventory mismatch; missing={missing_classes}, "
+                f"unexpected={unexpected_classes}."
+            )
 
         for test_date in dates:
             fold_id = f"{pack}_leave_date_{test_date}"
@@ -228,15 +235,36 @@ def main() -> int:
 
     eligible_count = sum(x["primary_cv_eligible"] == "true" for x in manifest)
     control_count = sum(x["excluded_reason"] == "control_only_not_supervised_class" for x in manifest)
+    air_supervised_count = sum(
+        x["run_type"].lower() == "air" and x["primary_cv_eligible"] == "true"
+        for x in manifest
+    )
     excluded_date_count = sum(x["excluded_reason"] == "sparse_acquisition_date_excluded_from_primary_cv" for x in manifest)
     warning_count = sum(bool(x["quality_flags"]) for x in manifest)
 
+    is_air_supervised = "air" in expected_classes and "air" not in control_types
+    split_description = (
+        "Leave one complete acquisition date out within each Pack. These folds are for "
+        "source-domain inner validation/diagnostics; they do not define the paired cross-sensor "
+        "TEST. The competition TEST consists of target-sensor measurements synchronised with "
+        "source TRAIN measurements, aligned by pair ID only after predictions are fixed."
+        if config.get("transfer_evaluation")
+        else "Leave one complete acquisition date out within each Pack. All other eligible dates "
+        "from that Pack are TRAIN. Both sensor files belonging to a measurement pair stay "
+        "together as one sample_id. The same folds are used for A->B and B->A transfer."
+    )
+    quality_air_description = (
+        "Air is a supervised seventh class, Pack-scoped as Pack::air."
+        if is_air_supervised
+        else "Air-only records remain available as controls but are not assigned a supervised analyte label."
+    )
     lines = [
         "# Baseline manifest and split plan",
         "",
         f"- Candidate paired file records: **{len(manifest)}**",
-        f"- Supervised analyte samples in primary CV: **{eligible_count}**",
-        f"- Air control records not used as supervised analyte classes: **{control_count}**",
+        f"- Supervised samples in primary CV: **{eligible_count}**",
+        f"- Air samples included as a supervised class: **{air_supervised_count if is_air_supervised else 0}**",
+        f"- Control records excluded from supervised classes: **{control_count}**",
         f"- Records excluded due to sparse dates: **{excluded_date_count}**",
         f"- Records carrying sync/label quality warnings (not auto-dropped): **{warning_count}**",
         f"- Date-blocked folds: **{len(fold_summaries)}**",
@@ -244,13 +272,12 @@ def main() -> int:
         "",
         "## Split rule",
         "",
-        "Leave one complete acquisition date out within each Pack. All other eligible dates from that Pack are TRAIN. "
-        "Both sensor files belonging to a measurement pair stay together as one sample_id. "
-        "The same folds are used for A->B and B->A transfer.",
+        split_description,
         "",
         "## Classes",
         "",
-        "Classes are Pack-scoped (for example Pack_1::Analyte_1). The same Analyte_n text in different Packs is not merged.",
+        "Classes are Pack-scoped. The exact class names and order are defined by the selected protocol config; "
+        "classes with the same textual name in different Packs are not merged.",
         "",
         "## Fold summary",
         "",
@@ -267,8 +294,8 @@ def main() -> int:
         "## Quality handling",
         "",
         "Quality flags are retained for analysis and do not automatically remove a sample. "
-        "The sparse Pack_4 date 2026-10-22 is excluded from the primary date-blocked CV because it contains only a handful of analyte records and does not contain every class. "
-        "Air-only records remain available as controls but are not assigned a supervised analyte label.",
+        "The sparse Pack_4 date 2026-10-22 is excluded from the primary date-blocked CV because it does not contain every required class. "
+        + quality_air_description,
         "",
         "## Important limitation",
         "",
