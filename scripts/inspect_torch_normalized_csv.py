@@ -593,17 +593,17 @@ def _aggregate_files(files: list[dict[str, Any]]) -> dict[str, Any]:
             aggregate["files_with_errors"] += 1
             continue
         aggregate["files_normalized"] += 1
-        for field in (
-            "physical_file_lines_including_header",
-            "blank_physical_records",
-            "logical_data_records",
-            "valid_timestamp_rows",
-            "invalid_timestamp_rows",
-            "duplicate_timestamp_rows",
-            "accepted_rows",
-            "rejected_rows",
+        for aggregate_field, item_field in (
+            ("physical_file_lines_including_headers", "physical_file_lines_including_header"),
+            ("blank_physical_records", "blank_physical_records"),
+            ("logical_data_records", "logical_data_records"),
+            ("valid_timestamp_rows", "valid_timestamp_rows"),
+            ("invalid_timestamp_rows", "invalid_timestamp_rows"),
+            ("duplicate_timestamp_rows", "duplicate_timestamp_rows"),
+            ("accepted_rows", "accepted_rows"),
+            ("rejected_rows", "rejected_rows"),
         ):
-            aggregate[field] += int(item.get(field, 0))
+            aggregate[aggregate_field] += int(item.get(item_field, 0))
 
         for reason, count in item.get("rejected_by_reason", {}).items():
             aggregate["row_rejection_reasons"][reason] += int(count)
