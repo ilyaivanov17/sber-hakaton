@@ -39,6 +39,8 @@ class TestTorchNormalization(unittest.TestCase):
         self.assertEqual(int(state.valid_counts[0].item()), 4)
         self.assertAlmostEqual(float(state.means[18].item()), 4.0, places=6)
         self.assertEqual(float(state.scales[18].item()), 1.0)
+        self.assertTrue(torch.equal(state.means[torch.tensor([17, 35])], torch.zeros(2)))
+        self.assertTrue(torch.equal(state.scales[torch.tensor([17, 35])], torch.ones(2)))
         self.assertTrue(torch.equal(train, original))
 
     def test_apply_preserves_masks_and_zeros_invalid_positions(self) -> None:
