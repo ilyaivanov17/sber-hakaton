@@ -237,7 +237,7 @@ def normalize_raw_measurement_rows(
             (timestamp, time_utc, row, line_number)
         )
 
-    timestamp_candidates.sort(key=lambda item: item[1])
+    timestamp_candidates.sort(key=lambda item: item[0])
     unique_candidates: list[
         tuple[float, datetime, dict[str, str], int]
     ] = []
