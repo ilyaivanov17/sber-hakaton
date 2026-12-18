@@ -6,6 +6,7 @@ from pathlib import Path
 
 from src.torch_native.preprocessing.csv_reader import (
     RawCSVReadError,
+    inspect_raw_measurement_csv,
     read_raw_measurement_csv,
 )
 
@@ -208,6 +209,57 @@ class TestRawMeasurementCSVReader(unittest.TestCase):
             missing = Path(directory) / "missing.csv"
             with self.assertRaises(FileNotFoundError):
                 read_raw_measurement_csv(missing)
+
+
+    def test_header_only_inspection_does_not_read_malformed_body(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            path = self._write(
+                directory,
+                'Timestamp,UserLabel,T_mean\\n'
+                '1,"unterminated,200\\n',
+            )
+            result = inspect_raw_measurement_csv(path, sample_records=0)
+            self.assertEqual(result.columns, ("Timestamp", "UserLabel", "T_mean"))
+            self.assertEqual(result.sample_records_scanned, 0)
+            self.assertFalse(result.sample_complete)
+            self.assertGreater(result.file_size_bytes, 0)
+
+    def test_bounded_inspection_stops_before_later_malformed_record(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            path = self._write(
+                directory,
+                "Timestamp,UserLabel,T_mean\\n"
+                "1,air,200\\n"
+                '2,"malformed,201\\n',
+            )
+            result = inspect_raw_measurement_csv(path, sample_records=1)
+            self.assertEqual(result.sample_records_scanned, 1)
+            self.assertEqual(result.sample_data_rows, 1)
+            self.assertFalse(result.sample_complete)
+
+    def test_bounded_inspection_rejects_malformed_record_inside_sample(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            path = self._write(
+                directory,
+                "Timestamp,UserLabel,T_mean\\n"
+                "1,air,200\\n"
+                "2,Analyte_1,201,unexpected\\n",
+            )
+            with self.assertRaisesRegex(RawCSVReadError, "malformed sampled row"):
+                inspect_raw_measurement_csv(path, sample_records=2)
+
+    def test_bounded_inspection_marks_eof_when_file_shorter_than_sample(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            path = self._write(
+                directory,
+                "Timestamp,UserLabel,T_mean\\n"
+                "1,air,200\\n"
+                "2,Analyte_1,201\\n",
+            )
+            result = inspect_raw_measurement_csv(path, sample_records=10)
+            self.assertEqual(result.sample_records_scanned, 2)
+            self.assertEqual(result.sample_data_rows, 2)
+            self.assertTrue(result.sample_complete)
 
 
 if __name__ == "__main__":
