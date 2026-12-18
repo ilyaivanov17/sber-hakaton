@@ -144,13 +144,26 @@ class TestFullDatasetNormalizationAudit(unittest.TestCase):
 
             self.assertEqual(item["physical_file_lines_including_header"], 6)
             self.assertEqual(item["logical_data_records"], 5)
+            self.assertEqual(
+                report["overall"]["physical_file_lines_including_headers"],
+                6,
+            )
             self.assertEqual(item["valid_timestamp_rows"], 4)
+            self.assertEqual(item["invalid_timestamp_rows"], 1)
             self.assertEqual(item["duplicate_timestamp_rows"], 1)
+            self.assertEqual(
+                report["overall"]["unique_valid_timestamp_rows"],
+                3,
+            )
             self.assertEqual(item["accepted_rows"], 3)
             self.assertEqual(item["rejected_rows"], 1)
             self.assertTrue(item["row_accounting"]["row_partition_ok"])
             self.assertTrue(item["row_accounting"]["timestamp_partition_ok"])
             self.assertEqual(item["rejected_by_reason"], {"invalid_timestamp": 1})
+            self.assertEqual(
+                item["rejected_row_details"][0]["message"],
+                "Timestamp is missing or is not a finite number of Unix milliseconds.",
+            )
 
             phases = item["phase_cycle"]
             self.assertEqual(phases["phase_distribution"]["air"], 1)
