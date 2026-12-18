@@ -3,7 +3,7 @@
 **Актуальность:** 18.12.2026  
 **Репозиторий:** ilyaivanov17/sber-hakaton  
 **Рабочая ветка:** exp011-model-development  
-**Текущий инженерный статус:** PT-006 локально подтверждён: py_compile и **99/99 focused tests OK**, все **7 CUDA-specific tests passed**. PT-004A/B/C подтверждены пользователем: **124/124**, **139/139**, **158/158 tests OK**; для PT-004C также подтверждён py_compile. PT-004D Standard Library CSV reader опубликован с 20 synthetic tests, локальная проверка pending. Численная обработка raw rows, единый raw→feature orchestration и official preprocessing parity ещё не готовы.  
+**Текущий инженерный статус:** PT-006 локально подтверждён: py_compile и **99/99 focused tests OK**, все **7 CUDA-specific tests passed**. PT-004A/B/C подтверждены пользователем: **124/124**, **139/139**, **158/158 tests OK**; для PT-004C также подтверждён py_compile. PT-004D Standard Library CSV reader опубликован с 24 synthetic tests, локальная проверка pending. Численная обработка raw rows, единый raw→feature orchestration и official preprocessing parity ещё не готовы.  
 **Активная задача и единственная точка правды:** [WORK_PLAN_PYTORCH_ONLY.md](WORK_PLAN_PYTORCH_ONLY.md). Перед продолжением прочитать этот план, соответствующие исходники и тесты; работать только над указанной активной задачей.
 **Последний подтверждённый пользовательский результат:** после sync до `fe99bbb` пользователь выполнил `py_compile` без ошибок и полный suite: **158 tests, OK за 18.256 s** (PT-004C). PT-004D добавлена позже; её локальная проверка ожидается.  
 **Назначение:** этот файл — готовый рабочий промт и актуальная сводка для нового чата. Он дополняет, но не заменяет AGENTS.md.
@@ -83,7 +83,7 @@
 - EXP-013 smoke, focused tests (4/4), py_compile и полный CUDA-run подтверждены пользователем.
 - Raw/sample-level файлы остались локальными; в GitHub есть только 8 разрешённых агрегированных файлов.
 - Инженерная миграция: PT-001, PT-002 и PT-003 завершены и локально проверены. Для PT-003 пользователь подтвердил 37/37 focused tests, включая все 3 тогдашних CUDA-specific tests.
-- PT-004 активен: PT-004A/B/C локально проверены пользователем (124/124, 139/139, 158/158; у PT-004C py_compile passed). PT-004D добавил csv_reader.py на Standard Library: strict quoting/row-width checks, explicit encoding, raw order and duplicate timestamps preserved, header schema validated; 20 synthetic tests добавлены, local verification pending. strict_known_repairs не реализован без точных organizer repair rules. Raw-row numeric preparation, full raw→feature orchestration and cache builder остаются следующими инженерными задачами; compensation sign/order, interpolation domain, monotonicity, filtering edges and empty-channel meaning не угадывать.
+- PT-004 активен: PT-004A/B/C локально проверены пользователем (124/124, 139/139, 158/158; у PT-004C py_compile passed). PT-004D добавил csv_reader.py на Standard Library: strict quoting/row-width checks, explicit encoding, raw order and duplicate timestamps preserved, header schema validated; 24 synthetic tests и bounded inventory helper добавлены, local verification pending. strict_known_repairs не реализован без точных organizer repair rules. Raw-row numeric preparation, full raw→feature orchestration and cache builder остаются следующими инженерными задачами; compensation sign/order, interpolation domain, monotonicity, filtering edges and empty-channel meaning не угадывать.
 - PT-005A fold-plan integrity завершён: folds.py читает metadata CSV без .pt tensors; сверяет date/Pack/cohort, проверяет TEST exactly once и TRAIN class coverage; FoldPlan не содержит TEST labels. Пользователь подтвердил py_compile и 49/49 tests OK в Windows CMD (Python 3.12 / PyTorch 2.16.0+cu135, CUDA=True), включая все 3 тогдашних CUDA-specific tests.
 - PT-005B single-sensor MLP contract завершён: model.py содержит архитектуру 3600→128→64→6 с GELU и dropout 0.20; predict_classes() принимает один sensor tensor. Пользователь подтвердил py_compile и 57/57 tests OK, включая все 4 CUDA-specific tests, в том числе CUDA forward/backward/inference.
 - PT-005C1 source-only training loop завершён: training.py реализует source-TRAIN-only normalization/class weights, AdamW/CrossEntropy, seeded minibatch order и optional inner-validation BA early stopping. В API нет outer TEST/target аргументов. Пользователь подтвердил py_compile и **68/68 tests OK**; все 4 CUDA-specific tests прошли, а training loop проверен на синтетических CPU данных.
@@ -97,7 +97,7 @@
 
 СЛЕДУЮЩИЙ ПРИОРИТЕТ:
 1. Синхронизировать PT-004D.
-2. Выполнить один локальный compile + full focused-suite прогон (ожидается **178 tests**, включая прежние **10 CUDA-specific** при CUDA=True).
+2. Выполнить один локальный compile + full focused-suite прогон (ожидается **182 tests**, включая прежние **10 CUDA-specific** при CUDA=True).
 3. После acceptance reader запустить metadata-only raw CSV inventory на локальном --data-root через scripts/inspect_torch_raw_csv.py; report не содержит measurement values.
 4. Затем прекратить отдельные test-only этапы и перейти к сквозной реализации raw-row normalization → segmentation → temperature alignment/features → local feature cache .pt.
 5. После появления интегрированного cache выполнить ограниченный end-to-end smoke на локальных данных и показать фактические failure counts/feature coverage, не публикуя raw data.
