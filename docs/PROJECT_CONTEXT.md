@@ -2,7 +2,7 @@
 
 **Назначение:** этот документ предназначен для быстрого восстановления контекста в новом чате. Он описывает не только то, что уже сделано, но и ограничения, из-за которых результаты пока нельзя считать окончательным решением.
 
-**Последняя сверка:** 18.12.2026; EXP-005–010 завершены и reviewed; EXP-011 full model-development run завершён, проверен и опубликован; следующий этап — узкая date-aware проверка ExtraTrees в EXP-012.
+**Последняя сверка:** 18.12.2026; EXP-005–010 завершены и reviewed; EXP-011 full sklearn model-development run завершён и опубликован как исследовательский reference; EXP-012 перепроектирован как PyTorch source-only baseline в соответствии с технической средой хакатона.
 **Репозиторий:** https://github.com/ilyaivanov17/sber-hakaton  
 **Основная ветка:** main
 
@@ -511,4 +511,21 @@ ExtraTrees с baseline_full улучшил A→B относительно SVC_RB
 
 Вывод: ExtraTrees + baseline_full — исследовательский кандидат для A→B, но не универсальный transfer model и не production baseline. Cross-sensor BA остаётся низкой и зависит от Pack/direction. Production preprocessing/cache/baseline не изменялись.
 
-Следующий этап — EXP-012: небольшой заранее заданный ExtraTrees parameter grid, inner date-grouped CV строго внутри outer TRAIN, прежние outer folds и SVC_RBF control; A→B и B→A анализировать отдельно. Для split без валидного inner CV использовать зафиксированный fallback. Начать с baseline_full.
+Следующий этап — EXP-012: PyTorch source-only MLP на признаках 36×100, прежние outer date-blocked folds, pack-scoped classes, отдельные A→B/B→A, train-only normalization и inner date-grouped CV строго внутри outer TRAIN. Компактную 1D-CNN рассматривать только после успешного MLP baseline. Подробный протокол — experiments/exp012_pytorch_source_only.md.
+
+
+## 21. Переход на PyTorch для соответствия техническим требованиям (18.12.2026)
+
+В конкурсном задании в разделе «Техническая среда» и в п. 6.2 Положения прямо указано «PyTorch и/или TensorFlow». Проект принимает консервативную трактовку: основная финальная ML-модель должна обучаться и выполнять inference в PyTorch. scikit-learn SVC/ExtraTrees/LinearSVC из EXP-001/011 остаются историческими исследовательскими ориентирами и не используются как основная финальная модель без письменного исключения.
+
+### EXP-012: source-only PyTorch baseline
+
+- Стартовая архитектура: компактный MLP, вход — исходное измерение 36×100 (flatten 3 600). После smoke/integrity review можно добавить компактную 1D-CNN как отдельный кандидат.
+- Основной протокол: те же 12 leave-one-acquisition-date-out folds внутри Pack; A→B и B→A отдельно; A→A/B→B — диагностические controls.
+- Scaler/нормализация реализуются средствами NumPy/PyTorch и fit только на source TRAIN. Валидность масок сохраняется; mask channel не стандартизируется.
+- Оптимизатор, class weights, early stopping и hyperparameters выбираются без outer TEST; inner CV по acquisition-date groups, только если все классы представлены. Иначе используется заранее определённый fallback, не случайный sample split.
+- Target unlabeled measurements, paired target calibration и target labels не используются. Это source-only reference до письменного уточнения target-data policy.
+- Метрики и отчёты вычисляются без sklearn estimator path; sample-level predictions остаются локальными.
+- Повторяемость фиксируется по seed, версиям Python/PyTorch/NumPy, device и детерминированным настройкам. PyTorch предупреждает, что абсолютная воспроизводимость между релизами и CPU/GPU-платформами не гарантируется; сравнение повторов выполнять на одной версии/device.
+
+Официальный framework wording цитируется в [compliance audit](official/COMPLIANCE_AUDIT_2026-12-18.md); протокол EXP-012 находится в [experiments/exp012_pytorch_source_only.md](../experiments/exp012_pytorch_source_only.md).
