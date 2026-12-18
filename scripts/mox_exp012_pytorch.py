@@ -472,16 +472,20 @@ def load_metadata(
     return manifest, folds
 
 
-def load_feature_pair(feature_dir: Path, relative_path: str, sample_id: str) -> tuple[np.ndarray, np.ndarray]:
+def load_feature_tensor(
+    feature_dir: Path, relative_path: str, sample_id: str, sensor: str
+) -> np.ndarray:
+    """Load only the requested sensor tensor from one paired NPZ archive."""
+    if sensor not in SENSOR_INDEX:
+        raise ValueError(f"Unknown sensor: {sensor}")
     path = feature_dir / Path(relative_path.replace("\\", "/"))
+    key = f"X_{sensor}"
     with np.load(path, allow_pickle=False) as archive:
-        if "X_A" not in archive or "X_B" not in archive:
-            raise ValueError(f"{sample_id}: NPZ must contain X_A and X_B.")
-        x_a = np.asarray(archive["X_A"], dtype=np.float32)
-        x_b = np.asarray(archive["X_B"], dtype=np.float32)
-    validate_feature_tensor(x_a, sample_id, "A")
-    validate_feature_tensor(x_b, sample_id, "B")
-    return x_a, x_b
+        if key not in archive:
+            raise ValueError(f"{sample_id}: NPZ does not contain {key}.")
+        tensor = np.asarray(archive[key], dtype=np.float32)
+    validate_feature_tensor(tensor, sample_id, sensor)
+    return tensor
 
 
 def write_csv(path: Path, rows: list[dict[str, Any]], fieldnames: list[str]) -> None:
@@ -623,13 +627,16 @@ def run_experiment(args: argparse.Namespace) -> int:
     history_rows: list[dict[str, Any]] = []
     error_rows: list[dict[str, Any]] = []
 
-    feature_cache: dict[str, tuple[np.ndarray, np.ndarray]] = {}
+    feature_cache: dict[tuple[str, str], np.ndarray] = {}
 
-    def get_pair(sample_id: str) -> tuple[np.ndarray, np.ndarray]:
-        if sample_id not in feature_cache:
+    def get_feature(sample_id: str, sensor: str) -> np.ndarray:
+        key = (sample_id, sensor)
+        if key not in feature_cache:
             relative = manifest[sample_id]["feature_file"]
-            feature_cache[sample_id] = load_feature_pair(feature_dir, relative, sample_id)
-        return feature_cache[sample_id]
+            feature_cache[key] = load_feature_tensor(
+                feature_dir, relative, sample_id, sensor
+            )
+        return feature_cache[key]
 
     for fold_number, fold_id in enumerate(fold_ids, start=1):
         fold_rows = [row for row in folds if row["fold_id"] == fold_id]
@@ -661,13 +668,18 @@ def run_experiment(args: argparse.Namespace) -> int:
             y_train = encode_labels(y_train_text, class_order)
             y_test = encode_labels(y_test_text, class_order)
 
-            train_pairs = [get_pair(sample_id) for sample_id in train_ids]
-            test_pairs = [get_pair(sample_id) for sample_id in test_ids]
-            for source_sensor, source_index in SENSOR_INDEX.items():
+            for source_sensor in ("A", "B"):
                 target_sensor = "B" if source_sensor == "A" else "A"
-                source_train_raw = np.stack([pair[source_index] for pair in train_pairs]).astype(np.float32)
-                source_test_raw = np.stack([pair[source_index] for pair in test_pairs]).astype(np.float32)
-                target_test_raw = np.stack([pair[SENSOR_INDEX[target_sensor]] for pair in test_pairs]).astype(np.float32)
+                # TRAIN reads only the source sensor. The opposite sensor is loaded only for outer TEST inference.
+                source_train_raw = np.stack([
+                    get_feature(sample_id, source_sensor) for sample_id in train_ids
+                ]).astype(np.float32)
+                source_test_raw = np.stack([
+                    get_feature(sample_id, source_sensor) for sample_id in test_ids
+                ]).astype(np.float32)
+                target_test_raw = np.stack([
+                    get_feature(sample_id, target_sensor) for sample_id in test_ids
+                ]).astype(np.float32)
 
                 tuning = inner_tune(
                     train_ids, source_train_raw, y_train, class_order, device,
