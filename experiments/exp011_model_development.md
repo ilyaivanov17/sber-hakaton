@@ -1,6 +1,6 @@
 # EXP-011 — date-aware model development
 
-**Статус:** протокол и код подготовлены; локальная компиляция, unit tests, smoke и full run выполняются после переключения на ветку \`exp011-model-development\`.
+**Статус:** полный run выполнен, проверен и опубликован: `reports/exp011_model_development_v2/` (commit `70a1f66`, 18.12.2026).
 
 ## 1. Цель
 
@@ -105,3 +105,34 @@ py scripts\mox_exp011_model_development.py --out reports\exp011_model_developmen
 - \`fold_errors.csv\`.
 
 \`predictions.csv\`, NPZ и raw CSV не загружать. После review публиковать \`report.md\`, \`metrics_summary.csv\`, \`metrics_by_fold.csv\`, \`tuning_by_fold.csv\`, \`selected_channels_by_fold.csv\`, \`confusion_matrix.csv\` и \`fold_errors.csv\` только после проверки размера и отсутствия чувствительных/raw данных.
+
+## 9. Результаты полного запуска и review (18.12.2026)
+
+### 9.1 Проверки целостности
+- 12/12 outer folds; 384 строки метрик; 78 048 predictions (локально); 144 tuning records; 0 fold errors.
+- 128 строк в metrics_summary.csv; 13 824 ячейки confusion matrix / 384 группы.
+- 48/48 строк baseline_full + SVC_RBF_baseline совпали с EXP-001; max |ΔBA| = 0.
+- Проверка outer_train_dates и inner_fold_dates не выявила пересечений с outer TEST date.
+- Tuning status: 36 tuned_inner_date_cv, 96 fixed_predeclared, 12 fallback_no_valid_inner_date_cv. Pack_2 fallback ожидаем из-за одной даты в outer TRAIN; четыре Pack_4 train_top2 fallback зафиксированы из-за ошибки inner top-2 selection.
+- 96 записей selected channels; selection_scope везде source_sensor_labeled_TRAIN_only; выбраны R1/R2.
+- py_compile прошёл; focused tests 8/8; полный suite 74/74; smoke и full run завершились.
+- LinearSVC_fixed: C=1, max_iter=20 000, tol=1e-3, dual=True. ConvergenceWarning оставались; модель вспомогательная до отдельной проверки сходимости.
+
+### 9.2 Cross-sensor Balanced Accuracy
+Средняя BA по outer folds для baseline_full:
+
+| Pack | A→B ExtraTrees | A→B SVC_RBF baseline | B→A ExtraTrees | B→A SVC_RBF baseline |
+|---|---:|---:|---:|---:|
+| Pack_1 | 0.2606 | 0.1667 | 0.2360 | 0.2340 |
+| Pack_2 | 0.2070 | 0.1639 | 0.1457 | 0.1639 |
+| Pack_3 | 0.2659 | 0.1667 | 0.2473 | 0.1829 |
+| Pack_4 | 0.1822 | 0.1624 | 0.1781 | 0.1761 |
+
+- ExtraTrees baseline_full улучшил A→B на 12/12 outer folds относительно SVC_RBF baseline.
+- Для B→A ExtraTrees результат неоднороден: 6 outer folds лучше, 6 хуже; Pack_3 — положительный сигнал, Pack_2 — ухудшение.
+- LinearSVC_fixed имеет более высокую mean BA в B→A, но convergence warnings не позволяют считать его надёжным победителем.
+- train_top2 не даёт универсального преимущества; tuned RBF не даёт стабильного выигрыша.
+- Результаты exploratory. Не менять production pipeline и baseline.
+
+### 9.3 Следующий эксперимент
+EXP-012: узкая проверка ExtraTrees с небольшим заранее заданным grid и inner date-grouped CV только на outer TRAIN. Сохранить те же 12 outer folds, pack-scoped classes, отдельные A→B/B→A и SVC_RBF baseline control. Для split без валидного inner CV использовать документированный fixed fallback. Начать с baseline_full; production preprocessing не менять.
