@@ -157,7 +157,7 @@ class TestTorchSourceTraining(unittest.TestCase):
             )
         duplicate = list(pack_class_order("Pack_1"))
         duplicate[-1] = duplicate[-2]
-        with self.assertRaisesRegex(ValueError, "seven unique"):
+        with self.assertRaisesRegex(ValueError, "7 unique labels"):
             train_source_model(
                 features,
                 labels,
