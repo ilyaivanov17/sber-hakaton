@@ -24,7 +24,6 @@ from src.torch_native.contracts import (
     validate_label_tensor,
 )
 from src.torch_native.dataset import SourceTrainBatch, TargetTestBatch, _index_manifest_rows, _required_text, _validate_sensor
-from src.torch_native.folds import _required_text as _fold_required_text
 from src.torch_native.io import load_sensor_by_reference, validate_feature_manifest_rows
 from src.torch_native.metrics import ClassificationMetrics, compute_classification_metrics
 from src.torch_native.model import predict_classes
