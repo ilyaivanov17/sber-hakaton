@@ -703,9 +703,12 @@ def _channel_absence_assessment(
         ) > 0:
             high_out_of_range.append(channel)
     return {
+        "files_assessed": aggregate["files_normalized"],
+        "files_with_errors_not_assessed": aggregate["files_with_errors"],
+        "record_denominator": aggregate["logical_data_records"],
         "absent_or_blank_in_all_records": absent_all,
         "no_numeric_valid_values": no_numeric,
-        "column_absent_in_every_file": header_absent_all,
+        "column_absent_in_every_successfully_normalized_file": header_absent_all,
         "partial_channels": [
             channel for channel, values in aggregate["channels"].items()
             if values["raw"]["valid"] > 0 and (
