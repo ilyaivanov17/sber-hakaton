@@ -75,11 +75,11 @@
 - Raw/sample-level файлы остались локальными; в GitHub есть только 8 разрешённых агрегированных файлов.
 - Инженерная миграция: PT-001, PT-002 и PT-003 завершены и локально проверены (37/37 focused tests, включая CUDA).
 - PT-004 preprocessing parity остаётся BLOCKED: official reference; не угадывать segmentation/filter/interpolation/conductance/compensation.
-- PT-005A реализован в exp011-model-development: folds.py/FoldPlan читает только metadata CSV, проверяет date/Pack/cohort integrity и не экспонирует TEST labels. Добавлено 11 synthetic tests; локальная py_compile/unit проверка PT-005A пока не выполнялась пользователем.
+- PT-005A реализован в exp011-model-development: folds.py/FoldPlan читает только metadata CSV, проверяет date/Pack/cohort integrity и не экспонирует TEST labels. Добавлено 12 synthetic tests; локальная py_compile/unit проверка PT-005A пока не выполнялась пользователем.
 - Старый локальный untracked clutter не трогать.
 
 СЛЕДУЮЩИЙ ПРИОРИТЕТ:
-1. В Windows CMD выполнить git pull --ff-only, py_compile всех PT-002/PT-003/PT-005A модулей и python -m unittest discover -s tests\torch_native -v; ожидается 48/48 tests. Не запускать повторно старые EXP-012/013.
+1. В Windows CMD выполнить git pull --ff-only, py_compile всех PT-002/PT-003/PT-005A модулей и python -m unittest discover -s tests\torch_native -v; ожидается 49/49 tests. Не запускать повторно старые EXP-012/013.
 2. Если PT-005A пройдёт, закрыть fold-plan contract и перейти к PT-005B: минимальный PyTorch source-only train/inference scaffold с синтетическими tensors, безопасным source TRAIN, нормализацией, deterministic settings и single-sensor inference. Реальный feature run остаётся зависимым от PT-004 parity.
 3. PT-004 всё ещё заблокирован: запросить у организаторов оригинальный example_run.ipynb/transform code и точные ответы по segmentation, filtering, interpolation, conductance, compensation sign/order и PyTorch-only compliance. Не повторять локальный поиск notebook в уже проверенных каталогах без новых указаний.
 4. После получения reference выполнить ограниченный parity audit; не менять production path до отчёта о расхождениях и отдельного решения.
