@@ -1,7 +1,7 @@
 # Текущий статус проекта
 
 **Дата актуализации:** 18.12.2026  
-**Проверенная удалённая ветка:** exp011-model-development (последний документальный commit: 588dca0; после локальной проверки обновить статус).  
+**Рабочая ветка эксперимента:** exp011-model-development (код и протокол опубликованы; локальная проверка ожидается).  
 **Последняя завершённая модельная оценка:** EXP-009 train-only channel ablation — 12 folds, 288 metric rows, 58 536 predictions, 0 errors; `baseline_full` точно воспроизвёл EXP-001 (96 matched rows, max |ΔBA| = 0). **Последний завершённый диагностический прогон:** EXP-010 prediction-level error audit — 58 536 predictions, 288 groups, 879 integrity checks / 0 errors, 288 BA reconciliations / max |ΔBA| = 0. **Текущий этап:** EXP-011 date-aware model development; код, протокол и focused tests добавлены, локальные compile/tests/smoke/full run ожидаются. Production preprocessing и baseline не менялись.  
 **Следующая официальная дата загрузки решения по текущему README:** 11.01.2027 23:59 МСК; защита — 30.01.2027. Сверить даты с последней версией положения.
 
@@ -283,6 +283,6 @@ Production preprocessing/cache/baseline не изменялись. EXP-010 не 
 
 Цель — перейти к сравнению моделей, сохранив те же 12 outer date-blocked folds, source-TRAIN-only fitting и отдельную оценку A_to_B/B_to_A. Сравниваются baseline_full и train_top2; модели: точный SVC_RBF baseline, tuned SVC_RBF, tuned LinearSVC и фиксированный ExtraTrees.
 
-Подбор параметров выполняется только во внутренних date-grouped splits внутри outer TRAIN. Для train_top2 отбор каналов повторяется внутри каждого inner TRAIN, чтобы не допускать selection leakage. Если outer TRAIN не содержит минимум двух дат или внутренние split не поддерживают все 6 классов, поиск параметров явно отключается с записью fallback status. Для Pack_2 это ожидаемый сценарий при текущем малом числе дат.
+Подбор параметров выполняется только во внутренних date-grouped splits внутри outer TRAIN. tuning_by_fold.csv сохраняет даты outer TRAIN, inner TRAIN и inner validation. Для train_top2 отбор каналов повторяется внутри каждого inner TRAIN, чтобы не допускать selection leakage. Если outer TRAIN не содержит минимум двух дат или внутренние split не поддерживают все 6 классов, поиск параметров явно отключается с записью fallback status. Для Pack_2 это ожидаемый сценарий при текущем малом числе дат.
 
 **Локальная проверка пользователем ещё не выполнялась:** py_compile, focused tests, полный suite, smoke и full run. Численные результаты EXP-011 отсутствуют. Не менять production preprocessing и не публиковать EXP-011 как завершённый до локальной проверки.
