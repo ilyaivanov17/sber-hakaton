@@ -239,3 +239,21 @@ Same-sensor controls показывают цену абляции: A→A top-2 �
 Вывод: EXP-009 — положительный exploratory сигнал именно для cross-sensor transfer в Pack_1–3 при сокращении признаков, но не подтверждённый новый baseline. Средние BA остаются близки к случайному ориентиру, fold count мал, same-sensor controls часто ухудшаются. Сохранить production preprocessing, cache, feature schema и baseline без изменений. Следующий анализ — confusion matrix/per-class recall и error pairs для cross-sensor top-2 против baseline; после этого отдельно решать, стоит ли проверять более устойчивую/регуляризованную схему выбора.
 
 Локальные отчёты и predictions не загружать в Git.
+
+## 11. EXP-009 pooled OOF class-error review (18.12.2026)
+
+Пользователь передал pooled out-of-fold confusion matrix для SVC_RBF, cross-sensor directions, сравнение `baseline_full` и `train_top2`.
+
+Ключевые наблюдения по per-class recall:
+- Pack_1 A→B: baseline recall = 1.0 только у Analyte_6; top-2 частично восстанавливает Analyte_1/2/3 (0.115/0.185/0.133), но снижает Analyte_6 до 0.632; Analyte_4/5 остаются 0.
+- Pack_3 A→B: baseline также распознаёт только Analyte_6; top-2 даёт recall Analyte_4=0.220 и Analyte_5=0.308, небольшие значения для Analyte_1–3, но Analyte_6 падает до 0.473.
+- Pack_2 A→B: baseline в основном распознаёт Analyte_1 (0.558) и Analyte_5 (0.391); top-2 переносит значительную часть распознавания с Analyte_1 (0.000) на Analyte_2 (0.569), Analyte_5 остаётся 0.391.
+- Pack_3 B→A: top-2 повышает Analyte_6 с 0.062 до 0.479 и Analyte_1 с 0.507 до 0.581, но снижает Analyte_5 с 0.308 до 0.035; Analyte_3 становится 0.
+- Pack_1 B→A также показывает trade-off: Analyte_1/2/6 улучшаются, Analyte_4/5 ухудшаются.
+- Pack_4: per-class recall baseline и top-2 совпадает во всех показанных классах и направлениях.
+
+Pooled confusion pairs показывают, что Pack_3 A→B top-2 сокращает ошибочные предсказания Analyte_6 для истинных Analyte_1–5, но часть ошибочной массы переводится в Analyte_5 (например, истинный Analyte_1→predicted Analyte_5: 0→75; Analyte_3→Analyte_5: 0→71). Для Pack_1 A→B ошибки многих классов в Analyte_6 также снижаются, но часть объектов всё ещё ошибочна. В Pack_3 B→A top-2 резко сокращает Analyte_6→Analyte_5 (57→3), одновременно меняя другие class-pair confusions.
+
+Важно: это pooled OOF recalls, рассчитанные по суммарным confusion counts всех folds, а не средние recall по folds; они не обязаны давать ровно то же значение, что unweighted mean fold BA. Названия Analyte_1…6 остаются pack-scoped, их физическая/химическая семантика не подтверждена. Наблюдения свидетельствуют о перераспределении ошибок, а не о решённой задаче transfer.
+
+Следующий шаг: read-only аудит исходных OOF predictions/confusion matrix с проверкой sample counts, per-fold × per-class recall, истинного распределения и predicted distribution, а также top confusion pairs. Не обучать новую модель и не менять preprocessing/cache/baseline до выяснения, устойчив ли эффект по датам и какие ошибки исправляются/создаются.
