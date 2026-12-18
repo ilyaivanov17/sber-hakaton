@@ -927,7 +927,7 @@ def audit_full_dataset(
     for item in file_records:
         if item.get("status", "").startswith("normalized"):
             cohorts[(item["pack"], _group_key(item))].append(
-                int(item["logical_data_records"])
+                int(item["unique_valid_timestamp_rows"])
             )
     cohort_medians = {
         key: statistics.median(counts)
@@ -947,14 +947,16 @@ def audit_full_dataset(
             continue
         median_rows = cohort_medians[key]
         threshold_rows = median_rows * short_series_ratio
-        observed_rows = int(item["logical_data_records"])
+        observed_rows = int(item["unique_valid_timestamp_rows"])
         is_short = observed_rows < threshold_rows
         item["short_series_reference"] = {
             "status": "suspicious_short_series" if is_short else "within_cohort_range",
+            "metric": "unique_valid_timestamp_rows_after_duplicate_removal",
+            "observed_unique_valid_timestamp_rows": observed_rows,
             "cohort_size": len(cohorts[key]),
-            "cohort_median_logical_rows": median_rows,
+            "cohort_median_unique_valid_timestamp_rows": median_rows,
             "threshold_ratio_of_median": short_series_ratio,
-            "threshold_logical_rows": threshold_rows,
+            "threshold_unique_valid_timestamp_rows": threshold_rows,
         }
         if is_short:
             item["flags"].append("suspicious_short_series")
@@ -1234,7 +1236,7 @@ def audit_full_dataset(
             "invalid_rate_warning_threshold_pct": invalid_warning_pct,
             "out_of_adc_range_warning_threshold_pct": out_of_range_warning_pct,
             "short_series_rule": {
-                "method": "file logical row count < ratio * median within Pack × manifest experiment_class cohort",
+                "method": "unique valid Timestamp rows after duplicate removal < ratio * median within Pack × manifest experiment_class cohort",
                 "ratio": short_series_ratio,
                 "minimum_reference_files": short_series_min_cohort,
                 "effect": "warning only; no file is dropped",
