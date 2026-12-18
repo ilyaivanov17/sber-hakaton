@@ -2,7 +2,7 @@
 
 **Дата:** 18.12.2026  
 **Ветка:** exp011-model-development  
-**Статус:** первоначальный read-only source audit выполнен; PT-004A и PT-004B реализованы, PT-004B пользовательски проверен suite 139/139; PT-004C cubic interpolation опубликована и ожидает локальной проверки. Полный PyTorch pipeline и official parity ещё не готовы.
+**Статус:** PT-004A/B/C реализованы и локально проверены пользователем (124/124, 139/139, 158/158; для PT-004C подтверждён py_compile). PT-004D Standard Library CSV reader опубликован с 20 tests, локальная проверка ожидается. Полный raw→feature pipeline и official parity ещё не готовы.
 
 ## 1. Источники и границы аудита
 
@@ -77,7 +77,7 @@ Default pipeline документирован как последователь�
 
 | Область | Письменное описание | Текущая реконструкция | Статус |
 |---|---|---|---|
-| CSV repair | EsmellRawDataset, strict repair с восстановлением известных повреждений UserLabel | pandas.read_csv(..., on_bad_lines="error"), попытки UTF-8/CP1251; эквивалентная strict-repair процедура не реализована | Нужна спецификация |
+| CSV repair | EsmellRawDataset, strict repair с восстановлением известных повреждений UserLabel | Новый csv_reader.py строго проверяет CSV-структуру, encoding задаётся явно, malformed rows отклоняются; точный UserLabel repair не реализован | Частично: reject_malformed реализован; known repairs заблокированы отсутствием правил |
 | Дополнительные CSV поля | Указаны Time, state conversion и experiment label | Фокус на Timestamp, UserLabel, Cycle, температуре и R-каналах | Не полностью эквивалентно |
 | Сегментация | Первые три группы интерпретируются как циклы 1–3 при сохранении порядка появления | Группы берутся в порядке sort=False, первые три используются, остальные игнорируются | Предположение требует явной проверки |
 | Heating/cooling | Строгие пороги ±0.2 °C и самый длинный непрерывный run | Использует ±0.2 °C и longest-run selector без дополнительного сглаживания | Совпадает по описанному правилу |
@@ -105,7 +105,7 @@ Default pipeline документирован как последователь�
 ## 5. Предлагаемый план реализации PT-004
 
 1. Зафиксировать отдельный raw-row/segment contract: обязательные и опциональные CSV columns, timestamp units, label/cycle parsing, stable row order, duplicate handling и ошибки.
-2. Реализовать Standard Library CSV reader с детерминированной обработкой encoding/quoting и диагностикой malformed rows; не копировать pandas behavior по предположению.
+2. Реализовать Standard Library CSV reader с детерминированной обработкой encoding/quoting и диагностикой malformed rows; не копировать pandas behavior по предположению. **PT-004D implementation опубликована:** reject_malformed работает fail-closed; известная repair procedure не кодируется до получения точных правил.
 3. Реализовать PyTorch-native segmentation и temperature-direction extraction; добавить synthetic fixtures на границы порогов ±0.2 °C, равные run lengths и порядок групп.
 4. Реализовать PyTorch temperature filtering с явно заданными коэффициентами, edge/padding behavior и тестами на короткие/длинные серии. Любой provisional режим обозначить в конфиге.
 5. Отдельно реализовать temperature-grid alignment, cubic interpolation и conductance. Порядок операций фиксировать в versioned preprocessing spec; тестировать на аналитических кривых, где два порядка дают разные результаты.
@@ -122,12 +122,23 @@ Default pipeline документирован как последователь�
 - PT-004C: опубликован `interpolation.py` с not-a-knot cubic spline, явным domain (`resistance`/`conductance`), monotonicity policy (`reject`/`drop_non_increasing`), mask и zero-fill вне диапазона. Добавлено 19 synthetic tests, включая CUDA. Локальная compile/test verification PT-004C ожидается.
 - Фильтр не заявлен parity-equivalent к SciPy `filtfilt`; cubic spline не заявлен parity-equivalent закрытому organizer transform. CSV parser/repair и полная raw→feature orchestration ещё не реализованы.
 
+## 6.1. Дополнение PT-004C и PT-004D
+
+- **PT-004C local verification:** пользователь сообщил `py_compile` без ошибок и **158/158 tests OK за 18.256 s** после sync до `fe99bbb`. Реальный feature cache не запускался.
+- **PT-004D implementation:** добавлен `src/torch_native/preprocessing/csv_reader.py` на Standard Library `csv.reader(strict=True)`, package exports и `tests/torch_native/test_csv_reader.py` (20 synthetic tests).
+- Reader требует `Timestamp`, `UserLabel` и один из temperature schemas: `T_mean`, `Chip_T0_C + Chip_T1_C`, `Chip_T(R1) + Chip_T(R2)`. Он не требует `Cycle` или R1–R17 columns на этапе чтения, чтобы не отвергать сенсоры с отсутствующими каналами.
+- Строки и значения сохраняются в исходном порядке и как raw strings; дубликаты Timestamp не удаляются, сортировки и numeric conversion нет. Запоминаются starting physical line numbers. Quoted commas/newlines поддерживаются стандартным CSV parser.
+- UTF-8-BOM — default; CP1251 и иные codecs должны быть указаны явно. Автоматический encoding fallback не используется.
+- Строки с неправильным числом полей и malformed quoting отклоняются. Пустые физические строки пропускаются и учитываются.
+- `strict_known_repairs` не реализован: конкретные organizer rules для восстановления неэкранированного `UserLabel` отсутствуют. Reader не делает эвристических правок.
+- **PT-004D local verification pending:** новый reader/test module и public exports требуют локальных `py_compile` и полного focused suite; ожидается 178 tests total / 10 CUDA-specific tests при CUDA=True.
+
 ## 7. Результат read-only аудита
 
 - Read-only review письменного описания и legacy реконструкции завершён; выводы первоначального аудита сохранены без изменения legacy-кода.
 - Зафиксированы расхождения и недоопределённые детали: interpolation domain, фильтрация, strict monotonicity, CSV repair, channel validity и compensation sign.
-- PT-004B: пользовательский suite **139/139 OK**; compile status отдельно не подтверждён.
-- PT-004C: код и 19 tests опубликованы; локальная проверка ещё не получена.
+- PT-004A/B/C: пользователь подтвердил соответственно **124/124**, **139/139**, **158/158 tests**; для PT-004C отдельно подтверждён `py_compile`.
+- PT-004D: reader и 20 tests опубликованы; локальные compile/tests pending.
 - `src/preprocessing.py`, raw CSV, NPZ/cache, EXP-001–013 и локальные артефакты пользователя не изменялись.
 
-**Следующий шаг:** синхронизировать PT-004C в Windows CMD, выполнить `py_compile` для изменённых preprocessing modules/tests и полный focused suite (ожидается 158 tests / 10 CUDA-specific при CUDA=True). До отдельного parity review и разрешения compensation не строить real-data competition cache.
+**Следующий шаг:** локально проверить PT-004D (178 focused tests ожидается). Затем двигаться к сквозной обработке raw rows и построению локального `.pt` cache, не добавляя отдельные тестовые этапы без необходимости. До выбора unresolved compensation/channel/filter/interpolation policies не заявлять parity и не публиковать конкурсную BA.
