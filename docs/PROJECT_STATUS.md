@@ -144,7 +144,7 @@ Pack_1–3 представлены 12 контрольными парами н�
 
 A→B почти не изменился. Для A→B mean BA по Pack оставался около baseline; отдельные изменения были не более нескольких тысячных. B→A снизился умеренно в Pack_1/Pack_3 при 60/30–60 мин, Pack_2/Pack_4 почти неизменны. Same-sensor controls немного снизились, особенно B→B в Pack_4. Вывод: embargo 30/60 min не объясняет плохой cross-sensor transfer. Primary date-blocked CV и baseline остаются без изменений; embargo — только sensitivity analysis.
 
-### P5 — EXP-007: mask-aware sensor-domain shift audit (код добавлен)
+### P5 — EXP-007: mask-aware sensor-domain shift audit (full run выполнен)
 
 Добавлены scripts/mox_exp007_domain_shift.py, tests/test_exp007_domain_shift.py и протокол experiments/exp007_mask_aware_domain_shift.md. Скрипт читает локальный baseline feature cache и ровно один TEST fold на sample_id. Он отдельно сравнивает signal medians по собственным masks сенсоров, paired curve metrics только по общим valid points, mask disagreement, class separability внутри Pack и (опционально) OOF error association с SVC_RBF predictions. Нет обучения модели, адаптации или изменения preprocessing. Пользователь подтвердил локальную компиляцию без ошибок, focused tests 5/5, полный suite 28/28, smoke-test 40 measurements / 1 360 channel rows / 0 errors и полный прогон 2 439 measurements / 82 926 channel rows / 0 errors. Численные выводы ожидают анализа report.md; далее выполнить OOF prediction join с EXP-006.
 
@@ -174,3 +174,8 @@ A→B почти не изменился. Для A→B mean BA по Pack ост�
 ### История первого smoke-test EXP-004
 
 Первоначальные 12-sample smoke caches и неуспешные запуски trainer на неполных caches были только проверкой раннего этапа и не являлись оценкой модели. Они полностью заменены последующими полными запусками: для EXP-004A и EXP-004B построено по 2 439/2 439 feature pairs, каждый trainer сформировал 96 metric rows и 0 fold errors. Актуальные результаты находятся в reports/exp004_med11_absolute/ и reports/exp004_med11_relative/.
+
+
+### EXP-007 результаты (первичный review)
+
+Полный mask-aware domain-shift audit обработал 2 439/2 439 measurements, 82 926 channel rows, 0 ошибок. Pack_1–3 имеют median common mask coverage 68.5–78%; Pack_4 — 0% в cooling/heating, поэтому paired curve metrics для Pack_4 не поддержаны. Максимальные robust shift values для R11 Pack_3 heating не интерпретировать: R11/R12 имеют ранее подтверждённые near-zero signal levels, из-за чего нормирующий IQR может быть нестабилен. R1/R2 Pack_3 — кандидаты для дополнительной проверки. OOF error association не показывает устойчивой положительной корреляции; анализ не контролирует class/date confounding. См. experiments/exp007_results_review_2026-12-18.md.
