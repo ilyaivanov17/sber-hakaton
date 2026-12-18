@@ -1,9 +1,9 @@
 # План этапов: PyTorch-only pipeline и журнал работ
 
-**Актуальность:** 18.12.2026 — PT-006 и PT-004A/B/C локально проверены пользователем; PT-004D raw CSV reader и bounded inventory прошли локальную проверку тестов и выборочную инвентаризацию реального датасета  
+**Актуальность:** 18.12.2026 — PT-006 и PT-004A/B/C локально проверены пользователем; PT-004D reader/inventory прошли локальную проверку; PT-004E raw-row normalization опубликован, локальная проверка ожидается  
 **Репозиторий:** `ilyaivanov17/sber-hakaton`  
 **Рабочая ветка:** `exp011-model-development`  
-**Статус:** PT-001–PT-003 и PT-005A–PT-005D локально проверены; PT-006: py_compile и 99/99 tests OK. PT-004A/B/C подтверждены пользовательскими логами: 124/124, 139/139 и 158/158 tests соответственно; для PT-004C также подтверждён py_compile. PT-004D Standard Library CSV reader: пользователь подтвердил полный focused suite **182/182 tests OK за 11.434 s**. Bounded inventory реального датасета: **6 040 CSV**, header/sample accepted **6 021**, rejected **19**; проверялось не более 25 логических записей на файл, не весь файл. Отдельный `py_compile` после последних изменений не подтверждён. Численная обработка raw rows, единый raw→feature orchestration и реальный cache ещё не завершены. Preprocessing parity остаётся открытым из-за неоднозначностей, указанных в [PT-004 audit](PT004_PREPROCESSING_RECONSTRUCTION_AUDIT.md).
+**Статус:** PT-001–PT-003 и PT-005A–PT-005D локально проверены; PT-006: py_compile и 99/99 tests OK. PT-004A/B/C подтверждены пользовательскими логами: 124/124, 139/139 и 158/158 tests соответственно; для PT-004C также подтверждён py_compile. PT-004D: пользователь подтвердил **182/182 tests OK за 11.434 s**, inventory выявил 6 040 CSV, из них 6 021 приняты по выборке и 19 отклонены. Все 6 021 принятых файлов имеют одинаковую схему из **59 столбцов**. PT-004E raw-row normalization и metadata-only smoke inspector опубликованы; их локальная проверка ожидается (добавлено 14 тестов, ожидается 196 тестов в focused suite). Raw→feature orchestration и cache ещё не завершены. Preprocessing parity остаётся открытым из-за неоднозначностей, указанных в [PT-004 audit](PT004_PREPROCESSING_RECONSTRUCTION_AUDIT.md).
 
 > **Этот файл — единственная точка правды о текущем этапе инженерной миграции.**  
 > `docs/PROJECT_STATUS.md` остаётся источником фактов о завершённых исследованиях и метриках. Этот файл отвечает на вопросы: что делаем сейчас, что уже завершили, что заблокировано, что делать следующим и какие правила нельзя нарушать.
@@ -78,7 +78,7 @@
 ## 5. Текущая задача — PT-004 preprocessing reconstruction
 
 **Этап:** 4 — torch-native preprocessing по письменному описанию  
-**Статус:** IN PROGRESS — PT-004A/B/C локально проверены (124/124, 139/139 и 158/158); PT-004C также прошёл py_compile. PT-004D: полный suite 182/182 tests подтверждён пользователем; bounded inventory на реальной папке: 6 040 файлов, 6 021 accepted по header/sample, 19 rejected. Raw-row normalization, cache orchestration и official parity остаются открыты.
+**Статус:** IN PROGRESS — PT-004A/B/C локально проверены (124/124, 139/139 и 158/158); PT-004C также прошёл py_compile. PT-004D: 182/182 tests подтверждены пользователем; bounded inventory: 6 040 CSV, 6 021 accepted, 19 rejected; принятая схема единая, 59 columns. PT-004E raw-row normalization опубликован с 14 synthetic tests и metadata-only inspector для полной обработки одного CSV за запуск; compile/tests/smoke пользователя ещё ожидаются. Cache orchestration и official parity остаются открыты.
 
 ### Источники, проверенные в текущем ходе
 
@@ -140,7 +140,24 @@
 
 Пока не выполняются numeric conversion, timestamp sorting/deduplication, UserLabel/Cycle split, state conversion, resistance imputation или сборка сегментов. Reader только структурно читает и проверяет raw CSV.
 
-**PT-004D local verification (user-reported):** `python -m unittest discover -s tests\\torch_native -v` завершился `Ran 182 tests in 11.434s — OK`. Отдельный `py_compile` после изменений не представлен. Реальный bounded inventory завершился: 6 040 файлов; 6 021 приняты по заголовку и выборке до 25 логических записей; 19 отклонены. `full_file_validation=false`: строки за пределами выборки не проверялись. Error/schema summary 19 rejected ещё не разобран.
+**PT-004D local verification (user-reported):** `python -m unittest discover -s tests\\torch_native -v` завершился `Ran 182 tests in 11.434s — OK`. Отдельный `py_compile` после изменений не представлен. Реальный bounded inventory завершился: 6 040 файлов; 6 021 приняты по заголовку и выборке до 25 логических записей; 19 отклонены. `full_file_validation=false`: строки за пределами выборки не проверялись.
+**Результат schema/error inventory:** все 6 021 принятых файлов имеют один идентичный заголовок из 59 столбцов. Среди 19 rejected: 16 файлов без `Timestamp` и `UserLabel`; три пустых `errors.csv` в служебных каталогах `mox_strict_sync_report*`. Это исключения inventory, не подтверждённые как measurement-файлы.
+
+### PT-004E — typed raw-row normalization (реализован, локальная проверка ожидается)
+
+Добавлены:
+
+- `src/torch_native/preprocessing/normalization.py`: преобразует структурно прочитанный CSV в типизированные `RawMeasurementRecord`, сохраняя исходный путь и физический номер строки.
+- `Timestamp` парсится как Unix milliseconds и также представляется как UTC datetime. Непарсибельные/непредставимые timestamps попадают в row diagnostics.
+- `UserLabel` делится по первой запятой; непустой отдельный `Cycle` имеет приоритет, иначе используется embedded suffix. Числовые формы cycle вроде `1.0` нормализуются в `1`. Класс сохраняется как исходная строковая метка — simplification и Pack mapping остаются следующим отдельным шагом.
+- Явно заданы legacy-compatible policies: stable ascending timestamp sort и exact duplicate `keep_first` в исходном порядке при равных timestamps. Это поведение текущей локальной реконструкции, а не независимо подтверждённый код организаторов.
+- Источник температуры выбирается по header precedence: `T_mean`, затем `Chip_T0_C/Chip_T1_C`, затем `Chip_T(R1)/Chip_T(R2)`. Исходные numeric temperature values сохраняются как tuple; среднее ещё не вычисляется скалярно, оно должно быть рассчитано batch-тензором PyTorch.
+- Значения `R1`–`R17` парсятся в float/None, но здесь не clipping/imputation. Пустые и нечисловые ячейки отдельно считаются по каналам; отсутствующие колонки также отражаются в summary. Строка не отбрасывается только из-за пропуска resistance channel.
+- Точные state tokens `OPEN/CLOSE` и `ON/OFF` преобразуются в metadata pairs `1/0`; прочие управляющие значения не угадываются.
+- Строки с отсутствующей меткой, cycle, некорректной температурой или timestamp получают отдельные reason codes и source line numbers. Дубликаты получают отдельный список diagnostics, не смешанный с другими row rejects.
+- Добавлены 14 synthetic tests в `tests/torch_native/test_row_normalization.py`, exports в preprocessing packages и `scripts/inspect_torch_normalized_csv.py`. Инспектор берёт accepted file из inventory, по умолчанию обрабатывает один полный CSV и выводит только counts/reasons/label-cycle/channel-missing metadata, без sensor values.
+
+**PT-004E verification status:** source published; локальные `py_compile`, 196-test suite и one-file real-data smoke ещё не запускались.
 
 ### Ключевые документированные параметры
 
@@ -169,7 +186,7 @@
 - Не строить real-data competition cache и не публиковать 7-class real-data BA до решения compensation и review parity-critical behavior.
 - Любые provisional choices должны быть заданы явными versioned parameters и включены в preprocessing identity.
 
-**Следующий шаг:** разобрать metadata-only JSON инвентаризации: сгруппировать 19 rejected по типу/причине ошибки и вывести распределение вариантов заголовков среди 6 021 принятых файлов. После этого зафиксировать observed CSV schema и спроектировать raw-row normalization (Timestamp, UserLabel/Cycle, temperature, R1–R17, row diagnostics) без эвристического восстановления спорных полей. Не строить real-data feature cache/BA, пока не разрешены компенсация, channel validity и другие parity-critical policies.
+**Следующий шаг:** после локальной проверки новых PT-004E файлов запустить `scripts\\inspect_torch_normalized_csv.py` на одном принятом CSV из inventory (`--limit 1`). Проверить полный-file parsing, фактическое распределение label/cycle и долю пропусков R1–R17. Не запускать нормализацию всех 6 021 файлов и не строить real-data feature cache/BA до проверки первого реального файла и явного решения channel validity/compensation/interpolation/filter policies.
 
 ## Закрытая задача PT-006
 
