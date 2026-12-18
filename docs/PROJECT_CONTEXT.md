@@ -2,7 +2,7 @@
 
 **Назначение:** этот документ предназначен для быстрого восстановления контекста в новом чате. Он описывает не только то, что уже сделано, но и ограничения, из-за которых результаты пока нельзя считать окончательным решением.
 
-**Последняя сверка:** 18.12.2026; EXP-005/006 завершены; EXP-007 full diagnostics и OOF denominator fix завершены; EXP-008 smoke/full run выполнены на машине пользователя, 44/44 unit tests прошли. EXP-008 report review выполнен; EXP-009 train-only channel ablation code/tests опубликованы; пользователь подтвердил local compile, 50/50 tests, smoke и full run; метрический review ожидается.  
+**Последняя сверка:** 18.12.2026; EXP-005–010 завершены и reviewed; EXP-011 full model-development run завершён, проверен и опубликован; следующий этап — узкая date-aware проверка ExtraTrees в EXP-012.
 **Репозиторий:** https://github.com/ilyaivanov17/sber-hakaton  
 **Основная ветка:** main
 
@@ -482,3 +482,33 @@ The protocol is experiments/exp010_prediction_error_audit.md. Local outputs are 
 The EXP-010 implementation (scripts/mox_exp010_prediction_error_audit.py) and regression tests (tests/test_exp010_prediction_error_audit.py) have now been added to the dedicated GitHub branch. Their local compile/test validation is pending; do not consider them verified until the user runs the CMD commands in the protocol. Full EXP-009 output has not yet been audited. Therefore no EXP-010 numerical results, integrity status or conclusion about sample-level benefit are currently known. After local CMD execution, use the actual output to evaluate Pack/direction/date consistency. Because each Pack has only 2–4 date folds, any consistency statement remains exploratory.
 
 Document conflict noted during this step: README originally marked EXP-005 incomplete and pointed to it as the next stage, while the later PROJECT_STATUS/PROJECT_CONTEXT and EXP-009 protocol confirm EXP-005/006/007/008/009 completion and identify per-sample error audit as the next step. README milestone summary was updated to reflect the later tracked record. No official organizer rule was inferred or changed.
+
+
+## 20. EXP-011 — date-aware model development: full results (18.12.2026)
+
+EXP-011 выполнен на 12 прежних outer leave-one-acquisition-date-out folds. Результаты опубликованы в `reports/exp011_model_development_v2/` на ветке `exp011-model-development`, commit `70a1f66`. В GitHub опубликованы только агрегаты и отчёт; `predictions.csv` оставлен локально.
+
+Проверки:
+- 384 fold-level metric rows; 128 summary rows; 78 048 sample-level predictions локально; 144 tuning records; 0 fold errors.
+- Confusion matrix содержит 13 824 ячейки для 384 групп.
+- `baseline_full + SVC_RBF_baseline` воспроизводит EXP-001 в 48/48 cross-sensor и same-sensor строках, max |ΔBA| = 0.
+- Проверка `outer_train_dates`/ `inner_fold_dates` не выявила пересечения inner train/validation или попадания outer TEST date во внутренний CV.
+- 12 tuning fallbacks записаны явно: 8 Pack_2 из-за одной acquisition date в outer TRAIN; 4 Pack_4 train_top2 из-за неудачного inner top-2 selection. Они не заменены случайным sample split.
+- Top-2 channel selection содержит 96 записей; scope везде `source_sensor_labeled_TRAIN_only`; в этих folds выбраны R1/R2.
+- Локально пройдены py_compile, focused EXP-011 tests 8/8, полный unit suite 74/74, smoke и full run.
+- `LinearSVC_fixed`: C=1, max_iter=20 000, tol=1e-3, dual=True. ConvergenceWarning оставались в smoke/full run; результат не считать надёжным без отдельной проверки сходимости.
+
+### Cross-sensor BA: ExtraTrees baseline_full vs EXP-001 SVC_RBF baseline
+
+| Pack | A→B ExtraTrees | A→B SVC_RBF | B→A ExtraTrees | B→A SVC_RBF |
+|---|---:|---:|---:|---:|
+| Pack_1 | 0.2606 | 0.1667 | 0.2360 | 0.2340 |
+| Pack_2 | 0.2070 | 0.1639 | 0.1457 | 0.1639 |
+| Pack_3 | 0.2659 | 0.1667 | 0.2473 | 0.1829 |
+| Pack_4 | 0.1822 | 0.1624 | 0.1781 | 0.1761 |
+
+ExtraTrees с baseline_full улучшил A→B относительно SVC_RBF baseline на всех 12/12 outer folds. В B→A он дал 6 улучшений и 6 ухудшений; сильный положительный сигнал в Pack_3, отрицательный в Pack_2. LinearSVC_fixed имеет высокие B→A mean BA, но ConvergenceWarning не позволяют объявить его победителем. train_top2 и tuned RBF не дают универсального преимущества.
+
+Вывод: ExtraTrees + baseline_full — исследовательский кандидат для A→B, но не универсальный transfer model и не production baseline. Cross-sensor BA остаётся низкой и зависит от Pack/direction. Production preprocessing/cache/baseline не изменялись.
+
+Следующий этап — EXP-012: небольшой заранее заданный ExtraTrees parameter grid, inner date-grouped CV строго внутри outer TRAIN, прежние outer folds и SVC_RBF control; A→B и B→A анализировать отдельно. Для split без валидного inner CV использовать зафиксированный fallback. Начать с baseline_full.
