@@ -108,7 +108,7 @@ PT-004 (raw-signal preprocessing) остаётся **BLOCKED: official reference
 
 - src/torch_native/checkpoint.py — schema v1, validation, atomic save/load с weights_only=True.
 - src/torch_native/__init__.py — публичный export checkpoint API.
-- tests/torch_native/test_checkpoint.py — 12 synthetic tests на round-trip, weights_only loading, overwrite, identity mismatch, schema/payload/tensor corruption и CUDA restore.
+- tests/torch_native/test_checkpoint.py — 13 synthetic tests на round-trip, weights_only loading, overwrite, identity mismatch, schema/payload/tensor corruption и CUDA restore.
 
 ### Границы текущей задачи
 
@@ -119,9 +119,9 @@ PT-004 (raw-signal preprocessing) остаётся **BLOCKED: official reference
 
 ### Локальная проверка
 
-GitHub source review выполнен. Пользовательские py_compile/unit tests checkpoint.py и новых 12 tests ещё не запускались. После добавления ожидается 80 focused tests; в CUDA-enabled среде — 5 CUDA-specific tests.
+GitHub source review выполнен. Пользовательские py_compile/unit tests checkpoint.py и новых 13 tests ещё не запускались. После добавления ожидается 81 focused tests; в CUDA-enabled среде — 5 CUDA-specific tests.
 
-**Следующий шаг:** выполнить git pull --ff-only, py_compile для checkpoint.py, __init__.py и test_checkpoint.py, затем python -m unittest discover -s tests\torch_native -v; ожидается 80/80 OK.
+**Следующий шаг:** выполнить git pull --ff-only, py_compile для checkpoint.py, __init__.py и test_checkpoint.py, затем python -m unittest discover -s tests\torch_native -v; ожидается 81/81 OK.
 
 ## 5.1. Закрытая задача PT-003
 
@@ -322,4 +322,4 @@ tests/torch_native/
 | 18.12.2026 | PT-005C1 implementation | Добавлены src/torch_native/training.py, exports и 11 synthetic training tests: source-only normalizer/class weights, seeded batch order, optional validation-BA early stopping | GitHub source review; py_compile/unit tests для новых файлов ещё не запускались | IMPLEMENTED; user verification pending; следующий шаг — локальная проверка focused suite (68 tests) |
 
 | 18.12.2026 | PT-005C1 user verification | Пользователь выполнил py_compile и полный focused unittest после pull | Windows CMD; Python 3.12 / PyTorch 2.16.0+cu135; py_compile без ошибок; **68/68 tests OK**, включая все 4 CUDA-specific tests, source-only normalizer/class weights, validation early stopping и repeatability tests | DONE; следующий шаг PT-005C2: safe inference checkpoint schema/save-load |
-| 18.12.2026 | PT-005C2 implementation | Добавлены src/torch_native/checkpoint.py, public exports и 12 synthetic checkpoint tests; безопасный payload primitive+tensors only, schema validation, weights_only=True, identity gate и atomic save | GitHub source review; py_compile/unit tests для новых файлов ещё не запускались | IMPLEMENTED; user verification pending; следующий шаг — локальная проверка focused suite (80 tests) |
+| 18.12.2026 | PT-005C2 implementation | Добавлены src/torch_native/checkpoint.py, public exports и 13 synthetic checkpoint tests; безопасный payload primitive+tensors only, schema validation, weights_only=True, identity gate и atomic save | GitHub source review; py_compile/unit tests для новых файлов ещё не запускались | IMPLEMENTED; user verification pending; следующий шаг — локальная проверка focused suite (80 tests) |
