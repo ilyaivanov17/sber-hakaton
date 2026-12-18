@@ -73,7 +73,7 @@ class TestTorchFoldPlans(unittest.TestCase):
             encoding="utf-8-sig",
             newline="",
         ) as stream:
-            writer = csv.DictWriter(stream, fieldnames=fieldnames)
+            writer = csv.DictWriter(stream, fieldnames=fieldnames, extrasaction="ignore")
             writer.writeheader()
             writer.writerows(rows)
 
