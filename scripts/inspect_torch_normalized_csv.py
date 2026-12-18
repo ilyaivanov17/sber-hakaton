@@ -437,10 +437,6 @@ def _file_metadata(
         flags.append("incomplete_phase_cycle_groups")
     if phase_stats["unrecognized_phase_labels"]:
         flags.append("unrecognized_phase_labels")
-    if phase_stats["phase_cycle_group_count"] < len(EXPECTED_PHASES):
-        flags.append("fewer_phase_cycle_groups_than_expected_phases")
-    if phase_stats["phase_cycle_group_count"] > len(EXPECTED_PHASES):
-        flags.append("more_phase_cycle_groups_than_expected_phases")
     if temperature_stats["raw"]["missing"] > 0:
         flags.append("missing_temperature_values")
     if temperature_stats["raw"]["invalid"] > 0:
@@ -1506,7 +1502,11 @@ def render_full_audit_markdown(report: dict[str, Any]) -> str:
             f"{group['phase_label']}[{group['group_label']}]/cycle={group['cycle']} ({group['row_count']})"
             for group in phase["phase_cycle_group_order"]
         )
-        if phase["missing_expected_phases"] or phase["incomplete_cycles"] or phase["phase_cycle_group_count"] != len(EXPECTED_PHASES):
+        if (
+            phase["missing_expected_phases"]
+            or phase["incomplete_cycles"]
+            or phase["unrecognized_phase_labels"]
+        ):
             lines.append(
                 f"| {item['relative_path']} | {item.get('experiment_class') or UNKNOWN_EXPERIMENT_CLASS} | "
                 f"{phase['phase_cycle_group_count']} | {order} | "
