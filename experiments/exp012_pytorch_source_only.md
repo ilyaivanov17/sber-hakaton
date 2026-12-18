@@ -1,6 +1,6 @@
 # EXP-012 — PyTorch source-only transfer baseline
 
-**Статус:** PyTorch runner и unit-тесты добавлены в ветку; локальные compile/tests и smoke-test ожидают выполнения. Пользовательское окружение PyTorch/CUDA и целостность локального feature cache предварительно проверены. Этот эксперимент переводит основную обучаемую модель на framework, указанный в технических требованиях хакатона.
+**Статус на 18.12.2026:** полный EXP-012 выполнен на CUDA: 12/12 outer folds, 48 metric rows, 96 tuning records, 0 fold errors. py_compile и unit tests (10/10) пройдены; one-fold smoke и полный прогон успешны. Подробный review результатов — в разделе 14. Этот эксперимент реализует source-only PyTorch train/inference baseline в рамках технических требований хакатона.
 
 ## 1. Основание и границы
 
@@ -200,3 +200,73 @@ Predeclared candidates отличаются dropout (0.20 / 0.35); архите�
 Cross-sensor BA выше шести-классового uniform reference 0.1667, но per-class recall очень неоднороден. Для A→B recall по Analyte_1…6: примерно 0.000, 0.000, 0.971, 0.000, 0.238, 0.400. Для B→A: примерно 0.364, 0.455, 0.000, 0.190, 0.571, 0.040. В обоих направлениях модель почти не распознаёт несколько классов; результаты одного fold нельзя считать свидетельством устойчивого переноса.
 
 Вывод smoke-test: техническая корректность runner подтверждена на одном fold; качество пока ограничено и требует полного заранее заданного 12-fold outer evaluation. Не выбирать модель, менять архитектуру или делать вывод о переносе по этому одному fold. Full run остаётся следующим шагом; sample-level predictions локальные.
+
+
+## 14. Полный 12-fold запуск и review результатов (18.12.2026)
+
+### 14.1 Технический результат
+
+Пользователь выполнил полный запуск из Windows CMD с параметрами --device cuda --out reports/exp012_pytorch_source_only.
+
+Итог:
+- 12/12 outer folds завершены;
+- 48 metric rows: по 4 направления на каждый fold;
+- 96 inner tuning records;
+- fold_errors.csv содержит только заголовок, ошибок — 0;
+- устройство: NVIDIA GeForce RTX 3060 Laptop GPU, CUDA;
+- Python 3.12.1, PyTorch 2.16.0+cu135, CUDA runtime 13.5, NumPy 2.5.5;
+- seed 42, deterministic algorithms включены, AdamW, MLP 3600→128→64→6 с GELU;
+- агрегированные outputs: metrics_summary.csv, metrics_by_fold.csv, confusion_matrix.csv, tuning_by_fold.csv, fold_errors.csv, run_metadata.json, report.md.
+
+Агрегированные отчёты опубликованы в рабочей ветке; sample-level predictions.csv, training_history.csv, raw data, NPZ cache и checkpoints не публиковались.
+
+### 14.2 Balanced Accuracy
+
+Средние по outer folds для каждого Pack:
+
+| Pack | A→B transfer | B→A transfer | A→A control | B→B control |
+|---|---:|---:|---:|---:|
+| Pack_1 (3 folds) | 0.1982 | 0.2232 | 0.3292 | 0.2905 |
+| Pack_2 (2 folds) | 0.1863 | 0.2003 | 0.2913 | 0.2981 |
+| Pack_3 (4 folds) | 0.2581 | 0.2309 | 0.4471 | 0.4643 |
+| Pack_4 (3 folds) | 0.1832 | 0.1755 | 0.2109 | 0.3466 |
+| **Все folds (12)** | **0.2124** | **0.2100** | **0.3326** | **0.3637** |
+
+Ориентир случайного сбалансированного угадывания для 6 классов — 0.1667. Средние transfer BA выше него примерно на 0.044–0.046, но абсолютный уровень остаётся низким. Same-sensor controls выше transfer в каждом Pack. Усреднённый разрыв control − transfer составляет около 0.120 для A→A против A→B и 0.154 для B→B против B→A.
+
+Transfer неоднороден по Pack: лучший A→B — Pack_3 (0.2581), худший — Pack_4 (0.1832); лучший B→A — Pack_3 (0.2309), худший — Pack_4 (0.1755). Внутри отдельных дат также есть колебания; например, A→B варьирует от 0.137 до 0.328 в Pack_1–3, а среднее скрывает нестабильность.
+
+### 14.3 Классовые ошибки
+
+Pooled recall по confusion matrix показывает, что средняя BA скрывает выраженные классовые провалы:
+
+- **A→B:** Analyte_4 распознаётся крайне плохо во всех Pack (recall примерно 0.00–0.05). Analyte_2 также слаб в Pack_1/3/4; Analyte_3 — наиболее узнаваемый класс в Pack_1–3, но его recall снижается до 0.19 в Pack_4.
+- **B→A:** Analyte_2 и Analyte_4 остаются проблемными в Pack_2–4 (recall от 0.00 до 0.15). Analyte_6 имеет высокий recall в Pack_1 и Pack_3, но только 0.13 в Pack_4.
+- Набор слабых классов меняется с направлением и Pack. Следовательно, нельзя интерпретировать небольшой прирост над 0.1667 как равномерное распознавание всех шести аналитов.
+
+### 14.4 Ограничение inner CV в Pack_2
+
+Оба outer folds Pack_2 для обоих source sensors выполнены с fallback_fewer_than_two_train_dates: inner_folds=0, фиксированный predeclared candidate mlp_dropout_020, 50 эпох. Это предусмотренный протоколом fallback, не runtime error. Но эти 4 metric rows не прошли inner-CV выбор dropout/epoch и потому менее сопоставимы с Pack_1/3/4, где tuning выполнялся по date-grouped inner CV. Не трактовать Pack_2 как tuned result.
+
+### 14.5 Сопоставление с EXP-011 ExtraTrees
+
+Исторический EXP-011 baseline_full ExtraTrees остаётся research reference:
+
+| Pack | A→B ExtraTrees | A→B PyTorch MLP | B→A ExtraTrees | B→A PyTorch MLP |
+|---|---:|---:|---:|---:|
+| Pack_1 | 0.2606 | 0.1982 | 0.2360 | 0.2232 |
+| Pack_2 | 0.2070 | 0.1863 | 0.1457 | 0.2003 |
+| Pack_3 | 0.2659 | 0.2581 | 0.2473 | 0.2309 |
+| Pack_4 | 0.1822 | 0.1832 | 0.1781 | 0.1755 |
+
+PyTorch MLP не улучшил A→B относительно ExtraTrees в трёх Pack и практически сравнялся только в Pack_4. В B→A явное преимущество MLP видно в Pack_2, в остальных Pack значения близки или ниже. Сводно MLP не демонстрирует универсального выигрыша над историческим ExtraTrees. ExtraTrees при этом не становится финальным кандидатом автоматически: EXP-012 создавался для PyTorch framework path, а official preprocessing/scoring и submission rules всё ещё не подтверждены.
+
+### 14.6 Вывод и следующий приоритет
+
+1. **Технический критерий EXP-012 пройден:** source-only PyTorch runner завершил все outer folds без ошибок на CUDA.
+2. **Качество переноса пока недостаточно:** A→B/B→A лишь умеренно выше uniform reference, существенно уступают same-sensor controls и имеют тяжёлые class-specific failures.
+3. **Универсальная направленная модель не подтверждена:** качество зависит от Pack, даты, направления и класса.
+4. **Не менять архитектуру по результатам одного сводного score и не запускать широкий hyperparameter sweep.** Сначала получить/сверить официальный preprocessing notebook и transform code, подтвердить соответствие reconstructed 36×100 features, class mapping, hidden-test protocol и target-data policy.
+5. Следующий исследовательский шаг после preprocessing parity — локализовать sensor/domain shift по температурным каналам и validity masks, затем объявить один узкий predeclared PyTorch кандидат и оценить его тем же date-grouped protocol. Target adaptation по-прежнему не использовать без явного разрешения организаторов.
+
+Все результаты остаются внутренней исследовательской оценкой, не official competition score.
