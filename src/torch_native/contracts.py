@@ -127,8 +127,8 @@ def encode_labels(
     device: torch.device | str | None = None,
 ) -> torch.Tensor:
     """Encode labels using an explicit class order for exactly one Pack."""
-    if not class_order:
-        raise ValueError("class_order must not be empty.")
+    if len(class_order) != CLASS_COUNT:
+        raise ValueError(f"class_order must contain exactly {CLASS_COUNT} Pack-scoped classes.")
     if len(class_order) != len(set(class_order)):
         raise ValueError("class_order contains duplicate class names.")
     if not labels:
