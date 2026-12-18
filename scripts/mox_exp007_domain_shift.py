@@ -272,8 +272,17 @@ def summarize_oof_errors(sample_df: pd.DataFrame, predictions_path: Path
         rho = usable["sample_shift_score"].corr(usable["is_error"], method="spearman") if len(usable) >= 3 else float("nan")
         association_rows.append({
             "pack": keys[0], "direction": keys[1], "model": keys[2],
-            "n_predictions": int(len(part)), "n_with_shift_score": int(len(usable)),
-            "error_rate": float(part["is_error"].mean()), "spearman_shift_vs_error": float(rho),
+            "n_predictions": int(len(part)),
+            "n_with_shift_score": int(len(usable)),
+            "n_missing_shift_score": int(len(part) - len(usable)),
+            "error_rate_all_predictions": float(part["is_error"].mean()),
+            "error_rate_with_shift_score": float(usable["is_error"].mean()) if not usable.empty else float("nan"),
+            # Backward-compatible field: this now uses the same subset as Spearman.
+            "error_rate": float(usable["is_error"].mean()) if not usable.empty else float("nan"),
+            "median_common_coverage_pct": float(usable["median_common_coverage_pct"].median()) if not usable.empty else float("nan"),
+            "median_mask_disagreement_pct": float(usable["median_mask_disagreement_pct"].median()) if not usable.empty else float("nan"),
+            "spearman_shift_vs_error": float(rho),
+            "association_uses_scored_subset_only": True,
         })
         if usable.empty:
             continue
