@@ -2,7 +2,7 @@
 
 **Дата:** 18.12.2026  
 **Ветка:** exp011-model-development  
-**Статус:** read-only source audit выполнен; PyTorch implementation не начата; official parity не подтверждён.
+**Статус:** read-only source audit выполнен; последующая PT-004A partial implementation опубликована и описана ниже; полный PyTorch pipeline и official parity ещё не готовы.
 
 ## 1. Источники и границы аудита
 
