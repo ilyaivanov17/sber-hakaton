@@ -91,7 +91,7 @@ class TestTemperatureSegmentation(unittest.TestCase):
         bounds = find_longest_directional_sweep(temperature, "heating")
         self.assertEqual(bounds, SweepBounds("heating", 3, 7))
         self.assertEqual(bounds.sample_count, 4)
-        self.assertEqual(select_sweep(temperature, bounds).tolist(), [2.1, 3.0, 4.0, 5.0])
+        self.assertTrue(torch.allclose(select_sweep(temperature, bounds), torch.tensor([2.1, 3.0, 4.0, 5.0])))
 
     def test_cooling_selects_longest_contiguous_run(self) -> None:
         temperature = torch.tensor([5.0, 4.0, 3.0, 3.1, 2.0, 1.0, 0.0])
