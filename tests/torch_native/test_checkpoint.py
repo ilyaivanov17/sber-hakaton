@@ -12,14 +12,14 @@ from src.torch_native.checkpoint import (
     load_training_checkpoint,
     save_training_checkpoint,
 )
-from src.torch_native.contracts import CLASS_COUNT, INPUT_SHAPE, MASK_ROWS, SIGNAL_ROWS
+from src.torch_native.contracts import CLASS_COUNT, CLASS_NAMES, INPUT_SHAPE, MASK_ROWS, SIGNAL_ROWS
 from src.torch_native.model import predict_classes
 from src.torch_native.normalization import apply_normalizer
 from src.torch_native.training import TrainingConfig, train_source_model
 
 
 PACK = "Pack_1"
-CLASS_ORDER = tuple(f"{PACK}::Analyte_{index}" for index in range(1, 7))
+CLASS_ORDER = tuple(f"{PACK}::{name}" for name in CLASS_NAMES)
 SENSOR = "A"
 PREPROCESSING_VERSION = "synthetic-v1"
 
@@ -148,7 +148,7 @@ class TestTorchCheckpointIO(unittest.TestCase):
 
     def test_load_rejects_wrong_pack(self) -> None:
         save_training_checkpoint(self.path, self.result)
-        pack_two_classes = tuple(f"Pack_2::Analyte_{index}" for index in range(1, 7))
+        pack_two_classes = tuple(f"Pack_2::{name}" for name in CLASS_NAMES)
         with self.assertRaisesRegex(ValueError, "identity mismatch"):
             load_training_checkpoint(
                 self.path,
@@ -157,8 +157,8 @@ class TestTorchCheckpointIO(unittest.TestCase):
 
     def test_load_rejects_wrong_class_order(self) -> None:
         save_training_checkpoint(self.path, self.result)
-        wrong = tuple(f"Pack_1::Other_{index}" for index in range(1, 7))
-        with self.assertRaisesRegex(ValueError, "identity mismatch"):
+        wrong = tuple(reversed(CLASS_ORDER))
+        with self.assertRaisesRegex(ValueError, "class_order must follow the canonical order"):
             load_training_checkpoint(self.path, **expected_identity(expected_class_order=wrong))
 
     def test_load_rejects_wrong_sensor(self) -> None:
