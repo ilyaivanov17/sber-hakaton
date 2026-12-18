@@ -1,4 +1,8 @@
 """Torch-native MOX preprocessing primitives."""
+from src.torch_native.preprocessing.filtering import (
+    butterworth_filter_temperature,
+    butterworth_first_order_coefficients,
+)
 from src.torch_native.preprocessing.features import (
     CompensatedBlock,
     assemble_feature_sample,
@@ -23,6 +27,8 @@ __all__ = [
     "PreprocessingSpecError",
     "SweepBounds",
     "assemble_feature_sample",
+    "butterworth_filter_temperature",
+    "butterworth_first_order_coefficients",
     "compensate_three_segments",
     "find_longest_directional_sweep",
     "resistance_to_conductance",
