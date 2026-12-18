@@ -3,7 +3,7 @@
 **Актуальность:** 18.12.2026  
 **Репозиторий:** `ilyaivanov17/sber-hakaton`  
 **Рабочая ветка:** `exp011-model-development`  
-**Статус:** план создан; код и экспериментальные результаты этим изменением не затрагивались.
+**Статус:** PT-001 завершён; PT-002 — следующая активная задача. Подробная архитектура: [PYTORCH_ONLY_ARCHITECTURE.md](PYTORCH_ONLY_ARCHITECTURE.md).
 
 > **Этот файл — единственная точка правды о текущем этапе инженерной миграции.**  
 > `docs/PROJECT_STATUS.md` остаётся источником фактов о завершённых исследованиях и метриках. Этот файл отвечает на вопросы: что делаем сейчас, что уже завершили, что заблокировано, что делать следующим и какие правила нельзя нарушать.
@@ -65,8 +65,8 @@
 | Этап | Содержание | Статус | Условие завершения |
 |---|---|---|---|
 | 0 | Создать постоянный план, журнал и ссылки из входных документов | **DONE** | План доступен из AGENTS/README/status/handoff/context |
-| 1 | Аудит зависимостей финального пути, архитектура модулей, tensor/API contracts и матрица тестов | **IN PROGRESS** | Согласованы структура, интерфейсы, формы/типы данных, список зависимостей и тест-кейсов |
-| 2 | Реализовать базовые численные примитивы на PyTorch: source-TRAIN-only normalization, masks, BA/macro metrics, confusion matrix | NOT STARTED | Unit tests на синтетических torch tensors, без NumPy/pandas/SciPy/sklearn |
+| 1 | Аудит зависимостей финального пути, архитектура модулей, tensor/API contracts и матрица тестов | **DONE** | Спецификация и dependency map опубликованы в `PYTORCH_ONLY_ARCHITECTURE.md` |
+| 2 | Реализовать базовые численные примитивы на PyTorch: contracts, source-TRAIN-only normalization, BA/macro metrics, confusion matrix | **IN PROGRESS** | Unit tests на синтетических torch tensors, без NumPy/pandas/SciPy/sklearn |
 | 3 | Реализовать ingress и хранение: CSV через Standard Library, преобразование в tensors, новый `.pt` cache и loader | NOT STARTED | Round-trip tests, валидация schema/dtypes/shapes; старый NPZ cache не затронут |
 | 4 | Реализовать preprocessing на PyTorch в отдельном модуле: segmentation, temperature filtering, interpolation, conductance, compensation, masks | **BLOCKED: official reference** | Получен оригинальный notebook/transform code или письменное достаточно точное описание; проведён parity audit промежуточных результатов |
 | 5 | Собрать новый source-only PyTorch train/validation/inference runner без NumPy-мостов | NOT STARTED | Синтетический end-to-end test; разрешённые source-only данные; fold integrity; inference работает с одним входным сенсором |
@@ -77,35 +77,56 @@
 
 ## 5. Текущая задача
 
-**ID:** `PT-001`  
-**Этап:** 1 — аудит зависимостей и проектирование интерфейсов  
+**ID:** `PT-002`  
+**Этап:** 2 — базовые PyTorch-примитивы  
 **Статус:** IN PROGRESS  
-**Цель:** до первого изменения кода составить точную карту того, что войдёт в новый PyTorch-only path и как компоненты будут взаимодействовать.
+**Предыдущая задача:** PT-001 завершена; спецификация — [PYTORCH_ONLY_ARCHITECTURE.md](PYTORCH_ONLY_ARCHITECTURE.md).
 
-### Что сделать в PT-001
+### Цель PT-002
 
-- [ ] Проследить фактический путь данных от CSV / текущего NPZ loader до EXP-012 model fit, prediction и metrics.
-- [ ] Зафиксировать все импорты NumPy/pandas/SciPy/sklearn на этом пути и различить: I/O, численные вычисления, исторический/диагностический код.
-- [ ] Предложить отдельную структуру, например `src/torch_native/`, не меняя существующий `src/preprocessing.py`.
-- [ ] Зафиксировать контракты: форма одного measurement `[36, 100]`, batch `[N, 36, 100]`, dtype/device, положение validity-mask rows, формат labels и выходов metrics. Уточнить детали по фактическому коду, а не предполагать.
-- [ ] Составить таблицу unit-тестов и граничных случаев для каждого модуля.
-- [ ] Разделить операции, которые можно реализовать уже сейчас, и операции, ожидающие официальную preprocessing reference.
+Создать первый изолированный модуль `src/torch_native/` и реализовать только фундаментальные операции, которые не зависят от спорного preprocessing:
+- tensor contracts / validation;
+- pack-scoped label encoding;
+- source-TRAIN-only normalization;
+- confusion matrix, Balanced Accuracy, macro precision/recall;
+- tests на Python Standard Library + PyTorch.
 
-### Критерий закрытия PT-001
+### Предлагаемый точный scope
 
-Есть компактная спецификация модулей/API, точная dependency map и test matrix. Никакой production-код и baseline cache не менялись. После review можно открыть PT-002 на реализацию первых PyTorch-примитивов.
+Новые файлы:
+- `src/torch_native/__init__.py`
+- `src/torch_native/contracts.py`
+- `src/torch_native/normalization.py`
+- `src/torch_native/metrics.py`
+- `tests/torch_native/test_contracts.py`
+- `tests/torch_native/test_normalization.py`
+- `tests/torch_native/test_metrics.py`
+- `tests/torch_native/test_dependency_policy.py`
 
-### Результат аудита, уже установленный 18.12.2026
+Не создавать в PT-002 CSV loader, NPZ converter, preprocessing, cache, model runner или новый experiment. Не менять существующие файлы.
 
-- `requirements.txt` содержит закреплённые NumPy и pandas, а SciPy и scikit-learn указаны без фиксированных версий.
-- `src/preprocessing.py` использует NumPy, pandas и SciPy; это независимая реконструкция, не официальный transform code.
-- `scripts/mox_exp012_pytorch.py` импортирует NumPy. Normalization и metrics реализованы на NumPy; есть переходы `torch.from_numpy()` и `.cpu().numpy()`. Данные читаются из NPZ.
-- `scripts/mox_exp013_pytorch_top2.py` использует реализацию и нормализацию EXP-012; его selector/runner тоже требуется перенести в новый path.
-- Эти файлы — исторические исследования. Не переделывать их в рамках PT-001.
+### Acceptance criteria
+
+- [ ] Функции принимают и возвращают `torch.Tensor`; в новом runtime/test коде нет NumPy/pandas/SciPy/sklearn.
+- [ ] Нет `torch.from_numpy()`, `.numpy()`, `np.load()` и импортов legacy EXP-012/013.
+- [ ] Один sample и batch валидируются по контрактам `[36,100]` и `[N,36,100]`, float32, finite values и binary masks в rows 17/35.
+- [ ] Label encoder требует явный Pack-scoped class order и возвращает int64 indices.
+- [ ] Normalizer fit использует исключительно valid signal points из source TRAIN; маски неизменны, invalid points зануляются, input не мутируется.
+- [ ] Normalization reductions выполняются в torch.float64 и statistics сохраняются как torch.float32, чтобы сохранить численную схему EXP-012 насколько возможно.
+- [ ] Metrics совпадают с зафиксированным определением EXP-012: confusion rows=true/columns=predicted; BA=mean recall; macro precision с нулём для класса без predictions.
+- [ ] Есть явные ошибки для empty input, неверных shapes/dtypes, NaN/Inf, невалидных масок и labels вне диапазона.
+- [ ] AST/dependency test блокирует banned imports и NumPy bridges внутри нового runtime.
+- [ ] `py_compile` и focused unittest реально выполнены локально; результаты и команды записаны в этот журнал.
+
+### Ограничения PT-002
+
+Не запускать обучение модели и не сравнивать BA на реальных folds: это этап базовых primitives, не ML experiment. Не менять текущие NPZ cache, `src/preprocessing.py`, requirements и EXP-012/013. Код, написанный через GitHub, не считать локально протестированным, пока нет реального CMD-лога.
+
+**Единственный следующий шаг после PT-002:** PT-003 — спроектировать и реализовать CSV metadata / sensor-isolated `.pt` IO с round-trip tests.
 
 ## 6. Предварительный эскиз архитектуры
 
-Это проектное предложение для PT-001, не утверждённые имена файлов/API.
+Детальная и актуальная спецификация модулей, API и тестов находится в [PYTORCH_ONLY_ARCHITECTURE.md](PYTORCH_ONLY_ARCHITECTURE.md). Эскиз ниже сохранён как краткая схема; при расхождении приоритет у отдельной спецификации.
 
 ```text
 src/torch_native/
@@ -155,6 +176,7 @@ tests/torch_native/
 | Дата | Изменение | Основание |
 |---|---|---|
 | 18.12.2026 | Создан единый поэтапный план PyTorch-only миграции и правило обновления после каждой рабочей сессии | Пользователь попросил работать последовательно и устранить потерю контекста между чатами |
+| 18.12.2026 | PT-001 закрыт: проверены реальные импорты и путь CSV → NPZ → EXP-012/013 → prediction/metrics; опубликована архитектура, tensor contracts и test matrix | Фактический аудит исходников в ветке; код/кэш не менялись |
 
 ## 9. Формат записи после каждой сессии
 
@@ -162,4 +184,4 @@ tests/torch_native/
 
 | Дата | Task ID | Что изменено | Проверки (фактический результат) | Статус / следующий шаг |
 |---|---|---|---|---|
-| 18.12.2026 | PT-001 | Создан план и ссылки на него в документации; код не менялся | Документы GitHub прочитаны; локальные тесты не запускались | IN PROGRESS; завершить dependency map и API/test spec |
+| 18.12.2026 | PT-001 | Создана `docs/PYTORCH_ONLY_ARCHITECTURE.md`; подтверждены зависимости и data flow; согласован per-sensor `.pt` cache contract и test matrix | GitHub source audit завершён; локальные тесты не запускались; production code/cache не менялись | DONE; следующий шаг PT-002: contracts, normalization, metrics на PyTorch |
