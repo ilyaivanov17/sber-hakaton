@@ -157,8 +157,10 @@ Default pipeline документирован как последователь�
 - Сверяются file size и фактический header с bounded inventory. Полный проход сохраняет actual header schema variants и флаг header drift. Full-audit exit code остаётся nonzero при file errors, row-accounting errors или несовпадении file size/header с inventory snapshot.
 - Pack и `experiment_class` сопоставляются через `reports/baseline/measurement_manifest.csv` (`pack`, `run_type`, `class_label`, `file_A/file_B`). Это project baseline manifest, а не утверждение об официальном organizer mapping. `run_type` и `class_label` сохраняются отдельно. Файлы вне manifest не получают inferred class из filename; для них experiment_class остаётся unknown.
 - Competition protocol classes читаются только как reference. Phase label (`air/analyte/purge/unknown`) — отдельная ось; фаза `air` не переименовывается в competition class и class mapping не меняется.
-- Per-file, per-Pack, per-Pack × manifest run_type и per-sensor experiment/side summaries содержат R1–R17 channel coverage. Для каналов отдельно даны raw denominator (все nonblank logical data records) и accepted denominator. Missing, invalid, finite numeric, below/above ADC range не смешиваются. Никакие значения не заполняются и не clipping.
+- Per-file, per-Pack, per-Pack × manifest run_type и per-sensor experiment/side summaries содержат R1–R17 channel coverage. Для каналов отдельно даны raw denominator (все nonblank logical data records успешно прочитанных файлов) и accepted denominator. В каждой channel-absence сводке явно указано число successfully normalized files и сколько file errors осталось not assessed. Missing, invalid, finite numeric, below/above ADC range не смешиваются. Никакие значения не заполняются и не clipping.
 - Температурные source/missing/invalid counts, phase/cycle distributions, original first-appearance group order, duplicate/rejected row diagnostics, short-series warnings и file accounting записываются metadata-only.
+- Short-series warning использует число unique valid Timestamp rows после duplicate keep-first; подозрительно коротким считается ряд меньше 0.5×median в когорте Pack × manifest run_type при размере когорты не менее 5 файлов. Это warning only, без исключения файлов и без изменения normalizer.
+- По каждому successfully read file сравниваются file size и фактический header с bounded inventory snapshot; actual header schema variants сохраняются отдельно. Это не byte-level hash comparison. Snapshot mismatch и file-level error явно блокируют успешный exit.
 - Report outputs — локальные JSON и Markdown. Raw CSV, sensor values, curves, tensors and sample-level predictions не экспортируются.
 
 ### Деноминаторы
@@ -171,6 +173,8 @@ Default pipeline документирован как последователь�
 - rejected rows: все остальные row-level rejects; duplicates выведены отдельно;
 - raw channel coverage: finite numeric cell count / all nonblank logical data records;
 - accepted channel coverage: finite numeric cell count / accepted normalized records.
+- channel absence/header absence assessment uses successfully normalized files only; any full-file errors are counted separately as not assessed.
+- invalid/out-of-ADC warning thresholds are explicit CLI parameters (defaults: 1.0% of raw logical data records per file).
 
 ### Не запущено / критерии
 
