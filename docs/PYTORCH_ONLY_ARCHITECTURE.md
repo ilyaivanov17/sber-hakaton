@@ -1,7 +1,7 @@
 # Архитектура финального PyTorch-only pipeline
 
 **Дата:** 18.12.2026  
-**Статус:** PT-001–PT-003, PT-005A–PT-005D и PT-006 локально проверены пользователем; PT-006 прошёл 99/99 tests и 7 CUDA tests. PT-004A user verified: 124/124 focused tests OK. PT-004B first-order Butterworth temperature filter опубликован с explicit mode/edge/short-series policies и 15 synthetic tests; локальная проверка PT-004B ожидается. CSV reader/repair и cubic interpolation ещё не реализованы; official preprocessing parity не подтверждён.
+**Статус:** PT-001–PT-003, PT-005A–PT-005D и PT-006 локально проверены. PT-004A/B/C подтверждены пользователем: 124/124, 139/139 и 158/158 tests; для PT-004C подтверждён py_compile. PT-004D Standard Library raw CSV reader реализован и опубликован с 20 tests; локальная проверка pending. Полный raw→feature path и official preprocessing parity ещё не готовы.
 **Рабочая ветка:** `exp011-model-development`  
 **Связанный план:** [WORK_PLAN_PYTORCH_ONLY.md](WORK_PLAN_PYTORCH_ONLY.md)
 
@@ -74,10 +74,10 @@ src/torch_native/
     preprocessing/
         __init__.py
         spec.py           # immutable versioned PreprocessingSpec + SHA-256 identity (implemented)
-        csv_reader.py     # raw CSV parsing/repair using csv module (pending)
+        csv_reader.py     # strict Standard Library CSV parsing; known UserLabel repair pending local rule/spec
         segmentation.py  # torch-native longest directional sweep (partial implementation)
-        filtering.py      # torch-only first-order Butterworth filter (implemented; explicit policies, local verification pending)
-        interpolation.py  # torch-only cubic interpolation (pending)
+        filtering.py      # torch-only first-order Butterworth filter (implemented; explicit policies; user verified)
+        interpolation.py  # torch-only not-a-knot cubic interpolation (implemented; user verified)
         features.py       # conductance, explicit compensation, masks and [36,100] layout (partial implementation)
     reproducibility.py  # random + torch seeds and deterministic options
     model.py             # PyTorch model
@@ -97,12 +97,15 @@ tests/torch_native/
     test_folds.py
     test_io.py
     test_preprocessing.py
+    test_filtering.py
+    test_interpolation.py
+    test_csv_reader.py
     test_training.py
     test_inference.py
     test_dependency_policy.py
 ```
 
-Первая реализация будет минимальной: `contracts.py`, `normalization.py`, `metrics.py` и их tests. Остальные части появятся по своим этапам.
+Первоначальные contracts/normalization/metrics, модель и paired-transfer runner уже реализованы и локально проверены. Текущий незакрытый путь — ingestion и сборка raw→feature cache; модульный reader не является сквозной preprocessing реализацией.
 
 ## 4. Tensor и metadata contracts
 
