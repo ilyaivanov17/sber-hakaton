@@ -1,9 +1,9 @@
 # План этапов: PyTorch-only pipeline и журнал работ
 
-**Актуальность:** 18.12.2026 — PT-006, PT-004A и PT-004B локально проверены по пользовательским логам; PT-004C cubic interpolation опубликована, локальная проверка ожидается  
+**Актуальность:** 18.12.2026 — PT-006 и PT-004A/B/C локально проверены пользователем; PT-004D raw CSV reader реализован, локальная compile/test verification ожидается  
 **Репозиторий:** `ilyaivanov17/sber-hakaton`  
 **Рабочая ветка:** `exp011-model-development`  
-**Статус:** PT-001–PT-003 и PT-005A–PT-005D локально проверены; PT-006 подтверждён пользователем: py_compile passed, 99/99 focused tests OK, 7 CUDA-specific tests OK. PT-004A подтверждён suite 124/124; PT-004B — пользователь сообщил 139/139 tests OK (отдельный py_compile log не приложен). PT-004C cubic interpolation реализована и опубликована, 19 synthetic tests добавлены, локальная проверка ожидается. CSV reader/repair и raw→feature orchestration ещё не реализованы; unresolved parity-вопросы зафиксированы в [PT-004 audit](PT004_PREPROCESSING_RECONSTRUCTION_AUDIT.md). Зафиксированы ответы организаторов от 18.12.2026. Архитектура: [PYTORCH_ONLY_ARCHITECTURE.md](PYTORCH_ONLY_ARCHITECTURE.md); [ответы организаторов](ORGANIZER_CLARIFICATIONS_2026-12-18.md).
+**Статус:** PT-001–PT-003 и PT-005A–PT-005D локально проверены; PT-006: py_compile и 99/99 tests OK. PT-004A/B/C подтверждены пользовательскими логами: 124/124, 139/139 и 158/158 tests соответственно; для PT-004C также подтверждён py_compile. PT-004D Standard Library CSV reader и 20 synthetic tests опубликованы; локальная проверка pending. Численная обработка raw rows, единый raw→feature orchestration и реальный cache ещё не завершены. Preprocessing parity остаётся открытым из-за неоднозначностей, указанных в [PT-004 audit](PT004_PREPROCESSING_RECONSTRUCTION_AUDIT.md).
 
 > **Этот файл — единственная точка правды о текущем этапе инженерной миграции.**  
 > `docs/PROJECT_STATUS.md` остаётся источником фактов о завершённых исследованиях и метриках. Этот файл отвечает на вопросы: что делаем сейчас, что уже завершили, что заблокировано, что делать следующим и какие правила нельзя нарушать.
@@ -68,23 +68,23 @@
 | 1 | Аудит зависимостей финального пути, архитектура модулей, tensor/API contracts и матрица тестов | **DONE** | Спецификация и dependency map опубликованы в `PYTORCH_ONLY_ARCHITECTURE.md` |
 | 2 | Реализовать базовые численные примитивы на PyTorch: contracts, source-TRAIN-only normalization, BA/macro metrics, confusion matrix | **DONE** | Пользователь подтвердил py_compile и 23/23 tests в Python 3.12 / PyTorch 2.16.0+cu135; оба CUDA-теста реально прошли |
 | 3 | Реализовать metadata CSV и sensor-isolated `.pt` storage/loader | **DONE** | Пользователь подтвердил `py_compile` и 37/37 focused tests в Windows venv (Python 3.12 / PyTorch 2.16.0+cu135, CUDA=True), включая все 3 CUDA-specific tests; старый NPZ cache не затронут |
-| 4 | Реализовать preprocessing на PyTorch по письменному описанию: segmentation, temperature filtering, interpolation, conductance, compensation, masks | **IN PROGRESS — PT-004A/B user-verified; PT-004C published, local verification pending; parity questions open** | Реализованы torch-native segmentation/filter/interpolation/features и synthetic tests; неоднозначные policies остаются явными и fail-closed; полный raw→feature pipeline и parity review не завершены |
+| 4 | Реализовать preprocessing на PyTorch по письменному описанию: CSV ingestion, segmentation, filtering, interpolation, conductance, compensation, masks | **IN PROGRESS — PT-004A/B/C user-verified; PT-004D reader published, verification pending** | CSV reader и численные primitives реализованы; требуется raw-row normalization, полный raw→feature orchestration и parity review |
 | 5 | Базовая source-only инфраструктура: tensor IO, модель, обучение, checkpoint, legacy one-fold helper | **DONE (PT-005A–PT-005D)** | Пользователь подтвердил 89/89 focused tests, включая 6 CUDA tests |
 | 6 | Ввести конкурсный 7-классовый контракт и paired zero-shot transfer runner | **DONE (PT-006A/B; user verified)** | Пользователь подтвердил py_compile и 99/99 focused tests, включая все 7 CUDA-specific tests; synthetic tests подтверждают source-only fit и target TEST loading только после fit |
-| 7 | Реализовать torch-native preprocessing/cache builder, затем full experiment orchestration и финальную сборку | **BLOCKED by PT-004 parity** | PyTorch-only raw CSV → .pt cache, local offline train/inference CLI, воспроизводимые Pack × direction результаты и итоговый отчёт |
+| 7 | Реализовать torch-native preprocessing/cache builder, затем full experiment orchestration и финальную сборку | **BLOCKED by unresolved PT-004 semantic policies** | Raw CSV → .pt cache, local offline train/inference CLI и Pack × direction оценка; cache/evaluation не разблокируются молчаливым выбором неоднозначных правил |
 
 **Важно:** этап 4 активен как инженерная реконструкция по письменному описанию. Official parity заблокирована отсутствием исходного notebook/transform code и нерешёнными вопросами из PT-004 audit. Не подменять отсутствие оригинала предположением, что реконструкция совпадает; provisional behavior должен быть явно версионирован.
 
 ## 5. Текущая задача — PT-004 preprocessing reconstruction
 
 **Этап:** 4 — torch-native preprocessing по письменному описанию  
-**Статус:** IN PROGRESS — PT-004A user-verified (124/124); PT-004B user reported 139/139 focused tests OK (py_compile not separately confirmed); PT-004C cubic interpolation implementation published with 19 tests, local verification pending; CSV/repair and official parity remain open.
+**Статус:** IN PROGRESS — PT-004A/B/C локально проверены (124/124, 139/139 и 158/158); PT-004C также прошёл py_compile. PT-004D reader опубликован с 20 tests, локальная проверка pending. Численная raw-row подготовка, cache orchestration и official parity остаются открыты.
 
 ### Источники, проверенные в текущем ходе
 
 - 2026.07.14 - data_preprocessing_pipeline.md в корне репозитория — описание notebook default pipeline.
 - src/preprocessing.py — существующая независимая reconstruction, изучена read-only.
-- В src/torch_native/preprocessing добавлены spec.py, segmentation.py, features.py, filtering.py, interpolation.py и package exports; tests/torch_native/test_preprocessing.py, test_filtering.py и test_interpolation.py содержат synthetic tests. csv_reader.py и scripts/build_torch_cache.py пока отсутствуют.
+- В src/torch_native/preprocessing добавлены spec.py, segmentation.py, features.py, filtering.py, interpolation.py и csv_reader.py; exports обновлены. Synthetic tests находятся в test_preprocessing.py, test_filtering.py, test_interpolation.py и test_csv_reader.py. scripts/build_torch_cache.py пока отсутствует.
 
 Подробное сравнение каждого этапа и unresolved questions: [PT-004 preprocessing audit](PT004_PREPROCESSING_RECONSTRUCTION_AUDIT.md).
 
@@ -114,17 +114,32 @@
 
 **PT-004B user verification:** пользователь сообщил `Ran 139 tests ... OK`. Отдельный вывод `py_compile` не приложен, поэтому compile status не повышаю. В этой версии полный suite включал 15 новых filter tests.
 
-### PT-004C — cubic temperature-grid interpolation (implementation published; local verification pending)
+### PT-004C — cubic temperature-grid interpolation (локально проверена)
 
 Добавлены:
 
 - `src/torch_native/preprocessing/interpolation.py`: PyTorch not-a-knot cubic spline. Система вторых производных решается батчево для 17 каналов; cooling разворачивается в возрастающую температуру; `reject` либо `drop_non_increasing` выбирается явно.
-- `interpolate_resistance_segment(...)` создаёт каноническую сетку, возвращает `values [17,100]`, общую mask и retained source indices. Вне наблюдавшегося диапазона — нули и `False` mask.
-- `interpolation_domain` обязателен: `resistance` означает cubic interpolation R → reciprocal; `conductance` означает reciprocal → cubic interpolation G. Оба режима доступны, default отсутствует.
-- `interpolation_boundary_condition=not_a_knot` и `interpolation_min_points=4` включены в fingerprint `PreprocessingSpec`; эти параметры явно определяют реконструкцию, а не утверждают parity с закрытым transform.
+- `interpolate_resistance_segment(...)` строит каноническую сетку, возвращает `values [17,100]`, общую mask и retained source indices. Вне наблюдавшегося диапазона — нули и `False` mask.
+- `interpolation_domain` обязателен: `resistance` (R → cubic → reciprocal) или `conductance` (reciprocal → cubic); default отсутствует.
+- `not_a_knot` и `interpolation_min_points=4` включены в fingerprint `PreprocessingSpec`. Это явная реконструкция, не parity claim.
 - `tests/torch_native/test_interpolation.py`: 19 synthetic tests, включая analytical cubic reproduction, both domains, monotonicity, masks, cooling orientation и CUDA.
 
-PT-004C пока не локально проверен. Новые tests и `py_compile` не запускались пользователем; реальный feature cache не строился.
+**PT-004C local verification:** пользователь подтвердил `py_compile` без ошибок и полный suite **158 tests, OK за 18.256 s** после sync до `fe99bbb`. Реальный feature cache не строился.
+
+### PT-004D — strict Standard Library raw CSV reader (реализация опубликована; локальная проверка ожидается)
+
+Добавлены:
+
+- `src/torch_native/preprocessing/csv_reader.py`: reader на `csv.reader(strict=True)`, без pandas/NumPy. Сохраняет исходный порядок строк, текст ячеек, дубликаты Timestamp и номера физических строк для диагностики.
+- Header contract: обязательны `Timestamp`, `UserLabel` и один полный источник температуры — `T_mean`, пара `Chip_T0_C/Chip_T1_C` либо `Chip_T(R1)/Chip_T(R2)`. `Cycle` и отдельные R1–R17 не обязательны на этапе чтения; отсутствующие каналы не имитируются и не заполняются.
+- UTF-8-BOM по умолчанию; другая кодировка задаётся явно (например, `cp1251`), автоматический fallback отключён.
+- Неправильная ширина строки и повреждённые кавычки вызывают диагностическую ошибку. Пустые физические строки пропускаются и считаются.
+- `strict_known_repairs` намеренно не реализован: точные правила организаторской починки UserLabel не опубликованы. При запросе этого режима reader явно завершится ошибкой, а не будет угадывать.
+- Добавлены exports и `tests/torch_native/test_csv_reader.py`: **20 synthetic tests** на encoding, quoted cells, multiline records, row width, headers, temperature schema, порядок строк и fail-closed behavior.
+
+Пока не выполняются numeric conversion, timestamp sorting/deduplication, UserLabel/Cycle split, state conversion, resistance imputation или сборка сегментов. Reader только структурно читает и проверяет raw CSV.
+
+**PT-004D verification status:** GitHub source review пройден; локальные `py_compile` и tests ещё не запускались.
 
 ### Ключевые документированные параметры
 
@@ -153,7 +168,7 @@ PT-004C пока не локально проверен. Новые tests и `py
 - Не строить real-data competition cache и не публиковать 7-class real-data BA до решения compensation и review parity-critical behavior.
 - Любые provisional choices должны быть заданы явными versioned parameters и включены в preprocessing identity.
 
-**Следующий шаг:** синхронизировать актуальную ветку `exp011-model-development`, выполнить `py_compile` для всех изменённых preprocessing modules/tests и полный focused suite. Для текущей версии ожидается **158 tests**, включая **10 CUDA-specific tests** при CUDA=True. После успешной локальной проверки перейти к Standard Library CSV reader/repair; не строить real-data cache до решения всех parity-critical policies.
+**Следующий шаг:** локально проверить PT-004D одним compile + full focused-suite прогоном. Ожидается **178 tests**, включая прежние **10 CUDA-specific tests** при CUDA=True. После этого прекратить добавлять изолированные test-only этапы и перейти к сквозной реализации raw-row normalization → segmentation → features → local `.pt` cache. Реальный конкурсный cache/BA останется заблокирован до явной фиксации спорных preprocessing policies.
 
 ## Закрытая задача PT-006
 
@@ -451,3 +466,6 @@ tests/torch_native/
 | 18.12.2026 | PT-004A implementation | Добавлены PreprocessingSpec v1 + SHA-256 cache identity, torch-native longest directional sweep, ADC clipping/conductance, explicit-direction compensation, mask intersection и feature layout assembly; добавлены 25 synthetic tests, включая CUDA | GitHub source review; local py_compile/unit tests ещё не запускались; полный suite ожидается 124 tests / 8 CUDA-specific | IMPLEMENTED; user verification pending; CSV reader, Butterworth filter и cubic interpolation остаются следующими отдельными шагами |
 | 18.12.2026 | PT-004A user verification | Пользователь выполнил fetch + fast-forward merge до 6981fc2 и полный focused test suite | Windows CMD; **124 tests, OK (12.306 s)**. Присланный вывод содержит summary без verbose test-by-test строк; suite завершился успешно. Прежние untracked reports/git/py файлы остались вне staging | DONE; следующий шаг PT-004B: explicit-policy Butterworth temperature filtering |
 | 18.12.2026 | PT-004B implementation | Добавлен torch-native first-order Butterworth filter: bilinear coefficients, causal/forward-backward modes, explicit state/edge initialization, reflect padding, short-series policy; 15 synthetic tests incl. CUDA | GitHub source review; local py_compile/unit tests pending; expected full suite **139 tests / 9 CUDA-specific** | IMPLEMENTED; user verification pending; next: cubic interpolation and raw CSV reader |
+
+| 18.12.2026 | PT-004C user verification | Пользователь синхронизировал ветку до `fe99bbb`, выполнил `py_compile` и полный focused suite | Windows CMD; `py_compile` без ошибок; **158/158 tests OK за 18.256 s** | DONE; следующий шаг — PT-004D Standard Library raw CSV reader |
+| 18.12.2026 | PT-004D implementation | Добавлены strict Standard Library CSV reader, raw header validation, explicit encoding, row-width diagnostics, exports и 20 synthetic tests | GitHub source review; локальные `py_compile`/tests pending; ожидается 178 focused tests total | IMPLEMENTED; user verification pending; далее — raw-row normalization и сквозной feature-cache path |
