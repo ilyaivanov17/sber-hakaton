@@ -136,7 +136,7 @@
 - [x] Metrics: confusion rows=true/columns=predicted; BA=mean recall; macro precision с нулём для класса без predictions.
 - [x] Есть ошибки для empty input, неверных shapes/dtypes, NaN/Inf, невалидных масок и labels вне диапазона.
 - [x] AST/dependency test проверяет новый runtime и его tests на banned imports и NumPy bridges.
-- [ ] Повторить py_compile и focused unittest в пользовательском Windows venv Python 3.12 / PyTorch 2.16 CUDA.
+- [ ] Повторить py_compile и focused unittest в пользовательском Windows venv Python 3.12 / PyTorch 2.16 CUDA; два optional CUDA tests должны выполниться, а не skip.
 
 ### Фактическая проверка
 
@@ -144,7 +144,7 @@
 - Python 3.13;
 - PyTorch 2.10.0+cpu;
 - py_compile — passed;
-- python -m unittest discover -s tests/torch_native -v — 21/21 passed.
+- python -m unittest discover -s tests/torch_native -v — 23 tests: 21 passed, 2 CUDA-specific tests skipped because the validation environment has CPU-only PyTorch.
 
 Это не пользовательское Windows-окружение и не GPU smoke-test. PT-002 остаётся открытой до проверки командами пользователя. Локальный полный suite проекта не запускался. Никакие реальные данные и outer folds не использовались.
 
@@ -213,4 +213,4 @@ tests/torch_native/
 | Дата | Task ID | Что изменено | Проверки (фактический результат) | Статус / следующий шаг |
 |---|---|---|---|---|
 | 18.12.2026 | PT-001 | Создана `docs/PYTORCH_ONLY_ARCHITECTURE.md`; подтверждены зависимости и data flow; согласован per-sensor `.pt` cache contract и test matrix | GitHub source audit завершён; локальные тесты не запускались; production code/cache не менялись | DONE; следующий шаг PT-002: contracts, normalization, metrics на PyTorch |
-| 18.12.2026 | PT-002 | Созданы PyTorch-native contracts, normalization, metrics и 21 unit/dependency test; старый pipeline/cache не менялись | Изолированная проверка: py_compile passed, 21/21 tests passed на Python 3.13 / PyTorch 2.10.0+cpu. Проверка в пользовательском Windows venv ожидается | IMPLEMENTED; user env check pending; следующий шаг — локальная проверка |
+| 18.12.2026 | PT-002 | Созданы PyTorch-native contracts, normalization, metrics и 21 unit/dependency test; старый pipeline/cache не менялись | Изолированная проверка: py_compile passed; 23 tests total, 21 passed и 2 CUDA-specific tests skipped (CPU-only environment), Python 3.13 / PyTorch 2.10.0+cpu. Проверка в пользовательском Windows venv с CUDA ожидается | IMPLEMENTED; user env check pending; следующий шаг — локальная проверка |
