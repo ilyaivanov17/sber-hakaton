@@ -39,6 +39,12 @@ from src.torch_native.model import (
     predict_classes,
 )
 
+from src.torch_native.checkpoint import (
+    CHECKPOINT_SCHEMA_VERSION,
+    load_training_checkpoint,
+    save_training_checkpoint,
+)
+
 from src.torch_native.training import (
     EpochRecord,
     TrainingConfig,
@@ -54,6 +60,7 @@ from src.torch_native.normalization import (
 
 __all__ = [
     "CACHE_SCHEMA_VERSION",
+    "CHECKPOINT_SCHEMA_VERSION",
     "CLASS_COUNT",
     "FOLD_ASSIGNMENT_FIELDS",
     "DEFAULT_DROPOUT",
@@ -81,6 +88,8 @@ __all__ = [
     "read_fold_assignments",
     "predict_classes",
     "train_source_model",
+    "load_training_checkpoint",
+    "save_training_checkpoint",
     "save_sensor_tensor",
     "sensor_feature_relative_path",
     "validate_feature_manifest_rows",
