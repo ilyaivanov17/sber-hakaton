@@ -494,6 +494,8 @@ def main() -> int:
                                 "n_inner_dates": n_inner_groups, "n_inner_folds": linear_folds,
                                 "n_candidates": linear_candidates, "status": linear_status,
                                 "inner_cv_status": inner_status,
+                                "outer_train_dates": json.dumps(outer_train_dates),
+                                "inner_fold_dates": inner_fold_dates,
                             },
                             {
                                 "pack": pack, "fold_id": fold_id, "source_sensor": source_sensor,
@@ -506,6 +508,8 @@ def main() -> int:
                                 "n_inner_dates": n_inner_groups, "n_inner_folds": 0,
                                 "n_candidates": 1, "status": "fixed_predeclared",
                                 "inner_cv_status": inner_status,
+                                "outer_train_dates": json.dumps(outer_train_dates),
+                                "inner_fold_dates": inner_fold_dates,
                             },
                         ])
 
