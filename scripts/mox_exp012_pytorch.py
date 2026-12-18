@@ -671,6 +671,7 @@ def run_experiment(args: argparse.Namespace) -> int:
             y_test = encode_labels(y_test_text, class_order)
 
             for source_sensor in ("A", "B"):
+                source_index = SENSOR_INDEX[source_sensor]
                 target_sensor = "B" if source_sensor == "A" else "A"
                 # TRAIN reads only the source sensor. The opposite sensor is loaded only for outer TEST inference.
                 source_train_raw = np.stack([
