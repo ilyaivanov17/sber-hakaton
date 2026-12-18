@@ -1,14 +1,39 @@
-"""PyTorch-native extraction of the longest monotonic temperature sweep."""
+"""PyTorch-native temperature sweeps and grouped phase segmentation."""
 from __future__ import annotations
 
 from dataclasses import dataclass
+from enum import Enum
 import math
 from typing import Literal
 
 import torch
 
+from src.torch_native.preprocessing.normalization import (
+    AnnotationStatus,
+    NumericTimestampRecord,
+    OBSERVED_PHASE_ORDER,
+    TimestampAnnotation,
+    TimestampGroup,
+    TimestampGroupNormalizationResult,
+)
+
 
 SweepDirection = Literal["cooling", "heating"]
+TieBreakPolicy = Literal["earliest", "latest"]
+PHASE_INDEX = {phase: index for index, phase in enumerate(OBSERVED_PHASE_ORDER)}
+
+
+class PhaseSegmentationError(ValueError):
+    """Raised when grouped annotations cannot be segmented safely."""
+
+
+class PhaseSegmentStatus(str, Enum):
+    """Diagnostic status of one continuous LABELED phase segment."""
+
+    FEATURE_READY = "feature_ready"
+    MISSING_COOLING_SWEEP = "missing_cooling_sweep"
+    MISSING_HEATING_SWEEP = "missing_heating_sweep"
+    MISSING_BOTH_SWEEPS = "missing_both_sweeps"
 
 
 @dataclass(frozen=True)
@@ -22,6 +47,136 @@ class SweepBounds:
     @property
     def sample_count(self) -> int:
         return self.stop - self.start
+
+
+@dataclass(frozen=True)
+class PhaseSegment:
+    """One continuous block of LABELED records with equal phase and cycle.
+
+    ``groups`` retain the original TimestampGroup objects, so every member
+    keeps its Timestamp-level link between NumericTimestampRecord and
+    TimestampAnnotation. Each block exposes separate longest cooling and
+    heating sweeps computed on the mean temperature of the selected source
+    values per Timestamp.
+    """
+
+    phase: str
+    cycle: str
+    groups: tuple[TimestampGroup, ...]
+    cooling_sweep: SweepBounds | None
+    heating_sweep: SweepBounds | None
+    diagnostic_status: PhaseSegmentStatus
+
+    @property
+    def feature_ready(self) -> bool:
+        return self.diagnostic_status == PhaseSegmentStatus.FEATURE_READY
+
+    @property
+    def group_count(self) -> int:
+        return len(self.groups)
+
+    @property
+    def timestamp_ms(self) -> tuple[float, ...]:
+        return tuple(group.numeric.timestamp_ms for group in self.groups)
+
+    @property
+    def numeric_records(self) -> tuple[NumericTimestampRecord, ...]:
+        return tuple(group.numeric for group in self.groups)
+
+    @property
+    def annotations(self) -> tuple[TimestampAnnotation, ...]:
+        return tuple(group.annotation for group in self.groups)
+
+    @property
+    def missing_directions(self) -> tuple[SweepDirection, ...]:
+        missing: list[SweepDirection] = []
+        if self.cooling_sweep is None:
+            missing.append("cooling")
+        if self.heating_sweep is None:
+            missing.append("heating")
+        return tuple(missing)
+
+
+@dataclass(frozen=True)
+class PhaseSegmentationResult:
+    """Phase segmentation of one normalized measurement, retaining all groups.
+
+    ``groups`` contains every numeric Timestamp group from the input, including
+    UNLABELED and AMBIGUOUS records. AMBIGUOUS and UNLABELED records are never
+    phase groups and are never dropped; they are simply absent from
+    ``segments`` and act as hard boundaries between continuous LABELED blocks.
+    """
+
+    source_path: str
+    groups: tuple[TimestampGroup, ...]
+    segments: tuple[PhaseSegment, ...]
+    direction_threshold_c: float
+    sweep_tie_break_policy: TieBreakPolicy
+
+    @property
+    def group_count(self) -> int:
+        return len(self.groups)
+
+    @property
+    def segment_count(self) -> int:
+        return len(self.segments)
+
+    @property
+    def numeric_records(self) -> tuple[NumericTimestampRecord, ...]:
+        return tuple(group.numeric for group in self.groups)
+
+    @property
+    def annotations(self) -> tuple[TimestampAnnotation, ...]:
+        return tuple(group.annotation for group in self.groups)
+
+    @property
+    def phase_sequence(self) -> tuple[str, ...]:
+        """Phases of continuous LABELED blocks in Timestamp order."""
+        return tuple(segment.phase for segment in self.segments)
+
+    @property
+    def cycle_sequence(self) -> tuple[str, ...]:
+        """Cycle labels aligned with ``phase_sequence``."""
+        return tuple(segment.cycle for segment in self.segments)
+
+    @property
+    def phase_order(self) -> tuple[str, ...]:
+        """Distinct phases in first-appearance order, ignoring repeat blocks."""
+        order: list[str] = []
+        for phase in self.phase_sequence:
+            if phase not in order:
+                order.append(phase)
+        return tuple(order)
+
+    @property
+    def expected_phase_order(self) -> tuple[str, ...]:
+        return OBSERVED_PHASE_ORDER
+
+    @property
+    def missing_phases(self) -> tuple[str, ...]:
+        observed = set(self.phase_order)
+        return tuple(
+            phase for phase in OBSERVED_PHASE_ORDER if phase not in observed
+        )
+
+    @property
+    def phase_order_valid(self) -> bool:
+        """Require all three expected phases in order without backtracking."""
+        if self.phase_order != OBSERVED_PHASE_ORDER:
+            return False
+        indices = [PHASE_INDEX[phase] for phase in self.phase_sequence]
+        return all(
+            left <= right for left, right in zip(indices, indices[1:])
+        )
+
+    @property
+    def feature_ready(self) -> bool:
+        """True only for exactly one ready continuous block per phase."""
+        return (
+            self.phase_order_valid
+            and len(self.segments) == len(OBSERVED_PHASE_ORDER)
+            and all(segment.feature_ready for segment in self.segments)
+        )
 
 
 def find_longest_directional_sweep(
@@ -98,3 +253,181 @@ def select_sweep(values: torch.Tensor, bounds: SweepBounds) -> torch.Tensor:
     if bounds.start < 0 or bounds.stop > values.shape[0] or bounds.stop <= bounds.start:
         raise ValueError("Sweep bounds are outside the values sample dimension.")
     return values[bounds.start : bounds.stop]
+
+
+def _mean_temperature(group: TimestampGroup) -> float:
+    values = group.numeric.temperature_values
+    if not values:
+        raise PhaseSegmentationError(
+            f"Numeric group at Timestamp {group.numeric.timestamp_ms} has no temperature values."
+        )
+    parsed = [float(value) for value in values]
+    if any(not math.isfinite(value) for value in parsed):
+        raise PhaseSegmentationError(
+            f"Numeric group at Timestamp {group.numeric.timestamp_ms} has a non-finite temperature value."
+        )
+    return sum(parsed) / len(parsed)
+
+
+def _find_sweep_if_present(
+    temperature_c: torch.Tensor,
+    direction: SweepDirection,
+    threshold_c: float,
+    tie_break_policy: TieBreakPolicy,
+) -> SweepBounds | None:
+    if temperature_c.numel() < 2:
+        return None
+    try:
+        return find_longest_directional_sweep(
+            temperature_c,
+            direction,
+            threshold_c=threshold_c,
+            tie_break_policy=tie_break_policy,
+        )
+    except ValueError:
+        return None
+
+
+def _build_segment(
+    phase: str,
+    cycle: str,
+    groups: list[TimestampGroup],
+    *,
+    threshold_c: float,
+    tie_break_policy: TieBreakPolicy,
+) -> PhaseSegment:
+    temperatures = torch.tensor(
+        [_mean_temperature(group) for group in groups],
+        dtype=torch.float64,
+    )
+    cooling_sweep = _find_sweep_if_present(
+        temperatures, "cooling", threshold_c, tie_break_policy
+    )
+    heating_sweep = _find_sweep_if_present(
+        temperatures, "heating", threshold_c, tie_break_policy
+    )
+    if cooling_sweep is not None and heating_sweep is not None:
+        status = PhaseSegmentStatus.FEATURE_READY
+    elif cooling_sweep is None and heating_sweep is None:
+        status = PhaseSegmentStatus.MISSING_BOTH_SWEEPS
+    elif cooling_sweep is None:
+        status = PhaseSegmentStatus.MISSING_COOLING_SWEEP
+    else:
+        status = PhaseSegmentStatus.MISSING_HEATING_SWEEP
+    return PhaseSegment(
+        phase=phase,
+        cycle=cycle,
+        groups=tuple(groups),
+        cooling_sweep=cooling_sweep,
+        heating_sweep=heating_sweep,
+        diagnostic_status=status,
+    )
+
+
+def _validate_labeled_annotation(
+    group: TimestampGroup,
+) -> tuple[str, str]:
+    annotation = group.annotation
+    phase = annotation.phase
+    if phase is None or not str(phase).strip():
+        raise PhaseSegmentationError(
+            f"LABELED annotation at Timestamp {group.numeric.timestamp_ms} has no phase."
+        )
+    if phase not in PHASE_INDEX:
+        raise PhaseSegmentationError(
+            f"Unknown nonempty phase {phase!r} in LABELED annotation "
+            f"at Timestamp {group.numeric.timestamp_ms}."
+        )
+    cycle = annotation.cycle
+    if cycle is None or not str(cycle).strip():
+        raise PhaseSegmentationError(
+            f"LABELED annotation at Timestamp {group.numeric.timestamp_ms} "
+            "has no normalized cycle."
+        )
+    return phase, str(cycle)
+
+
+def segment_timestamp_groups(
+    grouped: TimestampGroupNormalizationResult,
+    *,
+    tie_break_policy: Literal["earliest", "latest"],
+    threshold_c: float = 0.2,
+) -> PhaseSegmentationResult:
+    """Segment grouped Timestamp records into continuous LABELED phase blocks.
+
+    A block contains consecutive LABELED groups with equal (phase, cycle). A
+    phase/cycle transition or any UNLABELED/AMBIGUOUS group ends the current
+    block; blocks are never joined across such a gap. Every numeric record is
+    retained in ``groups``. AMBIGUOUS and UNLABELED groups are never phase
+    groups and do not become segments.
+
+    Unknown/non-recognized non-empty phase labels in LABELED annotations, and
+    LABELED annotations without a normalized cycle, fail closed with
+    PhaseSegmentationError. The expected phase order is purge -> analyte -> air;
+    cycle is preserved separately in each segment and in cycle_sequence.
+    ``tie_break_policy`` is explicit and is passed to both sweep searches.
+    """
+    if not isinstance(grouped, TimestampGroupNormalizationResult):
+        raise TypeError("grouped must be a TimestampGroupNormalizationResult.")
+    if tie_break_policy not in ("earliest", "latest"):
+        raise ValueError("tie_break_policy must be 'earliest' or 'latest'.")
+    if not math.isfinite(float(threshold_c)) or threshold_c <= 0:
+        raise ValueError("threshold_c must be a finite positive number.")
+
+    blocks: list[tuple[str, str, list[TimestampGroup]]] = []
+    current_phase: str | None = None
+    current_cycle: str | None = None
+    current_groups: list[TimestampGroup] = []
+
+    def flush_current() -> None:
+        nonlocal current_phase, current_cycle, current_groups
+        if current_groups:
+            assert current_phase is not None and current_cycle is not None
+            blocks.append((current_phase, current_cycle, current_groups))
+            current_phase = None
+            current_cycle = None
+            current_groups = []
+
+    for group in grouped.groups:
+        if group.annotation.status is AnnotationStatus.LABELED:
+            phase, cycle = _validate_labeled_annotation(group)
+            if current_groups and current_phase == phase and current_cycle == cycle:
+                current_groups.append(group)
+            else:
+                flush_current()
+                current_phase = phase
+                current_cycle = cycle
+                current_groups = [group]
+        else:
+            flush_current()
+    flush_current()
+
+    segments = tuple(
+        _build_segment(
+            phase,
+            cycle,
+            groups,
+            threshold_c=threshold_c,
+            tie_break_policy=tie_break_policy,
+        )
+        for phase, cycle, groups in blocks
+    )
+    return PhaseSegmentationResult(
+        source_path=grouped.source_path,
+        groups=tuple(grouped.groups),
+        segments=segments,
+        direction_threshold_c=float(threshold_c),
+        sweep_tie_break_policy=tie_break_policy,
+    )
+
+
+__all__ = [
+    "PhaseSegment",
+    "PhaseSegmentStatus",
+    "PhaseSegmentationError",
+    "PhaseSegmentationResult",
+    "SweepBounds",
+    "find_longest_directional_sweep",
+    "segment_timestamp_groups",
+    "select_sweep",
+]

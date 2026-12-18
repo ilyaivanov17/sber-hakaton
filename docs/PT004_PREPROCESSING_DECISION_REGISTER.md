@@ -1,0 +1,423 @@
+# PT-004 — реестр решений по preprocessing
+
+**Дата:** 19.12.2026
+**Ветка:** exp011-model-development
+**Статус:** реестр открыт; organizer parity не подтверждена. Пункты #11 (grouped numeric/annotation contract), #13 (наблюдаемый phase order + config guard), #16 (phase vs seven-class target clarification) и #17 (phase segmentation integration) переведены в **DECIDED как проектные решения**. 19.12.2026 фактически выполнен full-data integration validation grouped API по 6 021/6 021 accepted CSV: expected accounting и per-Pack/per-sensor shared aggregates совпали, 10/10 semantic guards прошли, 0 file errors/rejections; numeric checks по missing/out-of-range/masks выполнены; raw numeric preservation audit — **0 mismatches** на 13 855 216 группах (235 538 672 R-ячеек, 27 710 432 temperature values). 19.12.2026 реализована phase segmentation integration (`segment_timestamp_groups`): runtime guard порядка фаз и fail-closed для unknown phase в LABELED; 10 synthetic tests, torch-native suite 229/229 OK; полный real-data segmentation не запускался. Остальные спорные policies (включая feature-fill/feature-usable mask semantics и unknown-label fail-closed policy на normalization boundary) остаются UNKNOWN/PROVISIONAL.
+
+## Как читать статусы
+
+- **UNKNOWN** — решение не принято; в production/default путь такой параметр не допускается (fail-closed).
+- **PROVISIONAL** — есть реализованная реконструкция или временный выбор, но organizer parity и/или формальное решение проекта отсутствуют.
+- **DECIDED** — решение проекта зафиксировано в коде/документе и подкреплено проверкой; **это не означает** подтверждение организаторами, если нет отдельного письменного основания.
+
+Фактические наблюдения PT-004D могут иметь статус **DECIDED как факт данных** (например, наблюдаемый порядок фаз). Это не то же самое, что утверждённый organizer contract.
+
+## Связанные источники
+
+- [2026.07.14 - data_preprocessing_pipeline.md](<../2026.07.14 - data_preprocessing_pipeline.md>) — tracked письменное описание default pipeline.
+- [src/preprocessing.py](../src/preprocessing.py) — legacy-реконструкция; не изменяется.
+- [src/torch_native/preprocessing](../src/torch_native/preprocessing/__init__.py) — PyTorch-native primitives.
+- [PT004_PREPROCESSING_RECONSTRUCTION_AUDIT.md](PT004_PREPROCESSING_RECONSTRUCTION_AUDIT.md) — аудит расхождений.
+- [ORGANIZER_CLARIFICATIONS_2026-12-18.md](ORGANIZER_CLARIFICATIONS_2026-12-18.md) — подтверждённые ответы и открытые вопросы.
+- [WORK_PLAN_PYTORCH_ONLY.md](WORK_PLAN_PYTORCH_ONLY.md) — статус этапа и следующий шаг.
+- [configs/baseline_protocol.json](../configs/baseline_protocol.json) — исторический baseline protocol; `segments_expected_in_order` исправлен на наблюдаемый **purge → analyte → air**; regression guard — в `test_phase_order_contract.py`.
+- [scripts/audit_duplicate_timestamp_conflicts.py](../scripts/audit_duplicate_timestamp_conflicts.py) — отдельный dataset-wide duplicate-Timestamp/UserLabel audit (Standard Library only); результаты — в `%TEMP%` и ниже в пункте 11.
+- [tests/torch_native/test_duplicate_timestamp_conflict_audit.py](../tests/torch_native/test_duplicate_timestamp_conflict_audit.py) — synthetic regression test для нового audit-скрипта.
+- [tests/torch_native/test_timestamp_group_normalization.py](../tests/torch_native/test_timestamp_group_normalization.py) — synthetic tests нового numeric/annotation contract.
+- [tests/torch_native/test_phase_order_contract.py](../tests/torch_native/test_phase_order_contract.py) — regression guard наблюдаемого порядка фаз и `cycle=1`.
+- Full-data grouped validation (19.12.2026): `%TEMP%\pt004d_grouped_full_validation_20261219.json` и `.md` — новые temp-отчёты, не перезаписывающие предыдущие audit-файлы.
+- Raw numeric preservation validation (19.12.2026): `%TEMP%\pt004d_grouped_numeric_preservation_20261219.json` и `.md` — сравнение numeric payload с raw first row для всех numeric groups.
+
+## Сводка
+
+| № | Пункт | Статус | Краткое состояние |
+|---:|---|---|---|
+| 1 | Compensation direction | **UNKNOWN** | Текст vs технический слайд; sign не утверждён |
+| 2 | Interpolation domain | **UNKNOWN** | text resistance→reciprocal vs legacy conductance-first |
+| 3 | Monotonicity policy | **UNKNOWN** | reject vs drop_non_increasing |
+| 4 | Filter application | **UNKNOWN** | causal vs forward-backward |
+| 5 | Filter edge policy | **UNKNOWN** | steady-state/zero-state/reflect_pad |
+| 6 | Short-series policy | **UNKNOWN** | reject vs skip |
+| 7 | Sampling frequency / resampling | **UNKNOWN** | fs=40 в описании; фактический cadence требует решения |
+| 8 | Missing R channels | **UNKNOWN** | grouped numeric layer сохраняет None/status; full run: 13 855 216/13 855 216 групп имеют ≥1 missing R; feature-fill policy не решён |
+| 9 | ADC out-of-range values | **PROVISIONAL** | grouped numeric layer сохраняет raw value + diagnostic mask; full run: 3 279 804 группы с ≥1 out-of-range; clip policy не решён |
+| 10 | Per-channel validity masks | **UNKNOWN** | full run: 0 mask mismatches; observed / ADC in-range / feature-usable разграничены; feature-level policy не решена |
+| 11 | Duplicate Timestamp policy | **DECIDED (project contract)** | numeric один record на unique Timestamp + LABELED/UNLABELED/AMBIGUOUS; AMBIGUOUS без phase; legacy API сохранён; full 6 021 validation passed |
+| 12 | UserLabel repair | **UNKNOWN** | strict_known_repairs не реализован; automatic label repair не выполняется |
+| 13 | Phase order | **DECIDED (project, observed data + config guard)** | purge→analyte→air, cycle=1; runtime guard implemented in `segment_timestamp_groups`; full 6 021 order guard passed; config исправлен; organizer semantics не подтверждена |
+| 14 | Channel-to-feature mapping | **PROVISIONAL** | 17 каналов × 2 блока + shared masks; empty-channel semantics открыты |
+| 15 | Unknown nonempty UserLabel | **UNKNOWN/PROVISIONAL** | в 6 021 файлах unknown labels = 0; normalization fallback сохраняет raw string; segmentation fail-closed (`PhaseSegmentationError`) на unknown phase в LABELED; policy на normalization boundary не утверждена |
+| 16 | Process phase vs seven-class target | **DECIDED (project clarification)** | phase labels — роли сегментации; 7-class target — manifest `run_type` (Pack-scoped air + Analyte_1…6); маппинга phase→class нет |
+| 17 | Phase segmentation integration | **DECIDED (project, synthetic tests)** | continuous LABELED blocks по (phase, cycle); gaps break; cooling/heating sweeps; explicit tie-break; all numeric records preserved; unknown phase/missing cycle fail closed; full real-data segmentation не запускался |
+
+---
+
+## 1. Compensation direction
+
+**Текущая реализация.** `compensate_three_segments(...)` требует явный `direction` (`air_minus_cycle2` или `cycle2_minus_air`); [features.py](../src/torch_native/preprocessing/features.py) реализует обе формулы. `PreprocessingSpec.compensation_direction` по умолчанию `None`; [spec.py](../src/torch_native/preprocessing/spec.py) требует явного выбора. Legacy [src/preprocessing.py](../src/preprocessing.py) использует `(first + third) / 2 - second` без явного flag.
+
+**Письменное описание.** [pipeline description](<../2026.07.14 - data_preprocessing_pipeline.md>) задаёт формулу `(y_a + y_c) / 2 - y_b` и отдельно отмечает, что знак в текущей реализации равен `air − p2`. Технический слайд, по зафиксированным ответам и [PT004 audit](PT004_PREPROCESSING_RECONSTRUCTION_AUDIT.md), указывает противоположный знак; [ORGANIZER_CLARIFICATIONS_2026-12-18.md](ORGANIZER_CLARIFICATIONS_2026-12-18.md) фиксирует это как открытый конфликт.
+
+**Противоречия.**
+- Письменное описание: air-estimate minus cycle 2.
+- Технический слайд: обратная разность.
+- Терминология «cycle 2» в описании не совпадает с фактическими тремя фазами одного `cycle=1` (см. пункт 13).
+- Официальная семантика не подтверждена; organizer code/notebook не предоставлен.
+
+**Известные данные.** PT-004D: все 6 021/6 021 файлов имеют 3 группы фаз с первым появлением **purge → analyte → air**, `cycle=1`; позиционно средняя группа — analyte. При текущем позиционном использовании формула даёт `(purge + air)/2 − analyte`. Это совместимо с air-estimate-minus-analyte, но только при неизменном порядке; отдельного guard нет.
+
+**Возможные решения.** (a) `air_minus_cycle2` по письменному описанию/legacy; (b) `cycle2_minus_air` по техническому слайду; (c) определять роли по `UserLabel` (air/analyte/purge), а не по позиции; (d) отказать файлу при неоднозначном порядке/ролях. Ни один вариант не выбран.
+
+**Научные последствия.** Изменение знака инвертирует признаки и влияет на нормализацию, веса и перенос; это не безопасно «в среднем». Ошибочна также привязка к средней позиции при изменении порядка фаз.
+
+**Необходимый тест.** Synthetic-тест с известными значениями conductance: сравнить оба direction, проверить рассчитанный знак и пересечение масок; отдельно тест порядка/ролей фаз с fail-closed при неоднозначности. Для parity нужен organizer reference.
+
+**Статус:** **UNKNOWN** — направление sign/order не утверждено; production default отсутствует.
+
+---
+
+## 2. Interpolation domain: resistance или conductance
+
+**Текущая реализация.** `interpolate_resistance_segment(...)` требует `spec.interpolation_domain`; [interpolation.py](../src/torch_native/preprocessing/interpolation.py) поддерживает:
+- `resistance`: cubic по R, затем reciprocal → conductance;
+- `conductance`: reciprocal → cubic по conductance.
+Default отсутствует; `PreprocessingSpec.interpolation_domain = None` до явного выбора. Legacy [src/preprocessing.py](../src/preprocessing.py) вычисляет conductance до interpolation.
+
+**Письменное описание.** Сначала указана cubic-интерполяция сопротивления, затем `G=1/R`; отдельно указаны clip resistance и cap conductance. Это соответствует режиму `resistance`, но legacy реализует `conductance`.
+
+**Противоречия.**
+- Текст: resistance → cubic → reciprocal.
+- Legacy: reciprocal → conductance → interpolation.
+- Операции не коммутируют; граничные условия spline (`not_a_knot`) тоже не подтверждены organizer code.
+
+**Известные данные.** PT-004D: 6 021/6 021 файлов имеют единый header; 11 полностью пустых R-каналов; большие объёмы missing R; 5 551 файл с out-of-ADC warning. Реальный torch-native feature cache не строился, поэтому сравнить режимы на данных пока нельзя.
+
+**Возможные решения.** (a) `resistance` строго по тексту; (b) `conductance` как в legacy; (c) отдельный experiment с обоими режимами и одинаковым splits/evaluation; для production нужен один явный выбор. Default не задавать до решения.
+
+**Научные последствия.** Non-commuting операции дают разные значения и masks; это влияет на нормализацию, transfer и выводы. Один и тот же «cubic» с разными domain/edge conditions — разные алгоритмы.
+
+**Необходимый тест.** Аналитическая кривая, где resistance-first и conductance-first дают различимые значения; проверка expected values; тест reciprocal+clip; golden vectors из organizer implementation или parity run (сейчас отсутствуют).
+
+**Статус:** **UNKNOWN** — ни тексту, ни legacy нельзя молча отдать production default.
+
+---
+
+## 3. Monotonicity policy
+
+**Текущая реализация.** [interpolation.py](../src/torch_native/preprocessing/interpolation.py) поддерживает `reject` (ошибка при неубывающей/немонотонной температуре) и `drop_non_increasing` (оставляет точки, превышающие предыдущий максимум). `PreprocessingSpec.monotonicity_policy` по умолчанию `None`. Legacy после фильтрации удаляет точки, не превышающие предыдущий максимум (с порогом `1e-8`).
+
+**Письменное описание.** Требует строго монотонную temperature coordinate после фильтрации, но не определяет, отвергать участок или удалять точки.
+
+**Противоречия.** Разница между `reject` и `drop_non_increasing` существенна; описание не задаёт repair policy; legacy придерживается удаления, что не подтверждено текстом.
+
+**Известные данные.** PT-004D не запускал filtering/interpolation и не измерял немонотонность после фильтра; фактическая частота и edge behavior также не выбраны.
+
+**Возможные решения.** `reject` (консервативно, ошибка вместо потери точек) или `drop_non_increasing` (совместимо с legacy); возможен отдельный diagnostic run по всем сегментам.
+
+**Научные последствия.** Reject уменьшает число валидных измерений/сегментов; drop меняет температурные опоры и masks; последствия для X/T grid и модели различаются.
+
+**Необходимый тест.** Synthetic filtered temperature с равными/убывающими соседними точками; проверить оба режима, ожидаемые source indices и masks; повтор на реальных сегментах как отдельный experiment, не production default.
+
+**Статус:** **UNKNOWN**.
+
+---
+
+## 4. Filter application: causal или forward-backward
+
+**Текущая реализация.** [filtering.py](../src/torch_native/preprocessing/filtering.py) поддерживает `causal` и `zero_phase_filtfilt`; выбор обязателен через `spec.filter_application`, default `None`. Legacy [src/preprocessing.py](../src/preprocessing.py) использует SciPy `filtfilt` (forward-backward).
+
+**Письменное описание.** Задаёт Butterworth первого порядка, `fs=40`, `fc=1`, но не задаёт causal/zero-phase.
+
+**Противоречия.** Legacy — `filtfilt`; новая реализация не claim parity; `zero_phase_filtfilt` в проекте — самостоятельная реконструкция, не SciPy-equivalent.
+
+**Известные данные.** PT-004D filter не запускался; выбранная sampling frequency/cadence ещё не решена (пункт 7); edge behavior связан с пунктом 5.
+
+**Возможные решения.** (a) causal — ближе к эксплуатационному online-сценарию, но имеет фазовую задержку; (b) zero-phase forward-backward — ближе к legacy/offline; (c) отдельный experiment с одинаковыми fold/test protocol. Решение не принято.
+
+**Научные последствия.** Phase lag меняет alignment температуры с сопротивлением и маски; zero-phase меняет edges и использует будущие точки (что важно для offline, но не для online). Parity требует отдельного reference.
+
+**Необходимый тест.** Synthetic impulse/step/sine с известными частотами; проверить causal vs zero-phase и edge behavior; сравнение с legacy допускается только как diagnostic, не как official parity.
+
+**Статус:** **UNKNOWN**.
+
+---
+
+## 5. Filter edge policy
+
+**Текущая реализация.** [filtering.py](../src/torch_native/preprocessing/filtering.py) поддерживает `steady_state`, `zero_state`, `reflect_pad` (reflect только для zero-phase, с обязательным `filter_pad_length`). Defaults в `PreprocessingSpec` — `None`. Legacy использует SciPy `filtfilt` с его внутренними defaults.
+
+**Письменное описание.** Padding, initialization и edge behavior не описаны.
+
+**Противоречия.** Реализации используют разные edge assumptions; выбор влияет на первые/последние точки сегмента; `reflect_pad` требует длины, которая не определена.
+
+**Известные данные.** PT-004D не анализировал edges; на фактических сегментах точки у границ могут попадать в canonical grid и masks. Нужен отдельный audit/experiment.
+
+**Возможные решения.** `steady_state`, `zero_state`, `reflect_pad` с явной длиной; выбор должен быть связан с filter application и описан в spec fingerprint. Возможно, для partial segments нужно отдельное правило.
+
+**Научные последствия.** Edge bias/artefacts на границах temperature grid; invalid mask coverage; различие между Packs/segments.
+
+**Необходимый тест.** Synthetic ramp/step, сравнение edge points для каждого режима и pad length; проверка finite/zero-fill/mask; golden reference отсутствует.
+
+**Статус:** **UNKNOWN**.
+
+---
+
+## 6. Short-series policy
+
+**Текущая реализация.** [filtering.py](../src/torch_native/preprocessing/filtering.py) поддерживает `short_filter_policy` (`reject` или `skip`) и `filter_min_samples`; spec по умолчанию `None`. Legacy пропускает фильтр, если длина сегмента `len <= 3 * max(len(a), len(b))` (для first-order это около 6), затем применяет monotonic guard.
+
+**Письменное описание.** Поведение для коротких сегментов не описано.
+
+**Противоречия.** Legacy имеет implicit skip; новая реализация не выбирает behavior; описание не задаёт minimum samples.
+
+**Известные данные.** PT-004D short-series warning = 0, но это warning по числу unique Timestamp на файл в когорте, а не по длине отдельных phase segments; per-segment lengths не измерялись.
+
+**Возможные решения.** `reject` (не использовать короткий сегмент), `skip` фильтра (как legacy), отдельный minimum и fallback. Выбор должен быть явным и версионированным.
+
+**Научные последствия.** Пропуск фильтра меняет temperature artifacts; reject приводит к пропуску измерения/сегмента; для малых Pack это может уменьшить данные.
+
+**Необходимый тест.** Synthetic short series разной длины; проверить reject/skip, ожидаемые warnings/исключения; отдельный dataset-wide audit segment lengths как diagnostic.
+
+**Статус:** **UNKNOWN**.
+
+---
+
+## 7. Sampling frequency / resampling
+
+**Текущая реализация.** `PreprocessingSpec` фиксирует `filter_sample_rate_hz=40.0`, `filter_cutoff_hz=1.0`; [filtering.py](../src/torch_native/preprocessing/filtering.py) строит коэффициенты bilinear по этим значениям. Legacy [src/preprocessing.py](../src/preprocessing.py) использует `FILTER_FS=40.0`. Явного resampling-параметра или шага в torch-native pipeline нет.
+
+**Письменное описание.** Указывает `fs=40`, `fc=1` для Butterworth temperature filter; resampling не описан.
+
+**Противоречия/неопределённость.** В representative samples фактические интервалы Timestamp существенно отличаются от 40 Гц; однако нельзя делать вывод о «правильной» частоте фильтра без полного временного протокола. Требуется отдельный анализ временных меток и, при необходимости, решение о resampling.
+
+**Известные данные (dataset-wide interval audit, 19.12.2026).** Все 6 021/6 021 файлов имеют ≥2 unique Timestamp; всего **13 849 195** положительных интервалов. Overall: p50=100 ms, p95=100 ms, p99=110 ms, min=9 ms, max=7600 ms. Доминируют 100 ms (55.02%), 50 ms (31.67%), 51 ms (7.36%), 101 ms (1.05%), 49 ms (0.98%). По Pack: Pack_1 p50=100 ms (100 ms 68.55%, 51 ms 22.73%); Pack_2 p50=100 ms (100 ms 92.27%); Pack_3 p50=100 ms (100 ms 94.46%); Pack_4 p50=50 ms (50 ms 92.82%). Это интервалы между уникальными Timestamp, а не доказательство оптимального `fs`; полный аудит: `%TEMP%\pt004d_duplicate_conflict_audit_20261219.json` / `.md`.
+
+**Возможные решения.** (a) использовать `fs=40` строго по описанию; (b) вычислять эффективную частоту по Timestamp; (c) явно resampling к 40 Гц; (d) отдельный параметр по Pack/файлу. Ни один вариант не выбран; фильтр не запускался на реальных данных.
+
+**Научные последствия.** Неверный `fs` меняет effective cutoff и фазовые свойства фильтра; разные cadence между Pack могут смешивать домены. Это влияет на temperature alignment и parity.
+
+**Необходимый тест.** Полный per-file interval distribution по Pack (см. новый audit); synthetic signals с известной частотой; проверить filter response; не делать вывод о правильной частоте только по частичной выборке.
+
+**Статус:** **UNKNOWN** (data distribution — отдельный факт; policy — нет).
+
+---
+
+## 8. Missing R channels
+
+**Текущая реализация.** [csv_reader.py](../src/torch_native/preprocessing/csv_reader.py) не требует R1–R17 на этапе чтения; [normalization.py](../src/torch_native/preprocessing/normalization.py) парсит R в float/None и считает missing/invalid, но не заполняет и не клипует. [features.py](../src/torch_native/preprocessing/features.py) требует finite tensor и применяет conductance/clip. Legacy [src/preprocessing.py](../src/preprocessing.py) заполняет missing/invalid R через `ADC_MAX` и клипует.
+
+**Письменное описание.** Указывает, что непарсящиеся R заменяются на `10 400 000`; непосредственно вопрос пустых ячеек/отсутствующих колонок и per-channel mask не раскрыт. [ORGANIZER_CLARIFICATIONS_2026-12-18.md](ORGANIZER_CLARIFICATIONS_2026-12-18.md) разрешает пустые каналы и требует сохранять validity masks, не выбрасывать измерение только из-за пустого канала.
+
+**Противоречия.** Legacy явно заполняет missing/invalid через ADC_MAX; новый row normalizer оставляет None; описание не различает missing/invalid/empty channel достаточно строго.
+
+**Известные данные.** PT-004D: 11 полностью пустых R-каналов во всех 6 021 файлах; R1, R2, R11, R12, R16, R17 частично заполнены; invalid (non-numeric) = 0; большие missing counts (например, по Pack_1 R1 644 555/3 890 562 ≈ 16,57%, R11 56,09%, R16 91,78%). Значения не заполнялись и не клипировались в audit.
+
+**Новый numeric contract (19.12.2026).** `normalize_timestamp_groups` сохраняет missing R как `None`, invalid R как `None` + `ResistanceStatus.INVALID`; отсутствующие колонки — `MISSING`. Заполнение `ADC_MAX`/нулями не выполняется; per-channel status и masks доступны в `NumericTimestampRecord`. Feature-level fill policy этим не выбран.
+
+**Full-data validation (19.12.2026).** 13 855 216 numeric groups; **13 855 216/13 855 216** групп имеют ≥1 missing R (100%), поскольку R3–R10 и R13–R15 пусты во всех группах. Всего **200 027 089** missing R cells; missing/invalid значения равны `None` (0 нарушений; заполнение 0/ADC_MAX не выполнялось), нефинитных R-значений 0. Numeric groups не удалялись из-за missing R или отсутствия/неоднозначности UserLabel. Feature-fill policy остаётся **UNKNOWN**.
+
+**Возможные решения.** (a) ADC_MAX fill как legacy; (b) сохранять None и использовать per-channel masks; (c) отбрасывать channel/sample (противоречит ответу организаторов про пустые каналы при неаккуратном применении); (d) отдельные правила для absent column, blank cell, invalid numeric.
+
+**Научные последствия.** ADC_MAX fill создаёт near-constant/conductance≈0 каналы; без fill features невозможны; per-channel masks меняют layout и loss; решение влияет на нормализацию и transfer между Pack с разным набором активных каналов.
+
+**Необходимый тест.** Synthetic файл с пустой колонкой, пустой ячейкой, non-numeric и валидным значением; проверить выбранную политику, отсутствие NaN, masks и counts; сравнение с legacy — только diagnostic.
+
+**Статус:** **UNKNOWN**.
+
+---
+
+## 9. ADC out-of-range values
+
+**Текущая реализация.** `resistance_to_conductance` ([features.py](../src/torch_native/preprocessing/features.py)) клипует R в `[1, 10 400 000]` и conductance сверху в 1; [interpolation.py](../src/torch_native/preprocessing/interpolation.py) также клипует resistance. Legacy [src/preprocessing.py](../src/preprocessing.py) клипует R и G. `PreprocessingSpec` фиксирует границы.
+
+**Письменное описание.** Явно задаёт clip R в `[1, 10 400 000]` и верхний cap conductance 1.
+
+**Противоречия.** Текст и legacy согласованы; официальная parity не подтверждена, а сами значения `above ADC max` могут быть реальным насыщением, а не ошибкой. Нет решения, считать ли их клипом или отдельной validity-категорией.
+
+**Известные данные.** PT-004D: 5 551 из 6 021 файлов имеют ≥1% raw records за пределами ADC-диапазона хотя бы в одном канале; 0 invalid non-numeric. Примеры: Pack_1 R12 688 719/3 890 562 (17,70%) выше max; R1 183 997 (4,73%); R11 338 106 (8,69%). В аудите ничего не клипировалось.
+
+**Новый numeric contract (19.12.2026).** Числовые out-of-range значения сохраняются без clip; доступны `ResistanceStatus.BELOW_ADC_MIN/ABOVE_ADC_MAX`, `resistance_valid_mask` и `resistance_out_of_range_mask`. Решение о clip/validity на feature layer остаётся PROVISIONAL.
+
+**Full-data validation (19.12.2026).** **3 279 804** группы (23.67%) имеют ≥1 out-of-range R-канал; все они также имеют ≥1 missing R. Всего **4 869 891** out-of-range R cell; raw значения сохранены вне границ ADC, 0 clipped; invalid non-numeric = 0; маски согласованы. Решение о feature-layer clip/validity остаётся **PROVISIONAL**.
+
+**Возможные решения.** (a) clip по описанному правилу (реализовано в primitives); (b) считать out-of-range invalid/mask; (c) раздельно обработать saturation vs malformed; (d) проверить распределение и физическую причину до выбора.
+
+**Научные последствия.** Clipping цензурирует значительную часть значений; влияет на conductance и веса признаков. Если out-of-range — реальное насыщение ADC, клип соответствует физическому ограничению, но всё равно должен быть документирован.
+
+**Необходимый тест.** Synthetic значения ниже min, внутри, выше max; проверить clip и conductance cap; тест masks/validity; сравнение с legacy; golden reference для parity отсутствует.
+
+**Статус:** **PROVISIONAL** — реализовано по тексту и legacy, но не оформлено как утверждённое проектное решение; official parity не заявлена.
+
+---
+
+## 10. Per-channel validity masks
+
+**Текущая реализация.** Feature contract [contracts.py](../src/torch_native/contracts.py) — 34 signal rows и 2 mask rows (17 и 35); [features.py](../src/torch_native/preprocessing/features.py) создаёт одну общую temperature mask на блок через пересечение трёх сегментов. `PreprocessingSpec.channel_validity_policy` допускает только `shared_temperature_mask` и по умолчанию `None`. Legacy использует общие masks и ADC_MAX fill для missing.
+
+**Ответ organizers.** Пустые каналы допустимы; [ORGANIZER_CLARIFICATIONS_2026-12-18.md](ORGANIZER_CLARIFICATIONS_2026-12-18.md) требует сохранять validity masks и не отбрасывать measurement только из-за пустого канала. Точная семантика не подтверждена.
+
+**Известные данные.** PT-004D: R3–R10 и R13–R15 полностью пусты во всех 6 021 файлах; активность по Pack различается (Pack_1: R1, R2, R11, R12, R16, R17; Pack_2/3: R1, R2, R11, R12; Pack_4: R1, R2). Активные каналы частично заполнены.
+
+**Новый numeric contract (19.12.2026).** Для каждого R-канала доступны value, status, `resistance_valid_mask` и `resistance_out_of_range_mask`. Это сохраняет информацию для будущих per-channel masks, но feature-level mask policy не решена.
+
+**Mask semantics (уточнение 19.12.2026 после full-data validation).**
+- **Observed/parsed numeric:** доступность наблюдения — `resistance_ohm is not None`; это эквивалентно статусам `VALID`, `BELOW_ADC_MIN`, `ABOVE_ADC_MAX`. `MISSING`/`INVALID` дают `None`. Отдельной сохранённой observed-маски нет; она производна от value/status.
+- **ADC in-range:** `resistance_valid_mask[i]` истинна только для `VALID`, то есть finite numeric value внутри `[1, 10 400 000]` Ом. Это **ADC in-range mask**, а не итоговая feature-usable маска.
+- **Out-of-range diagnostic:** `resistance_out_of_range_mask[i]` истинна для `BELOW_ADC_MIN`/`ABOVE_ADC_MAX`; исходное numeric value сохраняется.
+- **Feature-usable:** **не определено**. ADC in-range mask нельзя подменять feature-usable mask; будущая policy должна явно описать объединение temperature/phase validity, missing/invalid/out-of-range, absent/empty каналов и per-channel решения. Feature-fill policy также не решён.
+- Full run: 0 mask mismatches на 235 538 672 R-ячейках.
+
+**Возможные решения.** (a) shared temperature mask + ADC_MAX fill (legacy); (b) per-channel validity masks; (c) per-Pack active-channel mapping; (d) mask в loss без изменения shape; (e) комбинация temperature mask и channel mask.
+
+**Научные последствия.** Per-channel masks меняют смысл входа модели (36×100) и требуют изменения нормализации/модели; shared mask сохраняет layout, но пустые каналы превращаются в near-constant сигнал. Ответ организаторов про пустые каналы должен учитываться явно.
+
+**Необходимый тест.** Synthetic пустые/частичные каналы; проверить сериализацию, masks, нормализацию и отсутствие отбрасывания всего measurement; отдельный тест per-Pack mapping.
+
+**Статус:** **UNKNOWN**.
+
+---
+
+## 11. Duplicate Timestamp policy
+
+**Текущая реализация.** [normalization.py](../src/torch_native/preprocessing/normalization.py): stable ascending sort по Timestamp, `duplicate_timestamp_policy="keep_first"`; duplicate rows опционально вынесены в diagnostics. Legacy [src/preprocessing.py](../src/preprocessing.py) сортирует и использует `drop_duplicates(..., keep="first")`. Это политика текущей реконструкции, не официально подтверждённый organizer code. С 19.12.2026 добавлен отдельный grouped path: `normalize_timestamp_groups` / `normalize_timestamp_groups_csv` возвращают один numeric record на unique Timestamp и отдельный annotation status; старый `normalize_raw_measurement_rows`/`RawRowNormalizationResult` сохранены для совместимости.
+
+**Письменное описание.** Говорит удалить дубликаты по Timestamp, но не задаёт keep policy и не описывает обработку конфликтных labels.
+
+**Противоречия.** Description не определяет, какую строку оставлять; keep_first — legacy-compatible выбор; при конфликтных UserLabel и различных R/температурах результат зависит от порядка строк.
+
+**Известные данные (PT-004D + dataset-wide conflict audit, 19.12.2026).** PT-004D: 5 290 917 duplicate Timestamp rows; 13 808 437 accepted; 46 779 `missing_user_label`. Новый аудит по 6 021/6 021 файлам, file errors 0, даёт ровно те же **5 290 917** удаляемых duplicate rows (и те же per-Pack counts): **5 274 804** duplicate groups; 10 565 721 rows in groups; размеры 2 — 5 258 691, 3 — 16 113.
+
+UserLabel: identical **5 270 403** (15 572 all-blank + 5 254 831 same nonblank); conflicting **4 401**; blank+nonblank **1 483**; multiple distinct nonblank **2 918**; first row blank **17 055**; ровно **1 483** группы, где keep-first сохраняет blank и отбрасывает nonblank; всего nonblank rows, отброшенных keep-first, **5 275 338** (в основном повторяющиеся одинаковые метки, не потеря уникальных фаз). R1–R17 differ **0**; chip temperatures differ **0** (включая Chip_T0_C/Chip_T1_C и Chip_T(R1)/Chip_T(R2)); BME688 differ **2 650 653**; control fields differ **46 785**; any auxiliary differ **2 673 970**; only auxiliary differ **2 671 209**; only UserLabel differs **1 640**; label+aux **2 761**; all compared fields identical **2 599 194**. Parsed phase-key conflicts — **4 401** (совпадает с raw conflict).
+
+По Pack (conflicting / blank+nonblank / multiple nonblank / keep-first blank-loss / only aux): Pack_1 **28 / 9 / 19 / 9 / 16 413**; Pack_2 **1 235 / 421 / 814 / 421 / 763 787**; Pack_3 **3 135 / 1 052 / 2 083 / 1 052 / 1 888 026**; Pack_4 **3 / 1 / 2 / 1 / 2 983**. Полные breakdowns по sensor, experiment class и каналам — в JSON/Markdown-отчёте.
+
+**Вывод по безопасности (факт, не policy decision).** Во всех 5 274 804 группах R1–R17 и температуры чипа идентичны, поэтому keep_first не меняет эти sensed-значения. Для фазовой разметки политика не нейтральна: **да, keep_first может отбросить непустую метку** — в 1 483 группах сохраняемая первая строка blank, а отбрасываемая nonblank; ещё 2 918 групп имеют несколько различных nonblank labels. Это может менять сегментацию и, следовательно, производные 36×100 features. Различия auxiliary columns есть в 2 673 970 группах (в 2 671 209 из них различаются только auxiliary). Для legacy row API это описание остаётся историческим; новый grouped path не использует label/phase строки legacy-способом.
+
+**Реализованный grouped contract (19.12.2026).** `NumericTimestampRecord` содержит одну numeric запись на unique Timestamp: first-row `R1–R17` и chip temperatures, missing/invalid resistance как `None` + `ResistanceStatus`, out-of-range raw value без clip + диагностические masks. Auxiliary/control поля в этот numeric contract не включены, чтобы не распространять на них first-row предположение. `TimestampAnnotation` имеет статусы **LABELED / UNLABELED / AMBIGUOUS**: LABELED сохраняет canonical phase и cycle (известные алиасы `воздух/аналит/продувка` → `air/analyte/purge`); AMBIGUOUS не получает ни phase, ни cycle; UserLabel не восстанавливается. Расхождение normalized cycle при одинаковой phase также считается несогласованной annotation и даёт AMBIGUOUS; в текущем датасете таких групп нет. `AMBIGUOUS` не добавлен в `CLASS_NAMES`.
+
+**Full-data integration validation (19.12.2026; фактически выполнен).** `normalize_timestamp_groups_csv` последовательно обработал ровно **6 021/6 021 accepted CSV** из inventory (6 040 всего; 19 rejected; 5 752 mapped; 269 explicitly UNMAPPED; 0 file errors). Фактические результаты: 19 146 133 logical rows; **13 855 216** unique/numeric groups; **LABELED 13 805 519**; **AMBIGUOUS 4 401** (1 483 blank+nonblank; 2 918 conflicting nonblank); **UNLABELED 45 296** (15 572 all-blank duplicate groups; 29 724 unique blank timestamps); rejected rows **0**; timestamp/temperature rejections **0**. LABELED unique/duplicate: 8 550 688 / 5 254 831; legacy equivalents: accepted 13 808 437, missing-label 46 779. Все ожидаемые агрегаты совпали; per-Pack и per-sensor shared aggregates совпали с PT-004D/conflict audit; 10/10 semantic guards pass; phase order purge→analyte→air во всех 6 021 файлах; все LABELED cycles = 1. Processing 714.6 s; peak working set 541 233 152 bytes. Отчёты: `%TEMP%\pt004d_grouped_full_validation_20261219.json` / `.md`. Partial smoke 8 файлов остаётся историческим; полный проход выполнен.
+
+**Raw numeric preservation audit (19.12.2026; фактически выполнен).** Все 13 855 216 numeric groups (6 021/6 021 files, 0 file errors) сравнивались с независимым парсингом raw first row: timestamp, chip temperature values (27 710 432), R1–R17 values (235 538 672 cells), `ResistanceStatus`, valid mask и out-of-range mask. **0 mismatches** (raw_first_row_not_found=0; timestamp=0; temperature=0; resistance_value=0; resistance_status=0; valid_mask=0; out_of_range_mask=0; missing_expected_but_non_none=0). Processing 899.3 s; peak working set 553 218 048 bytes. Отчёт: `%TEMP%\pt004d_grouped_numeric_preservation_20261219.json` / `.md`. Это подтверждает, что numeric payload сохраняет исходные значения, missing остаётся None, а out-of-range значения не клипуются.
+
+**Возможные решения.** (a) сохранить stable sort + keep_first; (b) при конфликтных labels оставлять строку с непустым label или отвергать конфликтную группу; (c) dedup по (Timestamp, UserLabel) / по отдельной фазе; (d) сохранять все строки и обрабатывать конфликты в segmentation. Проект выбрал отдельный grouped contract: numeric layer сохраняет один record на unique Timestamp, annotation layer получает LABELED/UNLABELED/AMBIGUOUS и не назначает phase для AMBIGUOUS; legacy row API сохранён.
+
+**Научные последствия.** Duplicate rows составляют значительную долю; неправильный keep-first может удалить метку фазы или изменить R/температуру, если они различаются. Для R1–R17 и temperatures чипа равенство подтверждено dataset-wide audit; для phase/annotation и auxiliary semantics новые ограничения теперь реализованы в grouped contract.
+
+**Необходимый тест.** Synthetic duplicate groups с разными комбинациями: exact duplicate, только aux, blank+nonblank label, несколько nonblank labels, R/chip differences; новый audit-скрипт + regression test; проверить counts и отсутствие raw values в отчёте. Реализовано: 16 synthetic tests нового grouped contract и 2 config tests; ограниченный real-data smoke — 8 файлов, 0 rejected, 7 AMBIGUOUS, phase first-appearance order purge→analyte→air во всех выбранных файлах; 19.12.2026 выполнен полный 6 021-файловый validation (см. выше и `%TEMP%`-отчёты).
+
+**Статус:** **DECIDED (project contract; organizer parity не заявлена)** — numeric/annotation separation реализован, synthetic tests, ограниченный smoke и полный 6 021-файловый validation пройдены; legacy API сохранён; AMBIGUOUS не получает phase. Feature-level интеграция ambiguous points в будущую segmentation/compensation/testing остаётся открытой.
+
+---
+
+## 12. UserLabel repair
+
+**Текущая реализация.** [csv_reader.py](../src/torch_native/preprocessing/csv_reader.py) поддерживает только `repair_policy="reject_malformed"`; при `strict_known_repairs` намеренно выбрасывает `NotImplementedError`, так как точные правила не опубликованы. Malformed quoting/row width fail-closed; строки с отсутствующими UserLabel/Cycle/температурой получают reason codes.
+
+**Письменное описание.** Reference: EsmellRawDataset с `csv_repair="strict"` исправляет известные проблемы с неэкранированными UserLabel; неисправимые строки приводят к ошибке. Точные правила отсутствуют; [ORGANIZER_CLARIFICATIONS_2026-12-18.md](ORGANIZER_CLARIFICATIONS_2026-12-18.md) говорит, что notebook/transform не предоставляются.
+
+**Противоречия.** Legacy и описание ссылаются на repair, который не специфицирован; новый reader не выполняет эвристик. Полный PT-004D проход с `reject_malformed` дал 0 file errors и 46 779 missing-label rejects; это не доказывает отсутствие requirements для repair.
+
+**Известные данные.** 6 021 accepted; 0 file errors; 46 779 `missing_user_label`; 19 rejected inventory — служебные CSV (16 без Timestamp/UserLabel, 3 пустых `errors.csv`). Точные malformed cases в данных не классифицированы как известные organizer repairs.
+
+**Возможные решения.** (a) оставить fail-closed до получения правил; (b) реализовать известные repair rules после получения; (c) отдельный dataset-wide audit исходных malformed строк. Правила без ссылки на источник не добавлять.
+
+**Научные последствия.** Неправильный repair может изменить метку/число строк; отказ может отбросить измерения. Влияет на accepted counts и сопоставимость с organizer features.
+
+**Необходимый тест.** Synthetic unescaped comma/quoted UserLabel, malformed quotes, row width; fail-closed; после получения правил — exact fixture tests и сравнение с organizer reference.
+
+**Статус:** **UNKNOWN**.
+
+---
+
+## 13. Phase order
+
+**Текущая реализация.** Legacy [src/preprocessing.py](../src/preprocessing.py) группирует по `(UserLabel, Cycle)` в порядке первого появления и использует первые 3 группы; его константа `PHASE_ORDER = ("air", "analyte", "purge")` не используется в коде и не изменялась. [configs/baseline_protocol.json](../configs/baseline_protocol.json) теперь содержит `segments_expected_in_order = ["purge", "analyte", "air"]`; добавлен regression guard `tests/torch_native/test_phase_order_contract.py`. В torch-native preprocessing grouped annotation contract канонизирует известные phase aliases; отдельного phase-order enforcement/segmentation stage ещё нет.
+
+**Письменное описание.** Группировка по `(UserLabel, Cycle)` и порядку первого появления; описание называет первые три группы «циклами 1–3», что не совпадает с данными.
+
+**Противоречия.**
+- Все 6 021/6 021 PT-004D файлов: ровно 3 группы, `cycle=1`, порядок первого появления **purge → analyte → air**.
+- Описание всё ещё говорит «cycles 1–3»; `baseline_protocol.json` исправлен 19.12.2026 с air → analyte → purge на purge → analyte → air; organizer semantics отдельным документом не подтверждена.
+- Позиционная формула `(first + third)/2 - second` при фактическом порядке даёт `(purge + air)/2 - analyte`; при другом порядке результат другой.
+- Комментарии legacy используют индексы p1/p2/p3 как позиции, не по имени фазы.
+
+**Известные данные.** PT-004D: 6 021/6 021 файлов, 3 groups, `cycle=1`, purge → analyte → air; missing phases = 0; incomplete cycles = 0; unknown phase labels = 0; 13 808 437 accepted rows. Full grouped validation 19.12.2026: 6 021/6 021 файлов, 13 805 519 LABELED groups; labeled phases purge 4 602 255, analyte 4 600 079, air 4 603 185 (сумма 13 805 519; соответствует accepted phase counts минус first-row phases 2 918 phase-conflict groups); все LABELED cycles = 1; first-appearance order purge→analyte→air и non-decreasing phase order во всех 6 021 файлах; 0 phase-order violations. Ограниченный smoke 8 файлов — исторический промежуточный шаг.
+
+**Проверка consumers.** `segments_expected_in_order` не читается ни одним кодом/тестом; конфиг-потребители (`mox_prepare_manifest`, training/experiment scripts, `mox_exp008` для temperature range) используют другие ключи. `scripts/inspect_torch_normalized_csv.py` `EXPECTED_PHASES` — это presence set, а не chronology; legacy `PHASE_ORDER` не используется. Поэтому изменение значения конфигурации минимально и не меняет исполняемые consumers.
+
+**Возможные решения.** Проект выбрал: (a) опираться на наблюдаемый порядок и добавить guard; (b) канонизировать phase aliases в annotation contract; (d) исправить `baseline_protocol.json` и закрепить guard. Позиционный phase segmentation с runtime guard ещё не реализован; фазы для будущих transforms должны проверяться по canonical names, а не только по позиции.
+
+**Научные последствия.** Неправильный порядок меняет вычитаемую фазу и знак признаков; при данных этого датасета есть риск только при изменении схемы/новых файлах, поэтому guard обязателен. Организаторская семантика `air/analyte/purge` в этом контексте не подтверждена отдельным документом.
+
+**Необходимый тест.** Synthetic файлы с альтернативными порядками и именами; проверить guard, маппинг ролей и compensation; реальные 6 021 файлов уже дают фактический порядок, но не laboratory reference. Реализован config regression guard и full 6 021 order validation; отдельный synthetic guard/reject для будущей phase segmentation ещё должен быть добавлен вместе с этим transforms слоем.
+
+**Статус:** **DECIDED (project; observed data + config guard + full 6 021 order validation, 19.12.2026).** Это project contract для локальной реконструкции, не подтверждение organizer semantics; runtime phase-order guard в segmentation остаётся частью следующего слоя.
+
+---
+
+## 14. Channel-to-feature mapping
+
+**Текущая реализация.** [contracts.py](../src/torch_native/contracts.py): вход `[36, 100]`; cooling rows 0–16 (+ mask 17), heating rows 18–34 (+ mask 35); flatten to 3600 в [model.py](../src/torch_native/model.py). [features.py](../src/torch_native/preprocessing/features.py) собирает через `CompensatedBlock` и shared masks. Per-channel mapping в новом orchestration не реализован.
+
+**Письменное описание.** 17 каналов R1–R17, две группы cooling/heating, общие mask rows, форма `(36, 100)`.
+
+**Противоречия.** Описание layout согласуется с legacy, но `empty channel` semantics и per-channel validity не определены; organizer говорит, что пустые каналы допустимы. Legacy заполняет отсутствующие R через ADC_MAX и сохраняет 17-канальный layout; torch-native примитивы требуют явного выбора.
+
+**Известные данные.** PT-004D: 11 полностью пустых R-каналов (R3–R10, R13–R15); активные каналы по Pack различаются: Pack_1 — R1, R2, R11, R12, R16, R17; Pack_2/3 — R1, R2, R11, R12; Pack_4 — R1, R2. Частично заполненные активные каналы тоже имеют missing. Feature cache нового pipeline не строился.
+
+**Возможные решения.** (a) сохранить фиксированные 17 каналов и маскировать отсутствующие; (b) per-Pack active-channel mapping; (c) per-channel validity mask; (d) не менять layout до решения; (e) отдельно валидировать channel identity между A/B и Pack. Решение не выбрано.
+
+**Научные последствия.** Изменение mapping меняет все 3600 входов и совместимость с checkpoint; cross-Pack переносы сравнивают разные активные каналы; shared masks смешивают temperature validity и channel presence.
+
+**Необходимый тест.** Synthetic R values в известных позициях; проверить mapping rows/blocks/flatten; empty/partial channels; per-Pack masks; сохранить отсутствие NaN; сравнить с legacy как diagnostic.
+
+**Статус:** **PROVISIONAL** — layout реализован по описанию и legacy, но empty-channel/per-channel semantics и organizer parity не утверждены.
+
+---
+
+## 15. Unknown nonempty UserLabel
+
+**Текущая реализация.** Известные phase aliases (`воздух/аналит/продувка/air/analyte/purge`, casefold) канонизируются; unknown nonempty label сохраняется в `raw_user_labels`, а `_canonical_phase` возвращает stripped raw string. Поэтому при одинаковых unknown labels текущий код может выдать `LABELED` с raw phase; mixed unknown/known или blank+unknown дают `AMBIGUOUS`. В full 6 021 validation unknown nonempty phase labels = **0 groups / 0 rows**, поэтому guard 1 прошёл фактически, но **не является fail-closed code invariant** для будущих данных.
+
+**Решение/статус.** **UNKNOWN/PROVISIONAL.** Unknown nonempty labels не утверждены как phase label; до расширения датасета нужна явная fail-closed/`AMBIGUOUS` policy + synthetic tests. В рамках full validation код не изменялся, поскольку фактических нарушений не было; это ограничение зафиксировано, а не скрыто.
+
+---
+
+## 16. Process phase vs seven-class classification target
+
+**Разграничение (project clarification, DECIDED).**
+- `UserLabel` phase (`purge`, `analyte`, `air`) — временная process-phase роль внутри measurement для будущей segmentation/compensation; это **не** seven-class target.
+- Seven-class target contract: Pack-scoped classes `air`, `Analyte_1`…`Analyte_6`; источник — manifest `run_type`, а не phase label и не filename.
+
+**Следствия.**
+- Не маппить process-phase `air` в supervised class `air` и не выводить `Analyte_k` из phase `analyte`; class assignment остаётся за manifest.
+- `AnnotationStatus` (`LABELED/UNLABELED/AMBIGUOUS`) — не class labels; `AMBIGUOUS` не входит в `CLASS_NAMES`; numeric groups с `AMBIGUOUS`/`UNLABELED` не получают класс через phase.
+- Phase segmentation/compensation должна использовать canonical phase labels и явный guard порядка; seven-class training/inference остаётся на manifest `run_type`.
+- Это project clarification, не подтверждение organizer phase semantics.
+
+---
+
+## 17. Phase segmentation integration (19.12.2026)
+
+**Реализация.** [segmentation.py](../src/torch_native/preprocessing/segmentation.py) расширен `segment_timestamp_groups(grouped, *, tie_break_policy, threshold_c=0.2)`, типами `PhaseSegment`, `PhaseSegmentationResult`, `PhaseSegmentStatus` и ошибкой `PhaseSegmentationError`. API принимает `TimestampGroupNormalizationResult` и сохраняет исходные `TimestampGroup` (numeric + annotation + Timestamp) в `result.groups`; `result.numeric_records`, `result.annotations` и `segment.groups` сохраняют связь по Timestamp.
+
+**Правила сегментации.**
+- Continuous LABELED blocks группируются по `(phase, cycle)`; смена phase/cycle или встреча `AMBIGUOUS`/`UNLABELED` завершает блок. Блоки не склеиваются через gaps.
+- `AMBIGUOUS`/`UNLABELED` никогда не являются фазовыми группами и не удаляют numeric records.
+- Для каждого блока температура = mean выбранных `NumericTimestampRecord.temperature_values`; longest cooling/heating sweeps ищутся через существующий `find_longest_directional_sweep` с порогом 0.2 °C и **обязательным явным** `tie_break_policy`.
+- Неполный sweep получает `PhaseSegmentStatus`: `MISSING_COOLING_SWEEP`, `MISSING_HEATING_SWEEP` или `MISSING_BOTH_SWEEPS`; `feature_ready` false.
+- `phase_order_valid` требует все три фазы purge→analyte→air в first-appearance порядке и non-decreasing phase sequence; `cycle_sequence` хранит cycle отдельно; `missing_phases` фиксирует отсутствующие фазы. `result.feature_ready` требует ровно 3 блока, валидный порядок и оба sweep в каждом.
+- Unknown nonempty phase в LABELED и LABELED без normalized cycle fail closed (`PhaseSegmentationError`). Нормализация при этом не менялась; её fallback для unknown labels остаётся открытым пунктом #15.
+
+**Проверка.** 10 synthetic tests в [test_phase_segmentation.py](../tests/torch_native/test_phase_segmentation.py): normal phases, AMBIGUOUS/UNLABELED gaps, no merging, numeric preservation, wrong order, different cycle, unknown phase, missing cycle, explicit tie-break earliest/latest, missing directional sweeps. `py_compile` exit 0; torch-native suite **229/229 OK**. Полный real-data segmentation/cache/training не запускались.
+
+**Открытые решения.** `sweep_tie_break_policy` в `PreprocessingSpec` остаётся unresolved (API требует аргумент; tests покрывают оба варианта); семантика нескольких cycle/повторных блоков и split-phase зафиксирована как non-decreasing phase sequence + строгий `feature_ready` (3 блока); политика unknown labels на normalization boundary и downstream использование неполных sweep-групп ещё не утверждены.
+
+---
+
+## Открытые вопросы и следующий шаг
+
+- **Факты, которые уже можно считать установленными:** PT-004D counts/accounting; фактический порядок фаз purge → analyte → air, `cycle=1`, 3 phase groups во всех 6 021 файлах; 11 полностью пустых R-каналов; 5 551 файл с out-of-ADC warning; quantities duplicate Timestamp и их конфликтные характеристики — по отдельному audit-отчёту. Новый grouped numeric/annotation contract реализован, покрыт 16 synthetic tests и **полным 6 021-файловым validation 19.12.2026** (0 file errors, все expected counts, 10/10 guards, numeric checks, phase order всех файлов); config guard добавлен; raw numeric preservation audit — 0 mismatches на всех 13 855 216 группах. Ограниченный smoke 8 файлов — исторический промежуточный шаг. Per-sensor A/B accepted/missing denominators отсутствуют в предыдущих aggregate reports: их labeled/unlabeled totals — фактические результаты, shared-агрегаты совпали. **Phase segmentation integration (19.12.2026):** `segment_timestamp_groups` реализован, 10 synthetic tests, torch-native suite 229/229 OK; полный real-data segmentation не запускался.
+- **Нельзя закрыть без решения/данных:** compensation direction; interpolation domain; monotonicity; filter application/edge/short-series; sampling frequency/resampling; missing-R/ADC feature handling; per-channel validity feature policy; UserLabel repair; unknown nonempty UserLabel fail-closed policy на normalization boundary (segmentation сейчас fail closed); `sweep_tie_break_policy`; семантика split-phase/нескольких cycle и downstream использование неполных sweep-групп; channel-to-feature mapping. Organizer parity семантики фаз и preprocessing не подтверждена.
+- **Рекомендуемый порядок работы:** (1) full-data validation grouped API завершён; дальнейшие общие normalization audits не требуются; (2) phase segmentation на grouped contract реализована и покрыта synthetic tests; (3) следующий шаг — интегрировать полученные sweep bounds в filtering/interpolation/compensation только после фиксации их unresolved policies; (4) до расширения датасета закрыть unknown-label fail-closed policy на normalization boundary и unresolved feature policies; (5) версионированный feature cache и 7-class paired baseline — после этих решений.
+- Legacy [src/preprocessing.py](../src/preprocessing.py), EXP-001–013, старые NPZ/cache и отчёты не изменяются этим реестром.

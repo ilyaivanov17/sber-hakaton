@@ -1,13 +1,25 @@
 """Torch-native MOX preprocessing primitives."""
 from src.torch_native.preprocessing.normalization import (
+    AnnotationStatus,
     CHANNEL_NAMES,
+    NumericTimestampRecord,
+    OBSERVED_PHASE_CYCLE,
+    OBSERVED_PHASE_ORDER,
+    PHASE_ALIASES,
     RawMeasurementRecord,
     RawRowIssue,
     RawRowNormalizationError,
     RawRowNormalizationResult,
     RawRowNormalizationSummary,
+    ResistanceStatus,
+    TimestampAnnotation,
+    TimestampGroup,
+    TimestampGroupNormalizationResult,
+    TimestampGroupNormalizationSummary,
     normalize_raw_measurement_csv,
     normalize_raw_measurement_rows,
+    normalize_timestamp_groups,
+    normalize_timestamp_groups_csv,
 )
 from src.torch_native.preprocessing.csv_reader import (
     RawCSVReadError,
@@ -33,8 +45,13 @@ from src.torch_native.preprocessing.features import (
     resistance_to_conductance,
 )
 from src.torch_native.preprocessing.segmentation import (
+    PhaseSegment,
+    PhaseSegmentStatus,
+    PhaseSegmentationError,
+    PhaseSegmentationResult,
     SweepBounds,
     find_longest_directional_sweep,
+    segment_timestamp_groups,
     select_sweep,
 )
 from src.torch_native.preprocessing.spec import (
@@ -44,9 +61,18 @@ from src.torch_native.preprocessing.spec import (
 )
 
 __all__ = [
+    "AnnotationStatus",
     "CompensatedBlock",
     "InterpolatedSegment",
     "DEFAULT_PREPROCESSING_SPEC",
+    "NumericTimestampRecord",
+    "OBSERVED_PHASE_CYCLE",
+    "PhaseSegment",
+    "PhaseSegmentStatus",
+    "PhaseSegmentationError",
+    "PhaseSegmentationResult",
+    "OBSERVED_PHASE_ORDER",
+    "PHASE_ALIASES",
     "PreprocessingSpec",
     "PreprocessingSpecError",
     "CHANNEL_NAMES",
@@ -55,8 +81,15 @@ __all__ = [
     "RawRowNormalizationError",
     "RawRowNormalizationResult",
     "RawRowNormalizationSummary",
+    "ResistanceStatus",
+    "TimestampAnnotation",
+    "TimestampGroup",
+    "TimestampGroupNormalizationResult",
+    "TimestampGroupNormalizationSummary",
     "normalize_raw_measurement_csv",
     "normalize_raw_measurement_rows",
+    "normalize_timestamp_groups",
+    "normalize_timestamp_groups_csv",
     "RawCSVReadError",
     "RawCSVReadResult",
     "RawCSVInspectionResult",
@@ -69,6 +102,7 @@ __all__ = [
     "cubic_spline_interpolate",
     "interpolate_resistance_segment",
     "find_longest_directional_sweep",
+    "segment_timestamp_groups",
     "resistance_to_conductance",
     "read_raw_measurement_csv",
     "validate_raw_measurement_columns",

@@ -1,0 +1,353 @@
+from __future__ import annotations
+
+import tempfile
+import unittest
+from pathlib import Path
+
+from src.torch_native.preprocessing import (
+    AnnotationStatus,
+    PhaseSegmentStatus,
+    PhaseSegmentationError,
+    SweepBounds,
+    normalize_timestamp_groups_csv,
+    segment_timestamp_groups,
+)
+
+
+HEADER = "Timestamp,UserLabel,Chip_T0_C,Chip_T1_C,R1,R2\n"
+BOTH_SWEEPS_TEMPS = [10.0, 11.0, 12.0, 12.0, 11.0, 10.0]
+SPLIT_PHASE_TEMPS = [10.0, 11.0, 12.0, 11.0]
+
+
+def _phase_rows(
+    start_timestamp: int,
+    phase: str,
+    cycle: str,
+    temperatures: list[float],
+) -> list[tuple[int, str, float]]:
+    return [
+        (start_timestamp + index * 1000, f"{phase}, cycle {cycle}", temperature)
+        for index, temperature in enumerate(temperatures)
+    ]
+
+
+class TestPhaseSegmentation(unittest.TestCase):
+    def _normalize(self, rows: list[tuple[int, str, float]]):
+        lines = [
+            f'{timestamp},"{label}",{temperature},{temperature},,\n'
+            for timestamp, label, temperature in rows
+        ]
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "measurement.csv"
+            path.write_text(HEADER + "".join(lines), encoding="utf-8")
+            return normalize_timestamp_groups_csv(path)
+
+    def _segment(self, rows: list[tuple[int, str, float]], tie: str = "earliest"):
+        return segment_timestamp_groups(
+            self._normalize(rows),
+            tie_break_policy=tie,
+        )
+
+    def _three_phase_rows(
+        self,
+        order: tuple[str, str, str] = ("purge", "analyte", "air"),
+    ) -> list[tuple[int, str, float]]:
+        rows: list[tuple[int, str, float]] = []
+        for index, phase in enumerate(order):
+            rows += _phase_rows(
+                1000 + index * 10000,
+                phase,
+                "1",
+                BOTH_SWEEPS_TEMPS,
+            )
+        return rows
+
+    def test_normal_three_phase_sequence_is_feature_ready(self) -> None:
+        grouped = self._normalize(self._three_phase_rows())
+        result = segment_timestamp_groups(
+            grouped,
+            tie_break_policy="earliest",
+        )
+
+        self.assertEqual(result.segment_count, 3)
+        self.assertEqual(result.phase_sequence, ("purge", "analyte", "air"))
+        self.assertEqual(result.cycle_sequence, ("1", "1", "1"))
+        self.assertEqual(result.phase_order, ("purge", "analyte", "air"))
+        self.assertEqual(result.missing_phases, ())
+        self.assertTrue(result.phase_order_valid)
+        self.assertTrue(result.feature_ready)
+        self.assertEqual(result.groups, grouped.groups)
+        self.assertEqual(result.numeric_records, grouped.numeric_records)
+        self.assertEqual(result.annotations, grouped.annotations)
+
+        for segment in result.segments:
+            self.assertEqual(segment.diagnostic_status, PhaseSegmentStatus.FEATURE_READY)
+            self.assertEqual(segment.heating_sweep, SweepBounds("heating", 0, 3))
+            self.assertEqual(segment.cooling_sweep, SweepBounds("cooling", 3, 6))
+            self.assertEqual(segment.missing_directions, ())
+            self.assertEqual(
+                [group.numeric.timestamp_ms for group in segment.groups],
+                list(segment.timestamp_ms),
+            )
+            self.assertEqual(
+                [annotation.phase for annotation in segment.annotations],
+                [segment.phase] * segment.group_count,
+            )
+
+    def test_ambiguous_middle_of_phase_breaks_block(self) -> None:
+        rows = _phase_rows(1000, "purge", "1", BOTH_SWEEPS_TEMPS)
+        rows += _phase_rows(10000, "analyte", "1", SPLIT_PHASE_TEMPS)
+        rows += [
+            (20000, "", 10.0),
+            (20000, "analyte, cycle 1", 10.0),
+        ]
+        rows += _phase_rows(30000, "analyte", "1", SPLIT_PHASE_TEMPS)
+        rows += _phase_rows(40000, "air", "1", BOTH_SWEEPS_TEMPS)
+
+        grouped = self._normalize(rows)
+        result = segment_timestamp_groups(grouped, tie_break_policy="earliest")
+
+        self.assertEqual(result.segment_count, 4)
+        self.assertEqual(
+            result.phase_sequence,
+            ("purge", "analyte", "analyte", "air"),
+        )
+        self.assertEqual(result.phase_order, ("purge", "analyte", "air"))
+        self.assertTrue(result.phase_order_valid)
+        self.assertFalse(result.feature_ready)
+        self.assertEqual(
+            [segment.group_count for segment in result.segments],
+            [6, 4, 4, 6],
+        )
+        self.assertEqual(result.segments[1].phase, "analyte")
+        self.assertEqual(result.segments[2].phase, "analyte")
+        self.assertLess(
+            result.segments[1].timestamp_ms[-1],
+            result.segments[2].timestamp_ms[0],
+        )
+
+        gap_groups = [
+            group for group in result.groups if group.numeric.timestamp_ms == 20000
+        ]
+        self.assertEqual(len(gap_groups), 1)
+        self.assertEqual(gap_groups[0].annotation.status, AnnotationStatus.AMBIGUOUS)
+        self.assertNotIn(
+            20000,
+            {
+                timestamp
+                for segment in result.segments
+                for timestamp in segment.timestamp_ms
+            },
+        )
+        self.assertEqual(result.group_count, grouped.group_count)
+
+    def test_unlabeled_middle_of_phase_breaks_block(self) -> None:
+        rows = _phase_rows(1000, "purge", "1", BOTH_SWEEPS_TEMPS)
+        rows += _phase_rows(10000, "analyte", "1", SPLIT_PHASE_TEMPS)
+        rows += [(20000, "", 10.0)]
+        rows += _phase_rows(30000, "analyte", "1", SPLIT_PHASE_TEMPS)
+        rows += _phase_rows(40000, "air", "1", BOTH_SWEEPS_TEMPS)
+
+        grouped = self._normalize(rows)
+        result = segment_timestamp_groups(grouped, tie_break_policy="earliest")
+
+        self.assertEqual(result.segment_count, 4)
+        self.assertEqual(
+            result.phase_sequence,
+            ("purge", "analyte", "analyte", "air"),
+        )
+        self.assertEqual(
+            [segment.group_count for segment in result.segments],
+            [6, 4, 4, 6],
+        )
+        self.assertTrue(result.phase_order_valid)
+        self.assertFalse(result.feature_ready)
+
+        gap_groups = [
+            group for group in result.groups if group.numeric.timestamp_ms == 20000
+        ]
+        self.assertEqual(len(gap_groups), 1)
+        self.assertEqual(gap_groups[0].annotation.status, AnnotationStatus.UNLABELED)
+        self.assertNotIn(
+            20000,
+            {
+                timestamp
+                for segment in result.segments
+                for timestamp in segment.timestamp_ms
+            },
+        )
+
+    def test_all_numeric_records_preserved_across_unlabeled_and_ambiguous_gaps(self) -> None:
+        rows = _phase_rows(1000, "purge", "1", BOTH_SWEEPS_TEMPS)
+        rows += [(10000, "", 10.0)]
+        rows += _phase_rows(11000, "analyte", "1", BOTH_SWEEPS_TEMPS)
+        rows += [
+            (20000, "", 10.0),
+            (20000, "air, cycle 1", 10.0),
+        ]
+        rows += _phase_rows(21000, "air", "1", BOTH_SWEEPS_TEMPS)
+
+        grouped = self._normalize(rows)
+        result = segment_timestamp_groups(grouped, tie_break_policy="earliest")
+
+        self.assertEqual(result.group_count, grouped.group_count)
+        self.assertEqual(result.groups, grouped.groups)
+        self.assertEqual(result.numeric_records, grouped.numeric_records)
+        self.assertEqual(result.annotations, grouped.annotations)
+        self.assertEqual(
+            [group.numeric.timestamp_ms for group in result.groups],
+            [1000, 2000, 3000, 4000, 5000, 6000, 10000, 11000, 12000,
+             13000, 14000, 15000, 16000, 20000, 21000, 22000, 23000,
+             24000, 25000, 26000],
+        )
+        self.assertEqual(result.segment_count, 3)
+        self.assertEqual(result.phase_sequence, ("purge", "analyte", "air"))
+        self.assertTrue(result.feature_ready)
+        segment_timestamps = {
+            timestamp
+            for segment in result.segments
+            for timestamp in segment.timestamp_ms
+        }
+        self.assertNotIn(10000, segment_timestamps)
+        self.assertNotIn(20000, segment_timestamps)
+        self.assertEqual(
+            {
+                group.annotation.status
+                for group in result.groups
+                if group.numeric.timestamp_ms in (10000, 20000)
+            },
+            {AnnotationStatus.UNLABELED, AnnotationStatus.AMBIGUOUS},
+        )
+
+    def test_wrong_phase_order_is_not_feature_ready(self) -> None:
+        result = self._segment(
+            self._three_phase_rows(("air", "analyte", "purge"))
+        )
+        self.assertEqual(result.phase_sequence, ("air", "analyte", "purge"))
+        self.assertEqual(result.phase_order, ("air", "analyte", "purge"))
+        self.assertEqual(result.missing_phases, ())
+        self.assertFalse(result.phase_order_valid)
+        self.assertFalse(result.feature_ready)
+
+    def test_cycle_change_starts_a_new_segment_and_cycle_is_preserved(self) -> None:
+        rows = _phase_rows(1000, "purge", "1", BOTH_SWEEPS_TEMPS)
+        rows += _phase_rows(10000, "purge", "2", BOTH_SWEEPS_TEMPS)
+        rows += _phase_rows(20000, "analyte", "2", BOTH_SWEEPS_TEMPS)
+        rows += _phase_rows(30000, "air", "2", BOTH_SWEEPS_TEMPS)
+
+        result = self._segment(rows)
+        self.assertEqual(result.segment_count, 4)
+        self.assertEqual(result.phase_sequence, ("purge", "purge", "analyte", "air"))
+        self.assertEqual(result.cycle_sequence, ("1", "2", "2", "2"))
+        self.assertEqual(result.phase_order, ("purge", "analyte", "air"))
+        self.assertTrue(result.phase_order_valid)
+        self.assertFalse(result.feature_ready)
+        self.assertEqual([segment.cycle for segment in result.segments], ["1", "2", "2", "2"])
+        self.assertEqual(
+            [segment.group_count for segment in result.segments],
+            [6, 6, 6, 6],
+        )
+
+    def test_unknown_nonempty_phase_fails_closed(self) -> None:
+        grouped = self._normalize(
+            _phase_rows(1000, "unknown", "1", BOTH_SWEEPS_TEMPS)
+        )
+        self.assertEqual(
+            grouped.groups[0].annotation.status,
+            AnnotationStatus.LABELED,
+        )
+        with self.assertRaisesRegex(
+            PhaseSegmentationError,
+            "Unknown nonempty phase",
+        ):
+            segment_timestamp_groups(grouped, tie_break_policy="earliest")
+
+    def test_labeled_without_cycle_fails_closed(self) -> None:
+        rows = [
+            (1000 + index * 1000, "purge", temperature)
+            for index, temperature in enumerate(BOTH_SWEEPS_TEMPS)
+        ]
+        grouped = self._normalize(rows)
+        self.assertEqual(
+            grouped.groups[0].annotation.status,
+            AnnotationStatus.LABELED,
+        )
+        with self.assertRaisesRegex(
+            PhaseSegmentationError,
+            "no normalized cycle",
+        ):
+            segment_timestamp_groups(grouped, tie_break_policy="earliest")
+
+    def test_tie_break_policy_is_explicit_and_applied_to_equal_runs(self) -> None:
+        temperatures = [
+            0.0, 1.0, 2.0, 2.1, 2.2, 3.2, 4.2,
+            3.2, 2.2, 2.1, 2.0, 1.0, 0.0,
+        ]
+        grouped = self._normalize(
+            _phase_rows(1000, "purge", "1", temperatures)
+        )
+
+        with self.assertRaises(TypeError):
+            segment_timestamp_groups(grouped)  # type: ignore[call-arg]
+
+        earliest = segment_timestamp_groups(
+            grouped,
+            tie_break_policy="earliest",
+        )
+        latest = segment_timestamp_groups(
+            grouped,
+            tie_break_policy="latest",
+        )
+        for result in (earliest, latest):
+            self.assertEqual(result.segment_count, 1)
+            self.assertEqual(result.segments[0].diagnostic_status, PhaseSegmentStatus.FEATURE_READY)
+            self.assertEqual(result.direction_threshold_c, 0.2)
+
+        self.assertEqual(
+            earliest.segments[0].heating_sweep,
+            SweepBounds("heating", 0, 3),
+        )
+        self.assertEqual(
+            earliest.segments[0].cooling_sweep,
+            SweepBounds("cooling", 6, 9),
+        )
+        self.assertEqual(
+            latest.segments[0].heating_sweep,
+            SweepBounds("heating", 4, 7),
+        )
+        self.assertEqual(
+            latest.segments[0].cooling_sweep,
+            SweepBounds("cooling", 10, 13),
+        )
+        self.assertEqual(earliest.sweep_tie_break_policy, "earliest")
+        self.assertEqual(latest.sweep_tie_break_policy, "latest")
+
+    def test_missing_directional_sweeps_get_explicit_diagnostics(self) -> None:
+        rows = _phase_rows(1000, "purge", "1", [10.0, 11.0, 12.0, 13.0])
+        rows += _phase_rows(10000, "analyte", "1", [13.0, 12.0, 11.0, 10.0])
+        rows += _phase_rows(20000, "air", "1", BOTH_SWEEPS_TEMPS)
+
+        result = self._segment(rows)
+        self.assertEqual(result.segment_count, 3)
+        self.assertTrue(result.phase_order_valid)
+        self.assertFalse(result.feature_ready)
+        self.assertEqual(
+            [segment.diagnostic_status for segment in result.segments],
+            [
+                PhaseSegmentStatus.MISSING_COOLING_SWEEP,
+                PhaseSegmentStatus.MISSING_HEATING_SWEEP,
+                PhaseSegmentStatus.FEATURE_READY,
+            ],
+        )
+        self.assertEqual(
+            [segment.missing_directions for segment in result.segments],
+            [("cooling",), ("heating",), ()],
+        )
+        self.assertEqual(result.segments[0].cooling_sweep, None)
+        self.assertEqual(result.segments[0].heating_sweep, SweepBounds("heating", 0, 4))
+        self.assertEqual(result.segments[1].cooling_sweep, SweepBounds("cooling", 0, 4))
+        self.assertEqual(result.segments[1].heating_sweep, None)
+
+
+if __name__ == "__main__":
+    unittest.main()
