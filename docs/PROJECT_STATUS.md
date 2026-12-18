@@ -2,7 +2,7 @@
 
 **Дата актуализации:** 18.12.2026  
 **Рабочая ветка эксперимента:** exp011-model-development (EXP-011 full run reviewed; aggregate reports committed as 70a1f66).
-**Последняя завершённая модельная оценка:** EXP-011 — 12 outer folds, 384 metric rows, 78 048 predictions, 144 tuning rows, 0 errors; 48/48 SVC baseline parity rows, max |ΔBA| = 0. **Последний диагностический аудит:** EXP-010 — 58 536 OOF predictions, 879 integrity checks / 0 errors. **Текущий этап:** EXP-012 — date-aware refinement ExtraTrees; production preprocessing и baseline не менялись.
+**Последняя завершённая модельная оценка:** EXP-011 — 12 outer folds, 384 metric rows, 78 048 predictions, 144 tuning rows, 0 errors; 48/48 SVC baseline parity rows, max |ΔBA| = 0. **Последний диагностический аудит:** EXP-010 — 58 536 OOF predictions, 879 integrity checks / 0 errors. **Текущий этап:** аудит соответствия официальным требованиям и сверка preprocessing; EXP-012 приостановлен до проверки оригинального example_run.ipynb и разъяснения split/target-data/inference.
 **Следующая официальная дата загрузки решения по текущему README:** 11.01.2027 23:59 МСК; защита — 30.01.2027. Сверить даты с последней версией положения.
 
 Подробный устойчивый контекст: [PROJECT_CONTEXT.md](PROJECT_CONTEXT.md).
@@ -13,7 +13,7 @@
 
 EXP-002 (температурная калибровка классификатора) не дал устойчивого улучшения. EXP-003 выполнен на всех 535 eligible-парах Pack_4: независимый per-sensor selector на полном потоке подтверждает низкий температурный overlap (42.63% cooling, 31.57% heating). Перебор альтернативных runs повышает медиану лишь до 42.64% и 35.98%, поэтому дальнейший подбор run selector малоперспективен. У выбранных окон B медианные длительности и температурные размахи примерно вдвое меньше, чем у A; постоянный signed temperature offset не объясняет расхождение.
 
-EXP-004 завершён: EXP-004A дал локальные улучшения same-sensor controls, но не стал новым baseline; EXP-004B не дал общего выигрыша. EXP-005 подтвердил временную близость candidate sessions на 2 439 парах, но не доказал physical session leakage. EXP-006 проверил embargo 0/30/60 минут: cross-sensor BA практически не изменился, same-sensor controls немного снизились; 0-minute run точно повторил baseline. Текущий шаг EXP-007 раздельно измеряет сигналовый shift, mask disagreement, class separability и связь с OOF errors. Baseline cache и production preprocessing не менять.
+EXP-004 завершён: EXP-004A дал локальные улучшения same-sensor controls, но не стал новым baseline; EXP-004B не дал общего выигрыша. EXP-005 подтвердил временную близость candidate sessions на 2 439 парах, но не доказал physical session leakage. EXP-006 проверил embargo 0/30/60 минут: cross-sensor BA практически не изменился, same-sensor controls немного снизились; 0-minute run точно повторил baseline. EXP-007–011 завершены; их результаты описаны ниже и в отдельных experiment-документах. Текущий приоритет — проверка соответствия официальной постановке, не новый model sweep. Baseline cache и production preprocessing не менять.
 
 ## 2. Выполнено
 
@@ -305,6 +305,21 @@ Balanced Accuracy, среднее по outer folds, только `baseline_full`
 - `train_top2` не универсально лучше `baseline_full`; RBF tuning также не даёт стабильного cross-sensor выигрыша.
 - Cross-sensor BA остаётся низкой и pack-/direction-dependent. Результат exploratory, не production baseline.
 
-### Следующий шаг: EXP-012
-Провести узкую date-aware проверку ExtraTrees: небольшой заранее определённый параметрический grid, inner CV только по acquisition dates внутри outer TRAIN, прежние outer folds и SVC baseline control. При отсутствии валидного inner CV использовать зафиксированный fallback; A→B/B→A оценивать отдельно. Начать с `baseline_full`; не менять production preprocessing и не использовать outer TEST для выбора параметров.
+### Следующий шаг: official compliance gate
+EXP-012 отложен. Сначала найти и сверить оригинальный example_run.ipynb/transform classes, получить от организаторов официальный split и агрегацию BA₁/BA₂, правила target-data/calibration, направления переноса и ответ по допустимости scikit-learn. Подробная матрица: [docs/official/COMPLIANCE_AUDIT_2026-12-18.md](official/COMPLIANCE_AUDIT_2026-12-18.md). До закрытия этих вопросов не запускать EXP-012 и target adaptation.
 
+
+
+## 14. Официальные требования и блокирующие вопросы (18.12.2026)
+
+Текст конкурсного задания, положения и технического описания извлечён и проверен. Подробная матрица «требование → реализация → доказательство → пробел» находится в [docs/official/COMPLIANCE_AUDIT_2026-12-18.md](official/COMPLIANCE_AUDIT_2026-12-18.md).
+
+Основные выводы:
+- Официальный baseline описывает 168–395 °C, 100 точек, G=1/R, маски и компенсацию air − p2. Слайд технического описания показывает противоположный знак p2 − p2_air; требуется parity-check с оригинальным notebook.
+- src/preprocessing.py остаётся независимой реконструкцией. Оригинальный example_run.ipynb в текущем дереве GitHub отсутствует.
+- Собственные 12 leave-one-date-out folds не являются подтверждённым official hidden-test protocol; split, BA₁/BA₂, направления и агрегация будут уточнены организаторами.
+- Target unlabeled/calibration access не подтверждён. Не использовать target adaptation до ответа.
+- Документы называют PyTorch/TensorFlow, а текущая реализация использует scikit-learn; нужна явная трактовка организаторов.
+- По EXP-011 модельные результаты остаются исследовательскими. EXP-012 отложен до закрытия этих вопросов.
+
+Официальные сроки: сдача 11.01.2027, 23:59 МСК; очный финал 30.01.2027. Раздел 11 Положения предусматривает широкую безвозмездную неисключительную лицензию; согласие каждого правообладателя команды и перечень сторонних компонентов нужно проверить до отправки.
