@@ -1,7 +1,7 @@
 # Архитектура финального PyTorch-only pipeline
 
 **Дата:** 18.12.2026  
-**Статус:** PT-001–PT-003, PT-005A–PT-005D и PT-006 локально проверены пользователем; PT-006 прошёл 99/99 tests и 7 CUDA tests. PT-004A partial implementation опубликована: versioned spec, torch-native segmentation, conductance, explicit compensation и feature layout + 23 synthetic tests; локальная проверка PT-004A ожидается. CSV reader/repair, Butterworth filter и cubic interpolation ещё не реализованы; official preprocessing parity не подтверждён.
+**Статус:** PT-001–PT-003, PT-005A–PT-005D и PT-006 локально проверены пользователем; PT-006 прошёл 99/99 tests и 7 CUDA tests. PT-004A partial implementation опубликована: versioned spec, torch-native segmentation with explicit tie policy, conductance, explicit compensation и feature layout + 25 synthetic tests; локальная проверка PT-004A ожидается. CSV reader/repair, Butterworth filter и cubic interpolation ещё не реализованы; official preprocessing parity не подтверждён.
 **Рабочая ветка:** `exp011-model-development`  
 **Связанный план:** [WORK_PLAN_PYTORCH_ONLY.md](WORK_PLAN_PYTORCH_ONLY.md)
 
