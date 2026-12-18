@@ -13,7 +13,8 @@ class PreprocessingSpecError(ValueError):
 
 _FILTER_APPLICATIONS = {"zero_phase_filtfilt", "causal"}
 _SWEEP_TIE_BREAK_POLICIES = {"earliest", "latest"}
-_SHORT_FILTER_POLICIES = {"reject", "skip", "reflect_pad"}
+_SHORT_FILTER_POLICIES = {"reject", "skip"}
+_FILTER_EDGE_POLICIES = {"steady_state", "zero_state", "reflect_pad"}
 _INTERPOLATION_DOMAINS = {"resistance", "conductance"}
 _MONOTONICITY_POLICIES = {"reject", "drop_non_increasing"}
 _COMPENSATION_DIRECTIONS = {"air_minus_cycle2", "cycle2_minus_air"}
@@ -40,6 +41,9 @@ class PreprocessingSpec:
     filter_cutoff_hz: float = 1.0
     filter_application: str | None = None
     short_filter_policy: str | None = None
+    filter_min_samples: int | None = None
+    filter_edge_policy: str | None = None
+    filter_pad_length: int | None = None
     interpolation_kind: str = "cubic"
     interpolation_domain: str | None = None
     monotonicity_policy: str | None = None
@@ -58,6 +62,10 @@ class PreprocessingSpec:
             raise PreprocessingSpecError("grid_points must be an integer >= 2.")
         if not isinstance(self.butterworth_order, int) or self.butterworth_order < 1:
             raise PreprocessingSpecError("butterworth_order must be a positive integer.")
+        if self.filter_min_samples is not None and (not isinstance(self.filter_min_samples, int) or self.filter_min_samples < 2):
+            raise PreprocessingSpecError("filter_min_samples must be an integer >= 2 when specified.")
+        if self.filter_pad_length is not None and (not isinstance(self.filter_pad_length, int) or self.filter_pad_length < 1):
+            raise PreprocessingSpecError("filter_pad_length must be a positive integer when specified.")
 
         numeric = {
             "adc_min_ohm": self.adc_min_ohm,
@@ -87,6 +95,13 @@ class PreprocessingSpec:
         self._validate_choice("sweep_tie_break_policy", self.sweep_tie_break_policy, _SWEEP_TIE_BREAK_POLICIES)
         self._validate_choice("filter_application", self.filter_application, _FILTER_APPLICATIONS)
         self._validate_choice("short_filter_policy", self.short_filter_policy, _SHORT_FILTER_POLICIES)
+        self._validate_choice("filter_edge_policy", self.filter_edge_policy, _FILTER_EDGE_POLICIES)
+        if self.filter_edge_policy == "reflect_pad" and self.filter_pad_length is None:
+            raise PreprocessingSpecError("filter_pad_length is required when filter_edge_policy is reflect_pad.")
+        if self.filter_edge_policy != "reflect_pad" and self.filter_pad_length is not None:
+            raise PreprocessingSpecError("filter_pad_length is only valid when filter_edge_policy is reflect_pad.")
+        if self.filter_application == "causal" and self.filter_edge_policy == "reflect_pad":
+            raise PreprocessingSpecError("reflect_pad is only supported for zero_phase_filtfilt filtering.")
         self._validate_choice("interpolation_domain", self.interpolation_domain, _INTERPOLATION_DOMAINS)
         self._validate_choice("monotonicity_policy", self.monotonicity_policy, _MONOTONICITY_POLICIES)
         self._validate_choice("compensation_direction", self.compensation_direction, _COMPENSATION_DIRECTIONS)
@@ -105,17 +120,36 @@ class PreprocessingSpec:
             "sweep_tie_break_policy",
             "filter_application",
             "short_filter_policy",
+            "filter_min_samples",
+            "filter_edge_policy",
             "interpolation_domain",
             "monotonicity_policy",
             "compensation_direction",
             "csv_repair_policy",
             "channel_validity_policy",
         )
-        return tuple(name for name in names if getattr(self, name) is None)
+        unresolved = [name for name in names if getattr(self, name) is None]
+        if self.filter_edge_policy == "reflect_pad" and self.filter_pad_length is None:
+            unresolved.append("filter_pad_length")
+        return tuple(unresolved)
 
     @property
     def is_executable(self) -> bool:
         return not self.unresolved_fields
+
+    @property
+    def filter_unresolved_fields(self) -> tuple[str, ...]:
+        names = ("filter_application", "short_filter_policy", "filter_min_samples", "filter_edge_policy")
+        unresolved = [name for name in names if getattr(self, name) is None]
+        if self.filter_edge_policy == "reflect_pad" and self.filter_pad_length is None:
+            unresolved.append("filter_pad_length")
+        return tuple(unresolved)
+
+    def require_filter_configured(self) -> "PreprocessingSpec":
+        if self.filter_unresolved_fields:
+            missing = ", ".join(self.filter_unresolved_fields)
+            raise PreprocessingSpecError("Temperature filter is not configured; explicitly set: " + missing)
+        return self
 
     def require_executable(self) -> "PreprocessingSpec":
         if self.unresolved_fields:
