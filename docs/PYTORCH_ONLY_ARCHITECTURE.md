@@ -1,7 +1,7 @@
 # Архитектура финального PyTorch-only pipeline
 
 **Дата:** 18.12.2026  
-**Статус:** PT-001 architecture, PT-002 primitives, PT-003 sensor-isolated IO, PT-005A fold validation, PT-005B MLP and PT-005C1 source-only training loop completed and verified by user; PT-005C2 safe inference checkpoint implemented, user verification pending; PT-004 preprocessing remains blocked on official reference.
+**Статус:** PT-001–PT-003 and PT-005A–PT-005C2 completed and verified by user; PT-005D fold/dataset/single-fold transfer inference implemented, user verification pending; PT-004 preprocessing remains blocked on official reference.
 **Рабочая ветка:** `exp011-model-development`  
 **Связанный план:** [WORK_PLAN_PYTORCH_ONLY.md](WORK_PLAN_PYTORCH_ONLY.md)
 
@@ -220,7 +220,19 @@ Feature manifest содержит следующие обязательные к
 - Model and normalizer are moved to the explicitly requested device after validation; model is returned in eval mode.
 - Save writes a temporary file in the destination directory and atomically replaces the target. Existing file overwrite is prohibited by default.
 - This is an inference artifact, not a resumable training snapshot: optimizer state is deliberately absent. Checkpoint stores only aggregate epoch history.
-- 13 synthetic tests cover round-trip predictions/state, direct weights_only load, validation-history round-trip, overwrite policy, identity mismatch, schema/payload/tensor corruption and CUDA round-trip. Local user compile/unit test confirmation is pending.
+- 13 synthetic tests cover round-trip predictions/state, direct weights_only load, validation-history round-trip, overwrite policy, identity mismatch, schema/payload/tensor corruption and CUDA round-trip. User confirmed py_compile and 81/81 total focused tests OK, including all 5 CUDA-specific tests.
+
+
+### Fold dataset and single-fold transfer inference (PT-005D)
+
+- io.py now provides load_sensor_by_reference(feature_root, expected_sample_id, relative_path, expected_sensor, expected_preprocessing_version). It performs safe relative-path resolution and tensor payload validation without requiring access to the full manifest row or its label.
+- dataset.py exposes two distinct data structures: SourceTrainBatch(sample_ids, class_labels, features, labels) and TargetTestBatch(sample_ids, features). The target structure has no label field by design.
+- Source labels are encoded only from the aligned FoldPlan.train_class_labels; source feature loading accesses only the selected source sensor path for train_sample_ids.
+- Target loading accesses only test_sample_ids and the selected target sensor path. The dataset loader does not access manifest class_label values or the opposite-sensor path. It validates Pack/date/status/preprocessing identity before opening the selected file.
+- inference.py exposes run_transfer_inference(): load source TRAIN → fit train_source_model() → load target TEST → apply the source-TRAIN normalizer → call single-sensor predict_classes(). It does not accept target labels, target TRAIN features, validation labels or paired target sensor tensors.
+- The runner requires distinct sensors, so it is limited to transfer directions A→B and B→A. Same-sensor diagnostics are outside this helper.
+- Synthetic tests use a Mapping guard that raises on any manifest class_label access and intentionally omit source TEST and target TRAIN tensor files. A→B, B→A, preprocessing mismatch, label-free target batches, path safety and CUDA inference are covered.
+- This is a one-fold integration helper only. Inner-date validation/tuning, outer-fold orchestration, TEST metric evaluation and CLI remain follow-up work. No real MOX data or feature cache was loaded.
 
 
 
@@ -275,9 +287,9 @@ Feature manifest содержит следующие обязательные к
 | `model.py` | single-sensor [N,36,100] forward; finite [N,6] logits; one-step synthetic optimizer update; inference mode restoration; deterministic initialization; CPU/CUDA smoke | invalid shape/masks/dropout, invalid logits, wrong device for inference |
 | `training.py` | source-only normalizer/class weights; finite epoch loss/gradients; fixed epoch mode; inner-validation BA early stopping; seeded same-device repeatability; single-sensor prediction | missing TRAIN/validation class, Pack/class mismatch, unpaired validation arguments, invalid config, malformed feature tensors |
 | `checkpoint.py` | safe weights_only round-trip; model/normalizer restoration; Pack/class/sensor/preprocessing identity gate; atomic save; CPU/CUDA restore | wrong task identity, schema/keys/state corruption, invalid normalizer/history, overwrite denied |
-| `io.py` / `dataset.py` | sensor-specific .pt round trip; metadata/schema validation; CPU dtype/shape preservation | missing file/key, wrong sensor/sample id, schema mismatch, corrupted tensor, prove source loader does not open target file |
+| `io.py` / `dataset.py` | sensor-specific .pt round trip; label-free reference loading; FoldPlan-aligned source TRAIN labels; selected-sensor source TRAIN and target TEST batches | unsafe path, missing file/key, wrong sensor/sample id, schema mismatch, corrupted tensor, manifest class_label access, target TRAIN/source TEST file access |
 | `preprocessing/*` | sweep order, direction/run boundaries, filter golden vectors, interpolation reference points, conductance, compensation and masks | missing segments, tied runs, non-monotonic temperature, insufficient grid support, missing/invalid resistance, edge behaviour |
-| `inference.py` | batch prediction from one sensor input, logits/prediction shapes, CPU/CUDA parity within tolerance | requires second sensor input, wrong shape, non-finite inputs, checkpoint schema mismatch |
+| `inference.py` | one-fold source-only fit followed by target-TEST-only A→B/B→A inference; Pack/class/sensor/preprocessing identity; CPU/CUDA prediction output | same-sensor control, target labels/target TRAIN API leakage, source TEST/target TRAIN file access, wrong feature schema or preprocessing identity |
 | dependency guard | AST scan only allowlisted imports in final modules; reject banned module imports and NumPy bridges | aliased imports, from-imports, dynamic direct calls if detectable |
 
 ### Дополнительные правила тестов
