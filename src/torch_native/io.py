@@ -341,6 +341,33 @@ def load_sensor_tensor(
     return features
 
 
+def load_sensor_by_reference(
+    feature_root: str | Path,
+    *,
+    expected_sample_id: str,
+    relative_path: str,
+    expected_sensor: str,
+    expected_preprocessing_version: str,
+) -> torch.Tensor:
+    """Load one selected-sensor tensor from a minimal reference without reading labels.
+
+    This lower-level API is used by dataset/inference integration, where TEST
+    class labels and the opposite-sensor path must remain inaccessible.
+    """
+    sensor = _validate_sensor(expected_sensor)
+    resolved_path = _resolve_under_root(
+        Path(feature_root),
+        relative_path,
+        f"feature_file_{sensor}",
+    )
+    return load_sensor_tensor(
+        resolved_path,
+        expected_sample_id=expected_sample_id,
+        expected_sensor=sensor,
+        expected_preprocessing_version=expected_preprocessing_version,
+    )
+
+
 def load_sensor_from_manifest(
     feature_root: str | Path,
     manifest_row: Mapping[str, Any],
@@ -349,18 +376,10 @@ def load_sensor_from_manifest(
     """Load only the selected sensor file; the opposite sensor path is not opened or stat'ed."""
     sensor = _validate_sensor(sensor)
     validated_row = validate_feature_manifest_rows([manifest_row])[0]
-    sample_id = validated_row["sample_id"]
-    preprocessing_version = validated_row["preprocessing_version"]
-    field_name = f"feature_file_{sensor}"
-    relative_path = validated_row[field_name]
-    resolved_path = _resolve_under_root(
-        Path(feature_root),
-        relative_path,
-        field_name,
-    )
-    return load_sensor_tensor(
-        resolved_path,
-        expected_sample_id=sample_id,
+    return load_sensor_by_reference(
+        feature_root,
+        expected_sample_id=validated_row["sample_id"],
+        relative_path=validated_row[f"feature_file_{sensor}"],
         expected_sensor=sensor,
-        expected_preprocessing_version=preprocessing_version,
+        expected_preprocessing_version=validated_row["preprocessing_version"],
     )
