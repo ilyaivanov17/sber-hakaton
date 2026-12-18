@@ -44,6 +44,15 @@ from src.torch_native.inference import (
     TransferInferenceResult,
     run_transfer_inference,
 )
+from src.torch_native.paired_transfer import (
+    PairedTransferInferenceResult,
+    PairedTransferPlan,
+    build_paired_transfer_plan,
+    evaluate_paired_transfer_result,
+    load_paired_source_train_batch,
+    load_paired_target_test_batch,
+    run_paired_transfer_inference,
+)
 from src.torch_native.model import (
     DEFAULT_DROPOUT,
     HIDDEN_FEATURES,
@@ -94,6 +103,8 @@ __all__ = [
     "SourceTrainBatch",
     "TargetTestBatch",
     "TransferInferenceResult",
+    "PairedTransferPlan",
+    "PairedTransferInferenceResult",
     "NormalizerState",
     "apply_normalizer",
     "build_confusion_matrix",
@@ -109,6 +120,11 @@ __all__ = [
     "load_source_train_batch",
     "load_target_test_batch",
     "run_transfer_inference",
+    "build_paired_transfer_plan",
+    "load_paired_source_train_batch",
+    "load_paired_target_test_batch",
+    "run_paired_transfer_inference",
+    "evaluate_paired_transfer_result",
     "predict_classes",
     "train_source_model",
     "load_training_checkpoint",
