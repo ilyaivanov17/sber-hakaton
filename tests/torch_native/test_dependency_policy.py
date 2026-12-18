@@ -1,0 +1,41 @@
+from __future__ import annotations
+
+import ast
+import unittest
+from pathlib import Path
+
+
+BANNED_ROOT_MODULES = {"numpy", "pandas", "scipy", "sklearn"}
+FORBIDDEN_TENSOR_BRIDGES = {"numpy", "from_numpy"}
+
+
+class TestTorchNativeDependencyPolicy(unittest.TestCase):
+    def test_runtime_package_has_no_banned_imports_or_numpy_bridges(self) -> None:
+        repo_root = Path(__file__).resolve().parents[2]
+        runtime_root = repo_root / "src" / "torch_native"
+        self.assertTrue(runtime_root.is_dir(), f"Runtime package not found: {runtime_root}")
+
+        violations: list[str] = []
+        for source_path in sorted(runtime_root.rglob("*.py")):
+            tree = ast.parse(source_path.read_text(encoding="utf-8"), filename=str(source_path))
+            for node in ast.walk(tree):
+                if isinstance(node, ast.Import):
+                    for alias in node.names:
+                        root_name = alias.name.split(".", 1)[0]
+                        if root_name in BANNED_ROOT_MODULES:
+                            violations.append(f"{source_path}: banned import {alias.name}")
+                elif isinstance(node, ast.ImportFrom) and node.module:
+                    root_name = node.module.split(".", 1)[0]
+                    if root_name in BANNED_ROOT_MODULES:
+                        violations.append(f"{source_path}: banned import from {node.module}")
+                elif isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute):
+                    if node.func.attr in FORBIDDEN_TENSOR_BRIDGES:
+                        violations.append(
+                            f"{source_path}: forbidden tensor bridge .{node.func.attr}()"
+                        )
+
+        self.assertEqual(violations, [], "\n".join(violations))
+
+
+if __name__ == "__main__":
+    unittest.main()
