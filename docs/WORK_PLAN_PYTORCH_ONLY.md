@@ -1,9 +1,9 @@
 # План этапов: PyTorch-only pipeline и журнал работ
 
-**Актуальность:** 18.12.2026  
+**Актуальность:** 18.12.2026 — после ответов организаторов и публикации PT-006  
 **Репозиторий:** `ilyaivanov17/sber-hakaton`  
 **Рабочая ветка:** `exp011-model-development`  
-**Статус:** PT-001–PT-003 и PT-005A–PT-005C2 завершены и локально проверены; PT-005D (fold/dataset/single-fold transfer inference integration) реализован, локальная проверка ожидается; PT-004 заблокирован до получения официального preprocessing reference. Архитектура: [PYTORCH_ONLY_ARCHITECTURE.md](PYTORCH_ONLY_ARCHITECTURE.md).
+**Статус:** PT-001–PT-003 и PT-005A–PT-005D локально проверены; PT-006 (7-классовый контракт и paired zero-shot transfer API) опубликован, локальная проверка ожидается; PT-004 требует реконструкции по текстовому описанию, parity пока не подтверждён из-за неоднозначности компенсации. Зафиксированы ответы организаторов от 18.12.2026. Архитектура: [PYTORCH_ONLY_ARCHITECTURE.md](PYTORCH_ONLY_ARCHITECTURE.md); [ответы организаторов](ORGANIZER_CLARIFICATIONS_2026-12-18.md).
 
 > **Этот файл — единственная точка правды о текущем этапе инженерной миграции.**  
 > `docs/PROJECT_STATUS.md` остаётся источником фактов о завершённых исследованиях и метриках. Этот файл отвечает на вопросы: что делаем сейчас, что уже завершили, что заблокировано, что делать следующим и какие правила нельзя нарушать.
@@ -50,11 +50,11 @@
 1. Работать только в `exp011-model-development`; `main` не менять.
 2. Исторические EXP-001–013 не переписывать. В частности, EXP-012 и EXP-013 остаются архивными PyTorch/NumPy research runs и не объявляются полностью PyTorch-only.
 3. Не менять `src/preprocessing.py`, существующий baseline NPZ cache и результаты старых экспериментов до отдельного parity-протокола и решения о миграции.
-4. Официальный `example_run.ipynb` и transform-классы пока не получены. Текущий preprocessing — реконструкция по текстовому описанию, не подтверждённая копия.
-5. Не угадывать знак компенсации: в конкурсном описании записано `air - analyte`, а на техническом слайде есть обратная запись. Этот вопрос остаётся открытым.
-6. До письменного подтверждения организаторов не использовать target TRAIN, target labels, paired-unlabeled target records, калибровку по target, pseudo-labeling, CORAL, DANN или другую target adaptation.
-7. Единица наблюдения — measurement/sample. Не допускать попадания парных A/B записей одного измерения в разные folds.
-8. Основной исследовательский протокол остаётся leave-one-acquisition-date-out внутри каждого Pack; все fit/tune операции только на разрешённом TRAIN. A→B и B→A — разные направления; A→A/B→B — диагностические controls.
+4. Организаторы 18.12.2026 подтвердили, что example_run.ipynb и код transform-классов не планируется предоставлять. Нужно самостоятельно воспроизвести processing по письменному описанию. Текущая реконструкция не считается официальной; parity требует проверки.
+5. Не угадывать знак/порядок компенсации: в материалах есть противоречие между air - analyte и обратной записью на техническом слайде. До однозначного разрешения не фиксировать preprocessing parity и не запускать конкурсную оценку.
+6. Основной конкурсный baseline — strict zero-shot: не использовать target TRAIN/labels, paired target features, калибровку, pseudo-labeling, CORAL, DANN или другую target adaptation при fit. Организаторы обозначили zero-shot как наиболее ценный эксплуатационный сценарий; менее предпочтительные варианты калибровки не включать в основной score.
+7. Единица наблюдения — measurement/sample. В source-side date validation обе стороны pair остаются одной measurement unit. Для paired transfer evaluation один и тот же sample_id намеренно играет две роли: source sensor TRAIN и синхронный target sensor TEST; старый disjoint FoldPlan для этого сценария не использовать.
+8. Source-side validation/diagnostics: leave-one-acquisition-date-out внутри Pack, с семью классами. Основная transfer evaluation: paired cross-sensor zero-shot на синхронных A/B измерениях, раздельно A→B и B→A, внутри каждого Pack/domain. Непарные записи разрешены для source-only training в отдельном варианте, но исключаются из paired TEST. Не публиковать общий aggregate score до уточнения организаторами четырёх экспериментов и формулы агрегации.
 9. Не загружать raw CSV, cache/NPZ, sample-level predictions, training history, checkpoints или секреты в GitHub.
 10. Не использовать `git add .` или `git add -A`; не удалять неизвестные/untracked файлы пользователя. Перед staging проверить `git status --short`, `git diff --check` и точный список staged-файлов.
 11. После изменения Python-кода выполнить `py_compile` и соответствующие тесты; smoke/full run отмечать только после фактического запуска.
@@ -68,65 +68,72 @@
 | 1 | Аудит зависимостей финального пути, архитектура модулей, tensor/API contracts и матрица тестов | **DONE** | Спецификация и dependency map опубликованы в `PYTORCH_ONLY_ARCHITECTURE.md` |
 | 2 | Реализовать базовые численные примитивы на PyTorch: contracts, source-TRAIN-only normalization, BA/macro metrics, confusion matrix | **DONE** | Пользователь подтвердил py_compile и 23/23 tests в Python 3.12 / PyTorch 2.16.0+cu135; оба CUDA-теста реально прошли |
 | 3 | Реализовать metadata CSV и sensor-isolated `.pt` storage/loader | **DONE** | Пользователь подтвердил `py_compile` и 37/37 focused tests в Windows venv (Python 3.12 / PyTorch 2.16.0+cu135, CUDA=True), включая все 3 CUDA-specific tests; старый NPZ cache не затронут |
-| 4 | Реализовать preprocessing на PyTorch в отдельном модуле: segmentation, temperature filtering, interpolation, conductance, compensation, masks | **BLOCKED: official reference** | Получен оригинальный notebook/transform code или письменное достаточно точное описание; проведён parity audit промежуточных результатов |
-| 5 | Собрать новый source-only PyTorch train/validation/inference runner без NumPy-мостов | **IN PROGRESS (PT-005D)** | Source-only train/checkpoint + fold-aware sensor-isolated dataset и target-TEST-only inference integration |
-| 6 | Проверить воспроизводимость и качество после parity | **BLOCKED: stages 4–5** | Unit/smoke/full checks; контроль метрик на одинаковых folds; per-Pack/per-direction/per-class review; отчёт о различиях |
-| 7 | Подготовить финальную сборку и документацию сдачи | NOT STARTED | Чистая установка, локальный запуск, зафиксированные версии/seeds/configs, модельные артефакты и отчёт |
+| 4 | Реконструировать preprocessing на PyTorch по описанию: segmentation, temperature filtering, interpolation, conductance, compensation, masks | **IN PROGRESS; parity not confirmed** | Реализованы отдельные torch-native transforms с тестами; разрешены неоднозначности знака/порядка компенсации; выполнен parity audit по доступным контрольным величинам |
+| 5 | Базовая source-only инфраструктура: tensor IO, модель, обучение, checkpoint, legacy one-fold helper | **DONE (PT-005A–PT-005D)** | Пользователь подтвердил 89/89 focused tests, включая 6 CUDA tests |
+| 6 | Ввести конкурсный 7-классовый контракт и paired zero-shot transfer runner | **IN PROGRESS (PT-006)** | Пользователь подтвердил compile/tests; synthetic tests доказывают source-only fit, target TEST-only loading после fit и scoring семи классов |
+| 7 | Реализовать torch-native preprocessing/cache builder, затем full experiment orchestration и финальную сборку | **BLOCKED by PT-004 parity** | PyTorch-only raw CSV → .pt cache, local offline train/inference CLI, воспроизводимые Pack × direction результаты и итоговый отчёт |
 
 **Важно:** этап 4 заблокирован только в части подтверждения parity с официальной реализацией. Не подменять отсутствие оригинала предположением, что реконструкция уже совпадает. Можно подготовить интерфейсы и независимые синтетические тесты, явно помечая их как provisional.
 
 ## 5. Текущая задача
 
-**ID:** PT-005D  
-**Этап:** 5 — fold/dataset/single-fold transfer inference integration  
+**ID:** PT-006A / PT-006B  
+**Этап:** 6 — competition class contract and paired zero-shot transfer  
 **Статус:** IMPLEMENTED; USER VERIFICATION PENDING
 
-### Основание
+### Подтверждённое завершение PT-005D
 
-PT-005A–PT-005C2 теперь завершены и локально проверены пользователем:
-- PT-005A: py_compile passed; 49/49 tests OK.
-- PT-005B: py_compile passed; 57/57 tests OK, включая 4 CUDA-specific tests.
-- PT-005C1: py_compile passed; 68/68 tests OK; source-only normalizer/class weights, validation-only early stopping и same-seed CPU repeatability проверены на synthetic tensors.
-- PT-005C2: py_compile passed; 81/81 tests OK, включая 5 реально выполненных CUDA-specific tests. Checkpoint restore на CUDA прошёл.
+Пользователь подтвердил в Windows CMD:
+- py_compile для PT-005D модулей завершился без ошибок.
+- Полный python -m unittest discover -s tests\torch_native -v: **89 tests, OK**.
+- Все **6 CUDA-specific tests** действительно выполнились и прошли.
+- Этот прогон относится к предыдущему six-class runtime; он не подтверждает текущие изменения до семи классов.
 
-PT-004 (raw-signal preprocessing) остаётся **BLOCKED: official reference**. PT-005D использует исключительно synthetic .pt features; real MOX cache и raw CSV не читаются.
+### Основание для PT-006
 
-### Цель PT-005D
+Организаторы на вводной конференции 18.12.2026 дали ответы, записанные в ORGANIZER_CLARIFICATIONS_2026-12-18.md. Основные изменения:
+- Air — полноценный седьмой supervised class.
+- Наиболее ценный сценарий — zero-shot без использования целевого сенсора при fit.
+- Целевой TEST включает синхронные с обучающими измерения source sensor пары. Один sample_id поэтому может фигурировать в source TRAIN и target TEST, но только в разных sensor-specific файлах.
+- Проверяются оба направления A→B и B→A; непарные source измерения допустимы только в отдельном source-only варианте, непарные target не входят в paired TEST.
+- Команды выбирают собственный воспроизводимый split; универсальная формула агрегации четырёх экспериментов пока не уточнена.
 
-Соединить валидированный FoldPlan, per-sensor feature IO, source-only training и single-sensor inference в один проверяемый one-fold transfer path. Доказать, что A→B и B→A используют только source TRAIN выбранного сенсора и target TEST выбранного сенсора, а target labels недоступны загрузчику и prediction API.
+### Текущая реализация
 
-### Контракт dataset/inference
+- contracts.py: canonical Pack-scoped order air, Analyte_1 … Analyte_6; CLASS_COUNT=7.
+- model.py: output width derives from CLASS_COUNT; MLP is now 3600→128→64→7.
+- training.py, metrics.py, folds.py, dataset.py: source fit/validation and class coverage use seven classes.
+- checkpoint.py: schema v2 and architecture fingerprint mlp_3600_128_64_7_gelu; six-class schema v1 checkpoints cannot be silently loaded.
+- scripts/mox_prepare_manifest.py can mark air supervised through config. Legacy configs/baseline_protocol.json remains six-class and unchanged.
+- configs/competition_transfer_protocol.json is the separate competition config; it defines paired zero-shot evaluation, both directions, 7-class BA and current exclusions.
+- src/torch_native/paired_transfer.py adds PairedTransferPlan, source-only and target-only sensor loaders, paired zero-shot inference and evaluator. Pair IDs intentionally overlap across source TRAIN and target TEST, while model/training APIs receive only one sensor and target labels are absent.
+- tests/torch_native/test_paired_transfer.py adds seven synthetic tests, including both directions, class coverage, label guard, and CUDA.
 
-- load_sensor_by_reference() открывает один файл выбранного сенсора по безопасному относительному пути без необходимости читать весь manifest row или class label.
-- load_source_train_batch() формирует labels только из FoldPlan.train_class_labels, проверяет явный Pack-scoped class_order и загружает только TRAIN tensors выбранного source sensor.
-- load_target_test_batch() принимает только FoldPlan.test_sample_ids, возвращает TargetTestBatch(sample_ids, features) без поля labels и открывает только выбранный target sensor. Код dataset не обращается к manifest class_label и пути противоположного сенсора.
-- run_transfer_inference() сначала загружает source TRAIN и завершает train_source_model(); лишь после этого загружает target TEST, применяет source-TRAIN normalizer и вызывает predict_classes(). Target labels, target TRAIN и paired target sensor не входят в API.
-- Prediction result хранит target TEST sample IDs и CPU torch.int64 class indices; class meanings остаются в явном Pack-scoped class order training artifact.
-- A→A/B→B controls намеренно не входят в transfer runner; одинаковый source/target sensor отклоняется.
-- Synthetic integration tests используют Mapping guard, падающий при чтении class_label, и отсутствующие opposite-sensor/source-TEST/target-TRAIN files. Отдельно проверяются A→B и B→A, mismatch preprocessing version и CUDA inference.
+### Paired transfer contract
 
-### Изменённые файлы
+1. Build the metadata-only plan from paired feature manifest rows in one Pack, excluding predeclared dates such as Pack_4 / 2026-10-22.
+2. Load only the source sensor files and source-side labels; fit normalizer, class weights and model on source data.
+3. Only after training returns, open target sensor files for the exact paired IDs; normalize with the frozen source normalizer and produce predictions.
+4. The inference result contains predictions and pair IDs only, no target labels. The evaluator scores after predictions are fixed, using the class identity of each synchronized measurement pair.
+5. The same runner is executed separately for A→B and B→A. No paired target features enter fitting; no target adaptation.
+6. Existing date LODO FoldPlan remains a source-side validation/diagnostic tool. It is not the paired competition TEST split.
 
-- src/torch_native/io.py — label-free load_sensor_by_reference(); прежний manifest loader использует общий безопасный path.
-- src/torch_native/dataset.py — SourceTrainBatch, TargetTestBatch, source TRAIN / target TEST loaders.
-- src/torch_native/inference.py — one-fold run_transfer_inference().
-- src/torch_native/__init__.py — публичные exports нового API.
-- tests/torch_native/test_io.py — path-safe и label-free reference-loader test.
-- tests/torch_native/test_inference.py — 7 synthetic dataset/inference tests, включая A→B, B→A и CUDA.
+### Data counts and limitations
 
-### Границы текущей задачи
+- Existing strict-sync manifest: 2,876 candidate paired records; 430 air records in total.
+- One air record lies on the already excluded sparse Pack_4 date 2026-10-22; therefore **429 air records** remain in the current 12-date eligible cohort. The historic baseline had 2,439 eligible analyte records; the 7-class competition manifest should therefore yield 2,868 eligible pairs before feature extraction failures.
+- These records still depend on the provisional exp-pair map (exp150/151, exp161/165, exp167/168, exp171/172). The organizer confirmed synchronized testing in principle but has not explicitly approved this concrete map.
+- This is metadata/synthetic integration only. The new .pt feature cache for air and torch-native raw preprocessing have not been built; no real-data 7-class BA exists.
+- src/preprocessing.py, historic NPZ caches, EXP-001–013 and six-class metrics are unchanged.
 
-- Это one-fold integration helper, не полный outer/inner CV orchestrator и не CLI.
-- В runner не реализован inner-date validation/tuning; он выполняет фиксированный TrainingConfig без validation.
-- Он не вычисляет outer TEST метрики и не принимает target labels.
-- Checkpoint save/load реализован отдельно в PT-005C2; текущий helper возвращает TrainingResult и predictions в памяти.
-- PT-004 official preprocessing parity и официальная политика target data остаются отдельными блокерами до real-data evaluation.
+### Current checks and acceptance
 
-### Локальная проверка
+- PT-005D old-contract user log: **89/89 passed**, 6 CUDA tests passed.
+- PT-006 code/tests: GitHub source review only; user-side py_compile and unittest are **not run yet**.
+- Expected updated focused suite: **96 tests**, including **7 CUDA-specific tests** with the user's CUDA-enabled environment.
+- Do not claim any new model quality or preprocessing parity from these synthetic checks.
 
-GitHub source review выполнен. Пользовательские py_compile/unit tests PT-005D ещё не запускались. После добавления ожидается **89 focused tests**, из них **6 CUDA-specific tests** в CUDA-enabled среде.
-
-**Следующий шаг:** выполнить git pull --ff-only, py_compile перечисленных runtime-модулей и тестов, затем полный python -m unittest discover -s tests\torch_native -v; ожидается 89/89 OK.
+**Следующий шаг:** sync exp011-model-development, run py_compile on changed runtime modules/tests, then run all tests\torch_native; fix any failures before real data work.
 
 ## 5.1. Закрытая задача PT-003
 
@@ -209,7 +216,7 @@ PT-005A не подтверждает official split approval и не меняе
 
 ### Реализация
 
-- src/torch_native/model.py: MLPClassifier, архитектура 3600 → 128 → 64 → 6, GELU, Dropout 0.20; predict_classes() для одного сенсора.
+- src/torch_native/model.py: MLPClassifier, историческая PT-005B архитектура 3600 → 128 → 64 → 6 (сейчас заменена на 7-class competition model), GELU, Dropout 0.20; predict_classes() для одного сенсора.
 - tests/torch_native/test_model.py: 8 synthetic tests.
 - Модель валидирует feature contract, возвращает конечные logits [N,6], не принимает парный сенсор или labels для inference и восстанавливает исходное train/eval state после prediction.
 - Нормализация и preprocessing в модели отсутствуют; вызывающий код обязан применять source-TRAIN-only normalizer.
@@ -353,3 +360,6 @@ tests/torch_native/
 | 18.12.2026 | PT-005C2 implementation | Добавлены src/torch_native/checkpoint.py, public exports и 13 synthetic checkpoint tests; безопасный payload primitive+tensors only, schema validation, weights_only=True, identity gate и atomic save | GitHub source review; py_compile/unit tests для новых файлов ещё не запускались | IMPLEMENTED; user verification pending; следующий шаг — локальная проверка focused suite (81 tests) |
 | 18.12.2026 | PT-005C2 user verification | Пользователь выполнил git pull --ff-only, py_compile и полный focused unittest в Windows CMD | Python 3.12 / PyTorch 2.16.0+cu135; CUDA=True; py_compile без ошибок; **81/81 tests OK**, включая все 5 CUDA-specific tests | DONE; следующий шаг PT-005D: synthetic fold/dataset/transfer inference integration |
 | 18.12.2026 | PT-005D implementation | Добавлены label-free sensor reference loader, source TRAIN / target TEST batches и one-fold A→B/B→A inference runner; добавлены synthetic leakage tests | GitHub source review; локальные py_compile/unit tests ещё не запускались; ожидается 89 tests, 6 CUDA-specific | IMPLEMENTED; user verification pending; следующий шаг — локальная проверка полного focused suite |
+
+| 18.12.2026 | PT-005D user verification | Пользователь выполнил py_compile и полный focused unittest после обновления ветки до 76ad17f | Windows CMD; **89/89 tests OK**, включая **6 CUDA-specific tests** | DONE; следующий этап — внедрить официальное требование air как 7-го класса и paired zero-shot evaluation |
+| 18.12.2026 | PT-006A/B implementation | Переведены class contracts/model/training/folds/checkpoint на 7 классов; добавлены отдельный competition config, запись ответов организаторов, manifest builder behavior для supervised air, PairedTransferPlan и paired zero-shot inference/evaluator; добавлены 7 synthetic tests | GitHub source review; локальные py_compile/unit tests не запускались; ожидается 96 tests, 7 CUDA-specific | IMPLEMENTED; user verification pending; следующий шаг — локальная проверка обновлённого suite |
