@@ -462,3 +462,23 @@ Same-sensor контроль A→A: 1 fold лучше, 8 хуже, 3 равны;
 Pooled OOF recall вычислен по суммарным counts, не как среднее per-fold recall; не смешивать эти величины. Каждый Pack использует собственное пространство шести классов, labels между Pack не объединять. Физическая семантика Analyte_1…6 и корректность A/B pairing всё ещё требуют официального подтверждения.
 
 Дальнейшая работа: read-only аудит predictions/confusion с per-fold/per-class recalls, support counts, истинным/predicted class distribution и confusion pair changes; оценить consistency эффектов по датам. Пока не запускать новый estimator sweep и не менять production baseline/preprocessing/cache.
+
+## 19. EXP-010 — prediction-level error transition audit (18.12.2026)
+
+EXP-009 is the last completed model evaluation. Its local output consists of 58 536 prediction rows across 12 date folds; local CSV outputs remain outside Git. EXP-010 is a read-only analysis of those predictions only. It must not fit estimators, rerun preprocessing, touch data/processed/baseline_features, or overwrite historic baseline metrics.
+
+Inputs under reports/exp009_channel_ablation/:
+- predictions.csv: fold_id, pack, direction, variant, model, sample_id, true_label, predicted_label;
+- metrics_by_fold.csv: additionally supplies test_date, n_test and balanced_accuracy;
+- confusion_matrix.csv: fold-level 6×6 cells, including zeros;
+- selected_channels_by_fold.csv: selected phase/channel, source sensor, TRAIN-only selection scope and score.
+
+The audit key is Pack × fold_id × direction × variant × model × sample_id. Variant alignment must be exact for all three variants: baseline_full, train_top2 and train_all_scored. Pack labels stay pack-scoped. Any duplicate, missing/extra sample_id, true_label mismatch, wrong Pack class, metrics mismatch, confusion mismatch or invalid selection audit blocks subsequent analysis; do not silently inner-join or compare unpaired samples.
+
+For each Pack/date/fold/direction/variant/model/class report support, correct, recall, TEST share, predicted count/share and predicted-minus-true class share. For each sample compare baseline_full to train_top2 and baseline_full to train_all_scored using five mutually exclusive states: wrong_to_correct, correct_to_wrong, wrong_to_same_wrong, wrong_to_different_wrong and correct_to_correct. A change between two wrong predicted classes is not an error correction. Confusion-pair changes are computed per fold and as pooled raw counts. Recalculate Balanced Accuracy from predictions per fold and require absolute parity to metrics_by_fold.csv within 1e-12, also requiring n_predictions == n_test.
+
+The protocol is experiments/exp010_prediction_error_audit.md. Local outputs are reports/exp010_prediction_error_audit/: per_fold_class_recall.csv, class_distribution.csv, error_transitions.csv, confusion_pair_changes.csv, integrity_checks.csv, report.md and balanced_accuracy_reconciliation.csv. Do not commit the local predictions, confusion exports, or other large generated reports.
+
+The implementation and tests were checked using synthetic fixtures only (compile + focused tests + CLI smoke); full EXP-009 output has not yet been audited. Therefore no EXP-010 numerical results, integrity status or conclusion about sample-level benefit are currently known. After local CMD execution, use the actual output to evaluate Pack/direction/date consistency. Because each Pack has only 2–4 date folds, any consistency statement remains exploratory.
+
+Document conflict noted during this step: README originally marked EXP-005 incomplete and pointed to it as the next stage, while the later PROJECT_STATUS/PROJECT_CONTEXT and EXP-009 protocol confirm EXP-005/006/007/008/009 completion and identify per-sample error audit as the next step. README milestone summary was updated to reflect the later tracked record. No official organizer rule was inferred or changed.
