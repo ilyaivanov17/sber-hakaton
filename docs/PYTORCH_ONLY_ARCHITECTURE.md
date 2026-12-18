@@ -86,6 +86,7 @@ src/torch_native/
     inference.py         # predict from one sensor input only
 
 scripts/
+    inspect_torch_raw_csv.py  # metadata-only raw CSV structure inventory (implemented)
     build_torch_cache.py
     train_torch.py
     predict_torch.py
