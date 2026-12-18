@@ -1,7 +1,7 @@
 # Архитектура финального PyTorch-only pipeline
 
 **Дата:** 18.12.2026  
-**Статус:** PT-001 architecture, PT-002 primitives, PT-003 sensor-isolated IO and PT-005A fold-plan validation completed and verified by user; PT-005B MLP model contract implemented, user verification pending; PT-004 preprocessing remains blocked on official reference.  
+**Статус:** PT-001 architecture, PT-002 primitives, PT-003 sensor-isolated IO, PT-005A fold validation and PT-005B MLP model contract completed and verified by user; PT-005C1 source-only training loop implemented, user verification pending; PT-004 preprocessing remains blocked on official reference.  
 **Рабочая ветка:** `exp011-model-development`  
 **Связанный план:** [WORK_PLAN_PYTORCH_ONLY.md](WORK_PLAN_PYTORCH_ONLY.md)
 
