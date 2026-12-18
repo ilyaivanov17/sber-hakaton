@@ -98,9 +98,10 @@
 СЛЕДУЮЩИЙ ПРИОРИТЕТ:
 1. Синхронизировать PT-004D.
 2. Выполнить один локальный compile + full focused-suite прогон (ожидается **178 tests**, включая прежние **10 CUDA-specific** при CUDA=True).
-3. После принятия reader прекратить отдельные test-only этапы и перейти к сквозной реализации raw-row normalization → segmentation → temperature alignment/features → local feature cache .pt.
-4. После появления интегрированного cache выполнить ограниченный end-to-end smoke на локальных данных и показать фактические failure counts/feature coverage, не публикуя raw data.
-5. Не заявлять preprocessing parity и не считать конкурсную BA, пока не разрешены compensation direction, interpolation domain, monotonicity/filter policy и empty-channel semantics. Не менять src/preprocessing.py, старые NPZ/cache, EXP-001–013 и локальные untracked reports.
+3. После acceptance reader запустить metadata-only raw CSV inventory на локальном --data-root через scripts/inspect_torch_raw_csv.py; report не содержит measurement values.
+4. Затем прекратить отдельные test-only этапы и перейти к сквозной реализации raw-row normalization → segmentation → temperature alignment/features → local feature cache .pt.
+5. После появления интегрированного cache выполнить ограниченный end-to-end smoke на локальных данных и показать фактические failure counts/feature coverage, не публикуя raw data.
+6. Не заявлять preprocessing parity и не считать конкурсную BA, пока не разрешены compensation direction, interpolation domain, monotonicity/filter policy и empty-channel semantics. Не менять src/preprocessing.py, старые NPZ/cache, EXP-001–013 и локальные untracked reports.
 ОТЧЁТ ПО КАЖДОМУ ЗАДАНИЮ:
 Сначала коротко сформулируй план, если задача многоэтапная. Затем выполняй работу текущего хода. По завершении сообщи, что проверено непосредственно, что основано только на документах/логах, какие ограничения остались и какой один следующий шаг приоритетен. Сохраняй документацию и Git history чистыми.
 ~~~
