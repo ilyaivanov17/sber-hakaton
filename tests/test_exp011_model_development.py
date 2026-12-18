@@ -73,10 +73,10 @@ class Exp011ModelDevelopmentTests(unittest.TestCase):
     def test_candidate_grids_include_baseline_parameters(self):
         config = {"baseline_model": {"C": 2.0, "gamma": "scale"}}
         rbf = exp011.candidate_grid("SVC_RBF_tuned", config)
-        linear = exp011.candidate_grid("LinearSVC_tuned", config)
         self.assertIn({"C": 2.0, "gamma": "scale"}, rbf)
-        self.assertIn({"C": 1.0}, linear)
         self.assertEqual(len(rbf), len({(x["C"], x["gamma"]) for x in rbf}))
+        with self.assertRaises(ValueError):
+            exp011.candidate_grid("LinearSVC_fixed", config)
 
     def test_estimator_factories_return_expected_pipelines(self):
         config = {"baseline_model": {"C": 1.0, "gamma": "scale"}}
@@ -87,9 +87,11 @@ class Exp011ModelDevelopmentTests(unittest.TestCase):
             exp011.make_estimator("SVC_RBF_tuned", {"C": 10, "gamma": 0.001}, config),
             Pipeline,
         )
-        linear = exp011.make_estimator("LinearSVC_tuned", {"C": 1.0}, config)
+        linear = exp011.make_estimator("LinearSVC_fixed", {"C": 1.0}, config)
         self.assertIsInstance(linear, Pipeline)
         self.assertIsInstance(linear.named_steps["classifier"], LinearSVC)
+        self.assertEqual(linear.named_steps["classifier"].max_iter, 20000)
+        self.assertEqual(linear.named_steps["classifier"].tol, 1e-3)
         forest = exp011.make_estimator("ExtraTrees", {}, config)
         self.assertIsInstance(forest, ExtraTreesClassifier)
 
