@@ -39,6 +39,7 @@ class TestPreprocessingSpec(unittest.TestCase):
         self.assertEqual(
             spec.unresolved_fields,
             (
+                "sweep_tie_break_policy",
                 "filter_application",
                 "short_filter_policy",
                 "interpolation_domain",
@@ -53,6 +54,7 @@ class TestPreprocessingSpec(unittest.TestCase):
 
     def test_explicit_spec_is_executable(self) -> None:
         spec = PreprocessingSpec(
+            sweep_tie_break_policy="earliest",
             filter_application="zero_phase_filtfilt",
             short_filter_policy="reject",
             interpolation_domain="resistance",
@@ -88,40 +90,53 @@ class TestTemperatureSegmentation(unittest.TestCase):
             [0.0, 1.0, 2.0, 2.1, 3.0, 4.0, 5.0, 4.0],
             dtype=torch.float32,
         )
-        bounds = find_longest_directional_sweep(temperature, "heating")
+        bounds = find_longest_directional_sweep(temperature, "heating", tie_break_policy="earliest")
         self.assertEqual(bounds, SweepBounds("heating", 3, 7))
         self.assertEqual(bounds.sample_count, 4)
         self.assertTrue(torch.allclose(select_sweep(temperature, bounds), torch.tensor([2.1, 3.0, 4.0, 5.0])))
 
     def test_cooling_selects_longest_contiguous_run(self) -> None:
         temperature = torch.tensor([5.0, 4.0, 3.0, 3.1, 2.0, 1.0, 0.0])
-        bounds = find_longest_directional_sweep(temperature, "cooling")
+        bounds = find_longest_directional_sweep(temperature, "cooling", tie_break_policy="earliest")
         self.assertEqual(bounds, SweepBounds("cooling", 3, 7))
 
     def test_threshold_comparison_is_strict(self) -> None:
         temperature = torch.tensor([0.0, 0.2, 0.4], dtype=torch.float64)
         with self.assertRaisesRegex(ValueError, "No continuous heating"):
-            find_longest_directional_sweep(temperature, "heating", threshold_c=0.2)
+            find_longest_directional_sweep(temperature, "heating", threshold_c=0.2, tie_break_policy="earliest")
 
     def test_equal_length_runs_choose_the_earliest(self) -> None:
         temperature = torch.tensor([0.0, 1.0, 2.0, 2.1, 2.2, 3.2, 4.2])
-        bounds = find_longest_directional_sweep(temperature, "heating")
+        bounds = find_longest_directional_sweep(temperature, "heating", tie_break_policy="earliest")
         self.assertEqual(bounds, SweepBounds("heating", 0, 3))
+
+    def test_equal_length_runs_can_choose_the_latest_explicitly(self) -> None:
+        temperature = torch.tensor([0.0, 1.0, 2.0, 2.1, 2.2, 3.2, 4.2])
+        bounds = find_longest_directional_sweep(
+            temperature, "heating", tie_break_policy="latest"
+        )
+        self.assertEqual(bounds, SweepBounds("heating", 4, 7))
+
+    def test_tie_break_policy_must_be_explicit(self) -> None:
+        temperature = torch.tensor([0.0, 1.0, 2.0])
+        with self.assertRaises(TypeError):
+            find_longest_directional_sweep(temperature, "heating")  # type: ignore[call-arg]
 
     def test_no_directional_run_is_rejected(self) -> None:
         with self.assertRaises(ValueError):
-            find_longest_directional_sweep(torch.tensor([1.0, 1.1]), "cooling")
+            find_longest_directional_sweep(torch.tensor([1.0, 1.1]), "cooling", tie_break_policy="earliest")
 
     def test_non_finite_temperature_is_rejected(self) -> None:
         with self.assertRaises(ValueError):
             find_longest_directional_sweep(
                 torch.tensor([1.0, float("nan"), 2.0]),
                 "heating",
+                tie_break_policy="earliest",
             )
 
     def test_invalid_direction_is_rejected(self) -> None:
         with self.assertRaises(ValueError):
-            find_longest_directional_sweep(torch.tensor([1.0, 2.0]), "upward")  # type: ignore[arg-type]
+            find_longest_directional_sweep(torch.tensor([1.0, 2.0]), "upward", tie_break_policy="earliest")  # type: ignore[arg-type]
 
     def test_select_sweep_rejects_out_of_range_bounds(self) -> None:
         values = torch.arange(5)
