@@ -2,7 +2,7 @@
 
 **Дата:** 18.12.2026  
 **Ветка:** exp011-model-development  
-**Статус:** read-only source audit выполнен; последующая PT-004A partial implementation опубликована и описана ниже; полный PyTorch pipeline и official parity ещё не готовы.
+**Статус:** первоначальный read-only source audit выполнен; PT-004A и PT-004B реализованы, PT-004B пользовательски проверен suite 139/139; PT-004C cubic interpolation опубликована и ожидает локальной проверки. Полный PyTorch pipeline и official parity ещё не готовы.
 
 ## 1. Источники и границы аудита
 
@@ -11,7 +11,7 @@
 - [2026.07.14 - data_preprocessing_pipeline.md](../2026.07.14%20-%20data_preprocessing_pipeline.md) — письменное описание default pipeline из notebooks/example_run.ipynb.
 - [src/preprocessing.py](../src/preprocessing.py) — текущая независимая реконструкция, прочитана только для аудита.
 
-Также проверен текущий src/torch_native: в нём пока нет preprocessing-модуля; tests/torch_native/test_preprocessing.py и scripts/build_torch_cache.py отсутствуют.
+В последующих инженерных задачах добавлены `src/torch_native/preprocessing/` modules и synthetic tests. На момент первоначального read-only аудита этих модулей ещё не было; текущий inventory зафиксирован в `WORK_PLAN_PYTORCH_ONLY.md`.
 
 **Ничего из этого аудита не изменяет:** src/preprocessing.py, существующий baseline NPZ cache, feature cache, EXP-001–013, локальные отчёты или результаты.
 
@@ -84,7 +84,7 @@ Default pipeline документирован как последователь�
 | Temperature filter | Указан Butterworth order 1, fs 40, fc 1; не указана реализация forward/backward и padding | Вызывает SciPy butter + filtfilt; для коротких серий фильтр пропускается | Детали не специфицированы |
 | Монотонность | Требуется строго монотонная temperature coordinate | После фильтрации немонотонные точки удаляются, а не вызывается ошибка | Отличается поведением |
 | Порядок conductance/interpolation | Сначала описана cubic interpolation сопротивления, затем формула G=1/R | G=1/R вычисляется до cubic interpolation; интерполируется conductance | Численно неэквивалентно; требуется решение |
-| Cubic interpolation | Назван тип cubic | Используется scipy.interpolate.interp1d(kind="cubic") | Torch cubic spline должен быть явно определён; нельзя подменять другой интерполятор без аудита |
+| Cubic interpolation | Назван тип cubic | Добавлен torch-native not-a-knot cubic spline, тестируемый на точном восстановлении аналитических кубических функций | `not_a_knot` — явно версионированная реконструкция; parity со скрытым transform и порядком сопротивление/проводимость ещё не подтверждён |
 | Compensation sign | Письменный текст даёт air estimate минус cycle 2 | Код использует (first + third)/2 - second | Технический слайд указывает обратный знак; официальная семантика остаётся открытой |
 | Masks | Общая температурная mask для всех 17 каналов; пересечение трёх сегментов | Пересечение masks трёх сегментов, invalid positions зануляются | Совпадает на уровне описанного layout |
 | Channel validity | Текст в основном описывает общую mask по температурной сетке | Отдельной per-channel validity mask нет; отсутствующие R-колонки подставляются ADC max | Нужно согласовать с ответом организаторов о пустых каналах |
@@ -94,9 +94,9 @@ Default pipeline документирован как последователь�
 ## 4. Открытые вопросы, которые нельзя молча решать
 
 1. **Compensation direction:** текстовое описание даёт air - cycle2, а технический слайд — обратное выражение. До подтверждения конфигурация должна требовать явный режим и не иметь подразумеваемого production default; конкурсный real-data run заблокирован.
-2. **Interpolation domain:** следует ли буквально следовать тексту (interpolate resistance → reciprocal) или сохранять ранее использованную реконструкцию (reciprocal → interpolate conductance). Операции математически не коммутируют.
+2. **Interpolation domain:** следует ли буквально следовать тексту (interpolate resistance → reciprocal) или сохранять ранее использованную реконструкцию (reciprocal → interpolate conductance). В `PreprocessingSpec` и `interpolate_resistance_segment` теперь явно реализованы оба режима (`resistance` и `conductance`); default отсутствует и вызов fail-closed. Операции математически не коммутируют.
 3. **Filter implementation:** точное цифровое представление Butterworth, forward/backward или causal filtering, padding/edge treatment и поведение для коротких отрезков в описании не раскрыты.
-4. **Monotonicity policy:** отвергать участок с немонотонной temperature, удалять немонотонные точки или применять другую процедуру.
+4. **Monotonicity policy:** отвергать участок с немонотонной temperature или удалять точки, не превышающие максимальную ранее сохранённую температуру. Оба provisional режима (`reject`, `drop_non_increasing`) реализованы явно; default отсутствует, точное поведение закрытого transform неизвестно.
 5. **CSV repair:** точные правила восстановления повреждённых строк и handling quoting/newlines требуют воспроизводимой спецификации.
 6. **Empty channels:** ответ организаторов разрешает пустые дорожки/каналы, но текущая feature schema содержит две общие temperature masks, а не per-channel masks. Надо установить, означает ли «пустой канал» отсутствие нанесённого материала (валидный нулевой отклик) или отсутствие/невалидность измерений. Не вводить per-channel mask и не считать канал валидным автоматически без проверки данных/схемы.
 7. **Cycle identity:** первые три сегмента считаются p1/p2/p3 по порядку появления. В новом parser нужно сохранять source group keys и выдавать диагностические counts, а не незаметно переставлять циклы.
@@ -118,15 +118,16 @@ Default pipeline документирован как последователь�
 - В исходном письменном описании указано выбирать самый длинный непрерывный directional run, но не определено поведение при равной длине нескольких runs.
 - В новом `segmentation.py` tie-break обязателен на уровне API: `earliest` или `latest`; default отсутствует. `PreprocessingSpec.sweep_tie_break_policy` также остаётся unresolved до явного выбора и входит в SHA-256 fingerprint.
 - PT-004A: опубликованы versioned `PreprocessingSpec`, segmentation, resistance-to-conductance primitive, explicit-direction compensation, mask intersection и feature layout assembly. Пользователь подтвердил full focused suite **124/124 tests OK** после sync до `6981fc2`.
-- PT-004B: опубликован `filtering.py` — bilinear first-order Butterworth, causal and forward-backward modes, explicit state/edge initialization, optional reflect padding and short-series reject/skip policy. Добавлено 15 synthetic tests, включая CUDA. Локальная compile/test verification PT-004B pending.
-- CSV parser/repair, cubic interpolation и полная raw→feature orchestration ещё не реализованы. Фильтр не заявлен parity-equivalent к SciPy `filtfilt` или transform организаторов.
+- PT-004B: опубликован `filtering.py` — bilinear first-order Butterworth, causal and forward-backward modes, explicit state/edge initialization, optional reflect padding and short-series reject/skip policy. Добавлено 15 synthetic tests, включая CUDA. Пользователь сообщил полный focused suite **139/139 tests OK**; отдельный `py_compile` log не приложен.
+- PT-004C: опубликован `interpolation.py` с not-a-knot cubic spline, явным domain (`resistance`/`conductance`), monotonicity policy (`reject`/`drop_non_increasing`), mask и zero-fill вне диапазона. Добавлено 19 synthetic tests, включая CUDA. Локальная compile/test verification PT-004C ожидается.
+- Фильтр не заявлен parity-equivalent к SciPy `filtfilt`; cubic spline не заявлен parity-equivalent закрытому organizer transform. CSV parser/repair и полная raw→feature orchestration ещё не реализованы.
 
 ## 7. Результат read-only аудита
 
-- Read-only review письменного описания и legacy реконструкции завершён.
-- Зафиксировано минимум одно конкретное расхождение в численном порядке операций (conductance до/после интерполяции) и несколько недоопределённых деталей фильтрации/CSV/masks.
-- Compensation остаётся блокером для official parity.
-- **Ни один Python runtime-файл, raw CSV, cache или исторический эксперимент не изменён.**
-- Py_compile/unit tests PT-004 не запускались: в этом ходе выполнялся только read-only audit и обновление документации.
+- Read-only review письменного описания и legacy реконструкции завершён; выводы первоначального аудита сохранены без изменения legacy-кода.
+- Зафиксированы расхождения и недоопределённые детали: interpolation domain, фильтрация, strict monotonicity, CSV repair, channel validity и compensation sign.
+- PT-004B: пользовательский suite **139/139 OK**; compile status отдельно не подтверждён.
+- PT-004C: код и 19 tests опубликованы; локальная проверка ещё не получена.
+- `src/preprocessing.py`, raw CSV, NPZ/cache, EXP-001–013 и локальные артефакты пользователя не изменялись.
 
-**Следующий шаг:** пользователь синхронизирует PT-004B, запускает py_compile новых preprocessing-модулей и полный focused suite (ожидается 139 tests / 9 CUDA-specific). После подтверждения перейти к cubic interpolation с явным interpolation domain; сохранять fail-closed поведение для неразрешённой compensation.
+**Следующий шаг:** синхронизировать PT-004C в Windows CMD, выполнить `py_compile` для изменённых preprocessing modules/tests и полный focused suite (ожидается 158 tests / 10 CUDA-specific при CUDA=True). До отдельного parity review и разрешения compensation не строить real-data competition cache.
