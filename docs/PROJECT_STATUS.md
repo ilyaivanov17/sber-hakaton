@@ -329,7 +329,7 @@ EXP-012 перепроектирован как PyTorch source-only baseline, ч
 
 Полный пошаговый план и критерии перехода между этапами: [docs/official/ROADMAP_TO_SUBMISSION_2026-12-18.md](official/ROADMAP_TO_SUBMISSION_2026-12-18.md).
 
-Текущий этап 1: инвентаризация локальных материалов Pack_1…Pack_4 и поиск оригинального example_run.ipynb/transform classes. Пользователь уже проверил корень папки материалов и пять ZIP-архивов; архивы содержат только диагностические CSV/Markdown/JSON отчёты, notebook/preprocessing/transform файлов в них не найдено. Поиск продолжается внутри Pack-папок и стандартных папок загрузок/документов.
+Этап 1 локального поиска завершён: Pack_1…Pack_4, пять диагностических ZIP, тематические архивы в Downloads и стандартные папки Windows проверены; оригинальный example_run.ipynb/transform classes не найдены. Подробнее — в разделе 16 и roadmap. Текущий этап — PyTorch EXP-012.
 
 Работа выполняется пакетами безопасных read-only команд (обычно 3–6 за раз). Перед изменяющими командами отдельно проверять точный список файлов. Не использовать git add ., не удалять untracked reports, не загружать raw CSV/cache/NPZ/predictions.
 
