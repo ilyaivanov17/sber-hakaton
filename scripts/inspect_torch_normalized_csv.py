@@ -1580,7 +1580,7 @@ def render_full_audit_markdown(report: dict[str, Any]) -> str:
             f"- {item['pack']} / {item['experiment_class'] or UNKNOWN_EXPERIMENT_CLASS} / "
             f"{item['sensor_experiment_id']} ({item['sensor_side']}), files={item['files_total']}: "
             f"all-records-missing={', '.join(absences['absent_or_blank_in_all_records']) or 'none'}; "
-            f"header-absent={', '.join(absences['column_absent_in_every_file']) or 'none'}; "
+            f"header-absent={', '.join(absences['column_absent_in_every_successfully_normalized_file']) or 'none'}; "
             f"partial={', '.join(absences['partial_channels']) or 'none'}; "
             f"no-numeric={', '.join(absences['no_numeric_valid_values']) or 'none'}; "
             f"high-invalid={', '.join(absences['invalid_rate_at_or_above_warning_threshold']) or 'none'}; "
@@ -1609,7 +1609,7 @@ def render_full_audit_markdown(report: dict[str, Any]) -> str:
             f"- {item['pack']}: absent/blank in all records — "
             f"{', '.join(absence['absent_or_blank_in_all_records']) or 'none'}; "
             f"column absent in all files — "
-            f"{', '.join(absence['column_absent_in_every_file']) or 'none'}; "
+            f"{', '.join(absence['column_absent_in_every_successfully_normalized_file']) or 'none'}; "
             f"no numeric valid values — {', '.join(absence['no_numeric_valid_values']) or 'none'}; "
             f"high-invalid (threshold {absence['invalid_warning_threshold_pct']}%) — "
             f"{', '.join(absence['invalid_rate_at_or_above_warning_threshold']) or 'none'}; "
@@ -1621,7 +1621,7 @@ def render_full_audit_markdown(report: dict[str, Any]) -> str:
         "### Глобальное распределение отсутствующих каналов",
         "",
         f"- Absent/blank across all records: {', '.join(overall_absence['absent_or_blank_in_all_records']) or 'none'}.",
-        f"- Columns absent in every file: {', '.join(overall_absence['column_absent_in_every_file']) or 'none'}.",
+        f"- Columns absent in every file: {', '.join(overall_absence['column_absent_in_every_successfully_normalized_file']) or 'none'}.",
         f"- Channels with partial numeric coverage: {', '.join(overall_absence['partial_channels']) or 'none'}.",
         "",
         "## 6. Проблемные файлы",
