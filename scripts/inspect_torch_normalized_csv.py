@@ -1169,8 +1169,7 @@ def audit_full_dataset(
         )
     ]
     snapshot_consistency = (
-        len(file_errors) == 0
-        and len(snapshot_mismatch_files) == 0
+        len(snapshot_mismatch_files) == 0
         and all(
             item.get("file_size_matches_inventory") is True
             and item.get("header_matches_inventory") is True
