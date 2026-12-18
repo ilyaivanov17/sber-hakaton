@@ -78,7 +78,7 @@
 ## 5. Текущая задача — PT-004 preprocessing reconstruction
 
 **Этап:** 4 — torch-native preprocessing по письменному описанию  
-**Статус:** IN PROGRESS — read-only source audit завершён; torch implementation ещё не начата; official parity остаётся открытой.
+**Статус:** IN PROGRESS — PT-004A primitives опубликованы; локальная проверка ожидается; filter/interpolation/CSV stages и official parity остаются открытыми.
 
 ### Источники, проверенные в текущем ходе
 
