@@ -14,11 +14,12 @@
 - **Source validation:** leave-one-acquisition-date-out remains available for source-only inner validation/diagnostics. A/B files of one physical measurement remain one measurement unit in this source-side split.
 - **Competition transfer:** paired zero-shot in both directions. The same pair ID intentionally appears in source TRAIN and target TEST, but the model sees separate sensor-specific files: fit sees source sensor tensor/label only; target sensor tensor is opened only after fit; no target label or paired target tensor is passed to the model.
 - **Pair IDs are evaluator metadata only.** The evaluation-only scorer may use the chemical identity of the synchronized physical measurement after predictions are fixed. The inference result itself contains predictions and pair IDs but no target labels.
+- The legacy `inference.py` + `FoldPlan` runner (PT-005D) remains available for source-date-disjoint diagnostics only. The competition's paired TEST must use `paired_transfer.py` + `PairedTransferPlan`; do not apply the old disjoint FoldPlan to it.
 - **Unpaired source measurements** may be used for an explicitly separate source-only training variant. Unpaired target records are excluded from primary paired TEST. The first implementation is paired-only.
 - **No pooled result** across the organizer's "four experiments" until their exact definitions and aggregation rule are clarified. Report Pack × direction independently.
 - **Current candidate sync mapping** (exp150/151, exp161/165, exp167/168, exp171/172) remains provisional; the organizer confirmed synchronous test principle, not this exact file map.
 - **Data count estimate:** 2,876 candidate paired rows, including 430 air; one air record is on excluded Pack_4 date 2026-10-22, leaving 429 eligible air rows. With 2,439 eligible analyte rows, the expected 7-class metadata cohort is 2,868 before feature extraction failures.
-- **Current tests are synthetic.** No new 7-class real-data score exists. Historical EXP-001–013 and six-class caches/reports remain unchanged.
+- **Current verification:** expected focused suite is 99 tests (7 CUDA-specific), not yet run by the user. All PT-006 integration tests are synthetic. No new 7-class real-data score exists. Historical EXP-001–013 and six-class caches/reports remain unchanged.
 - Organizers do not plan to provide example_run.ipynb or transform code. Build the preprocessing port from the written description, but do not claim parity while compensation sign/order is unresolved.
 
 ## 1. Область действия
@@ -258,7 +259,7 @@ Feature manifest содержит следующие обязательные к
 
 - CSV parser сверяет fold_id, Pack, test_date, sample_id и split с measurement_date из feature metadata.
 - Проверяет повторные sample IDs внутри fold, одинаковый sample cohort во всех folds Pack и ровно одно TEST-появление каждого sample в полном date-blocked наборе.
-- В каждой TRAIN части текущего конкурсного протокола должны присутствовать все семь canonical Pack-scoped class_label; TRAIN labels также сверяются с feature manifest. Исторический six-class fold config сохранён отдельно.
+- В каждой TRAIN части текущего source-date validation протокола должны присутствовать все семь canonical Pack-scoped class_label; TRAIN labels также сверяются с feature manifest. Исторический six-class fold config сохранён отдельно. После перехода на 7 классов эти тесты ждут локальной повторной проверки.
 - FoldPlan содержит train_sample_ids, train_class_labels и test_sample_ids. В нём нет поля для test_class_labels; значение class_label из строки TEST намеренно игнорируется.
 - Loader работает только с metadata rows и CSV. Он не вызывает load_sensor_tensor/load_sensor_from_manifest и не читает ни source, ни target .pt files.
 - 12 synthetic tests покрывают корректный round-trip, отсутствие TEST labels в API, duplicate/unknown IDs, Pack/date/role mismatch, неполный cohort и неполное покрытие классов TRAIN. Результат локальной проверки пользователя пока ожидается.
