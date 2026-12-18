@@ -5,6 +5,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
+from src.torch_native.contracts import CLASS_NAMES
 from src.torch_native.folds import FOLD_ASSIGNMENT_FIELDS, FoldPlan, read_fold_assignments
 
 
@@ -22,13 +23,13 @@ class TestTorchFoldPlans(unittest.TestCase):
     def _make_manifest_rows() -> list[dict[str, str]]:
         rows: list[dict[str, str]] = []
         for measurement_date in ("2026-10-19", "2026-10-20"):
-            for class_index in range(1, 7):
+            for class_index, class_name in enumerate(CLASS_NAMES, start=1):
                 sample_id = f"{measurement_date}-class-{class_index}"
                 rows.append(
                     {
                         "sample_id": sample_id,
                         "pack": "Pack_1",
-                        "class_label": f"Pack_1::Analyte_{class_index}",
+                        "class_label": f"Pack_1::{class_name}",
                         "measurement_date": measurement_date,
                         "feature_file_A": f"cache/{sample_id}__A.pt",
                         "feature_file_B": f"cache/{sample_id}__B.pt",
@@ -84,10 +85,10 @@ class TestTorchFoldPlans(unittest.TestCase):
         for plan in plans:
             self.assertIsInstance(plan, FoldPlan)
             self.assertEqual(plan.pack, "Pack_1")
-            self.assertEqual(len(plan.train_sample_ids), 6)
-            self.assertEqual(len(plan.train_class_labels), 6)
-            self.assertEqual(len(plan.test_sample_ids), 6)
-            self.assertEqual(len(set(plan.train_class_labels)), 6)
+            self.assertEqual(len(plan.train_sample_ids), len(CLASS_NAMES))
+            self.assertEqual(len(plan.train_class_labels), len(CLASS_NAMES))
+            self.assertEqual(len(plan.test_sample_ids), len(CLASS_NAMES))
+            self.assertEqual(set(plan.train_class_labels), {f"Pack_1::{name}" for name in CLASS_NAMES})
             self.assertTrue(
                 set(plan.train_sample_ids).isdisjoint(plan.test_sample_ids)
             )
@@ -163,7 +164,7 @@ class TestTorchFoldPlans(unittest.TestCase):
             for row in rows
             if not (
                 row["fold_id"] == "Pack_1_leave_date_2026-10-19"
-                and row["sample_id"] == "2026-10-20-class-6"
+                and row["sample_id"] == "2026-10-20-class-7"
             )
         ]
         self._write_assignments(rows)
@@ -182,7 +183,7 @@ class TestTorchFoldPlans(unittest.TestCase):
 
     def test_rejects_train_partition_missing_a_class(self) -> None:
         manifest_rows = [dict(row) for row in self.manifest_rows]
-        sample_id = "2026-10-20-class-6"
+        sample_id = "2026-10-20-class-7"
         manifest_row = next(row for row in manifest_rows if row["sample_id"] == sample_id)
         manifest_row["class_label"] = "Pack_1::Analyte_1"
         for row in self.assignment_rows:
@@ -190,7 +191,7 @@ class TestTorchFoldPlans(unittest.TestCase):
                 row["class_label"] = "Pack_1::Analyte_1"
         self._write_assignments(self.assignment_rows)
 
-        with self.assertRaisesRegex(ValueError, "TRAIN must contain exactly"):
+        with self.assertRaisesRegex(ValueError, "TRAIN class coverage mismatch"):
             read_fold_assignments(self.assignment_path, manifest_rows)
 
     def test_rejects_missing_required_columns(self) -> None:
