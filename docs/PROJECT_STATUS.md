@@ -2,7 +2,7 @@
 
 **Дата актуализации:** 18.12.2026  
 **Рабочая ветка эксперимента:** exp011-model-development (EXP-011 full run reviewed; aggregate reports committed as 70a1f66).
-**Последняя завершённая модельная оценка:** EXP-011 — 12 outer folds, 384 metric rows, 78 048 predictions, 144 tuning rows, 0 errors; 48/48 SVC baseline parity rows, max |ΔBA| = 0. **Последний диагностический аудит:** EXP-010 — 58 536 OOF predictions, 879 integrity checks / 0 errors. **Текущий этап:** выполнение плана до сдачи; этап 1 — поиск оригинального preprocessing организаторов. EXP-012 приостановлен до parity-check и подтверждения официального split/target-data/inference.
+**Последняя завершённая модельная оценка:** EXP-011 — 12 outer folds, 384 metric rows, 78 048 predictions, 144 tuning rows, 0 errors; 48/48 SVC baseline parity rows, max |ΔBA| = 0. **Последний диагностический аудит:** EXP-010 — 58 536 OOF predictions, 879 integrity checks / 0 errors. **Текущий этап:** переход на compliant ML framework — EXP-012 планируется как PyTorch source-only baseline. Локальный поиск оригинального preprocessing завершён; ожидается notebook от организаторов. Target adaptation остаётся заблокированной до подтверждения правил.
 **Следующая официальная дата загрузки решения по текущему README:** 11.01.2027 23:59 МСК; защита — 30.01.2027. Сверить даты с последней версией положения.
 
 Подробный устойчивый контекст: [PROJECT_CONTEXT.md](PROJECT_CONTEXT.md).
@@ -305,8 +305,8 @@ Balanced Accuracy, среднее по outer folds, только `baseline_full`
 - `train_top2` не универсально лучше `baseline_full`; RBF tuning также не даёт стабильного cross-sensor выигрыша.
 - Cross-sensor BA остаётся низкой и pack-/direction-dependent. Результат exploratory, не production baseline.
 
-### Следующий шаг: official compliance gate
-EXP-012 отложен. Сначала найти и сверить оригинальный example_run.ipynb/transform classes, получить от организаторов официальный split и агрегацию BA₁/BA₂, правила target-data/calibration, направления переноса и ответ по допустимости scikit-learn. Подробная матрица: [docs/official/COMPLIANCE_AUDIT_2026-12-18.md](official/COMPLIANCE_AUDIT_2026-12-18.md). До закрытия этих вопросов не запускать EXP-012 и target adaptation.
+### Следующий шаг: PyTorch compliance gate
+EXP-012 перепроектирован как PyTorch source-only baseline, чтобы основная обучаемая модель соответствовала техническому требованию. Оригинальный preprocessing и официальный split/scoring всё ещё требуют уточнений, но не блокируют разработку изолированного source-only кандидата на текущем исследовательском протоколе. Target adaptation остаётся запрещённой до подтверждения target-data policy. Подробности: [EXP-012 PyTorch protocol](../experiments/exp012_pytorch_source_only.md) и [compliance audit](official/COMPLIANCE_AUDIT_2026-12-18.md).
 
 
 
@@ -319,8 +319,8 @@ EXP-012 отложен. Сначала найти и сверить оригин
 - src/preprocessing.py остаётся независимой реконструкцией. Оригинальный example_run.ipynb в текущем дереве GitHub отсутствует.
 - Собственные 12 leave-one-date-out folds не являются подтверждённым official hidden-test protocol; split, BA₁/BA₂, направления и агрегация будут уточнены организаторами.
 - Target unlabeled/calibration access не подтверждён. Не использовать target adaptation до ответа.
-- Документы называют PyTorch/TensorFlow, а текущая реализация использует scikit-learn; нужна явная трактовка организаторов.
-- По EXP-011 модельные результаты остаются исследовательскими. EXP-012 отложен до закрытия этих вопросов.
+- Технические требования указывают PyTorch и/или TensorFlow; принято решение обучать основную финальную модель на PyTorch. SVC/ExtraTrees из EXP-011 остаются исследовательскими ориентирами.
+- По EXP-011 модельные результаты остаются исследовательскими. EXP-012 перепроектирован на PyTorch и будет использовать те же folds как source-only candidate.
 
 Официальные сроки: сдача 11.01.2027, 23:59 МСК; очный финал 30.01.2027. Раздел 11 Положения предусматривает широкую безвозмездную неисключительную лицензию; согласие каждого правообладателя команды и перечень сторонних компонентов нужно проверить до отправки.
 
@@ -338,3 +338,16 @@ EXP-012 отложен. Сначала найти и сверить оригин
 Папки Pack_1…Pack_4 содержат в сумме 6 021 CSV и не содержат вспомогательного кода. Пять диагностических ZIP из папки датасетов содержат только отчёты. Три тематических ZIP в Downloads оказались копиями нашего репозитория; оригинальные `example_run.ipynb` и transform classes не найдены. Поиск по Desktop/Downloads/Documents выявил только нашу реконструкцию, тесты, копию проекта и сторонние файлы виртуальных окружений. Массовый перебор архивов с произвольными именами прекращён.
 
 **Следующий шаг:** запросить у организаторов актуальный notebook/transform-код и разъяснения по официальному split/scoring, target-data policy, допустимости scikit-learn и знаку компенсации. Шаблон: [ORGANIZER_QUESTIONS_2026-12-18.md](official/ORGANIZER_QUESTIONS_2026-12-18.md). До ответа EXP-012 и target adaptation остаются отложенными.
+
+
+## 17. Переход на PyTorch для соответствия технической среде (18.12.2026)
+
+**Решение:** основной конкурсный train/inference path реализовать на PyTorch. В конкурсном задании в разделе «Техническая среда» указано «PyTorch и/или TensorFlow»; п. 6.2 Положения повторяет это требование. П. 7.5 о сторонних библиотеках трактуется как разрешение вспомогательных компонентов в пределах кейса, но не как отмена явного framework requirement.
+
+- EXP-001/011 SVC, LinearSVC и ExtraTrees не удаляются; они остаются исследовательскими baseline/reference, не основным финальным кандидатом.
+- Новый EXP-012: PyTorch source-only MLP на исходном входе 36×100; затем при оправданном результате — компактная 1D-CNN.
+- Все fit-параметры, нормализация, early stopping и выбор модели обучаются только на source TRAIN; inner CV date-grouped внутри outer TRAIN; outer TEST — только итоговая оценка.
+- Target unlabeled/pair adaptation не применяется до подтверждения правил организаторов.
+- Перед установкой PyTorch проверить доступные Python-интерпретаторы, точные версии ОС/torch и CPU/GPU. В PyTorch 2.14 заявлена поддержка Windows wheels для Python 3.15; финально сверить wheel/устройство на локальной машине.
+
+План: [experiments/exp012_pytorch_source_only.md](../experiments/exp012_pytorch_source_only.md).
