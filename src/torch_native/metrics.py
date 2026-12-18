@@ -62,7 +62,7 @@ def compute_classification_metrics(
     """Compute BA, macro precision/recall and confusion matrix.
 
     A class with no predicted examples receives precision zero. In the
-    six-class project evaluation all true classes are expected to be present;
+    seven-class project evaluation all true classes are expected to be present;
     callers may explicitly disable that guard for diagnostic calculations.
     """
     matrix = build_confusion_matrix(
