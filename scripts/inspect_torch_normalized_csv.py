@@ -1310,8 +1310,8 @@ def _format_pct(value: float | None) -> str:
 
 def _format_channel_table(channels: dict[str, Any]) -> list[str]:
     lines = [
-        "| Канал | Raw denominator | Raw valid | Raw missing | Raw invalid | Ниже ADC min | Выше ADC max | Raw coverage | Accepted denominator | Accepted valid | Accepted missing | Accepted invalid | Accepted coverage |",
-        "|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|",
+        "| Канал | Raw denominator | Raw valid | Raw missing | Raw missing % | Raw invalid | Raw invalid % | Ниже ADC min | Выше ADC max | Raw coverage | Accepted denominator | Accepted valid | Accepted missing | Accepted invalid | Accepted coverage |",
+        "|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|",
     ]
     for channel in CHANNEL_NAMES:
         values = channels[channel]
@@ -1325,8 +1325,10 @@ def _format_channel_table(channels: dict[str, Any]) -> list[str]:
         accepted_valid = accepted.get("valid", accepted.get("valid_numeric", 0))
         lines.append(
             f"| {channel} | {raw_denominator} | {raw_valid} | "
-            f"{raw['missing']} | {raw['invalid']} | {raw['below_adc_min']} | "
-            f"{raw['above_adc_max']} | {_format_pct(raw['coverage_pct'])} | "
+            f"{raw['missing']} | {_format_pct(_percentage(raw['missing'], raw_denominator))} | "
+            f"{raw['invalid']} | {_format_pct(_percentage(raw['invalid'], raw_denominator))} | "
+            f"{raw['below_adc_min']} | {raw['above_adc_max']} | "
+            f"{_format_pct(raw['coverage_pct'])} | "
             f"{accepted_denominator} | {accepted_valid} | "
             f"{accepted['missing']} | {accepted['invalid']} | "
             f"{_format_pct(accepted['coverage_pct'])} |"
@@ -1540,7 +1542,11 @@ def render_full_audit_markdown(report: dict[str, Any]) -> str:
             f"{', '.join(absence['absent_or_blank_in_all_records']) or 'none'}; "
             f"column absent in all files — "
             f"{', '.join(absence['column_absent_in_every_file']) or 'none'}; "
-            f"no numeric valid values — {', '.join(absence['no_numeric_valid_values']) or 'none'}."
+            f"no numeric valid values — {', '.join(absence['no_numeric_valid_values']) or 'none'}; "
+            f"high-invalid (threshold {absence['invalid_warning_threshold_pct']}%) — "
+            f"{', '.join(absence['invalid_rate_at_or_above_warning_threshold']) or 'none'}; "
+            f"out-of-ADC (threshold {absence['out_of_range_warning_threshold_pct']}%) — "
+            f"{', '.join(absence['out_of_adc_range_rate_at_or_above_warning_threshold']) or 'none'}."
         )
     lines += [
         "",
