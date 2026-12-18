@@ -90,6 +90,7 @@ class TestTorchSourceTraining(unittest.TestCase):
             max_epochs=4,
             batch_size=18,
             patience=2,
+            min_delta=1.0,
             seed=23,
         )
 
@@ -103,7 +104,8 @@ class TestTorchSourceTraining(unittest.TestCase):
 
         self.assertGreaterEqual(result.best_epoch, 1)
         self.assertLessEqual(result.best_epoch, len(result.history))
-        self.assertLessEqual(len(result.history), config.max_epochs)
+        self.assertEqual(len(result.history), 3)
+        self.assertEqual(result.best_epoch, 1)
         self.assertIsNotNone(result.best_validation_balanced_accuracy)
         self.assertTrue(
             all(
