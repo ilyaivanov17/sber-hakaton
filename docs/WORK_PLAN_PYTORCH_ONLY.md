@@ -136,6 +136,7 @@
 - Неправильная ширина строки и повреждённые кавычки вызывают диагностическую ошибку. Пустые физические строки пропускаются и считаются.
 - `strict_known_repairs` намеренно не реализован: точные правила организаторской починки UserLabel не опубликованы. При запросе этого режима reader явно завершится ошибкой, а не будет угадывать.
 - Добавлены exports и `tests/torch_native/test_csv_reader.py`: **20 synthetic tests** на encoding, quoted cells, multiline records, row width, headers, temperature schema, порядок строк и fail-closed behavior.
+- Добавлен `scripts/inspect_torch_raw_csv.py`: локальный metadata-only inventory по `--data-root`; сохраняет относительные имена файлов, заголовки, counts и причины отказа, но не значения исходных измерений.
 
 Пока не выполняются numeric conversion, timestamp sorting/deduplication, UserLabel/Cycle split, state conversion, resistance imputation или сборка сегментов. Reader только структурно читает и проверяет raw CSV.
 
@@ -168,7 +169,7 @@
 - Не строить real-data competition cache и не публиковать 7-class real-data BA до решения compensation и review parity-critical behavior.
 - Любые provisional choices должны быть заданы явными versioned parameters и включены в preprocessing identity.
 
-**Следующий шаг:** локально проверить PT-004D одним compile + full focused-suite прогоном. Ожидается **178 tests**, включая прежние **10 CUDA-specific tests** при CUDA=True. После этого прекратить добавлять изолированные test-only этапы и перейти к сквозной реализации raw-row normalization → segmentation → features → local `.pt` cache. Реальный конкурсный cache/BA останется заблокирован до явной фиксации спорных preprocessing policies.
+**Следующий шаг:** локально выполнить один compile + full focused-suite прогон (ожидается **178 tests**, включая прежние **10 CUDA-specific tests** при CUDA=True), затем запустить metadata-only CSV inventory на реальной папке данных. Это даст фактическую сводку encoding/header/row-width compatibility без раскрытия значений измерений. После inventory прекратить изолированные test-only этапы и перейти к raw-row normalization → segmentation → features → local `.pt` cache. Реальный конкурсный cache/BA останется заблокирован до явной фиксации спорных preprocessing policies.
 
 ## Закрытая задача PT-006
 
@@ -468,4 +469,4 @@ tests/torch_native/
 | 18.12.2026 | PT-004B implementation | Добавлен torch-native first-order Butterworth filter: bilinear coefficients, causal/forward-backward modes, explicit state/edge initialization, reflect padding, short-series policy; 15 synthetic tests incl. CUDA | GitHub source review; local py_compile/unit tests pending; expected full suite **139 tests / 9 CUDA-specific** | IMPLEMENTED; user verification pending; next: cubic interpolation and raw CSV reader |
 
 | 18.12.2026 | PT-004C user verification | Пользователь синхронизировал ветку до `fe99bbb`, выполнил `py_compile` и полный focused suite | Windows CMD; `py_compile` без ошибок; **158/158 tests OK за 18.256 s** | DONE; следующий шаг — PT-004D Standard Library raw CSV reader |
-| 18.12.2026 | PT-004D implementation | Добавлены strict Standard Library CSV reader, raw header validation, explicit encoding, row-width diagnostics, exports и 20 synthetic tests | GitHub source review; локальные `py_compile`/tests pending; ожидается 178 focused tests total | IMPLEMENTED; user verification pending; далее — raw-row normalization и сквозной feature-cache path |
+| 18.12.2026 | PT-004D implementation | Добавлены strict Standard Library CSV reader, raw header validation, explicit encoding, row-width diagnostics, exports, metadata-only inventory CLI и 20 synthetic tests | GitHub source review; локальные `py_compile`/tests pending; ожидается 178 focused tests total | IMPLEMENTED; user verification pending; далее — raw-row normalization и сквозной feature-cache path |
