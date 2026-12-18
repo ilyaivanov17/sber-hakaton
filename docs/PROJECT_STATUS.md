@@ -1,8 +1,8 @@
 # Текущий статус проекта
 
 **Дата актуализации:** 18.12.2026  
-**Проверенная ветка:** main  
-**Последняя завершённая модельная оценка:** EXP-009 train-only channel ablation — 12 folds, 288 metric rows, 58 536 predictions, 0 errors; `baseline_full` точно воспроизвёл EXP-001 (96 matched rows, max |ΔBA| = 0). **Последний завершённый диагностический прогон:** EXP-008 channel informativeness — 2 439 measurements, 165 852 channel rows, 816 fold-stability rows, 576 OOF confusion rows, 0 ошибок. **Текущий этап:** подготовка EXP-010 read-only prediction-level error audit; полный локальный прогон на EXP-009 predictions ожидается. Production baseline не менялся.  
+**Проверенная удалённая ветка:** exp011-model-development (последний документальный commit: 588dca0; после локальной проверки обновить статус).  
+**Последняя завершённая модельная оценка:** EXP-009 train-only channel ablation — 12 folds, 288 metric rows, 58 536 predictions, 0 errors; `baseline_full` точно воспроизвёл EXP-001 (96 matched rows, max |ΔBA| = 0). **Последний завершённый диагностический прогон:** EXP-010 prediction-level error audit — 58 536 predictions, 288 groups, 879 integrity checks / 0 errors, 288 BA reconciliations / max |ΔBA| = 0. **Текущий этап:** EXP-011 date-aware model development; код, протокол и focused tests добавлены, локальные compile/tests/smoke/full run ожидаются. Production preprocessing и baseline не менялись.  
 **Следующая официальная дата загрузки решения по текущему README:** 11.01.2027 23:59 МСК; защита — 30.01.2027. Сверить даты с последней версией положения.
 
 Подробный устойчивый контекст: [PROJECT_CONTEXT.md](PROJECT_CONTEXT.md).
@@ -260,14 +260,29 @@ Pooled confusion pairs показывают, что Pack_3 A→B top-2 сокр�
 
 ## 12. EXP-010 — prediction-level error transition audit (18.12.2026)
 
-**Статус:** протокол добавлен в experiments/exp010_prediction_error_audit.md. Реальные локальные EXP-009 tables ещё не запускались через EXP-010; результаты и научный вывод пока отсутствуют.
+**Статус:** полный локальный audit завершён; агрегированные отчёты опубликованы в reports/exp010_prediction_error_audit/ на ветке exp010-prediction-error-audit и доступны также из ветки EXP-011.
 
-Цель — определить, исправляет ли train_top2 ошибки одних и тех же samples или преимущественно меняет ошибочный predicted class. Отдельно сравнивается train_all_scored. Новая модель не обучается, preprocessing и feature cache не изменяются.
+Результат integrity gate:
+- Проверено 58 536 OOF predictions в 288 группах.
+- 879 integrity checks, ошибок — 0.
+- Пересчитаны все 288 Balanced Accuracy; максимальная абсолютная разница с metrics_by_fold.csv — 0.
+- Между baseline_full и двумя ablation variants проверены парные переходы sample-level; raw predictions остались локально.
 
-Перед сравнением предусмотрен integrity gate: уникальность prediction key; неизменность Pack и true_label для sample_id; совпадение sample_id/true_label всех variants; Pack-scoped class coverage; совпадение prediction groups с metrics_by_fold.csv; повторный расчёт Balanced Accuracy с tolerance 1e-12; exact parity с confusion_matrix.csv; проверка selected_channels_by_fold.csv и TRAIN-only selection scope. При ошибках сравнение блокируется.
+Для SVC_RBF train_top2 дал положительный net correct count в cross-sensor направлениях Pack_1–3, но эффект не универсален: Pack_3 B_to_B потерял 32 правильных измерения, а same-sensor A_to_A в Pack_1/2/3 потерял 13/9/50 соответственно. В Pack_4 predictions не изменились. Для Pack_3 B_to_A train_top2 дал +16 net correct, тогда как train_all_scored дал −3. Это умеренный exploratory сигнал для top-2 в части transfer tasks, но не новый production baseline.
 
-Планируемые локальные выходы: per_fold_class_recall.csv, class_distribution.csv, error_transitions.csv, confusion_pair_changes.csv, integrity_checks.csv, report.md и дополнительный balanced_accuracy_reconciliation.csv. Predictions и прочие большие отчёты не загружать в GitHub.
+Главный вывод: train_top2 меняет решения на уровне отдельных samples и иногда улучшает cross-sensor counts, но сохраняет существенный trade-off исправленных и новых ошибок. Среднюю BA нельзя интерпретировать как универсальное улучшение. Подробные таблицы — в EXP-010 report, error_transitions.csv, confusion_pair_changes.csv и per_fold_class_recall.csv.
 
-Скрипт scripts/mox_exp010_prediction_error_audit.py и regression tests tests/test_exp010_prediction_error_audit.py добавлены в эту ветку. Они ещё ожидают локальной проверки пользователя: py_compile, focused unit tests и full test suite. После успешных тестов пользователь выполнит read-only аудит 58 536 реальных EXP-009 predictions; фактическое число predictions, integrity errors, BA parity и transitions пока неизвестны.
+Production preprocessing/cache/baseline не изменялись. EXP-010 не обучал модели.
 
-Следующий шаг после локального запуска — review per-fold results по Pack/direction и решение, подтверждается ли реальное исправление samples на нескольких датах. Не запускать новую модель и не менять preprocessing до этого review.
+## 13. EXP-011 — date-aware model development (18.12.2026)
+
+**Статус:** создана отдельная ветка exp011-model-development от commit cd31707. Добавлены:
+- scripts/mox_exp011_model_development.py;
+- tests/test_exp011_model_development.py;
+- experiments/exp011_model_development.md.
+
+Цель — перейти к сравнению моделей, сохранив те же 12 outer date-blocked folds, source-TRAIN-only fitting и отдельную оценку A_to_B/B_to_A. Сравниваются baseline_full и train_top2; модели: точный SVC_RBF baseline, tuned SVC_RBF, tuned LinearSVC и фиксированный ExtraTrees.
+
+Подбор параметров выполняется только во внутренних date-grouped splits внутри outer TRAIN. Для train_top2 отбор каналов повторяется внутри каждого inner TRAIN, чтобы не допускать selection leakage. Если outer TRAIN не содержит минимум двух дат или внутренние split не поддерживают все 6 классов, поиск параметров явно отключается с записью fallback status. Для Pack_2 это ожидаемый сценарий при текущем малом числе дат.
+
+**Локальная проверка пользователем ещё не выполнялась:** py_compile, focused tests, полный suite, smoke и full run. Численные результаты EXP-011 отсутствуют. Не менять production preprocessing и не публиковать EXP-011 как завершённый до локальной проверки.
