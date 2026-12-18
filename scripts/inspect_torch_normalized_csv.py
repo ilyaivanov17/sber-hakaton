@@ -816,6 +816,8 @@ def audit_full_dataset(
         schema_columns[signature] = [str(x) for x in columns]
 
     file_records: list[dict[str, Any]] = []
+    full_pass_schema_counts: Counter = Counter()
+    full_pass_schema_columns: dict[str, list[str]] = {}
     attempted_paths: set[str] = set()
     for index, item in enumerate(accepted_items, start=1):
         relative = _canonical_relative_path(str(item["relative_path"]))
@@ -845,9 +847,10 @@ def audit_full_dataset(
             inventory_columns = [str(name) for name in item.get("columns", [])]
             actual_columns = [str(name) for name in raw.columns]
             actual_header_sha256 = _sha256_bytes("\0".join(actual_columns).encode("utf-8"))
+            full_pass_schema_counts[actual_header_sha256] += 1
+            full_pass_schema_columns[actual_header_sha256] = actual_columns
             header_matches_inventory = actual_columns == inventory_columns
             record["header_schema_sha256"] = actual_header_sha256
-            record["actual_header_columns"] = actual_columns
             record["header_matches_inventory"] = header_matches_inventory
             if not header_matches_inventory:
                 record["flags"].append("header_changed_since_inventory")
@@ -1093,6 +1096,17 @@ def audit_full_dataset(
         }
         for signature, count in sorted(schema_counts.items(), key=lambda item: (-item[1], item[0]))
     ]
+    full_pass_header_schemas = [
+        {
+            "sha256": signature,
+            "file_count": count,
+            "column_count": len(full_pass_schema_columns[signature]),
+            "columns": full_pass_schema_columns[signature],
+        }
+        for signature, count in sorted(
+            full_pass_schema_counts.items(), key=lambda item: (-item[1], item[0])
+        )
+    ]
 
     file_problem_records = []
     for item in file_records:
@@ -1114,6 +1128,8 @@ def audit_full_dataset(
                 "channels_out_of_adc_range_above_threshold": item.get(
                     "channels_out_of_adc_range_above_threshold", []
                 ),
+                "header_matches_inventory": item.get("header_matches_inventory"),
+                "file_size_matches_inventory": item.get("file_size_matches_inventory"),
                 "error_type": item.get("error_type"),
                 "error": item.get("error"),
             })
@@ -1212,8 +1228,12 @@ def audit_full_dataset(
             "expected_counts_match": counts_match,
             "inventory_entry_status_counts": dict(sorted(statuses.items())),
             "accepted_header_schema_variant_count": len(schema_counts),
-            "accepted_header_schemas": header_schemas,
-            "accepted_header_schema_counts": inventory_schema_counts,
+            "accepted_header_schemas_from_bounded_inventory": header_schemas,
+            "accepted_header_schema_counts_from_bounded_inventory": inventory_schema_counts,
+            "actual_header_schemas_from_full_pass": full_pass_header_schemas,
+            "files_with_header_changed_since_inventory": sum(
+                item.get("header_matches_inventory") is False for item in file_records
+            ),
         },
         "manifest": {
             "manifest_measurement_rows": manifest_row_count,
