@@ -22,6 +22,7 @@
 - [x] EXP-002–008: temperature calibration, trace, session, embargo, domain-shift и channel diagnostics.
 - [x] EXP-009 train-only channel ablation и EXP-010 prediction-level error audit.
 - [x] EXP-011 model development: 12/12 outer folds, 384 metric rows, 78 048 local predictions, 144 tuning rows, 0 fold errors; SVC baseline parity 48/48, max |ΔBA| = 0. Все агрегаты опубликованы в `reports/exp011_model_development_v2/`.
+- [x] EXP-012 PyTorch source-only MLP: 12/12 outer folds, 48 metric rows, 96 tuning records, 0 errors на CUDA; 10/10 unit tests и py_compile пройдены.
 
 ### Последний результат EXP-011
 Для `baseline_full` средняя cross-sensor Balanced Accuracy:
@@ -44,7 +45,7 @@ ExtraTrees улучшил A→B на 12/12 outer folds; B→A неоднород
 - способ построения hidden test и точное агрегирование BACC;
 - требуемый формат submission и ограничения на preprocessing/inference.
 
-Локальная среда PyTorch подготовлена: Python 3.12.1, PyTorch 2.16.0+cu135, NumPy 2.5.5, CUDA 13.5 и RTX 3060; GPU-вычисление проверено. Feature cache проверен: 2 439 измерений, 12 folds, пропущенных sample_id нет. Runner `scripts/mox_exp012_pytorch.py` и unit tests добавлены; локальные compile и unit tests (10/10) пройдены; one-fold CUDA smoke завершён без ошибок. Первый fold показал BA 0.2681 (A→B) и 0.2700 (B→A), но выраженный class-collapse; требуется полный 12-fold evaluation.
+EXP-012 full run завершён: 12/12 folds, 48 metric rows, 96 tuning records, 0 errors на RTX 3060/CUDA. Средняя transfer BA: A→B 0.2124, B→A 0.2100; same-sensor controls: A→A 0.3326, B→B 0.3637. Перенос немного выше uniform reference 0.1667, но заметно уступает controls и имеет классовые провалы (особенно Analyte_4 в A→B и Analyte_2/4 в B→A). Pack_2 использовал фиксированный fallback без inner CV. Итог и сравнение с EXP-011 описаны в [EXP-012 review](experiments/exp012_pytorch_source_only.md#14-полный-12-fold-запуск-и-review-результатов-18122026).
 
 Реконструированный `src/preprocessing.py` ещё не сверен с оригинальным `example_run.ipynb`/transform code. Официальный split/scoring и правила target-data также требуют уточнения. Поэтому текущие метрики остаются исследовательскими. Target adaptation пока не используем. См. [официальные документы](docs/official/README.md), [статус проекта](docs/PROJECT_STATUS.md), [контекст](docs/PROJECT_CONTEXT.md) и [handoff](docs/CHATGPT_HANDOFF.md).
 
