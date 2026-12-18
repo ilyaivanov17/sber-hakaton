@@ -3,6 +3,15 @@
 **Актуальность:** 18.12.2026  
 **Репозиторий:** ilyaivanov17/sber-hakaton  
 **Рабочая ветка:** exp011-model-development  
+**Текущий инженерный статус:** PT-005C2 проверен пользователем (py_compile passed, 81/81 tests OK, 5 CUDA-specific tests passed); PT-005D реализован, пользовательская проверка ожидается (ожидается 89 tests / 6 CUDA-specific tests). PT-004 preprocessing parity остаётся BLOCKED: official reference.  
+**Активная задача и единственная точка правды:** [WORK_PLAN_PYTORCH_ONLY.md](WORK_PLAN_PYTORCH_ONLY.md). Перед продолжением прочитать этот план, соответствующие исходники и тесты; работать только над указанной активной задачей.
+**Последний подтверждённый пользовательский commit с результатами:** ce5d327 (полный EXP-013). Последний пользовательский pull с локально подтверждёнными checkpoint-тестами: 5cc1306 (PT-005C2; PT-005D коммиты ещё не были локально проверены).  
+**Назначение:** этот файл — готовый рабочий промт и актуальная сводка для нового чата. Он дополняет, но не заменяет AGENTS.md.
+**Единый план текущих задач:** [WORK_PLAN_PYTORCH_ONLY.md](WORK_PLAN_PYTORCH_ONLY.md). Перед продолжением обязательно прочитать его и выполнять только указанную там активную задачу; после сессии обновлять её статус и журнал.
+
+**Актуальность:** 18.12.2026  
+**Репозиторий:** ilyaivanov17/sber-hakaton  
+**Рабочая ветка:** exp011-model-development  
 **Последний подтверждённый пользовательский commit с результатами:** ce5d327 (полный EXP-013).  
 **Назначение:** этот файл — готовый рабочий промт и актуальная сводка для нового чата. Он дополняет, но не заменяет AGENTS.md.
 **Единый план текущих задач:** [WORK_PLAN_PYTORCH_ONLY.md](WORK_PLAN_PYTORCH_ONLY.md). Перед продолжением обязательно прочитать его и выполнять только указанную там активную задачу; после сессии обновлять её статус и журнал.
@@ -78,13 +87,14 @@
 - PT-005A fold-plan integrity завершён: folds.py читает metadata CSV без .pt tensors; сверяет date/Pack/cohort, проверяет TEST exactly once и TRAIN class coverage; FoldPlan не содержит TEST labels. Пользователь подтвердил py_compile и 49/49 tests OK в Windows CMD (Python 3.12 / PyTorch 2.16.0+cu135, CUDA=True), включая все 3 тогдашних CUDA-specific tests.
 - PT-005B single-sensor MLP contract завершён: model.py содержит архитектуру 3600→128→64→6 с GELU и dropout 0.20; predict_classes() принимает один sensor tensor. Пользователь подтвердил py_compile и 57/57 tests OK, включая все 4 CUDA-specific tests, в том числе CUDA forward/backward/inference.
 - PT-005C1 source-only training loop завершён: training.py реализует source-TRAIN-only normalization/class weights, AdamW/CrossEntropy, seeded minibatch order и optional inner-validation BA early stopping. В API нет outer TEST/target аргументов. Пользователь подтвердил py_compile и **68/68 tests OK**; все 4 CUDA-specific tests прошли, а training loop проверен на синтетических CPU данных.
-- PT-005C2 реализован, локальная проверка ожидается: checkpoint.py сохраняет MLP state, NormalizerState, Pack/class/sensor/preprocessing identity и агрегированную training history; загрузчик использует torch.load(weights_only=True), проверяет schema, model architecture ID, keys/tensors и обязательное совпадение task identity. Save атомарный, overwrite запрещён по умолчанию. Это inference checkpoint, optimizer state отсутствует. Добавлено 13 synthetic checkpoint tests.
-- После PT-005C2 общий focused suite должен содержать **81 tests**, включая 5 CUDA-specific tests при доступной CUDA. Py_compile и tests для checkpoint.py ещё не выполнялись пользователем.
+- PT-005C2 завершён и локально проверен: checkpoint schema v1, atomic save/load, weights_only=True и обязательный Pack/class/sensor/preprocessing identity gate. Пользователь подтвердил py_compile и **81/81 tests OK**, включая все 5 CUDA-specific tests.
+- PT-005D реализован, пользовательская проверка ожидается: dataset.py/inference.py связывают FoldPlan, source TRAIN одного сенсора, обучение и target TEST одного сенсора. Source labels поступают из FoldPlan; dataset не читает manifest class_label и противоположный sensor path. Target batch не имеет labels. Добавлено покрытие A→B, B→A, negative file-absence leakage checks и CUDA inference.
+- PT-005D ожидает локальный compile + focused test run: **89 tests**, включая **6 CUDA-specific tests** в CUDA-enabled среде.
 - Старый локальный untracked clutter не трогать.
 
 СЛЕДУЮЩИЙ ПРИОРИТЕТ:
-1. В Windows CMD выполнить git pull --ff-only, py_compile для src\torch_native\checkpoint.py, src\torch_native\__init__.py и tests\torch_native\test_checkpoint.py; затем python -m unittest discover -s tests\torch_native -v. Ожидается 81/81 tests в CUDA-enabled среде (5 CUDA-specific tests).
-2. Если PT-005C2 пройдёт, закрыть checkpoint contract. Следующий шаг PT-005D — synthetic fold/dataset/inference integration, доказывающий, что один transfer run загружает source TRAIN только из выбранного сенсора и target features только для TEST inference.
+1. В Windows CMD выполнить git pull --ff-only, py_compile для src\torch_native\__init__.py, io.py, dataset.py, inference.py, tests\torch_native\test_io.py и test_inference.py; затем python -m unittest discover -s tests\torch_native -v. Ожидается **89/89 tests**, включая **6 CUDA-specific tests** при CUDA=True.
+2. Если PT-005D пройдёт, закрыть one-fold source/target data-access integration. Следующий engineering этап определить отдельным шагом; не добавлять CLI или nested CV, пока не закреплены правила inner validation и официальный preprocessing.
 3. PT-004 всё ещё заблокирован: запросить у организаторов оригинальный example_run.ipynb/transform code и точные ответы по segmentation, filtering, interpolation, conductance, compensation sign/order и PyTorch-only compliance. Не повторять локальный поиск notebook в уже проверенных каталогах без новых указаний.
 4. После получения reference выполнить ограниченный parity audit; не менять production path до отчёта о расхождениях и отдельного решения.
 
