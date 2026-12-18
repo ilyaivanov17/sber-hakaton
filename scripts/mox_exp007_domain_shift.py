@@ -257,9 +257,20 @@ def summarize_oof_errors(sample_df: pd.DataFrame, predictions_path: Path
         "OOF predictions",
     )
     predictions = predictions[predictions["model"].eq("SVC_RBF")].copy()
+    sample_metrics = sample_df[[
+        "sample_id", "sample_shift_score", "median_common_coverage_pct",
+        "median_mask_disagreement_pct",
+    ]].copy()
+    # CSV inputs are loaded as strings for stable ID handling. Explicitly
+    # coerce every numeric diagnostic field before aggregation/correlation.
+    for column in (
+        "sample_shift_score",
+        "median_common_coverage_pct",
+        "median_mask_disagreement_pct",
+    ):
+        sample_metrics[column] = pd.to_numeric(sample_metrics[column], errors="coerce")
     merged = predictions.merge(
-        sample_df[["sample_id", "sample_shift_score", "median_common_coverage_pct",
-                   "median_mask_disagreement_pct"]],
+        sample_metrics,
         on="sample_id", how="inner", validate="many_to_one",
     )
     if merged.empty:
