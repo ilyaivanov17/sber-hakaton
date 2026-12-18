@@ -184,6 +184,12 @@ class TestTorchCheckpointIO(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "payload keys"):
             load_training_checkpoint(self.path, **expected_identity())
 
+        payload = save_to_payload(self.result)
+        payload["metadata"]["model_architecture"] = "unknown_mlp"
+        torch.save(payload, self.path)
+        with self.assertRaisesRegex(ValueError, "model architecture"):
+            load_training_checkpoint(self.path, **expected_identity())
+
     def test_load_rejects_corrupted_model_tensor_shape(self) -> None:
         payload = save_to_payload(self.result)
         payload["model_state"]["network.1.weight"] = torch.zeros(1, dtype=torch.float32)
