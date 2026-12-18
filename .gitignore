@@ -45,3 +45,6 @@ Thumbs.db
 /reports/exp007_domain_shift*/exp007_oof_error_association.csv
 /reports/exp007_domain_shift*/exp007_oof_error_by_shift_quartile.csv
 /reports/exp007_domain_shift*/exp007_errors.csv
+
+# EXP-008 local diagnostics
+/reports/exp008_channel_informativeness*/

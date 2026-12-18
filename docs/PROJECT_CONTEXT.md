@@ -375,3 +375,17 @@ EXP-007 не меняет preprocessing/cache и не обучает classifier 
 ### EXP-007 OOF join dtype correction
 
 В режиме `--oof-only` sample-shift CSV читается с dtype=str, поэтому pandas median на coverage/disagreement строках вызывал TypeError. Скрипт обновлён: `sample_shift_score`, `median_common_coverage_pct` и `median_mask_disagreement_pct` явно преобразуются через `pd.to_numeric(errors="coerce")` до merge/aggregation. Добавлен regression test, передающий string-valued sample metrics. Новый commit `b54cffd`; требуется локальная проверка (focused tests 7, весь suite 30) и повтор OOF-only join. Full EXP-007 NPZ analysis заново не нужен.
+
+
+## 13. EXP-007 OOF denominator correction and EXP-008 protocol
+
+The EXP-007 OOF join now preserves all SVC_RBF predictions with a left join. error_rate_all_predictions includes every prediction row; the scored-subset error rate and Spearman use only rows with a matched finite sample_shift_score. Missing sample-metric rows and blank shift-score rows are counted separately. Duplicate OOF prediction keys and duplicate sample-shift IDs are rejected. The corrected unit-test example has three errors among four total predictions (0.75) and one error among two scored predictions (0.50).
+
+EXP-008 adds a read-only channel audit over the local 36×100 paired feature cache:
+- channel-level valid/missing measurement counts, medians, IQRs and near-zero flags;
+- pack-scoped class separation and shared-bin distribution overlap;
+- independent TRAIN/TEST fold summaries, with channel ranks aggregated from TRAIN only and TEST marked diagnostic-only;
+- SVC_RBF confusion matrices, off-diagonal class-pair errors and target-side mask-coverage error bins;
+- Pack_4 per-sensor canonical-grid support and A∩B mask support.
+
+No model is fitted and no feature selection/normalization is applied. All-measurement summaries are descriptive and cannot be used to select features. Local outputs are written under reports/exp008_channel_informativeness/ and ignored by Git. Local compile/tests/full-run remain to be confirmed after pulling the commit.

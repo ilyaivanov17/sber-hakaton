@@ -92,3 +92,8 @@ py scripts\mox_exp007_domain_shift.py --oof-only --sample-shift reports\exp007_d
 ## Initial result review
 
 См. [первичный review результатов](exp007_results_review_2026-12-18.md). Ключевое ограничение: Pack_4 median common mask coverage равен 0% для обеих фаз. R11/R12 robust shift values не использовать для ranking из-за near-zero signal scale. OOF shift/error association не показывает устойчивой положительной связи и не контролирует class/date confounding.
+
+
+## OOF join denominator correction
+
+The OOF join now uses a left join so all SVC_RBF prediction rows remain in the all-predictions error-rate denominator. The fields n_missing_sample_metrics and n_missing_shift_score distinguish missing sample rows from rows whose shift score is blank/NaN. error_rate_all_predictions uses every SVC_RBF row; error_rate_with_shift_score and Spearman use only matched rows with a finite sample_shift_score. Duplicate prediction keys and duplicate sample-shift IDs are rejected. A dataset with zero matched sample IDs raises an explicit error.

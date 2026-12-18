@@ -182,3 +182,11 @@ A→B почти не изменился. Для A→B mean BA по Pack ост�
 
 
 **EXP-007 OOF-only fix:** после пользовательского OOF join выявлена ошибка pandas dtype: string columns из sample-shift CSV агрегировались как строки. Исправлено явным `pd.to_numeric(..., errors="coerce")` для shift score и mask metrics; добавлен regression test для string-valued CSV input. Commit `b54cffd`. Требуется локальный py_compile/unit tests и повтор OOF-only join; полный 2 439-sample feature diagnostic повторять не нужно.
+
+
+## 7. Обновление 18.12.2026 — EXP-007 OOF denominator audit и EXP-008
+
+EXP-007 OOF join исправлен: общий error rate рассчитывается по всем SVC_RBF predictions через left join; Spearman и error rate на scored subset — только по строкам с finite shift score. В отдельные поля вынесены отсутствующие строки sample-shift и строки с пустым score. Добавлены проверки duplicate prediction keys, duplicate sample IDs и нулевого совпадения. На маленьком тесте 3/4 неверных prediction означают all-prediction error rate 0.75; среди двух scored rows ошибочен 1/2, то есть 0.50.
+
+Добавлены EXP-008 script, unit tests, protocol и README. Скрипт предназначен для локального feature cache: channel summary, class separability, TRAIN-only fold rank stability, TEST-only diagnostic metrics, SVC_RBF OOF confusion, target-side mask support/error table и Pack_4 canonical-grid support. Не обучает модель и не меняет baseline. Пользовательская компиляция, unit tests и полный 2,439-measurement run ещё не подтверждены. Локальные EXP-008 CSV/report остаются вне Git.
+

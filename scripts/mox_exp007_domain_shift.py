@@ -257,60 +257,90 @@ def summarize_oof_errors(sample_df: pd.DataFrame, predictions_path: Path
         "OOF predictions",
     )
     predictions = predictions[predictions["model"].eq("SVC_RBF")].copy()
+    if predictions.empty:
+        raise ValueError("OOF predictions contain no SVC_RBF rows.")
+    duplicate_key = ["sample_id", "pack", "direction", "model"]
+    if predictions.duplicated(duplicate_key).any():
+        examples = predictions.loc[
+            predictions.duplicated(duplicate_key, keep=False), duplicate_key
+        ].head(5)
+        raise ValueError(f"Duplicate SVC_RBF OOF prediction keys: {examples.to_dict(orient='records')}")
+
     sample_metrics = sample_df[[
         "sample_id", "sample_shift_score", "median_common_coverage_pct",
         "median_mask_disagreement_pct",
     ]].copy()
-    # CSV inputs are loaded as strings for stable ID handling. Explicitly
-    # coerce every numeric diagnostic field before aggregation/correlation.
+    if sample_metrics["sample_id"].duplicated().any():
+        raise ValueError("EXP-007 sample-shift table contains duplicate sample_id values.")
     for column in (
         "sample_shift_score",
         "median_common_coverage_pct",
         "median_mask_disagreement_pct",
     ):
         sample_metrics[column] = pd.to_numeric(sample_metrics[column], errors="coerce")
+    sample_metrics["_has_sample_metric_row"] = True
+
+    # Keep every OOF prediction in the all-predictions denominator. The scored
+    # subset is only the subset with a matched, non-missing sample_shift_score.
     merged = predictions.merge(
         sample_metrics,
-        on="sample_id", how="inner", validate="many_to_one",
+        on="sample_id", how="left", validate="many_to_one",
     )
-    if merged.empty:
+    matched = merged["_has_sample_metric_row"].fillna(False).astype(bool)
+    if not matched.any():
         raise ValueError("No SVC_RBF prediction rows matched diagnostic sample IDs.")
-    merged["is_error"] = merged["true_label"].astype(str).ne(merged["predicted_label"].astype(str)).astype(int)
+    merged["is_error"] = (
+        merged["true_label"].astype(str).ne(merged["predicted_label"].astype(str)).astype(int)
+    )
+
     association_rows = []
     bin_rows = []
     for keys, part in merged.groupby(["pack", "direction", "model"], sort=True):
         usable = part.dropna(subset=["sample_shift_score"])
-        rho = usable["sample_shift_score"].corr(usable["is_error"], method="spearman") if len(usable) >= 3 else float("nan")
+        rho = (
+            usable["sample_shift_score"].corr(usable["is_error"], method="spearman")
+            if len(usable) >= 3 else float("nan")
+        )
         association_rows.append({
             "pack": keys[0], "direction": keys[1], "model": keys[2],
             "n_predictions": int(len(part)),
+            "n_matched_sample_metrics": int(matched.loc[part.index].sum()),
             "n_with_shift_score": int(len(usable)),
+            "n_missing_sample_metrics": int((~matched.loc[part.index]).sum()),
             "n_missing_shift_score": int(len(part) - len(usable)),
             "error_rate_all_predictions": float(part["is_error"].mean()),
-            "error_rate_with_shift_score": float(usable["is_error"].mean()) if not usable.empty else float("nan"),
-            # Backward-compatible field: this now uses the same subset as Spearman.
+            "error_rate_with_shift_score": (
+                float(usable["is_error"].mean()) if not usable.empty else float("nan")
+            ),
             "error_rate": float(usable["is_error"].mean()) if not usable.empty else float("nan"),
-            "median_common_coverage_pct": float(usable["median_common_coverage_pct"].median()) if not usable.empty else float("nan"),
-            "median_mask_disagreement_pct": float(usable["median_mask_disagreement_pct"].median()) if not usable.empty else float("nan"),
+            "median_common_coverage_pct": (
+                float(usable["median_common_coverage_pct"].median()) if not usable.empty else float("nan")
+            ),
+            "median_mask_disagreement_pct": (
+                float(usable["median_mask_disagreement_pct"].median()) if not usable.empty else float("nan")
+            ),
             "spearman_shift_vs_error": float(rho),
             "association_uses_scored_subset_only": True,
         })
         if usable.empty:
             continue
         percentile = usable["sample_shift_score"].rank(method="average", pct=True)
-        usable = usable.assign(shift_quartile=np.minimum(np.ceil(percentile * 4).astype(int), 4))
+        usable = usable.assign(
+            shift_quartile=np.minimum(np.ceil(percentile * 4).astype(int), 4)
+        )
         for quartile, group in usable.groupby("shift_quartile", sort=True):
             bin_rows.append({
                 "pack": keys[0], "direction": keys[1], "model": keys[2],
-                "shift_quartile_low_to_high": int(quartile), "n_predictions": int(len(group)),
+                "shift_quartile_low_to_high": int(quartile),
+                "n_predictions": int(len(group)),
                 "observed_classes": int(group["true_label"].nunique()),
                 "median_shift_score": float(group["sample_shift_score"].median()),
                 "median_common_coverage_pct": float(group["median_common_coverage_pct"].median()),
                 "median_mask_disagreement_pct": float(group["median_mask_disagreement_pct"].median()),
-                "errors": int(group["is_error"].sum()), "error_rate": float(group["is_error"].mean()),
+                "errors": int(group["is_error"].sum()),
+                "error_rate": float(group["is_error"].mean()),
             })
     return pd.DataFrame(association_rows), pd.DataFrame(bin_rows)
-
 
 def write_report(out_dir: Path, sample_df: pd.DataFrame, channel_summary: pd.DataFrame,
                  mask_summary: pd.DataFrame, sep_df: pd.DataFrame, errors: list[dict[str, str]],
@@ -426,7 +456,7 @@ def main() -> int:
                 f"- OOF predictions source: {prediction_path}",
                 f"- Sample-shift source: {sample_shift_path}",
                 "- Association statistics use only SVC_RBF rows with a non-missing sample_shift_score.",
-                "- error_rate_all_predictions uses all matched predictions; error_rate_with_shift_score and error_rate use the scored subset.",
+                "- error_rate_all_predictions uses every SVC_RBF prediction, including rows without sample metrics; scored-subset metrics use matched rows with a finite shift score.",
                 "- Spearman and quartile error rates are descriptive post-hoc diagnostics, not causal estimates.",
                 "- Interpret results only alongside common temperature coverage and mask disagreement.",
             ]

@@ -119,6 +119,7 @@ class Exp007DomainShiftTests(unittest.TestCase):
         self.assertAlmostEqual(association.iloc[0]["error_rate_all_predictions"], 0.5)
         self.assertAlmostEqual(association.iloc[0]["error_rate_with_shift_score"], 0.5)
 
+
     def test_oof_only_csv_string_columns_are_coerced_to_numeric(self):
         sample_rows = [
             {"sample_id": "s1", "sample_shift_score": "0.1",
@@ -145,50 +146,91 @@ class Exp007DomainShiftTests(unittest.TestCase):
         row = association.iloc[0]
         self.assertEqual(int(row["n_predictions"]), 4)
         self.assertEqual(int(row["n_with_shift_score"]), 2)
-        self.assertAlmostEqual(row["error_rate_all_predictions"], 0.5)
-        self.assertAlmostEqual(row["error_rate_with_shift_score"], 0.0)
+        self.assertAlmostEqual(row["error_rate_all_predictions"], 0.75)
+        self.assertAlmostEqual(row["error_rate_with_shift_score"], 0.5)
         self.assertAlmostEqual(row["median_common_coverage_pct"], 60.0)
         self.assertAlmostEqual(row["median_mask_disagreement_pct"], 15.0)
         self.assertEqual(len(bins), 0)
 
-    def test_oof_error_rates_use_consistent_scored_subset(self):
-        sample_rows = [
-            {"sample_id": "s1", "sample_shift_score": 0.1,
-             "median_common_coverage_pct": 65.0, "median_mask_disagreement_pct": 10.0},
-            {"sample_id": "s2", "sample_shift_score": 0.2,
-             "median_common_coverage_pct": 65.0, "median_mask_disagreement_pct": 10.0},
-            {"sample_id": "s3", "sample_shift_score": np.nan,
-             "median_common_coverage_pct": 0.0, "median_mask_disagreement_pct": 25.0},
-            {"sample_id": "s4", "sample_shift_score": np.nan,
-             "median_common_coverage_pct": 0.0, "median_mask_disagreement_pct": 25.0},
-        ]
-        prediction_rows = [
-            {"sample_id": "s1", "pack": "Pack_4", "direction": "A_to_B",
-             "model": "SVC_RBF", "true_label": "Pack_4::Analyte_1", "predicted_label": "Pack_4::Analyte_1"},
-            {"sample_id": "s2", "pack": "Pack_4", "direction": "A_to_B",
-             "model": "SVC_RBF", "true_label": "Pack_4::Analyte_1", "predicted_label": "Pack_4::Analyte_2"},
-            {"sample_id": "s3", "pack": "Pack_4", "direction": "A_to_B",
-             "model": "SVC_RBF", "true_label": "Pack_4::Analyte_1", "predicted_label": "Pack_4::Analyte_2"},
-            {"sample_id": "s4", "pack": "Pack_4", "direction": "A_to_B",
-             "model": "SVC_RBF", "true_label": "Pack_4::Analyte_1", "predicted_label": "Pack_4::Analyte_2"},
-        ]
+    def test_oof_join_keeps_predictions_without_sample_metrics_in_all_denominator(self):
         import tempfile
         from pathlib import Path
+        sample_rows = [{
+            "sample_id": "s1", "sample_shift_score": 0.1,
+            "median_common_coverage_pct": 60.0, "median_mask_disagreement_pct": 10.0,
+        }]
+        prediction_rows = [
+            {"sample_id": "s1", "pack": "Pack_1", "direction": "A_to_B",
+             "model": "SVC_RBF", "true_label": "Pack_1::Analyte_1",
+             "predicted_label": "Pack_1::Analyte_1"},
+            {"sample_id": "not_matched", "pack": "Pack_1", "direction": "A_to_B",
+             "model": "SVC_RBF", "true_label": "Pack_1::Analyte_1",
+             "predicted_label": "Pack_1::Analyte_2"},
+        ]
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "predictions.csv"
             pd.DataFrame(prediction_rows).to_csv(path, index=False)
-            association, bins = summarize_oof_errors(pd.DataFrame(sample_rows), path)
+            association, _ = summarize_oof_errors(pd.DataFrame(sample_rows), path)
         row = association.iloc[0]
-        self.assertEqual(row["n_predictions"], 4)
-        self.assertEqual(row["n_with_shift_score"], 2)
-        self.assertEqual(row["n_missing_shift_score"], 2)
-        self.assertAlmostEqual(row["error_rate_all_predictions"], 0.75)
-        self.assertAlmostEqual(row["error_rate_with_shift_score"], 0.5)
-        self.assertAlmostEqual(row["error_rate"], 0.5)
-        self.assertTrue(bool(row["association_uses_scored_subset_only"]))
-        self.assertTrue(np.isnan(row["spearman_shift_vs_error"]))
+        self.assertEqual(row["n_predictions"], 2)
+        self.assertEqual(row["n_matched_sample_metrics"], 1)
+        self.assertEqual(row["n_missing_sample_metrics"], 1)
+        self.assertAlmostEqual(row["error_rate_all_predictions"], 0.5)
+        self.assertAlmostEqual(row["error_rate_with_shift_score"], 0.0)
 
+    def test_oof_join_rejects_zero_matching_sample_ids(self):
+        import tempfile
+        from pathlib import Path
+        sample_rows = [{
+            "sample_id": "other", "sample_shift_score": 0.1,
+            "median_common_coverage_pct": 60.0, "median_mask_disagreement_pct": 10.0,
+        }]
+        prediction_rows = [{
+            "sample_id": "s1", "pack": "Pack_1", "direction": "A_to_B",
+            "model": "SVC_RBF", "true_label": "Pack_1::Analyte_1",
+            "predicted_label": "Pack_1::Analyte_2",
+        }]
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "predictions.csv"
+            pd.DataFrame(prediction_rows).to_csv(path, index=False)
+            with self.assertRaisesRegex(ValueError, "No SVC_RBF prediction rows matched"):
+                summarize_oof_errors(pd.DataFrame(sample_rows), path)
 
+    def test_oof_join_rejects_duplicate_prediction_keys(self):
+        import tempfile
+        from pathlib import Path
+        sample_rows = [{
+            "sample_id": "s1", "sample_shift_score": 0.1,
+            "median_common_coverage_pct": 60.0, "median_mask_disagreement_pct": 10.0,
+        }]
+        prediction = {
+            "sample_id": "s1", "pack": "Pack_1", "direction": "A_to_B",
+            "model": "SVC_RBF", "true_label": "Pack_1::Analyte_1",
+            "predicted_label": "Pack_1::Analyte_2",
+        }
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "predictions.csv"
+            pd.DataFrame([prediction, prediction]).to_csv(path, index=False)
+            with self.assertRaisesRegex(ValueError, "Duplicate SVC_RBF OOF prediction keys"):
+                summarize_oof_errors(pd.DataFrame(sample_rows), path)
+
+    def test_oof_join_rejects_duplicate_sample_shift_ids(self):
+        import tempfile
+        from pathlib import Path
+        sample = {
+            "sample_id": "s1", "sample_shift_score": 0.1,
+            "median_common_coverage_pct": 60.0, "median_mask_disagreement_pct": 10.0,
+        }
+        prediction = {
+            "sample_id": "s1", "pack": "Pack_1", "direction": "A_to_B",
+            "model": "SVC_RBF", "true_label": "Pack_1::Analyte_1",
+            "predicted_label": "Pack_1::Analyte_2",
+        }
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "predictions.csv"
+            pd.DataFrame([prediction]).to_csv(path, index=False)
+            with self.assertRaisesRegex(ValueError, "duplicate sample_id"):
+                summarize_oof_errors(pd.DataFrame([sample, sample]), path)
 
 
 if __name__ == "__main__":
