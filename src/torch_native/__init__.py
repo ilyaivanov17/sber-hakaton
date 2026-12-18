@@ -31,6 +31,14 @@ from src.torch_native.folds import (
     FoldPlan,
     read_fold_assignments,
 )
+from src.torch_native.model import (
+    DEFAULT_DROPOUT,
+    HIDDEN_FEATURES,
+    INPUT_FEATURE_COUNT,
+    MLPClassifier,
+    predict_classes,
+)
+
 from src.torch_native.normalization import (
     NormalizerState,
     apply_normalizer,
@@ -41,6 +49,10 @@ __all__ = [
     "CACHE_SCHEMA_VERSION",
     "CLASS_COUNT",
     "FOLD_ASSIGNMENT_FIELDS",
+    "DEFAULT_DROPOUT",
+    "HIDDEN_FEATURES",
+    "INPUT_FEATURE_COUNT",
+    "MLPClassifier",
     "INPUT_SHAPE",
     "MANIFEST_FIELDS",
     "MASK_ROWS",
@@ -57,6 +69,7 @@ __all__ = [
     "load_sensor_tensor",
     "read_feature_manifest",
     "read_fold_assignments",
+    "predict_classes",
     "save_sensor_tensor",
     "sensor_feature_relative_path",
     "validate_feature_manifest_rows",
