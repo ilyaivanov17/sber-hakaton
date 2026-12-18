@@ -10,6 +10,8 @@
 3. [docs/PROJECT_STATUS.md](docs/PROJECT_STATUS.md) — актуальный статус и следующий приоритетный шаг.
 4. [docs/WORK_PLAN_PYTORCH_ONLY.md](docs/WORK_PLAN_PYTORCH_ONLY.md) — единый план этапов, текущая задача и журнал выполненной работы.
 5. [docs/CHATGPT_HANDOFF.md](docs/CHATGPT_HANDOFF.md) — подробный промт для нового чата и локальный handoff.
+6. [docs/ORGANIZER_CLARIFICATIONS_2026-12-18.md](docs/ORGANIZER_CLARIFICATIONS_2026-12-18.md) — ответы вводной конференции: air как 7-й класс, paired zero-shot TEST и оценка обоих направлений.
+7. [configs/competition_transfer_protocol.json](configs/competition_transfer_protocol.json) — отдельная конкурсная конфигурация; исторический baseline config не изменён.
 
 ## Цель
 
@@ -39,18 +41,17 @@
 
 ExtraTrees улучшил A→B на 12/12 outer folds; B→A неоднороден — 6 folds лучше, 6 хуже. LinearSVC оставлен вспомогательным из-за ConvergenceWarning. Ни одна модель не объявлена production baseline.
 
-### Текущий этап — preprocessing parity и подтверждение правил
+### Текущая конкурсная постановка — 7 классов и paired zero-shot transfer
 
-EXP-012 и EXP-013 завершены как source-only PyTorch baseline/ablation. EXP-013 top-2 не улучшил cross-sensor transfer относительно EXP-012; средние BA по 12 folds: A→B 0.2110 против 0.2124, B→A 0.2078 против 0.2100. Same-sensor controls EXP-013: A→A 0.3290, B→B 0.3594. Отбор каналов на всех 24 final source-model runs дал cooling R1/R2 и heating R1/R2. Полный review: [EXP-013](experiments/exp013_pytorch_source_top2.md) и [PROJECT_STATUS.md](docs/PROJECT_STATUS.md).
+EXP-012 и EXP-013 остаются историческими шестиклассовыми PyTorch experiments; EXP-013 top-2 не улучшил cross-sensor transfer относительно EXP-012 (A→B 0.2110 против 0.2124, B→A 0.2078 против 0.2100). Эти цифры нельзя напрямую считать конкурсной семиклассовой метрикой.
 
-Следующий приоритет — получить и сверить оригинальный example_run.ipynb/transform code организаторов с реконструированным src/preprocessing.py, а также закрыть вопросы об официальном split/scoring, class mapping, target-data policy и условиях inference. Локальный поиск исходного notebook по уже проверенным пользовательским папкам и тематическим архивам завершён; не повторять тот же поиск без новых указаний. Использовать [список вопросов организаторам](docs/official/ORGANIZER_QUESTIONS_2026-12-18.md) и [compliance audit](docs/official/COMPLIANCE_AUDIT_2026-12-18.md).
+По ответам организаторов от 18.12.2026 конкурсная задача включает 7 Pack-scoped классов: air + Analyte_1…Analyte_6. Основной сценарий — strict zero-shot: обучение только на source sensor, тест — синхронные target sensor измерения, парные с source TRAIN, но загружаемые в модель только после завершения fit. Проверяются отдельно A→B и B→A по каждому Pack/domain. Непарные target измерения исключаются; непарные source можно проверить отдельным вариантом.
 
-До получения подтверждений:
-- reconstructed preprocessing не называть официальным parity;
-- не менять src/preprocessing.py и baseline feature cache;
-- не использовать target TRAIN, paired-unlabeled target records, target labels или target adaptation;
-- не запускать широкий model/hyperparameter sweep и не выбирать по outer TEST;
-- сохранять PyTorch как основной train/inference path; sklearn результаты EXP-001/011 — только исторические research references.
+Ветка `exp011-model-development` содержит PT-006: новый 7-class contract, checkpoint schema v2, отдельную competition config, manifest generator с настраиваемой семантикой air и synthetic paired zero-shot runner. **Локальная проверка этих новых изменений ещё ожидается**; предыдущий подтверждённый suite PT-005D — 89/89 tests, 6 CUDA tests. Подробности и команда проверки — [WORK_PLAN_PYTORCH_ONLY.md](docs/WORK_PLAN_PYTORCH_ONLY.md).
+
+Следующий инженерный этап после локальной проверки PT-006 — самостоятельная PyTorch-реконструкция preprocessing по письменному описанию. Организаторы сообщили, что example_run.ipynb/transform code не предоставляют. До устранения противоречия знака/порядка compensation parity не заявлять и новую конкурсную оценку не запускать.
+
+Не менять `src/preprocessing.py`, старый feature cache и EXP-001–013; не использовать target TRAIN/labels/adaptation при fit; не объединять BA по четырём экспериментам до уточнения их определения и формулы агрегации. Сохранять PyTorch как основной train/inference path.
 
 Подробные рабочие правила для нового чата: [AGENTS.md](AGENTS.md), [PROJECT_CONTEXT.md](docs/PROJECT_CONTEXT.md), [PROJECT_STATUS.md](docs/PROJECT_STATUS.md), [CHATGPT_HANDOFF.md](docs/CHATGPT_HANDOFF.md).
 
@@ -79,9 +80,9 @@ py -m unittest discover -s tests -v
 ## Важные ограничения
 
 1. Не загружать исходные CSV и локальные NPZ-файлы в GitHub.
-2. Не смешивать Analyte_1…Analyte_6 между разными Pack без подтверждения организаторов.
-3. Считать пары exp150/151, exp161/165, exp167/168, exp171/172 предварительными до подтверждения.
-4. Не считать реконструированный preprocessing официально валидированным без сравнения с notebook организаторов.
-5. Не использовать paired-unlabeled target records или совместный A/B preprocessing в финальном решении без подтверждения правил и реального inference-сценария.
+2. Использовать 7 Pack-scoped классов в новом конкурсном pipeline: air, Analyte_1…Analyte_6; исторические EXP-001–013 остаются шестиклассовыми.
+3. Считать пары exp150/151, exp161/165, exp167/168, exp171/172 предварительными до явного подтверждения конкретной карты.
+4. Не считать torch-native preprocessing официально валидированным без parity audit; организаторы не предоставляют notebook, а compensation sign/order всё ещё неоднозначен.
+5. Основной benchmark — strict zero-shot без target data при fit. Target TEST содержит синхронные пары с source TRAIN, но target sensor features открываются только после обучения. Unpaired target не входят в primary TEST.
 
 Официальные PDF находятся в корне репозитория; ссылки собраны в [docs/official/README.md](docs/official/README.md).
