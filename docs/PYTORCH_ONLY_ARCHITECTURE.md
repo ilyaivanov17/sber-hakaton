@@ -147,6 +147,35 @@ Manifest остаётся metadata-only CSV, читается `csv.DictReader` �
 
 Точные имена полей и version number закрепить при реализации IO. Для загрузки использовать CPU map-location и безопасный режим загрузки PyTorch, поддерживаемый закреплённой версией; загружать только доверенные файлы собственного cache.
 
+### Реализованный sensor-isolated IO contract (PT-003)
+
+Feature manifest содержит следующие обязательные колонки:
+
+`sample_id, pack, class_label, measurement_date, feature_file_A, feature_file_B, preprocessing_version, status`.
+
+- CSV читается/пишется через Python Standard Library; UTF-8 with BOM is supported.
+- `feature_file_A` и `feature_file_B` — разные относительные POSIX-пути внутри cache root.
+- Файловое имя генерируется из SHA-256 от `sample_id` и суффикса сенсора: `cache/<hash>__A.pt` и `cache/<hash>__B.pt`.
+- Status допускает `ok` и `cached`; sample_id и все пути уникальны.
+- Пути абсолютного вида, с drive prefix, backslash или `..` отклоняются; разрешённый путь после resolve обязан оставаться внутри cache root.
+- Manifest и tensor files записываются через временный файл и atomic replace; overwrite по умолчанию запрещён.
+
+Один `.pt` payload имеет **ровно** следующие ключи:
+
+```python
+{
+    "schema_version": 1,
+    "sample_id": "<stable measurement id>",
+    "sensor": "A",  # or "B"
+    "preprocessing_version": "<explicit version>",
+    "features": torch.float32 CPU tensor [36, 100],
+}
+```
+
+Загрузка использует `torch.load(map_location="cpu", weights_only=True)`, проверяет schema/sample/sensor/preprocessing version и затем валидирует tensor contract. API `load_sensor_from_manifest(root, row, sensor)` выбирает и открывает только один файл. Загрузка A не проверяет наличие, не делает stat и не открывает файл B. Это позволяет соблюдать source-only feature access на уровне IO.
+
+Реализация находится в `src/torch_native/io.py`; тесты — `tests/torch_native/test_io.py`. Этот IO слой принимает уже сформированные tensors и **не запускает preprocessing**.
+
 ### Изоляция TRAIN / TEST
 
 - Fold parser формирует TRAIN и TEST IDs без чтения target sensor tensors.
