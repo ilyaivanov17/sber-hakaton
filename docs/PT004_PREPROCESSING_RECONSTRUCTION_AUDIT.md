@@ -1,0 +1,124 @@
+# PT-004 — аудит реконструкции preprocessing
+
+**Дата:** 18.12.2026  
+**Ветка:** exp011-model-development  
+**Статус:** read-only source audit выполнен; PyTorch implementation не начата; official parity не подтверждён.
+
+## 1. Источники и границы аудита
+
+Проверены два tracked-файла:
+
+- [2026.07.14 - data_preprocessing_pipeline.md](../2026.07.14%20-%20data_preprocessing_pipeline.md) — письменное описание default pipeline из notebooks/example_run.ipynb.
+- [src/preprocessing.py](../src/preprocessing.py) — текущая независимая реконструкция, прочитана только для аудита.
+
+Также проверен текущий src/torch_native: в нём пока нет preprocessing-модуля; tests/torch_native/test_preprocessing.py и scripts/build_torch_cache.py отсутствуют.
+
+**Ничего из этого аудита не изменяет:** src/preprocessing.py, существующий baseline NPZ cache, feature cache, EXP-001–013, локальные отчёты или результаты.
+
+## 2. Зафиксированный письменным описанием алгоритм
+
+Default pipeline документирован как последовательность:
+
+1. DefaultCSVPreprocessing.
+2. UserLabelCycleSegmentsFilter.
+3. CoolingHeatingSegmentsTransform.
+4. CanonicalTempAlignTransform(normalize=False, conductance=True).
+5. CanonicalSubtractionFeaturesTransform(features=((0, 2, 4), (1, 3, 5))).
+6. SimplifyLabels.
+
+### CSV и подготовка строк
+
+Описание указывает:
+
+- чтение через EsmellRawDataset с csv_repair="strict"; известные проблемы с неэкранированным UserLabel исправляются, неисправимые строки приводят к ошибке;
+- Timestamp — миллисекунды Unix-времени, преобразуется в Time;
+- UserLabel делится по первой запятой на UserLabel и Cycle; строки без этих значений отбрасываются;
+- значения OPEN/CLOSE и ON/OFF преобразуются в 1/0;
+- R1–R17 переводятся в числа, непарсящиеся сопротивления заменяются на 10,400,000;
+- T_mean_adc = (Chip_T(R1) + Chip_T(R2))/2; T_mean берётся из среднего Chip_T0_C и Chip_T1_C, если они есть, иначе из T_mean_adc;
+- дубликаты удаляются по Timestamp, затем добавляется исходная experiment label.
+
+### Циклы и направления
+
+- Группировка выполняется по (UserLabel, Cycle); порядок групп — порядок первого появления.
+- Индексы сегментов 0–5 предполагают, что первые три группы соответствуют циклам 1–3, а порядок фаз сохраняется.
+- Направление определяется по соседним разностям T_mean: рост строго больше 0.2 °C — heating, падение строго меньше −0.2 °C — cooling.
+- Для каждого направления выбирается самый длинный непрерывный run.
+- Порядок фаз: p1c, p1h, p2c, p2h, p3c, p3h. Скользящее окно по умолчанию равно 1, дополнительного сглаживания на этом этапе нет.
+
+### Temperature alignment, conductance и masks
+
+- Температурная сетка: равномерная, 168–395 °C, 100 точек.
+- На этом этапе не применяется зона 175–375 °C и не используется Chip_grad_set.
+- Сначала оставляются исходные точки в пределах 168–395 °C. НЧ-фильтр Баттерворта первого порядка с fs=40, fc=1 применяется к температурной координате; каналы сопротивления напрямую этим фильтром не обрабатываются.
+- Участки приводятся к общей возрастающей температурной координате; cooling при необходимости разворачивается.
+- По письменному тексту сопротивление интерполируется cubic-интерполятором на каноническую сетку. Интерполяция выполняется только внутри наблюдавшегося температурного диапазона; вне диапазона значения равны нулю и помечаются mask.
+- Для сопротивления задаётся диапазон [1, 10,400,000], затем используется G(T)=1/R(T); conductance ограничивается сверху единицей.
+- Каждый сегмент даёт (mask, y), где y имеет форму (17, 100).
+
+### Компенсация и выход
+
+Для каждой тройки сегментов (a,b,c) текст задаёт:
+
+```text
+(y_a + y_c) / 2 - y_b
+```
+
+Отсюда по ожидаемому порядку:
+
+- cooling: (p1c + p3c)/2 - p2c;
+- heating: (p1h + p3h)/2 - p2h.
+
+Разность записывается только в точках, где валидны все три masks; остальные позиции — нули. К 17 signal rows добавляется одна общая mask row. Итоговый layout одного сенсора: float32 (36, 100) — 17 cooling channels + mask, затем 17 heating channels + mask.
+
+## 3. Сопоставление с текущей реконструкцией
+
+Следующие пункты установлены сравнением текста с фактическим src/preprocessing.py:
+
+| Область | Письменное описание | Текущая реконструкция | Статус |
+|---|---|---|---|
+| CSV repair | EsmellRawDataset, strict repair с восстановлением известных повреждений UserLabel | pandas.read_csv(..., on_bad_lines="error"), попытки UTF-8/CP1251; эквивалентная strict-repair процедура не реализована | Нужна спецификация |
+| Дополнительные CSV поля | Указаны Time, state conversion и experiment label | Фокус на Timestamp, UserLabel, Cycle, температуре и R-каналах | Не полностью эквивалентно |
+| Сегментация | Первые три группы интерпретируются как циклы 1–3 при сохранении порядка появления | Группы берутся в порядке sort=False, первые три используются, остальные игнорируются | Предположение требует явной проверки |
+| Heating/cooling | Строгие пороги ±0.2 °C и самый длинный непрерывный run | Использует ±0.2 °C и longest-run selector без дополнительного сглаживания | Совпадает по описанному правилу |
+| Temperature filter | Указан Butterworth order 1, fs 40, fc 1; не указана реализация forward/backward и padding | Вызывает SciPy butter + filtfilt; для коротких серий фильтр пропускается | Детали не специфицированы |
+| Монотонность | Требуется строго монотонная temperature coordinate | После фильтрации немонотонные точки удаляются, а не вызывается ошибка | Отличается поведением |
+| Порядок conductance/interpolation | Сначала описана cubic interpolation сопротивления, затем формула G=1/R | G=1/R вычисляется до cubic interpolation; интерполируется conductance | Несущественно не эквивалентно; требуется решение |
+| Cubic interpolation | Назван тип cubic | Используется scipy.interpolate.interp1d(kind="cubic") | Torch cubic spline должен быть явно определён; нельзя подменять другой интерполятор без аудита |
+| Compensation sign | Письменный текст даёт air estimate минус cycle 2 | Код использует (first + third)/2 - second | Технический слайд указывает обратный знак; официальная семантика остаётся открытой |
+| Masks | Общая температурная mask для всех 17 каналов; пересечение трёх сегментов | Пересечение masks трёх сегментов, invalid positions зануляются | Совпадает на уровне описанного layout |
+| Channel validity | Текст в основном описывает общую mask по температурной сетке | Отдельной per-channel validity mask нет; отсутствующие R-колонки подставляются ADC max | Нужно согласовать с ответом организаторов о пустых каналах |
+
+Дополнительно: legacy src/preprocessing.py использует NumPy, pandas и SciPy. Он не может быть перенесён в final PyTorch-only path как есть. В новом runtime parser должен использовать Standard Library, а численные операции — PyTorch. Legacy файл остаётся неизменным.
+
+## 4. Открытые вопросы, которые нельзя молча решать
+
+1. **Compensation direction:** текстовое описание даёт air - cycle2, а технический слайд — обратное выражение. До подтверждения конфигурация должна требовать явный режим и не иметь подразумеваемого production default; конкурсный real-data run заблокирован.
+2. **Interpolation domain:** следует ли буквально следовать тексту (interpolate resistance → reciprocal) или сохранять ранее использованную реконструкцию (reciprocal → interpolate conductance). Операции математически не коммутируют.
+3. **Filter implementation:** точное цифровое представление Butterworth, forward/backward или causal filtering, padding/edge treatment и поведение для коротких отрезков в описании не раскрыты.
+4. **Monotonicity policy:** отвергать участок с немонотонной temperature, удалять немонотонные точки или применять другую процедуру.
+5. **CSV repair:** точные правила восстановления повреждённых строк и handling quoting/newlines требуют воспроизводимой спецификации.
+6. **Empty channels:** ответ организаторов разрешает пустые дорожки/каналы, но текущая feature schema содержит две общие temperature masks, а не per-channel masks. Надо установить, означает ли «пустой канал» отсутствие нанесённого материала (валидный нулевой отклик) или отсутствие/невалидность измерений. Не вводить per-channel mask и не считать канал валидным автоматически без проверки данных/схемы.
+7. **Cycle identity:** первые три сегмента считаются p1/p2/p3 по порядку появления. В новом parser нужно сохранять source group keys и выдавать диагностические counts, а не незаметно переставлять циклы.
+8. **Failure accounting:** notebook dataset отбрасывает измерения с None/ошибкой. Новый builder должен сохранять причины и sample IDs в локальном отчёте; массовое silent drop неприемлемо.
+
+## 5. Предлагаемый план реализации PT-004
+
+1. Зафиксировать отдельный raw-row/segment contract: обязательные и опциональные CSV columns, timestamp units, label/cycle parsing, stable row order, duplicate handling и ошибки.
+2. Реализовать Standard Library CSV reader с детерминированной обработкой encoding/quoting и диагностикой malformed rows; не копировать pandas behavior по предположению.
+3. Реализовать PyTorch-native segmentation и temperature-direction extraction; добавить synthetic fixtures на границы порогов ±0.2 °C, равные run lengths и порядок групп.
+4. Реализовать PyTorch temperature filtering с явно заданными коэффициентами, edge/padding behavior и тестами на короткие/длинные серии. Любой provisional режим обозначить в конфиге.
+5. Отдельно реализовать temperature-grid alignment, cubic interpolation и conductance. Порядок операций фиксировать в versioned preprocessing spec; тестировать на аналитических кривых, где два порядка дают разные результаты.
+6. Реализовать masks, explicit compensation mode и формирование layout (36,100). Неразрешённый compensation должен fail fast.
+7. Добавить synthetic CPU/CUDA tests, dependency-policy test, preprocessing version/hash в feature manifest, затем локально проверить в Windows venv.
+8. До разрешения спорных пунктов и parity review не строить конкурсный feature cache и не сообщать 7-class real-data BA.
+
+## 6. Результат текущего аудита
+
+- Read-only review письменного описания и legacy реконструкции завершён.
+- Зафиксировано минимум одно конкретное расхождение в численном порядке операций (conductance до/после интерполяции) и несколько недоопределённых деталей фильтрации/CSV/masks.
+- Compensation остаётся блокером для official parity.
+- **Ни один Python runtime-файл, raw CSV, cache или исторический эксперимент не изменён.**
+- Py_compile/unit tests PT-004 не запускались: в этом ходе выполнялся только read-only audit и обновление документации.
+
+**Следующий шаг:** утвердить внутреннюю versioned PreprocessingSpec и реализацию unambiguous torch-native primitives в новом src/torch_native/preprocessing/, сохраняя компенсацию fail-closed до разрешения знака.
