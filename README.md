@@ -29,9 +29,11 @@
 - [x] EXP-008 channel informativeness audit.
 - [x] EXP-009 train-only channel ablation: 12 folds, 288 metric rows, 58 536 predictions, 0 errors; baseline parity exact.
 
-### Текущий этап — EXP-010
+### Текущий этап — EXP-011
 
-Подготовлен отдельный протокол read-only prediction-level error transition audit: проверка sample_id/true_label alignment между тремя variants, per-fold × per-class recall, class distributions, пяти категорий sample-level transitions, confusion-pair changes и пересчёт Balanced Accuracy из predictions. Реальные локальные EXP-009 CSV ещё не проверены этим аудитом; численных результатов EXP-010 пока нет. См. [protocol](experiments/exp010_prediction_error_audit.md).
+EXP-010 завершён: 58 536 OOF predictions, 288 prediction groups, 879 integrity checks без ошибок; все 288 Balanced Accuracy совпали с пересчётом из predictions (max |ΔBA| = 0). Агрегированные отчёты опубликованы в reports/exp010_prediction_error_audit/.
+
+Подготовлен EXP-011 date-aware model development: сравнение baseline SVC RBF, tuned RBF-SVC, LinearSVC и ExtraTrees на тех же внешних date-blocked folds. Внутренний подбор и train_top2 selection ограничены outer TRAIN; код, tests и protocol добавлены. Локальная проверка и запуск пока ожидаются. См. [protocol](experiments/exp011_model_development.md).
 
 ### Главный нерешённый результат
 
