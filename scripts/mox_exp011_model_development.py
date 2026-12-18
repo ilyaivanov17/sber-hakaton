@@ -96,7 +96,7 @@ def make_estimator(model_name: str, params: dict[str, Any], config: dict[str, An
             ("classifier", LinearSVC(
                 C=float(params["C"]),
                 class_weight="balanced",
-                max_iter=10000,
+                max_iter=100000,
                 dual=True,
                 random_state=int(config.get("seed", 42)),
             )),
