@@ -2,7 +2,7 @@
 
 **Дата актуализации:** 18.12.2026  
 **Проверенная ветка:** main  
-**Последняя завершённая оценка модели:** EXP-006 temporal embargo sensitivity (commit `1b820e3`); 0-minute run точно воспроизводит baseline. **Последний завершённый диагностический прогон:** EXP-008 channel informativeness — 2 439 measurements, 165 852 channel rows, 816 fold-stability rows, 576 OOF confusion rows, 0 ошибок. Пользователь подтвердил 44/44 unit tests, smoke и full run. **Текущий этап:** EXP-009 train-only channel ablation — код/tests опубликованы, локальный compile/unit/smoke/full run ожидаются.  
+**Последняя завершённая оценка модели:** EXP-006 temporal embargo sensitivity (commit `1b820e3`); 0-minute run точно воспроизводит baseline. **Последний завершённый диагностический прогон:** EXP-008 channel informativeness — 2 439 measurements, 165 852 channel rows, 816 fold-stability rows, 576 OOF confusion rows, 0 ошибок. Пользователь подтвердил 44/44 unit tests, smoke и full run. **Текущий этап:** EXP-009 train-only channel ablation — локальные compile и unit tests (50/50), smoke и full run подтверждены; численное сравнение вариантов и baseline parity ожидают review `report.md`/CSV.  
 **Следующая официальная дата загрузки решения по текущему README:** 11.01.2027 23:59 МСК; защита — 30.01.2027. Сверить даты с последней версией положения.
 
 Подробный устойчивый контекст: [PROJECT_CONTEXT.md](PROJECT_CONTEXT.md).
@@ -26,6 +26,7 @@ EXP-004 завершён: EXP-004A дал локальные улучшения 
 - EXP-005 завершён: 2 439/2 439 пар, 0 ошибок; time-gap sessions остаются эвристикой, а не подтверждёнными физическими сессиями.
 - EXP-006 завершён: 3 запуска (embargo 0/30/60 min), каждый 96 metric rows и 0 fold errors; 0-minute results точно совпали с baseline, exclusions 0/107/212 TRAIN rows.
 - EXP-008 завершён локально: пользователь подтвердил `py_compile`, smoke-run (40 measurements / 2 720 channel rows / 0 errors), full-run (2 439 / 165 852 channel rows / 816 fold-stability rows / 576 OOF confusion rows / 0 errors) и полный unit suite 44/44. Численные выводы по каналам и ошибкам ещё требуют review локального `report.md` и CSV; production preprocessing/baseline не изменялись.
+- EXP-009 выполнен локально: пользователь подтвердил `py_compile`, focused tests 6/6, полный suite 50/50; smoke на 1 fold — 24 metric rows / 3 480 predictions / 0 errors; full run — 12/12 folds, 288 metric rows / 58 536 predictions / 0 errors. Содержательное сравнение `baseline_full`/`train_top2`/`train_all_scored` и точность baseline parity ещё требуют чтения локального `report.md` и CSV. Production preprocessing/cache не менялись.
 - Выполнен полный EXP-002: 2 439 paired measurements, 12/12 folds, 144 metric rows, 29 268 predictions, 0 errors.
 - Joint-direction smoke-test после исправления max-span: 11 пар, 990 candidate rows, 0 errors.
 - **Выполнен полный joint-direction diagnostic:** 571 парное измерение, 51 390 candidate rows, 0 pair-level errors; timestamp tolerance 1 sec. Результаты опубликованы в reports/joint_direction_diagnostics/.
@@ -205,3 +206,15 @@ EXP-008 report, переданный пользователем 18.12.2026, по
 Pack_4 support особенно ограничен: медианное покрытие абсолютной температурной сетки A — 8% cooling / 13% heating, B — 19% / 15%; медианное A∩B coverage равно 0% в обеих фазах. В OOF error-by-coverage нет устойчивого монотонного снижения ошибок при большем coverage в Pack_1–3; в Pack_4 почти все измерения попадают в нижний coverage bin, поэтому градиент там не оценивается. Coverage недостаточно, чтобы объяснить transfer gap в одиночку.
 
 Подготовлен EXP-009: baseline_full parity control против train_top2 и train_all_scored. Отбор channel IDs пересчитывается отдельно для каждой fold/direction/phase только по labeled TRAIN measurements исходного сенсора; target TEST не участвует. Production preprocessing/cache не изменяются. Локальный прогон ещё не выполнялся.
+
+
+## 9. EXP-009 local execution (18.12.2026)
+
+Пользователь подтвердил после pull commit `162ef23`:
+- `py_compile` прошёл;
+- focused EXP-009 tests: 6/6 OK;
+- полный unit suite: 50 tests, OK;
+- smoke run: 1/12 fold, 24 metric rows, 3 480 predictions, 0 fold errors;
+- full run: 12/12 folds, 288 metric rows, 58 536 predictions, 0 fold errors.
+
+Это подтверждает исполнение кода, но пока не подтверждает выигрыш от выбора каналов. До интерпретации необходимо проверить в `reports/exp009_channel_ablation/report.md` baseline parity (ожидаются 96 matching rows и max absolute BA delta 0.0), а затем рассмотреть Pack/direction/fold-level BA в `metrics_by_fold.csv`. Локальные отчёты и predictions не загружать в Git.
