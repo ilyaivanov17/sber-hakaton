@@ -194,7 +194,7 @@ Feature manifest содержит следующие обязательные к
 - В каждой TRAIN части должны присутствовать все шесть разных Pack-scoped class_label; TRAIN labels также сверяются с feature manifest.
 - FoldPlan содержит train_sample_ids, train_class_labels и test_sample_ids. В нём нет поля для test_class_labels; значение class_label из строки TEST намеренно игнорируется.
 - Loader работает только с metadata rows и CSV. Он не вызывает load_sensor_tensor/load_sensor_from_manifest и не читает ни source, ни target .pt files.
-- 11 synthetic tests покрывают корректный round-trip, отсутствие TEST labels в API, duplicate/unknown IDs, Pack/date/role mismatch, неполный cohort и неполное покрытие классов TRAIN. Результат локальной проверки пользователя пока ожидается.
+- 12 synthetic tests покрывают корректный round-trip, отсутствие TEST labels в API, duplicate/unknown IDs, Pack/date/role mismatch, неполный cohort и неполное покрытие классов TRAIN. Результат локальной проверки пользователя пока ожидается.
 
 ## 6. Численные алгоритмы, которые нужно сохранить при переносе
 
