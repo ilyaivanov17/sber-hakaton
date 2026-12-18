@@ -294,9 +294,13 @@ def _phase_cycle_statistics(normalized: Any) -> dict[str, Any]:
         cycle = record.cycle
         phase_counts[phase] += 1
         cycle_counts[cycle] += 1
-        key = (phase, cycle)
+        # Preserve the actual normalized UserLabel group key; phase aliases
+        # are a separate reporting dimension and must not collapse groups.
+        key = (record.label, cycle)
         if key not in group_counts:
             group_counts[key] = {
+                "phase_label": phase,
+                "group_label": record.label,
                 "row_count": 0,
                 "first_source_line": record.source_line_number,
             }
@@ -305,12 +309,13 @@ def _phase_cycle_statistics(normalized: Any) -> dict[str, Any]:
 
     group_order = [
         {
-            "phase_label": phase,
+            "phase_label": values["phase_label"],
+            "group_label": values["group_label"],
             "cycle": cycle,
             "row_count": values["row_count"],
             "first_source_line": values["first_source_line"],
         }
-        for (phase, cycle), values in group_counts.items()
+        for (group_label, cycle), values in group_counts.items()
     ]
     cycle_order = list(dict.fromkeys(record.cycle for record in first_appearance))
     phase_order = list(dict.fromkeys(_phase_label(record.label) for record in first_appearance))
