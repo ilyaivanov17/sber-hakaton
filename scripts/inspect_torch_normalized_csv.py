@@ -1583,6 +1583,16 @@ def render_full_audit_markdown(report: dict[str, Any]) -> str:
             f"high-invalid={', '.join(absences['invalid_rate_at_or_above_warning_threshold']) or 'none'}; "
             f"out-of-ADC={', '.join(absences['out_of_adc_range_rate_at_or_above_warning_threshold']) or 'none'}."
         )
+        lines += [
+            "",
+            f"#### {item['pack']} / {item['experiment_class'] or UNKNOWN_EXPERIMENT_CLASS} / "
+            f"{item['sensor_experiment_id']} ({item['sensor_side']}) — "
+            f"raw denominator {item['logical_data_records']}; "
+            f"accepted denominator {item['accepted_rows']}",
+            "",
+            *_format_channel_table(item["channels"]),
+            "",
+        ]
 
     overall_absence = overall["channel_absence"]
     lines += [
