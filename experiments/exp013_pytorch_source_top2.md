@@ -58,3 +58,15 @@ Smoke на одном outer fold:
 - predictions.csv и training_history.csv (локально, не коммитить)
 
 Коммитить только агрегаты и audit: report.md, metrics_summary.csv, metrics_by_fold.csv, confusion_matrix.csv, tuning_by_fold.csv, selected_channels_by_fold.csv, fold_errors.csv, run_metadata.json. Не загружать raw CSV, NPZ cache, predictions, training history или checkpoints.
+
+
+## Технический smoke-check (18.12.2026)
+
+Пользователь подтвердил:
+- py_compile для runner и focused tests — успешно;
+- focused unit tests — 4/4 OK;
+- один outer fold на CUDA завершён: 4 metric rows, 0 fold errors;
+- использованы mlp_dropout_020, inner date-grouped CV с top-2 selection; source A и source B завершили обучение и inference;
+- в первом fold source-A и source-B выбрали cooling R1/R2 и heating R2/R1.
+
+Smoke-check подтверждает техническую работоспособность. Он не даёт оснований судить об улучшении BA по одному fold. Следующий шаг — заранее заданный полный 12-fold run без изменения протокола.
