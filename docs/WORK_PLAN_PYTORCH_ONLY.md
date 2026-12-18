@@ -98,7 +98,7 @@ PT-004 (raw-signal preprocessing) остаётся **BLOCKED: official reference
 
 - Public API: save_training_checkpoint(path, result, overwrite=False) and load_training_checkpoint(path, expected_pack, expected_class_order, expected_sensor, expected_preprocessing_version, device='cpu').
 - Payload содержит только dense CPU tensors, строки, числа, списки, dictionaries и None. Никаких Python model/dataclass objects, optimizer instances, NumPy arrays или sample-level rows.
-- Загрузка всегда выполняется через torch.load(..., map_location='cpu', weights_only=True); schema version, exact key sets, tensor names/shapes/dtypes/layout/finiteness, normalizer invariants, history и TrainingConfig проверяются до восстановления модели.
+- Загрузка всегда выполняется через torch.load(..., map_location='cpu', weights_only=True); schema version, model architecture ID, exact key sets, tensor names/shapes/dtypes/layout/finiteness, normalizer invariants, history и TrainingConfig проверяются до восстановления модели.
 - Caller обязан явно подтвердить Pack, точный Pack-scoped class order, single sensor A/B и preprocessing_version; несовпадение блокирует загрузку.
 - Модель, normalizer и metadata восстанавливаются на явно указанном target device; model возвращается в eval mode.
 - Save атомарный через временный файл в каталоге назначения; overwrite по умолчанию запрещён.
