@@ -45,6 +45,7 @@ class RawCSVReadResult:
     rows: tuple[dict[str, str], ...]
     source_line_numbers: tuple[int, ...]
     blank_rows_skipped: int
+    physical_line_count: int = 0
 
     @property
     def row_count(self) -> int:
@@ -296,6 +297,8 @@ def read_raw_measurement_csv(
                 rows.append(dict(zip(columns, record)))
                 line_numbers.append(line_start)
 
+            physical_line_count = reader.line_num
+
     except UnicodeDecodeError as exc:
         raise RawCSVReadError(
             f"{source_path}: cannot decode using encoding {encoding!r}. "
@@ -312,6 +315,7 @@ def read_raw_measurement_csv(
         rows=tuple(rows),
         source_line_numbers=tuple(line_numbers),
         blank_rows_skipped=blank_rows_skipped,
+        physical_line_count=physical_line_count,
     )
 
 
