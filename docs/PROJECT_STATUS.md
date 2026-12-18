@@ -2,7 +2,7 @@
 
 **Дата актуализации:** 18.12.2026  
 **Проверенная ветка:** main  
-**Последняя завершённая модельная оценка:** EXP-009 train-only channel ablation — 12 folds, 288 metric rows, 58 536 predictions, 0 errors; `baseline_full` точно воспроизвёл EXP-001 (96 matched rows, max |ΔBA| = 0). **Последний завершённый диагностический прогон:** EXP-008 channel informativeness — 2 439 measurements, 165 852 channel rows, 816 fold-stability rows, 576 OOF confusion rows, 0 ошибок. **Текущий этап:** review устойчивости EXP-009 и анализ per-class ошибок; production baseline не менялся.  
+**Последняя завершённая модельная оценка:** EXP-009 train-only channel ablation — 12 folds, 288 metric rows, 58 536 predictions, 0 errors; `baseline_full` точно воспроизвёл EXP-001 (96 matched rows, max |ΔBA| = 0). **Последний завершённый диагностический прогон:** EXP-008 channel informativeness — 2 439 measurements, 165 852 channel rows, 816 fold-stability rows, 576 OOF confusion rows, 0 ошибок. **Текущий этап:** подготовка EXP-010 read-only prediction-level error audit; полный локальный прогон на EXP-009 predictions ожидается. Production baseline не менялся.  
 **Следующая официальная дата загрузки решения по текущему README:** 11.01.2027 23:59 МСК; защита — 30.01.2027. Сверить даты с последней версией положения.
 
 Подробный устойчивый контекст: [PROJECT_CONTEXT.md](PROJECT_CONTEXT.md).
@@ -257,3 +257,17 @@ Pooled confusion pairs показывают, что Pack_3 A→B top-2 сокр�
 Важно: это pooled OOF recalls, рассчитанные по суммарным confusion counts всех folds, а не средние recall по folds; они не обязаны давать ровно то же значение, что unweighted mean fold BA. Названия Analyte_1…6 остаются pack-scoped, их физическая/химическая семантика не подтверждена. Наблюдения свидетельствуют о перераспределении ошибок, а не о решённой задаче transfer.
 
 Следующий шаг: read-only аудит исходных OOF predictions/confusion matrix с проверкой sample counts, per-fold × per-class recall, истинного распределения и predicted distribution, а также top confusion pairs. Не обучать новую модель и не менять preprocessing/cache/baseline до выяснения, устойчив ли эффект по датам и какие ошибки исправляются/создаются.
+
+## 12. EXP-010 — prediction-level error transition audit (18.12.2026)
+
+**Статус:** протокол добавлен в experiments/exp010_prediction_error_audit.md. Реальные локальные EXP-009 tables ещё не запускались через EXP-010; результаты и научный вывод пока отсутствуют.
+
+Цель — определить, исправляет ли train_top2 ошибки одних и тех же samples или преимущественно меняет ошибочный predicted class. Отдельно сравнивается train_all_scored. Новая модель не обучается, preprocessing и feature cache не изменяются.
+
+Перед сравнением предусмотрен integrity gate: уникальность prediction key; неизменность Pack и true_label для sample_id; совпадение sample_id/true_label всех variants; Pack-scoped class coverage; совпадение prediction groups с metrics_by_fold.csv; повторный расчёт Balanced Accuracy с tolerance 1e-12; exact parity с confusion_matrix.csv; проверка selected_channels_by_fold.csv и TRAIN-only selection scope. При ошибках сравнение блокируется.
+
+Планируемые локальные выходы: per_fold_class_recall.csv, class_distribution.csv, error_transitions.csv, confusion_pair_changes.csv, integrity_checks.csv, report.md и дополнительный balanced_accuracy_reconciliation.csv. Predictions и прочие большие отчёты не загружать в GitHub.
+
+Проверка кода на искусственном fixture подтверждает синтаксис, focused unit tests и работу основных таблиц; это не является прогоном на 58 536 реальных EXP-009 predictions. Фактическое число predictions, integrity errors, BA parity и transitions будут записаны только после того, как пользователь выполнит локальные Windows CMD команды из EXP-010 protocol и передаст текстовый вывод.
+
+Следующий шаг после локального запуска — review per-fold results по Pack/direction и решение, подтверждается ли реальное исправление samples на нескольких датах. Не запускать новую модель и не менять preprocessing до этого review.
