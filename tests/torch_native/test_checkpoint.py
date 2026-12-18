@@ -115,8 +115,12 @@ class TestTorchCheckpointIO(unittest.TestCase):
 
     def test_load_rejects_wrong_pack(self) -> None:
         save_training_checkpoint(self.path, self.result)
+        pack_two_classes = tuple(f"Pack_2::Analyte_{index}" for index in range(1, 7))
         with self.assertRaisesRegex(ValueError, "identity mismatch"):
-            load_training_checkpoint(self.path, **expected_identity(expected_pack="Pack_2"))
+            load_training_checkpoint(
+                self.path,
+                **expected_identity(expected_pack="Pack_2", expected_class_order=pack_two_classes),
+            )
 
     def test_load_rejects_wrong_class_order(self) -> None:
         save_training_checkpoint(self.path, self.result)
