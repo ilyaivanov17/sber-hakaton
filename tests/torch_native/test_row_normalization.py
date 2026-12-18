@@ -29,8 +29,8 @@ class TestRawMeasurementRowNormalization(unittest.TestCase):
         )
         self.assertEqual([row.label for row in result.rows], ["air", "acetone"])
         self.assertEqual([row.timestamp_ms for row in result.rows], [1000.0, 2000.0])
-        self.assertEqual(result.rows[0].temperature_c, 101.0)
-        self.assertEqual(result.rows[1].temperature_c, 201.0)
+        self.assertEqual(result.rows[0].temperature_values, (100.0, 102.0))
+        self.assertEqual(result.rows[1].temperature_values, (200.0, 202.0))
         self.assertEqual(result.rows[0].source_line_number, 3)
         self.assertEqual(result.duplicates[0].source_line_number, 4)
         self.assertEqual(result.duplicates[0].reason_code, "duplicate_timestamp_keep_first")
@@ -74,7 +74,7 @@ class TestRawMeasurementRowNormalization(unittest.TestCase):
             "Timestamp,UserLabel,Chip_T0_C,Chip_T1_C\n"
             "1000,air,200,202\n"
         )
-        self.assertEqual(result.rows[0].temperature_c, 201.0)
+        self.assertEqual(result.rows[0].temperature_values, (200.0, 202.0))
         self.assertEqual(result.summary.temperature_source, "mean_chip_t0_t1")
 
     def test_falls_back_to_mean_chip_temperature_r1_and_r2(self) -> None:
@@ -82,7 +82,7 @@ class TestRawMeasurementRowNormalization(unittest.TestCase):
             "Timestamp,UserLabel,Chip_T(R1),Chip_T(R2)\n"
             "1000,air,198,202\n"
         )
-        self.assertEqual(result.rows[0].temperature_c, 200.0)
+        self.assertEqual(result.rows[0].temperature_values, (198.0, 202.0))
         self.assertEqual(result.summary.temperature_source, "mean_chip_t_r1_r2")
 
     def test_missing_and_invalid_resistance_values_are_preserved_not_imputed(self) -> None:
@@ -143,6 +143,7 @@ class TestRawMeasurementRowNormalization(unittest.TestCase):
             "Timestamp,UserLabel,Cycle,Chip_T0_C,Chip_T1_C\n"
             "1000,air,1,200,202\n"
         )
+        self.assertEqual(result.rows[0].temperature_values, (200.0, 202.0))
         self.assertEqual(result.rows[0].time_utc.isoformat(), "1970-01-01T00:00:01+00:00")
 
     def test_rejects_unsupported_sort_or_duplicate_policies(self) -> None:
