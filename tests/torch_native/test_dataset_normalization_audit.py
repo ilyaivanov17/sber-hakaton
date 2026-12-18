@@ -237,6 +237,11 @@ class TestFullDatasetNormalizationAudit(unittest.TestCase):
                 report["inventory"]["actual_header_schema_variant_count_from_full_pass"],
                 1,
             )
+            self.assertFalse(
+                report["readiness"][
+                    "all_successfully_read_files_match_inventory_size_and_header"
+                ]
+            )
 
     def test_duplicate_inventory_paths_are_rejected_before_processing(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
