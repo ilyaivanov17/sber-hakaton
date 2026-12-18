@@ -220,6 +220,37 @@ class TestFullDatasetNormalizationAudit(unittest.TestCase):
             self.assertNotIn("987654.321", serialized)
             self.assertFalse(report["raw_measurement_values_included"])
 
+        # More than one cycle creates more than three (phase, cycle) groups.
+        # This is expected, and must not be flagged as an abnormal group count.
+        with tempfile.TemporaryDirectory() as directory:
+            data_root, inventory, manifest, protocol, relative = self._write_inputs(
+                Path(directory)
+            )
+            data_file = data_root / Path(*relative.split("/"))
+            data_file.write_text(
+                "Timestamp,UserLabel,Cycle,Chip_T0_C,Chip_T1_C,R1,R2\\n"
+                '1000,"воздух,1",1,200,202,10,20\\n'
+                '1001,"аналит,1",1,201,203,11,21\\n'
+                '1002,"продувка,1",1,202,204,12,22\\n'
+                '1003,"воздух,2",2,203,205,13,23\\n'
+                '1004,"аналит,2",2,204,206,14,24\\n'
+                '1005,"продувка,2",2,205,207,15,25\\n',
+                encoding="utf-8",
+            )
+            inventory_data = json.loads(inventory.read_text(encoding="utf-8"))
+            inventory_data["files"][0]["file_size_bytes"] = data_file.stat().st_size
+            inventory_data["files"][0]["sample_records_scanned"] = 6
+            inventory_data["files"][0]["sample_data_rows"] = 6
+            inventory.write_text(json.dumps(inventory_data), encoding="utf-8")
+            report = self._audit(data_root, inventory, manifest, protocol, 1)
+            item = report["files"][0]
+            self.assertEqual(item["phase_cycle"]["phase_cycle_group_count"], 6)
+            self.assertEqual(item["phase_cycle"]["cycle_distribution"], {"1": 3, "2": 3})
+            self.assertEqual(item["phase_cycle"]["incomplete_cycles"], [])
+            self.assertNotIn("fewer_phase_cycle_groups_than_expected_phases", item["flags"])
+            self.assertNotIn("more_phase_cycle_groups_than_expected_phases", item["flags"])
+            self.assertEqual(report["problem_files"], [])
+
     def test_file_level_error_is_reported_and_not_hidden_by_success_status(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             data_root, inventory, manifest, protocol, _ = self._write_inputs(
