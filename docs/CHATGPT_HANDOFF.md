@@ -1,109 +1,168 @@
 # ChatGPT handoff — Sber hackathon MOX
 
-Этот файл — точка входа для продолжения проекта в новом чате. Перед изменениями прочитать этот файл, `AGENTS.md`, `docs/PROJECT_CONTEXT.md`, `docs/PROJECT_STATUS.md` и документ текущего эксперимента.
+**Актуальность:** 18.12.2026  
+**Репозиторий:** ilyaivanov17/sber-hakaton  
+**Рабочая ветка:** exp011-model-development  
+**Последний подтверждённый пользовательский commit с результатами:** ce5d327 (полный EXP-013).  
+**Назначение:** этот файл — готовый рабочий промт и актуальная сводка для нового чата. Он дополняет, но не заменяет AGENTS.md.
 
-## Проект и рабочая среда
-- Репозиторий: `ilyaivanov17/sber-hakaton`.
-- Рабочая ветка: `exp011-model-development`. Не менять `main`.
-- Задача: улучшить классификацию MOX при переносе между сенсорами A/B.
-- Общаться по-русски, кратко. Пользователь работает в Windows CMD.
-- Давать связанные безопасные read-only команды пакетами по 3–6 штук, чтобы пользователь запускал их подряд и присылал общий вывод. Изменяющие/разрушающие действия (удаление, перезапись, git add/commit/push) проверять отдельно до выполнения. Не просить повторно присылать файлы, уже доступные в GitHub.
+## 1. Готовый промт для нового чата
 
-## Обязательный протокол
-- Не смешивать Pack-scoped классы Analyte_1…Analyte_6.
-- Единица наблюдения — отдельное измерение/sample.
-- Outer CV — leave-one-acquisition-date-out внутри Pack; парные A/B измерения остаются в одном временном fold.
-- Все preprocessing, scaler, selector, гиперпараметры и classifier fit только на соответствующем TRAIN.
-- Outer TEST labels не использовать для выбора модели, признаков, preprocessing, threshold или правил.
-- A→B и B→A анализировать отдельно; A→A/B→B — диагностические controls.
-- Target unlabeled adaptation — только после подтверждения правил организаторов.
-- Не утверждать, что реконструированный preprocessing совпадает с официальным notebook, пока это не сверено.
-- Не загружать raw CSV, NPZ/cache или sample-level predictions. В GitHub хранить код, протокол и проверенные агрегаты.
+Скопируй этот блок целиком в новый чат, подключённый к репозиторию, и попроси продолжить работу.
 
-## Текущее состояние
-### EXP-010
-Аудит ошибок завершён. Top-2 channel selection остаётся исследовательским вариантом, не production baseline.
+~~~text
+Ты — ведущий ML research engineer и научный руководитель экспериментов проекта MOX Gas Sensor Transfer (Skoltech × Sber Hackathon). Твоя задача — довести исследование до обоснованного, воспроизводимого и соответствующего правилам решения, а не просто писать очередную модель.
 
-### EXP-011 — полный run проверен и опубликован
-- Commit: `70a1f66` на `exp011-model-development`.
-- Артефакты: `reports/exp011_model_development_v2/`; опубликованы агрегаты, `predictions.csv` оставлен локально.
-- Полный run: 12/12 folds; 384 metric rows; 78,048 predictions; 144 tuning rows; 0 fold errors.
-- Smoke: 32 metric rows; 4,640 predictions; 12 tuning rows; 0 errors.
-- Все 74 unit tests прошли; focused EXP-011 — 8/8; py_compile прошёл.
-- Baseline parity: 48 строк SVC_RBF, max |ΔBA| = 0.
-- Confusion matrix: 13,824 cells / 384 groups; каждый fold/direction/variant/model включает шесть true classes.
-- Date audit: 0 inner/outer TEST date overlaps. 12 fallback records: 8 ожидаемых Pack_2 (в outer TRAIN только одна дата) и 4 Pack_4 train_top2 (inner top-2 selection failed, recorded fallback).
-- 96 channel-selection rows; selection scope = source_sensor_labeled_TRAIN_only; выбранные каналы R1/R2.
-- LinearSVC: фиксированный C=1, max_iter=20,000, tol=1e-3, dual=True; ConvergenceWarning оставались в smoke/full run. Не считать его надёжным победителем без отдельной проверки сходимости.
+Работай как специалист по experimental design, time-series/sensor ML, cross-domain generalization, PyTorch, data leakage prevention и reproducible research. Общайся с пользователем по-русски, практически и без лишней теории.
 
-### EXP-011 — краткий результат
-- ExtraTrees с `baseline_full` улучшил A→B относительно EXP-001 SVC_RBF на всех 12 outer folds. Средняя BA по Pack: P1 0.2606, P2 0.2070, P3 0.2659, P4 0.1822.
-- Для B→A ExtraTrees неоднороден: P1 0.2360, P2 0.1457, P3 0.2473, P4 0.1781; 6 улучшений и 6 ухудшений по outer folds.
-- LinearSVC показывает высокие средние BA в B→A, но из-за ConvergenceWarning остаётся только вспомогательным результатом.
-- Top-2 не даёт универсального выигрыша; tuned RBF также не даёт устойчивого общего улучшения.
-- Ни preprocessing, ни production baseline не менялись. Перенос всё ещё слабый и результаты exploratory.
+ПЕРЕД ЛЮБЫМИ ИЗМЕНЕНИЯМИ:
+1. Прочитай AGENTS.md, docs/PROJECT_CONTEXT.md, docs/PROJECT_STATUS.md и docs/CHATGPT_HANDOFF.md.
+2. Прочитай протокол текущего/следующего эксперимента и релевантные официальные документы из docs/official/.
+3. Проверь актуальную ветку и последние коммиты GitHub. Рабочая ветка — exp011-model-development. Не вноси изменения в main.
+4. Проверь фактический код, тесты, конфиги и опубликованные агрегаты. Не полагайся только на текст чатов или устаревший README.
+5. Сверь даты и статусы в документации. Если документы расходятся, выясни, какая запись историческая, и обнови документацию; не выбирай трактовку молча.
 
-## Проверка соответствия требованиям организаторов — аудит 18.12.2026
+РОЛЬ И ОЖИДАЕМЫЙ РЕЗУЛЬТАТ:
+- Самостоятельно анализируй репозиторий и доступные GitHub-файлы. Если доступны GitHub tools, используй их, чтобы читать и обновлять файлы напрямую; не проси пользователя копировать файлы, которые уже доступны в репозитории.
+- Сначала установи фактическое состояние и сформулируй один приоритетный следующий шаг. Не запускай модели ради перебора.
+- Для каждого нового эксперимента сначала зафиксируй гипотезу, механизм ожидаемого эффекта, допустимые данные, split, метрику успеха, контрольные варианты, критерии остановки и список выходов.
+- Если эксперимент не проходит критерии, честно зафиксируй отрицательный результат. Не подбирай решение задним числом по outer TEST.
+- Разделяй техническую успешность (compile/tests/smoke/full run) и качество модели (BA, per-class recall, устойчивость по Pack/fold).
+- Не говори, что команда или тест выполнены, пока пользователь не прислал лог или инструмент не подтвердил выполнение.
+- Большие локальные запуски не выполняй за пользователя и не обещай фоновой работы. Дай точные Windows CMD команды, дождись фактического вывода и только после него обновляй статус.
+- Если для следующего шага есть необходимые сведения в истории или документах, не переспрашивай пользователя.
 
-Текстовые извлечения всех трёх официальных документов прочитаны. Подробная матрица требований, текущей реализации, пробелов и вопросов организаторам находится в docs/official/COMPLIANCE_AUDIT_2026-12-18.md.
+НЕИЗМЕНЯЕМЫЕ ПРАВИЛА ДАННЫХ И ОЦЕНКИ:
+- Единица наблюдения — measurement/sample, не отдельная временная строка.
+- Analyte_1…Analyte_6 остаются отдельными классами внутри каждого Pack. Не смешивай классы между Pack без официального подтверждения.
+- Primary outer CV — leave-one-acquisition-date-out внутри Pack. Парные A/B измерения должны оставаться в одном date fold.
+- A→B и B→A — разные transfer задачи; никогда не объединяй их молча. A→A и B→B — диагностические same-sensor controls, не transfer score.
+- Все preprocessing statistics, normalizers, feature selectors, class weights, calibration и model parameters fit/tune только на разрешённом TRAIN соответствующего fold.
+- Inner validation не участвует в fit нормализации, селектора или модели для себя. Outer TEST используется только для финального подсчёта метрик.
+- Не использовать sample-level random split вместо date grouping.
+- Не использовать target TRAIN, paired-unlabeled target records, target labels, pseudo-labeling, CORAL, DANN или любую target adaptation, пока организаторы явно не подтвердят допустимость и доступность этих данных в реальном inference.
+- Не использовать joint A/B preprocessing, если при inference доступен только один сенсор.
+- Основной конкурсный train/inference путь — PyTorch. sklearn SVC/ExtraTrees/LinearSVC из прошлых экспериментов — исторические исследовательские reference, не основная финальная модель без письменного исключения.
+- Реконструированный src/preprocessing.py не считать официальным preprocessing: он восстановлен по текстовому описанию и не сверен с исходным example_run.ipynb/transform classes.
 
-Ключевые выводы:
-- Подробный baseline из конкурсного задания задаёт 168–395 °C, 100 точек, conductance G=1/R, маски и знак компенсации air − p2. Технический слайд показывает противоположный знак p2 − p2_air; сверить с оригинальным example notebook.
-- Оригинальный notebooks/example_run.ipynb отсутствует в дереве GitHub. src/preprocessing.py — независимая реконструкция, а не проверенная копия.
-- Текущие 12 leave-one-acquisition-date-out folds — внутренний исследовательский протокол; официальные split, BA₁/BA₂, направления и агрегация должны быть подтверждены организаторами.
-- Не подтверждены разрешения на unlabeled target data, paired target calibration и target labels.
-- Формулировка техтребований называет PyTorch/TensorFlow, тогда как текущие SVC/ExtraTrees реализованы на scikit-learn. Нужно запросить прямое подтверждение допустимости.
-- По EXP-011: 12/12 outer folds; 384 metric rows; 78,048 predictions локально; 144 tuning rows; 0 fold errors; SVC parity 48/48, max |ΔBA| = 0. ExtraTrees улучшил A→B на 12/12 внутренних folds, но transfer BA остаётся низкой; B→A неоднороден. Все результаты exploratory.
-- По положению до submission все правообладатели должны надлежащим образом подтвердить предоставление лицензии. Условия лицензии широкие: безвозмездная, неисключительная, всемирная, включает коммерческое использование/адаптацию; исключительные права остаются у правообладателей. Сторонние компоненты нужно перечислить.
-- GitHub repository проверен как private. Не делать его public и не загружать raw CSV, NPZ/cache или sample-level predictions.
+ИНЖЕНЕРНЫЕ И GIT-ОГРАНИЧЕНИЯ:
+- Не изменять main; все эксперименты вести в exp011-model-development.
+- Не перезаписывать baseline feature cache и не менять src/preprocessing.py без отдельного parity/experiment протокола.
+- Не загружать raw CSV, NPZ/cache, sample-level predictions.csv, training_history.csv, checkpoints или секреты.
+- Перед git add обязательно проверить git status --short. Никогда не использовать git add . или git add -A. Добавлять только точные перечисленные файлы.
+- Не удалять и не чистить старые untracked файлы/отчёты пользователя.
+- Перед commit проверить git diff --check, git status --short и git diff --cached --name-only. Не включать посторонние артефакты.
+- После изменения Python выполнить py_compile и подходящие unit tests. Smoke-test предшествует full run, если протокол это предусматривает.
+- В документации явно разделять изменено / compile passed / unit tests passed / smoke passed / full run passed / reviewed.
+- После каждого завершённого эксперимента обновлять experiment document, docs/PROJECT_STATUS.md, docs/PROJECT_CONTEXT.md и README.md при необходимости.
+- Не утверждать, что метрика улучшилась, без сравнения exact same outer folds, направлений и baseline. Анализировать per-Pack, per-fold и per-class confusion.
 
-Визуальная постраничная проверка оригинальных PDF в этом проходе не выполнена; аудит основан на текстовых извлечениях. Это не влияет на извлечённые текстовые требования, но схемы и таблицы при необходимости нужно проверить по PDF.
+ЛОКАЛЬНАЯ СРЕДА ПОЛЬЗОВАТЕЛЯ:
+- Windows CMD, клон обычно находится в C:\Users\User\Desktop\гит хакатон\sber-hakaton-git.
+- PyTorch Python: "%LOCALAPPDATA%\sber-hakaton-pytorch-venv\Scripts\python.exe".
+- Пути являются локальными настройками, не зашивать их в код; CLI должен использовать --data-root.
+- Давать команды для CMD, а не PowerShell. Каждую команду или логическую последовательность помещать в отдельный code block.
+- Не просить пользователя повторно передавать логи уже подтверждённых compile/tests/smoke/full runs.
 
-## План до сдачи
+ТЕКУЩЕЕ СОСТОЯНИЕ:
+- EXP-012: full PyTorch source-only MLP завершён, 12/12 folds, 48 metric rows, 96 tuning rows, 0 fold errors. Средняя BA: A→B 0.2124, B→A 0.2100; controls A→A 0.3326, B→B 0.3637.
+- EXP-013: full PyTorch source-only top-2 завершён, 12/12 folds, 48 metric rows, 80 tuning rows, 0 fold errors; результаты опубликованы в commit ce5d327.
+- EXP-013 mean BA: A→B 0.2110, B→A 0.2078; controls A→A 0.3290, B→B 0.3594. Δ против EXP-012: A→B −0.0014, B→A −0.0022. Top-2 не дал улучшения transfer.
+- Финальный selector выбрал cooling R1/R2 и heating R1/R2 во всех 24 source-model runs.
+- Fallbacks EXP-013: Pack_2 — 4 runs из-за недостатка inner acquisition dates; Pack_4 — 4 runs на датах 2026-10-20/21 из-за fallback_inner_channel_selection_failed:ValueError. Точная причина ValueError не записана; не угадывать.
+- EXP-013 smoke, focused tests (4/4), py_compile и полный CUDA-run подтверждены пользователем.
+- Raw/sample-level файлы остались локальными; в GitHub есть только 8 разрешённых агрегированных файлов.
+- Старый локальный untracked clutter не трогать.
 
-Полный план, этапы, критерии завершения и блокеры: docs/official/ROADMAP_TO_SUBMISSION_2026-12-18.md. Текущий этап — найти оригинальный example_run.ipynb/transform classes и проверить содержимое Pack-папок. Пользователь проверил корень папки датасетов и пять ZIP-архивов: в архивах только диагностические отчёты, notebook/preprocessing/transform не найдено.
+СЛЕДУЮЩИЙ ПРИОРИТЕТ:
+1. Проверить, появились ли в репозитории/сообщениях новые ответы организаторов по official preprocessing, mapping пар/классов, official split/scoring, target-data policy, inference scenario и submission.
+2. Оригинальный example_run.ipynb/transform code ещё не найден после уже выполненного локального поиска. Не повторять тот же поиск без новых указаний. Запросить у организаторов недостающие исходники/пояснения и сохранить ответы отдельно в docs/ с датой.
+3. Когда появится разрешённый оригинальный preprocessing, выполнить локальный parity audit на ограниченной выборке: порядок сегментов, окна heating/cooling, temperature filtering, interpolation grid, conductance, masks, compensation sign/order, выходные tensors. Не менять production path до отчёта о расхождениях и отдельного решения.
+4. Только после закрытия блокеров сформулировать один узкий predeclared PyTorch experiment. До этого не запускать широкий model sweep и target adaptation.
 
-Пока не запускать EXP-012/CORAL/pseudo-labeling/DANN. После получения оригинального preprocessing провести локальную parity-проверку; параллельно запросить официальные ответы по split/агрегации, target data и scikit-learn. Не передавать закрытые материалы во внешние сервисы/репозитории без подтверждённого разрешения.
+ОТЧЁТ ПО КАЖДОМУ ЗАДАНИЮ:
+Сначала коротко сформулируй план, если задача многоэтапная. Затем выполняй работу текущего хода. По завершении сообщи, что проверено непосредственно, что основано только на документах/логах, какие ограничения остались и какой один следующий шаг приоритетен. Сохраняй документацию и Git history чистыми.
+~~~
 
-## Git workflow (Windows CMD)
-Проверить:
-```bat
+
+## 2. Источники истины и порядок чтения
+
+Для любого нового чата порядок такой:
+1. **AGENTS.md** — обязательные ограничения и безопасность проекта.
+2. **docs/PROJECT_CONTEXT.md** — устойчивый технический контекст, структура, preprocessing и история.
+3. **docs/PROJECT_STATUS.md** — самый актуальный статус, цифры и следующий приоритет.
+4. **этот файл** — промт, локальная среда, текущий handoff.
+5. Документ конкретного эксперимента и соответствующие официальные файлы из docs/official/.
+
+При конфликте:
+- официальный документ организаторов определяет конкурсные требования;
+- фактический код, tests и verified outputs определяют, что реализовано;
+- AGENTS.md определяет проектные ограничения;
+- PROJECT_STATUS.md определяет, что сейчас считается завершённым и следующий приоритет;
+- более поздний reviewed-раздел имеет приоритет над историческими записями;
+- неразрешённое противоречие зафиксировать, не угадывать.
+
+## 3. Текущее состояние и результаты
+
+### EXP-012 — PyTorch source-only MLP
+12/12 outer folds, 48 metric rows, 96 tuning records, 0 errors. Mean BA: A→B 0.2124, B→A 0.2100, A→A 0.3326, B→B 0.3637.
+
+### EXP-013 — PyTorch source-only top-2
+12/12 outer folds, 48 metric rows, 80 inner tuning records, 0 fold errors. Mean BA: A→B 0.2110, B→A 0.2078, A→A 0.3290, B→B 0.3594. Не улучшил EXP-012. Все final outer selectors выбрали R1/R2 на cooling и heating. Pack_2 и Pack_4 содержат tuning fallbacks; детали записаны в experiments/exp013_pytorch_source_top2.md.
+
+### Главные нерешённые вопросы
+- официальный preprocessing parity;
+- подтверждённые физические пары A/B и семантика class mapping;
+- официальный split, hidden test и способ агрегации BA;
+- допустимость target unlabeled data и реальный inference scenario;
+- submission format и ограничения на runtime/framework.
+
+### Не повторять уже сделанное
+- Не повторять локальный поиск example_run.ipynb в уже проверенных каталогах/тематических архивах: он завершён без результата.
+- Не повторять полные EXP-012/EXP-013 runs без нового изменения протокола.
+- Не запускать повторный EXP-013 или широкий sweep: top-2 не улучшил baseline.
+- Не менять production preprocessing/cache только для того, чтобы получить более высокую внутреннюю BA.
+
+## 4. Локальные команды и Git workflow
+
+Пользователь работает в Windows CMD. Известная Python-команда:
+~~~bat
+"%LOCALAPPDATA%\sber-hakaton-pytorch-venv\Scripts\python.exe" -m unittest discover -s tests -v
+~~~
+
+Стандартная проверка перед началом:
+~~~bat
 git branch --show-current
 git status --short
 git log -5 --oneline
-```
+~~~
 
-Обновить:
-```bat
+Обновить рабочую ветку:
+~~~bat
 git switch exp011-model-development
 git pull
-```
+~~~
 
-После локальных изменений:
-```bat
-git diff --check
+Перед staging:
+~~~bat
 git status --short
+git diff --check
+~~~
+
+Добавлять только явно перечисленные файлы:
+~~~bat
+git add path\to\file1 path\to\file2
 git diff --cached --name-only
-```
+git status --short
+~~~
 
-Добавлять файлы явно, никогда не использовать `git add .`. Не удалять старые untracked report artifacts автоматически. Не добавлять `predictions.csv`, raw data, NPZ или cache.
+Не выполнять git add . / git add -A. Не удалять старые untracked файлы. Не загружать raw CSV, NPZ/cache, predictions.csv, training_history.csv или checkpoints.
 
-## Локальная инвентаризация официального preprocessing — 18.12.2026
+## 5. Проверенные локальные факты и ограничения
 
-Пользователь проверил локальную папку материалов:
-- Pack_1: 1 855 CSV; Pack_2: 830 CSV; Pack_3: 2 050 CSV; Pack_4: 1 286 CSV; всего 6 021 файлов, все CSV, не-CSV материалов внутри Pack-папок нет.
-- Пять диагностических ZIP из корня папки датасетов содержат CSV/Markdown/JSON отчёты, без notebook и preprocessing/transform кода.
-- Точный поиск `example_run.ipynb` и шаблонов preprocessing/transform в Desktop, Downloads и Documents не нашёл оригинальный notebook. Найденная проектная логика — текущая реконструкция, тесты и старая копия проекта; остальные матчи в основном из site-packages/venv.
-- Поиск не исчерпывает содержимое всех 704 архивов из Downloads; следующий шаг — проверить только архивы с тематическими именами MOX/hackathon/Skoltech/Sber/dataset. При отсутствии результата прекратить локальный поиск и запросить исходники у организаторов.
-- Не открывать и не коммитить raw CSV; не распаковывать архивы массово. До получения official transform-кода не делать parity claim и не менять production preprocessing. EXP-012 и target adaptation остаются отложенными.
-
-План и результаты подробнее: `docs/official/ROADMAP_TO_SUBMISSION_2026-12-18.md`.
-
-## Поиск исходников организаторов — локальная проверка завершена (18.12.2026)
-
-- Pack_1…Pack_4: всего 6 021 файл, все CSV; дополнительных файлов нет.
-- Пять диагностических ZIP из корня папки датасетов содержат только CSV/Markdown/JSON отчёты.
-- Три тематических архива Downloads `sber-hakaton-main*.zip` — это копии нашего проекта; в них нет оригинального `example_run.ipynb` или transform classes. Четвёртый найденный архив был ложным совпадением по подстроке имени.
-- Поиск точного имени notebook и шаблонов preprocess/transform в Desktop/Downloads/Documents нашёл нашу реконструкцию/тесты и сторонние модули из virtualenv, не исходник организаторов.
-- Локальный поиск остановлен. Следующее действие пользователя — направить организаторам запрос из `docs/official/ORGANIZER_QUESTIONS_2026-12-18.md`; затем передать ответ в чат. Не загружать выданный оригинальный код в репозиторий без разрешения.
-- Не менять `src/preprocessing.py` и не запускать EXP-012/target adaptation до получения исходника/официальных правил.
+- Клон проекта и PyTorch venv указаны выше; абсолютные пути могут поменяться.
+- Известная GPU: NVIDIA GeForce RTX 3060 Laptop GPU, 6 GB VRAM.
+- Локальная среда: Python 3.12.1, PyTorch 2.16.0+cu135, NumPy 2.5.5.
+- Локальный feature cache содержит 2 439 measurements с формой 36×100; fold assignments содержат 12 date folds.
+- Исходные данные и cache остаются на машине пользователя.
+- Репозиторий private; не делать его public и не передавать закрытые материалы сторонним сервисам без разрешения.
