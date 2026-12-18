@@ -3,12 +3,13 @@
 ## Инженерное обновление PyTorch-only preprocessing (18.12.2026)
 
 - PT-004A/B/C: пользователь подтвердил focused suites **124/124**, **139/139** и **158/158 tests OK**; для PT-004C отдельно подтверждён `py_compile`.
-- PT-004D: Standard Library CSV reader, bounded inspection и metadata-only inventory реализованы. Пользователь подтвердил полный focused suite **182/182 tests OK за 11.434 s**. Отдельный `py_compile` после последних изменений не предоставлен.
-- Реальная bounded inventory: **6 040 CSV**, header/sample accepted **6 021**, rejected **19**. Проверялось не более 25 логических записей на файл; полное содержимое CSV не сканировалось, поэтому это не full-file validation.
-- Reader сохраняет исходные строки и не делает numeric conversion, сортировки, deduplication или эвристического восстановления UserLabel. `strict_known_repairs` не реализован без точных organizer rules.
-- Неоднозначные `interpolation_domain`, `monotonicity_policy`, filter policies, `compensation_direction` и empty-channel semantics не получают production defaults: runtime fail-closed сохраняется.
-- Raw-row normalization, end-to-end feature builder, real-data cache и preprocessing parity не готовы. Исторические результаты/кеши и `src/preprocessing.py` не менялись.
-- Следующий шаг: агрегировать причины 19 отклонённых файлов и распределение вариантов заголовков из metadata-only JSON, затем зафиксировать raw CSV schema для проектирования нормализатора. Единственная точка правды: [WORK_PLAN_PYTORCH_ONLY.md](WORK_PLAN_PYTORCH_ONLY.md).
+- PT-004D: Standard Library CSV reader и bounded inventory прошли локальный full-suite прогон пользователя: **182/182 tests OK за 11.434 s**. Inventory: 6 040 CSV; 6 021 приняты по заголовку и выборке до 25 логических записей; 19 отклонены.
+- Все 6 021 принятых CSV имеют одну идентичную схему из **59 столбцов**. Среди 19 rejected: 16 без обязательных `Timestamp`/`UserLabel`, три пустых `errors.csv` в служебных каталогах `mox_strict_sync_report*`.
+- PT-004E: опубликован typed raw-row normalizer, 14 synthetic tests и metadata-only inspector для нормализации полного одного CSV за запуск. Локальные `py_compile`, focused-suite и real-file smoke ещё не подтверждены.
+- Normalizer сохраняет row provenance, разбирает Timestamp/UserLabel/Cycle, делает explicit stable timestamp sort + duplicate keep-first (legacy-compatible, не official-confirmed), сохраняет raw temperature scalar inputs для последующей пакетной PyTorch операции, а missing/invalid resistance cells не impute/clip, а считает отдельно.
+- `strict_known_repairs` не реализован без точных organizer rules. Неоднозначные `interpolation_domain`, `monotonicity_policy`, filter policies, `compensation_direction` и empty-channel semantics не получают production defaults.
+- Raw→feature orchestration, real-data feature cache и preprocessing parity не готовы. Исторические результаты/кеши и `src/preprocessing.py` не менялись.
+- Следующий шаг: проверить PT-004E на пользовательской машине, затем выполнить metadata-only full-row normalization одного accepted CSV и разобрать её summary. Единственная точка правды: [WORK_PLAN_PYTORCH_ONLY.md](WORK_PLAN_PYTORCH_ONLY.md).
 
 **Дата актуализации:** 18.12.2026  
 **Рабочая ветка эксперимента:** exp011-model-development; полный EXP-013 опубликован commit ce5d327.  
