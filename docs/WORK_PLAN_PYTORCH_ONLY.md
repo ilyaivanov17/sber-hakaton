@@ -93,9 +93,9 @@
 Добавлены:
 
 - `src/torch_native/preprocessing/spec.py`: immutable `PreprocessingSpec` v1 с documented constants и SHA-256 fingerprint; неоднозначные параметры по умолчанию не заданы, включая sweep tie-break; `require_executable()` закрывает запуск при незаполненных policies.
-- `segmentation.py`: PyTorch longest contiguous heating/cooling sweep, строгие пороги ±0.2 °C, включение обеих endpoint samples, earliest-run tie-break.
+- `segmentation.py`: PyTorch longest contiguous heating/cooling sweep, строгие пороги ±0.2 °C, включение обеих endpoint samples; tie-break earliest/latest обязателен и задаётся отдельно.
 - `features.py`: ADC clipping и `G=1/R`; compensation трёх сегментов с обязательным явным direction; пересечение трёх masks; сборка feature sample `float32 [36,100]`.
-- `tests/torch_native/test_preprocessing.py`: 23 теста на spec/fingerprint, sweep boundaries/ties, clipping, оба знака компенсации, mask intersection, layout и CUDA.
+- `tests/torch_native/test_preprocessing.py`: 25 тестов на spec/fingerprint, sweep boundaries/tie policies, clipping, оба знака компенсации, mask intersection, layout и CUDA.
 
 **Пока не реализовано:** Standard Library raw CSV repair/reader, Butterworth filter, cubic interpolation, monotonicity processing и cache builder. Эти primitives не образуют ещё законченный raw→feature pipeline и не подтверждают official preprocessing parity. Ни real-data cache, ни 7-class real-data BA не строились.
 
