@@ -16,7 +16,7 @@ DEFAULT_DROPOUT = 0.20
 
 
 class MLPClassifier(nn.Module):
-    """Fixed 3600 -> 128 -> 64 -> 6 MLP for one sensor's feature batch.
+    """Fixed 3600 -> 128 -> 64 -> 7 MLP for one sensor's feature batch.
 
     The model receives exactly one sensor tensor with shape [N, 36, 100].
     It does not accept paired A/B inputs and does not perform normalization.
@@ -44,7 +44,7 @@ class MLPClassifier(nn.Module):
         )
 
     def forward(self, features: torch.Tensor) -> torch.Tensor:
-        """Return six class logits for a validated [N, 36, 100] batch."""
+        """Return seven class logits for a validated [N, 36, 100] batch."""
         validate_feature_batch(features)
         logits = self.network(features)
         if not bool(torch.isfinite(logits).all().item()):
