@@ -9,6 +9,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from datetime import datetime, timezone
+from pathlib import Path
 import math
 import re
 from typing import Literal
@@ -142,7 +143,6 @@ def _temperature_source(columns: tuple[str, ...]) -> tuple[str, tuple[str, ...]]
 
 def _parse_temperature(
     row: dict[str, str],
-    source_name: str,
     source_columns: tuple[str, ...],
 ) -> tuple[float, ...] | None:
     values: list[float] = []
@@ -207,13 +207,11 @@ def normalize_raw_measurement_rows(
     )
 
     timestamp_candidates: list[
-        tuple[int, float, datetime, dict[str, str], int]
+        tuple[float, datetime, dict[str, str], int]
     ] = []
     rejected: list[RawRowIssue] = []
 
-    for input_index, (row, line_number) in enumerate(
-        zip(raw.rows, raw.source_line_numbers)
-    ):
+    for row, line_number in zip(raw.rows, raw.source_line_numbers):
         timestamp, status = _parse_finite_float(row.get("Timestamp"))
         if status != "ok" or timestamp is None:
             rejected.append(
@@ -236,17 +234,17 @@ def normalize_raw_measurement_rows(
             )
             continue
         timestamp_candidates.append(
-            (input_index, timestamp, time_utc, row, line_number)
+            (timestamp, time_utc, row, line_number)
         )
 
     timestamp_candidates.sort(key=lambda item: item[1])
     unique_candidates: list[
-        tuple[int, float, datetime, dict[str, str], int]
+        tuple[float, datetime, dict[str, str], int]
     ] = []
     duplicates: list[RawRowIssue] = []
     seen_timestamps: set[float] = set()
     for candidate in timestamp_candidates:
-        _, timestamp, _, _, line_number = candidate
+        timestamp, _, _, line_number = candidate
         if timestamp in seen_timestamps:
             duplicates.append(
                 RawRowIssue(
@@ -263,14 +261,12 @@ def normalize_raw_measurement_rows(
     invalid_counts = [0] * len(CHANNEL_NAMES)
     normalized: list[RawMeasurementRecord] = []
 
-    for _, timestamp, time_utc, row, line_number in unique_candidates:
+    for timestamp, time_utc, row, line_number in unique_candidates:
         label, embedded_cycle = _split_user_label(row.get("UserLabel"))
         separate_cycle = row.get("Cycle") if "Cycle" in present_columns else None
         cycle_value = separate_cycle if not _missing(separate_cycle) else embedded_cycle
         cycle = _normalize_cycle(cycle_value)
-        temperature_values = _parse_temperature(
-            row, temperature_name, temperature_columns
-        )
+        temperature_values = _parse_temperature(row, temperature_columns)
 
         resistance_values: list[float | None] = []
         for index, channel in enumerate(CHANNEL_NAMES):
@@ -351,7 +347,7 @@ def normalize_raw_measurement_rows(
 
 
 def normalize_raw_measurement_csv(
-    path: str,
+    path: str | Path,
     *,
     encoding: str = "utf-8-sig",
     repair_policy: str = "reject_malformed",
