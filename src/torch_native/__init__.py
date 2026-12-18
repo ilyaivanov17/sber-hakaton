@@ -80,6 +80,19 @@ from src.torch_native.checkpoint import (
     save_training_checkpoint,
 )
 
+from src.torch_native.preprocessing import (
+    DEFAULT_PREPROCESSING_SPEC,
+    CompensatedBlock,
+    PreprocessingSpec,
+    PreprocessingSpecError,
+    SweepBounds,
+    assemble_feature_sample,
+    compensate_three_segments,
+    find_longest_directional_sweep,
+    resistance_to_conductance,
+    select_sweep,
+)
+
 
 __all__ = [
     "CACHE_SCHEMA_VERSION",
@@ -136,4 +149,14 @@ __all__ = [
     "validate_feature_batch",
     "validate_feature_sample",
     "validate_label_tensor",
+    "DEFAULT_PREPROCESSING_SPEC",
+    "CompensatedBlock",
+    "PreprocessingSpec",
+    "PreprocessingSpecError",
+    "SweepBounds",
+    "assemble_feature_sample",
+    "compensate_three_segments",
+    "find_longest_directional_sweep",
+    "resistance_to_conductance",
+    "select_sweep",
 ]
