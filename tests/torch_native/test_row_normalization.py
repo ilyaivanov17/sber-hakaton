@@ -69,7 +69,7 @@ class TestRawMeasurementRowNormalization(unittest.TestCase):
         self.assertEqual(result.rejected[0].reason_code, "invalid_temperature")
         self.assertEqual(result.summary.temperature_source, "T_mean")
 
-    def test_falls_back_to_mean_chip_t0_and_t1(self) -> None:
+    def test_preserves_chip_t0_and_t1_inputs_for_later_tensor_mean(self) -> None:
         result = self._normalize(
             "Timestamp,UserLabel,Chip_T0_C,Chip_T1_C\n"
             "1000,air,200,202\n"
@@ -77,7 +77,7 @@ class TestRawMeasurementRowNormalization(unittest.TestCase):
         self.assertEqual(result.rows[0].temperature_values, (200.0, 202.0))
         self.assertEqual(result.summary.temperature_source, "mean_chip_t0_t1")
 
-    def test_falls_back_to_mean_chip_temperature_r1_and_r2(self) -> None:
+    def test_preserves_chip_temperature_r1_and_r2_inputs(self) -> None:
         result = self._normalize(
             "Timestamp,UserLabel,Chip_T(R1),Chip_T(R2)\n"
             "1000,air,198,202\n"
