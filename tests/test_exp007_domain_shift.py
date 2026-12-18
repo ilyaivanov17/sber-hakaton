@@ -116,6 +116,47 @@ class Exp007DomainShiftTests(unittest.TestCase):
         self.assertEqual(len(association), 1)
         self.assertEqual(len(bins), 4)
         self.assertEqual(int(bins["errors"].sum()), 4)
+        self.assertAlmostEqual(association.iloc[0]["error_rate_all_predictions"], 0.5)
+        self.assertAlmostEqual(association.iloc[0]["error_rate_with_shift_score"], 0.5)
+
+    def test_oof_error_rates_use_consistent_scored_subset(self):
+        sample_rows = [
+            {"sample_id": "s1", "sample_shift_score": 0.1,
+             "median_common_coverage_pct": 65.0, "median_mask_disagreement_pct": 10.0},
+            {"sample_id": "s2", "sample_shift_score": 0.2,
+             "median_common_coverage_pct": 65.0, "median_mask_disagreement_pct": 10.0},
+            {"sample_id": "s3", "sample_shift_score": np.nan,
+             "median_common_coverage_pct": 0.0, "median_mask_disagreement_pct": 25.0},
+            {"sample_id": "s4", "sample_shift_score": np.nan,
+             "median_common_coverage_pct": 0.0, "median_mask_disagreement_pct": 25.0},
+        ]
+        prediction_rows = [
+            {"sample_id": "s1", "pack": "Pack_4", "direction": "A_to_B",
+             "model": "SVC_RBF", "true_label": "Pack_4::Analyte_1", "predicted_label": "Pack_4::Analyte_1"},
+            {"sample_id": "s2", "pack": "Pack_4", "direction": "A_to_B",
+             "model": "SVC_RBF", "true_label": "Pack_4::Analyte_1", "predicted_label": "Pack_4::Analyte_2"},
+            {"sample_id": "s3", "pack": "Pack_4", "direction": "A_to_B",
+             "model": "SVC_RBF", "true_label": "Pack_4::Analyte_1", "predicted_label": "Pack_4::Analyte_2"},
+            {"sample_id": "s4", "pack": "Pack_4", "direction": "A_to_B",
+             "model": "SVC_RBF", "true_label": "Pack_4::Analyte_1", "predicted_label": "Pack_4::Analyte_2"},
+        ]
+        import tempfile
+        from pathlib import Path
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "predictions.csv"
+            pd.DataFrame(prediction_rows).to_csv(path, index=False)
+            association, bins = summarize_oof_errors(pd.DataFrame(sample_rows), path)
+        row = association.iloc[0]
+        self.assertEqual(row["n_predictions"], 4)
+        self.assertEqual(row["n_with_shift_score"], 2)
+        self.assertEqual(row["n_missing_shift_score"], 2)
+        self.assertAlmostEqual(row["error_rate_all_predictions"], 0.75)
+        self.assertAlmostEqual(row["error_rate_with_shift_score"], 0.5)
+        self.assertAlmostEqual(row["error_rate"], 0.5)
+        self.assertTrue(bool(row["association_uses_scored_subset_only"]))
+        self.assertTrue(np.isnan(row["spearman_shift_vs_error"]))
+
+
 
 
 if __name__ == "__main__":
