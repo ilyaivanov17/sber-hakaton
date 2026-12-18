@@ -1,6 +1,6 @@
 # EXP-008 — диагностика информативности каналов и ошибок переноса
 
-**Статус:** диагностический код подготовлен; unit-тесты и локальный полный прогон ожидают проверки на машине с feature cache.  
+**Статус:** локальная компиляция, smoke/full run и unit tests подтверждены пользователем 18.12.2026; содержательный review результатов ещё не выполнен.  
 **Назначение:** определить, какие каналы несут описательную информацию о классах, насколько ранжирование каналов устойчиво на TRAIN folds и как OOF-ошибки соотносятся с target-side mask support.  
 **Production preprocessing / baseline cache:** не изменяются.
 
@@ -119,3 +119,14 @@ All existing EXP-001–EXP-007 metrics remain unchanged. The preprocessing recon
 
 
 For channel-level OOF context, the optional channel-margin table compares each target TEST sample's one-channel median with class medians estimated on the source-side TRAIN fold only. Positive margin means the sample is closer to its true-class source median than to the nearest other-class median. Compare margins for correct and incorrect OOF predictions. This is a univariate diagnostic and must not be presented as attribution of the multivariate RBF SVC. The script validates that every OOF prediction belongs to the fold's TEST split and that the prediction's true label matches the feature manifest.
+
+
+## 11. Локальная проверка выполнения (18.12.2026)
+
+Пользователь подтвердил:
+- `py_compile` для EXP-007/EXP-008 scripts и tests завершился без ошибок;
+- focused EXP-007 tests после корректировки ожидания квартилей прошли; полный `py -m unittest discover -s tests -v`: **44 tests, OK**;
+- smoke run: 40 measurements, 2 720 channel rows, 0 errors;
+- full run с `reports/exp006_embargo_00/predictions.csv`: 2 439 measurements, 165 852 channel rows, 816 fold-stability rows, 576 OOF confusion rows, 0 errors.
+
+Это подтверждает корректное выполнение диагностического кода на локальном cache в рамках проверенных assertions. Это не доказывает полезность конкретных каналов и не является новой оценкой классификатора. Локальные `report.md` и CSV не коммитятся; их содержательный анализ должен предшествовать любому новому preprocessing/model experiment. Production preprocessing и baseline cache не менялись.
