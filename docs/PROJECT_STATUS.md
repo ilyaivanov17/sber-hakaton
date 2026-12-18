@@ -1,15 +1,15 @@
 # Текущий статус проекта
 
 **Дата актуализации:** 18.12.2026  
-**Рабочая ветка эксперимента:** exp011-model-development (EXP-011 full run reviewed; aggregate reports committed as 70a1f66).
-**Последняя завершённая модельная оценка:** EXP-011 — 12 outer folds, 384 metric rows, 78 048 predictions, 144 tuning rows, 0 errors; 48/48 SVC baseline parity rows, max |ΔBA| = 0. **Последний диагностический аудит:** EXP-010 — 58 536 OOF predictions, 879 integrity checks / 0 errors. **Текущий этап:** EXP-012 PyTorch source-only baseline — runner и unit tests добавлены в ветку; локальные compile и unit tests (10/10) пройдены; one-fold CUDA smoke завершён без ошибок (4 metric rows). Full 12-fold run ожидает запуска. Среда PyTorch/CUDA и локальный feature cache проверены. Локальный поиск оригинального preprocessing завершён; ожидается notebook от организаторов. Target adaptation остаётся заблокированной до подтверждения правил.
+**Рабочая ветка эксперимента:** exp011-model-development (EXP-012 aggregate results committed as 4da89a2; documentation review follows in this branch).
+**Последняя завершённая модельная оценка:** EXP-012 PyTorch source-only — 12/12 outer folds, 48 metric rows, 96 tuning records, 0 errors; CUDA full run завершён. Средняя transfer BA: A→B 0.2124, B→A 0.2100; same-sensor controls A→A 0.3326 и B→B 0.3637. Результат выше uniform 6-class reference 0.1667, но заметно ниже same-sensor controls и содержит class-specific failures. Предыдущий EXP-011 ExtraTrees остаётся сравнительным research reference. EXP-012 unit tests 10/10 и py_compile пройдены. Официальный preprocessing/hidden-test protocol всё ещё не подтверждён; target adaptation заблокирована до ответа организаторов.
 **Следующая официальная дата загрузки решения по текущему README:** 11.01.2027 23:59 МСК; защита — 30.01.2027. Сверить даты с последней версией положения.
 
 Подробный устойчивый контекст: [PROJECT_CONTEXT.md](PROJECT_CONTEXT.md).
 
 ## 1. Краткое резюме
 
-Инфраструктура данных, строгая синхронизация, feature extraction и baseline-оценка уже созданы. Но перенос классификации A↔B пока не продемонстрирован: cross-sensor Balanced Accuracy близка к 0,1667 (ориентир для шести классов), хотя same-sensor controls в части Pack существенно выше.
+Инфраструктура данных, строгая синхронизация, feature extraction и baseline-оценка уже созданы. EXP-012 теперь показывает ограниченный above-chance перенос A↔B (средняя BA около 0.21 против 0.1667), но same-sensor controls существенно выше (0.33–0.36), а ошибки отдельных классов остаются выраженными. Поэтому надёжный перенос классификации пока не продемонстрирован.
 
 EXP-002 (температурная калибровка классификатора) не дал устойчивого улучшения. EXP-003 выполнен на всех 535 eligible-парах Pack_4: независимый per-sensor selector на полном потоке подтверждает низкий температурный overlap (42.63% cooling, 31.57% heating). Перебор альтернативных runs повышает медиану лишь до 42.64% и 35.98%, поэтому дальнейший подбор run selector малоперспективен. У выбранных окон B медианные длительности и температурные размахи примерно вдвое меньше, чем у A; постоянный signed temperature offset не объясняет расхождение.
 
@@ -353,7 +353,7 @@ EXP-012 перепроектирован как PyTorch source-only baseline, ч
 План: [experiments/exp012_pytorch_source_only.md](../experiments/exp012_pytorch_source_only.md).
 
 
-## 18. EXP-012 — локальная среда и подготовка runner (18.12.2026)
+## 18. EXP-012 — локальная среда и подготовка runner (historical checkpoint, 18.12.2026)
 
 Пользователь подтвердил:
 - отдельное окружение `%LOCALAPPDATA%\sber-hakaton-pytorch-venv`, Python 3.12.1;
@@ -372,8 +372,35 @@ EXP-012 перепроектирован как PyTorch source-only baseline, ч
 **Статус проверки кода:** код опубликован в рабочей ветке, но локальный compile, unit tests и один-fold CUDA smoke-test ещё не выполнялись. Full run не запускать до review smoke. Sample-level `predictions.csv` остаётся локальным; raw CSV и NPZ cache не загружать.
 
 
-## 19. EXP-012 — one-fold smoke review (18.12.2026)
+## 19. EXP-012 — one-fold smoke review (historical checkpoint, 18.12.2026)
 
 Один fold `Pack_1_leave_date_2026-10-06` успешно завершён на CUDA: 4 metric rows, 8 tuning records, 0 fold errors; unit tests 10/10, py_compile OK.
 
 Balanced Accuracy: A→B 0.2681; A→A 0.2742; B→A 0.2700; B→B 0.2376. A→B per-class recall (Analyte_1…6): 0.000/0.000/0.971/0.000/0.238/0.400. B→A: 0.364/0.455/0.000/0.190/0.571/0.040. Качество выше uniform six-class reference 0.1667, но наблюдается сильный class-collapse; одного fold недостаточно для оценки устойчивости. Следующий шаг — полный заранее запланированный 12-fold EXP-012 без изменения архитектуры и без использования outer TEST для выбора.
+
+
+## 20. EXP-012 — full 12-fold evaluation reviewed (18.12.2026)
+
+Пользователь выполнил полный CUDA-run и отправил агрегированные результаты в рабочую ветку (commit 4da89a2). Run metadata подтверждает Python 3.12.1, PyTorch 2.16.0+cu135, CUDA runtime 13.5, NVIDIA RTX 3060 Laptop GPU, seed 42 и deterministic algorithms. Получено 48 metric rows, 96 tuning records и 0 fold errors.
+
+### Результаты EXP-012
+
+Средняя Balanced Accuracy:
+
+| Pack | A→B MLP | B→A MLP | A→A control | B→B control |
+|---|---:|---:|---:|---:|
+| Pack_1 | 0.1982 | 0.2232 | 0.3292 | 0.2905 |
+| Pack_2 | 0.1863 | 0.2003 | 0.2913 | 0.2981 |
+| Pack_3 | 0.2581 | 0.2309 | 0.4471 | 0.4643 |
+| Pack_4 | 0.1832 | 0.1755 | 0.2109 | 0.3466 |
+| **Все 12 folds** | **0.2124** | **0.2100** | **0.3326** | **0.3637** |
+
+Transfer modestly exceeds six-class uniform reference 0.1667, but controls remain higher in every Pack. Pooled confusion matrices show severe class-specific weaknesses: A→B Analyte_4 recall is only 0.00–0.05 across Packs; B→A has very low recall for Analyte_2/Analyte_4 in Packs 2–4. A single overall BA therefore overstates uniformity of class recognition.
+
+Pack_2 requires a caveat: both outer folds and both source sensors used the predeclared fallback, with inner_folds=0 and fixed 50 epochs, because a valid date-grouped inner CV was unavailable. These four metric rows did not undergo inner-CV tuning.
+
+Compared with EXP-011 baseline_full ExtraTrees, the PyTorch MLP does not show a universal gain: A→B is lower in Packs 1–3 and roughly tied in Pack_4; B→A improves notably only in Pack_2 and is close/lower elsewhere. ExtraTrees remains a historical reference, not the compliant PyTorch train/inference path.
+
+**Decision:** EXP-012 passes the technical full-run gate, but is not a validated transfer solution or official competition score. Do not start a broad hyperparameter sweep. The next priority is preprocessing parity against the organizers' notebook/transform code, confirmation of class mapping and official hidden-test/scoring rules, and clarification of target-data policy. Only after parity should a narrow, predeclared source-only PyTorch improvement be evaluated. Target adaptation remains off-limits until explicitly confirmed.
+
+Detailed protocol and class-wise review: [EXP-012](../experiments/exp012_pytorch_source_only.md#14-полный-12-fold-запуск-и-review-результатов-18122026). Aggregate reports: reports/exp012_pytorch_source_only/.
