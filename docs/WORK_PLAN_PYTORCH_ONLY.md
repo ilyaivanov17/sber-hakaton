@@ -67,7 +67,7 @@
 | 0 | Создать постоянный план, журнал и ссылки из входных документов | **DONE** | План доступен из AGENTS/README/status/handoff/context |
 | 1 | Аудит зависимостей финального пути, архитектура модулей, tensor/API contracts и матрица тестов | **DONE** | Спецификация и dependency map опубликованы в `PYTORCH_ONLY_ARCHITECTURE.md` |
 | 2 | Реализовать базовые численные примитивы на PyTorch: contracts, source-TRAIN-only normalization, BA/macro metrics, confusion matrix | **DONE** | Пользователь подтвердил py_compile и 23/23 tests в Python 3.12 / PyTorch 2.16.0+cu135; оба CUDA-теста реально прошли |
-| 3 | Реализовать metadata CSV и sensor-isolated `.pt` storage/loader | **IN PROGRESS** | Round-trip tests, schema/dtype/shape checks, path safety и подтверждение, что loader одного сенсора не открывает файл второго; старый NPZ cache не затронут |
+| 3 | Реализовать metadata CSV и sensor-isolated `.pt` storage/loader | **IMPLEMENTED; USER VERIFICATION PENDING** | Код и 14 тестов добавлены; подтвердить py_compile и focused unittest в пользовательском Windows venv; старый NPZ cache не затронут |
 | 4 | Реализовать preprocessing на PyTorch в отдельном модуле: segmentation, temperature filtering, interpolation, conductance, compensation, masks | **BLOCKED: official reference** | Получен оригинальный notebook/transform code или письменное достаточно точное описание; проведён parity audit промежуточных результатов |
 | 5 | Собрать новый source-only PyTorch train/validation/inference runner без NumPy-мостов | NOT STARTED | Синтетический end-to-end test; разрешённые source-only данные; fold integrity; inference работает с одним входным сенсором |
 | 6 | Проверить воспроизводимость и качество после parity | **BLOCKED: stages 3–5** | Unit/smoke/full checks; контроль метрик на одинаковых folds; per-Pack/per-direction/per-class review; отчёт о различиях |
@@ -92,6 +92,8 @@
 - `src/torch_native/io.py` — manifest CSV, path validation, sensor tensor save/load;
 - `tests/torch_native/test_io.py` — round-trip, manifest, schema, error and sensor-isolation tests.
 
+Public API дополнительно экспортирован из `src/torch_native/__init__.py`.
+
 ### Требования к формату
 
 - Один файл на один `sample_id` и один сенсор; A и B никогда не записываются в один `.pt` archive.
@@ -113,6 +115,18 @@
 - [ ] Sensor-specific loader может загрузить A, даже если B-файл отсутствует; B-файл при этом не открывается.
 - [ ] Есть тест на запрет banned imports/NumPy bridges в новом IO module.
 - [ ] `py_compile` и focused tests пройдены в пользовательском Windows venv; CUDA для IO не требуется, поскольку disk tensors хранятся на CPU.
+
+### Реализация PT-003
+
+Добавлены/изменены:
+- `src/torch_native/io.py` — safe `.pt` save/load, metadata manifest CSV, path validation, atomic writes;
+- `src/torch_native/__init__.py` — exports IO public API;
+- `tests/torch_native/test_io.py` — 14 новых тестов, включая CUDA-to-CPU cache save;
+- `tests/torch_native/test_dependency_policy.py` уже автоматически охватывает новый IO module.
+
+Статическая проверка кода выполнена чтением GitHub-файлов: новый IO-код использует только Python Standard Library, PyTorch и `src.torch_native.contracts`; runtime не читает NPZ и не импортирует legacy runner. Фактические `py_compile` и unit tests для PT-003 **ещё не запускались**. Ожидается 37 тестов всего в папке `tests/torch_native` (23 ранее подтверждённых PT-002 + 14 новых PT-003), включая 3 CUDA-specific tests.
+
+Manifest требует Pack-scoped `class_label` с префиксом `pack::`, уникальные sensor paths, canonical date, разрешённые statuses `ok/cached` и относительные `.pt` paths без traversal. Каждый `.pt` содержит одну sensor tensor и загружается с `weights_only=True`. `load_sensor_from_manifest()` валидирует metadata row, но не проверяет наличие и не открывает файл второго сенсора.
 
 ### Ограничения PT-003
 
@@ -195,3 +209,4 @@ tests/torch_native/
 | 18.12.2026 | PT-001 | Создана `docs/PYTORCH_ONLY_ARCHITECTURE.md`; подтверждены зависимости и data flow; согласован per-sensor `.pt` cache contract и test matrix | GitHub source audit завершён; локальные тесты не запускались; production code/cache не менялись | DONE; следующий шаг PT-002: contracts, normalization, metrics на PyTorch |
 | 18.12.2026 | PT-002 | Созданы PyTorch-native contracts, normalization, metrics и 21 unit/dependency test; старый pipeline/cache не менялись | Изолированная проверка: py_compile passed; 23 tests total, 21 passed и 2 CUDA-specific tests skipped (CPU-only environment), Python 3.13 / PyTorch 2.10.0+cpu. Проверка в пользовательском Windows venv с CUDA ожидается | IMPLEMENTED; user env check pending; следующий шаг — локальная проверка |
 | 18.12.2026 | PT-002 user verification | Пользователь выполнил pull, py_compile и focused unittest в Windows CMD; рабочие untracked файлы не тронуты | Python 3.12 / PyTorch 2.16.0+cu135; CUDA=True; py_compile без ошибок; 23/23 tests OK, включая CUDA tests | DONE; следующий шаг PT-003: sensor-isolated `.pt` IO |
+| 18.12.2026 | PT-003 implementation | Добавлены `src/torch_native/io.py`, exports и 14 IO tests; cache и legacy preprocessing не менялись | GitHub source review выполнен; py_compile и локальные tests ещё не запускались | IMPLEMENTED; user verification pending |
