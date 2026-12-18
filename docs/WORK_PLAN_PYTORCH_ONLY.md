@@ -78,7 +78,7 @@
 ## 5. Текущая задача — PT-004 preprocessing reconstruction
 
 **Этап:** 4 — torch-native preprocessing по письменному описанию  
-**Статус:** IN PROGRESS — PT-004A/B/C локально проверены (124/124, 139/139 и 158/158); PT-004C также прошёл py_compile. PT-004D reader опубликован с 20 tests, локальная проверка pending. Численная raw-row подготовка, cache orchestration и official parity остаются открыты.
+**Статус:** IN PROGRESS — PT-004A/B/C локально проверены (124/124, 139/139 и 158/158); PT-004C также прошёл py_compile. PT-004D reader опубликован с 24 tests и bounded inventory helper, локальная проверка pending. Численная raw-row подготовка, cache orchestration и official parity остаются открыты.
 
 ### Источники, проверенные в текущем ходе
 
@@ -469,4 +469,4 @@ tests/torch_native/
 | 18.12.2026 | PT-004B implementation | Добавлен torch-native first-order Butterworth filter: bilinear coefficients, causal/forward-backward modes, explicit state/edge initialization, reflect padding, short-series policy; 15 synthetic tests incl. CUDA | GitHub source review; local py_compile/unit tests pending; expected full suite **139 tests / 9 CUDA-specific** | IMPLEMENTED; user verification pending; next: cubic interpolation and raw CSV reader |
 
 | 18.12.2026 | PT-004C user verification | Пользователь синхронизировал ветку до `fe99bbb`, выполнил `py_compile` и полный focused suite | Windows CMD; `py_compile` без ошибок; **158/158 tests OK за 18.256 s** | DONE; следующий шаг — PT-004D Standard Library raw CSV reader |
-| 18.12.2026 | PT-004D implementation | Добавлены strict Standard Library CSV reader, raw header validation, explicit encoding, row-width diagnostics, exports, metadata-only inventory CLI и 24 synthetic tests | GitHub source review; локальные `py_compile`/tests pending; ожидается 178 focused tests total | IMPLEMENTED; user verification pending; далее — raw-row normalization и сквозной feature-cache path |
+| 18.12.2026 | PT-004D implementation | Добавлены strict Standard Library CSV reader, raw header validation, explicit encoding, row-width diagnostics, exports, metadata-only bounded inventory CLI и 24 synthetic tests | GitHub source review; локальные `py_compile`/tests pending; ожидается 182 focused tests total | IMPLEMENTED; user verification pending; далее — raw-row normalization и сквозной feature-cache path |
