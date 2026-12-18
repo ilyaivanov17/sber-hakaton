@@ -96,6 +96,8 @@ class TestPairedZeroShotTransfer(unittest.TestCase):
             class_index = int(sample_id.rsplit("-", 1)[1]) - 1
             offset = 0.0 if sensor == "A" else 0.25
             path = self.root / "cache" / f"{sample_id}__{sensor}.pt"
+            if path.exists():
+                continue
             save_sensor_tensor(
                 path,
                 sample_id=sample_id,
