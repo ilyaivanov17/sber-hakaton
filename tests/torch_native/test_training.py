@@ -4,7 +4,7 @@ import unittest
 
 import torch
 
-from src.torch_native.contracts import CLASS_COUNT, INPUT_SHAPE, MASK_ROWS, SIGNAL_ROWS
+from src.torch_native.contracts import CLASS_COUNT, CLASS_NAMES, INPUT_SHAPE, MASK_ROWS, SIGNAL_ROWS, pack_class_order
 from src.torch_native.model import MLPClassifier, predict_classes
 from src.torch_native.training import TrainingConfig, train_source_model
 
@@ -39,7 +39,7 @@ def run_training(
         train_x,
         train_y,
         pack="Pack_1",
-        class_order=[f"Pack_1::Analyte_{i}" for i in range(1, 7)],
+        class_order=pack_class_order("Pack_1"),
         sensor="A",
         preprocessing_version="synthetic-v1",
         **kwargs,
@@ -125,16 +125,16 @@ class TestTorchSourceTraining(unittest.TestCase):
                 validation_features=valid_x,
             )
 
-    def test_source_train_must_contain_all_six_classes(self) -> None:
+    def test_source_train_must_contain_all_seven_classes(self) -> None:
         features, labels = make_batch()
-        keep = labels != 5
+        keep = labels != (CLASS_COUNT - 1)
         with self.assertRaisesRegex(ValueError, "missing required classes"):
             run_training(features[keep], labels[keep])
 
-    def test_inner_validation_must_contain_all_six_classes(self) -> None:
+    def test_inner_validation_must_contain_all_seven_classes(self) -> None:
         train_x, train_y = make_batch()
         valid_x, valid_y = make_batch()
-        keep = valid_y != 4
+        keep = valid_y != (CLASS_COUNT - 2)
         with self.assertRaisesRegex(ValueError, "missing required classes"):
             run_training(
                 train_x,
@@ -145,7 +145,7 @@ class TestTorchSourceTraining(unittest.TestCase):
 
     def test_pack_class_order_must_be_scoped_and_unique(self) -> None:
         features, labels = make_batch()
-        wrong_order = [f"Pack_2::Analyte_{i}" for i in range(1, 7)]
+        wrong_order = [f"Pack_2::{name}" for name in CLASS_NAMES]
         with self.assertRaisesRegex(ValueError, "scoped to the selected Pack"):
             train_source_model(
                 features,
@@ -155,8 +155,9 @@ class TestTorchSourceTraining(unittest.TestCase):
                 sensor="A",
                 preprocessing_version="synthetic-v1",
             )
-        duplicate = [f"Pack_1::Analyte_{i}" for i in range(1, 6)] + ["Pack_1::Analyte_5"]
-        with self.assertRaisesRegex(ValueError, "six unique"):
+        duplicate = list(pack_class_order("Pack_1"))
+        duplicate[-1] = duplicate[-2]
+        with self.assertRaisesRegex(ValueError, "seven unique"):
             train_source_model(
                 features,
                 labels,
