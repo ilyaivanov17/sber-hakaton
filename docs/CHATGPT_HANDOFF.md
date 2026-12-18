@@ -75,16 +75,18 @@
 - Raw/sample-level файлы остались локальными; в GitHub есть только 8 разрешённых агрегированных файлов.
 - Инженерная миграция: PT-001, PT-002, PT-003 завершены и локально проверены. Для PT-003 пользователь подтвердил 37/37 focused tests, включая все 3 тогдашних CUDA-specific tests.
 - PT-004 preprocessing parity остаётся BLOCKED: official reference; не угадывать segmentation/filter/interpolation/conductance/compensation.
-- PT-005A fold-plan integrity завершён: folds.py читает metadata CSV без .pt tensors; сверяет date/Pack/cohort, проверяет TEST exactly once и TRAIN class coverage; FoldPlan не содержит TEST labels. Пользователь подтвердил py_compile и **49/49 tests OK** в Windows CMD (Python 3.12 / PyTorch 2.16.0+cu135, CUDA=True), включая все 3 CUDA-specific tests.
-- PT-005B реализован, но пользовательская проверка ожидается: model.py содержит single-sensor MLP 3600→128→64→6 с GELU и dropout 0.20; predict_classes() принимает один sensor tensor и не принимает labels/парный сенсор. Добавлено 8 synthetic model tests: forward/contract, optimizer update, prediction, determinism и CUDA smoke.
-- После PT-005B общий focused suite должен содержать **57 tests**, включая 4 CUDA-specific tests при доступной CUDA. Py_compile и tests для model.py ещё не выполнялись пользователем.
+- PT-005A fold-plan integrity завершён: folds.py читает metadata CSV без .pt tensors; сверяет date/Pack/cohort, проверяет TEST exactly once и TRAIN class coverage; FoldPlan не содержит TEST labels. Пользователь подтвердил py_compile и 49/49 tests OK в Windows CMD (Python 3.12 / PyTorch 2.16.0+cu135, CUDA=True), включая все 3 CUDA-specific tests.
+- PT-005B single-sensor MLP contract завершён: model.py содержит архитектуру 3600→128→64→6 с GELU и dropout 0.20; predict_classes() принимает один sensor tensor. Пользователь подтвердил py_compile и 57/57 tests OK, включая все 4 CUDA-specific tests, в том числе CUDA forward/backward/inference.
+- PT-005C1 реализован, локальная проверка ожидается: training.py содержит source-only MLP loop с TrainingConfig, source-TRAIN-only normalization/class weights, AdamW/CrossEntropy, seeded minibatch order и optional inner-validation BA early stopping. В API нет outer TEST/target аргументов. Добавлено 11 synthetic training tests.
+- После PT-005C1 общий focused suite должен содержать 68 tests, включая 4 CUDA-specific tests при доступной CUDA. Py_compile и tests для training.py ещё не выполнялись пользователем.
 - Старый локальный untracked clutter не трогать.
 
 СЛЕДУЮЩИЙ ПРИОРИТЕТ:
-1. В Windows CMD выполнить git pull --ff-only, py_compile для src\torch_native\model.py, src\torch_native\__init__.py и tests\torch_native\test_model.py; затем python -m unittest discover -s tests\torch_native -v. Ожидается 57/57 tests в CUDA-enabled среде (4 CUDA-specific tests).
-2. Если PT-005B пройдёт, закрыть model contract. Следующая подзадача PT-005C — source-only training loop и checkpoint schema на синтетических данных; не запускать реальные features до разрешения PT-004 parity.
-3. PT-004 всё ещё заблокирован: запросить у организаторов оригинальный example_run.ipynb/transform code и точные ответы по segmentation, filtering, interpolation, conductance, compensation sign/order и PyTorch-only compliance. Не повторять локальный поиск notebook в уже проверенных каталогах без новых указаний.
-4. После получения reference выполнить ограниченный parity audit; не менять production path до отчёта о расхождениях и отдельного решения.
+1. В Windows CMD выполнить git pull --ff-only, py_compile для src\torch_native\training.py, src\torch_native\__init__.py и tests\torch_native\test_training.py; затем python -m unittest discover -s tests\torch_native -v. Ожидается 68/68 tests в CUDA-enabled среде (4 CUDA-specific tests).
+2. Если PT-005C1 пройдёт, добавить отдельную safe checkpoint schema/save-load под weights_only=True с модельным state, source normalizer state, Pack/class/sensor/preprocessing identity и training metadata. Не сохранять sample-level данные.
+3. После checkpoint сделать fold/dataset/inference integration на синтетических `.pt` файлах; реальные feature data не использовать до снятия PT-004 parity blocker.
+4. PT-004 всё ещё заблокирован: запросить у организаторов оригинальный example_run.ipynb/transform code и точные ответы по segmentation, filtering, interpolation, conductance, compensation sign/order и PyTorch-only compliance. Не повторять локальный поиск notebook в уже проверенных каталогах без новых указаний.
+5. После получения reference выполнить ограниченный parity audit; не менять production path до отчёта о расхождениях и отдельного решения.
 
 ОТЧЁТ ПО КАЖДОМУ ЗАДАНИЮ:
 Сначала коротко сформулируй план, если задача многоэтапная. Затем выполняй работу текущего хода. По завершении сообщи, что проверено непосредственно, что основано только на документах/логах, какие ограничения остались и какой один следующий шаг приоритетен. Сохраняй документацию и Git history чистыми.
