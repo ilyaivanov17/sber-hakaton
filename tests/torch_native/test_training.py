@@ -196,7 +196,7 @@ class TestTorchSourceTraining(unittest.TestCase):
                 features,
                 labels,
                 pack="Pack_1",
-                class_order=[f"Pack_1::Analyte_{i}" for i in range(1, 7)],
+                class_order=pack_class_order("Pack_1"),
                 sensor="C",
                 preprocessing_version="synthetic-v1",
             )
