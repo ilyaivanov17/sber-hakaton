@@ -1,0 +1,241 @@
+# Архитектура финального PyTorch-only pipeline
+
+**Дата:** 18.12.2026  
+**Статус:** проектная спецификация PT-001; реализация не начата.  
+**Рабочая ветка:** `exp011-model-development`  
+**Связанный план:** [WORK_PLAN_PYTORCH_ONLY.md](WORK_PLAN_PYTORCH_ONLY.md)
+
+## 1. Область действия
+
+Эта спецификация описывает новый финальный train/inference pipeline. Она **не требует переписывать исторические исследовательские эксперименты EXP-001–013** и диагностические скрипты. Их код и результаты сохраняются как архив исследований.
+
+В финальном решении разрешены:
+- **PyTorch** — все численные операции, тензоры, фильтрация, интерполяция, признаки, нормализация, обучение, inference и метрики;
+- **Python Standard Library** — чтение/запись файлов, CSV/JSON, строки и идентификаторы, конфигурации, CLI, даты, логирование, тестовый runner и orchestration.
+
+В финальном вычислительном пути запрещены:
+- NumPy, pandas, SciPy и scikit-learn;
+- преобразования через NumPy: `torch.from_numpy()`, `.numpy()`, `np.load()`;
+- скрытая зависимость от этих библиотек через импорт старых `scripts/mox_exp012_pytorch.py` или `src/preprocessing.py`.
+
+Текущее `requirements.txt` относится к сложившимся исследовательским и диагностическим workflow: в нём есть NumPy/pandas/SciPy/scikit-learn, но нет PyTorch. Не изменять его в PT-001/PT-002. При подготовке финального окружения отдельно создать и проверить минимальный manifest зависимостей, содержащий PyTorch и не содержащий запрещённые пакеты.
+
+## 2. Фактическая карта текущего пути и зависимостей
+
+| Текущий компонент | Фактические технологии и поведение | Решение для нового pipeline |
+|---|---|---|
+| `scripts/mox_prepare_manifest.py` | Python Standard Library: `csv`, `json`, `re`, collections. Создаёт measurement manifest и date-blocked fold assignments. | Можно повторно использовать его форматы/правила после проверки контрактов; численные операции и структуры обучения в новом runtime должны быть torch-native. |
+| `scripts/mox_build_features.py` | pandas читает manifest и записывает CSV; NumPy проверяет массивы и создаёт NPZ; вызывает `src/preprocessing.py`. | Новый loader/cache builder: Standard Library + PyTorch; отдельный per-sensor `.pt` файл. |
+| `src/preprocessing.py` | NumPy + pandas + SciPy (`butter`, `filtfilt`, `interp1d`). Независимая реконструкция официального preprocessing. | Не изменять. Новый `torch_native` preprocessing реализовывать отдельно после получения эталона и parity protocol. |
+| `scripts/mox_exp012_pytorch.py` | PyTorch MLP, но NumPy используется в splits, validation, нормализации, метриках, массиве признаков, seeds, NPZ loading и конвертации `torch.from_numpy()/tensor.numpy()`. | Оставить историческим результатом. Новый runner не импортирует этот модуль. Переносить поведение осознанно в отдельные torch-native компоненты. |
+| `scripts/mox_exp013_pytorch_top2.py` | NumPy selector и преобразования; импортирует helpers EXP-012. | Не переносить selector в минимальный финальный baseline: EXP-013 не улучшил transfer BA относительно EXP-012. Возможный отдельный research extension — только по новой гипотезе. |
+| `tests/test_exp012_pytorch.py`, `tests/test_exp013_pytorch_top2.py` | Синтетические проверки, зависящие от NumPy. | Не переписывать исторические tests. Создать независимый suite `tests/torch_native/` на `unittest` + PyTorch. |
+| `requirements.txt` | NumPy/pandas закреплены; SciPy и scikit-learn без закреплённых версий; PyTorch отсутствует. | Сохранить для исторических workflow до подготовки отдельного проверенного final environment manifest. |
+
+### Прослеженный путь данных
+
+1. `mox_prepare_manifest.py` читает strict synchronization report и формирует одну запись на paired measurement, с `sample_id`, Pack, классом, датой, путями A/B и качественными флагами. Затем создаёт date-blocked fold assignments.
+2. `mox_build_features.py` для каждой записи открывает CSV сенсора A и B отдельно, вызывает reconstructed preprocessing и сохраняет оба массива `X_A`/`X_B` в одном NPZ.
+3. `mox_exp012_pytorch.py` читает metadata CSV стандартной библиотекой, но признаки грузит из NPZ в NumPy arrays. В каждом outer fold обучается отдельно для source sensor A и B, а target sensor загружается для outer TEST prediction. Inner CV — leave-one-date-out внутри outer TRAIN.
+4. `fit_normalizer()` собирает статистики отдельно по signal rows и валидным точкам phase masks. Маски не нормализуются; invalid positions после нормализации становятся нулями.
+5. MLP выдаёт logits формы `[N, 6]`; обучение использует weighted CrossEntropy и AdamW. Validation macro recall выбирает epoch/config. Metrics и отчёты далее снова идут через NumPy/Standard Library.
+6. EXP-013 наследует большую часть пути EXP-012 и добавляет source-TRAIN-only top-2 selector. Он не включается в первый финальный baseline.
+
+## 3. Архитектура нового pipeline
+
+Предлагаемая структура. Создавать модули постепенно; не создавать пустые файлы заранее.
+
+```text
+src/torch_native/
+    __init__.py
+    contracts.py        # формы, dtype, mask и label validation
+    normalization.py    # только source-TRAIN statistics
+    metrics.py          # confusion matrix, BA, macro precision/recall
+    folds.py            # чтение/валидация fold plan; torch indices
+    io.py               # Standard Library CSV/JSON + torch serialization
+    dataset.py           # sensor-specific tensors and dataset access
+    preprocessing/
+        __init__.py
+        csv_reader.py    # raw CSV parsing using csv module
+        segmentation.py  # grouping and sweep boundaries
+        filtering.py     # torch-only temperature filter
+        interpolation.py # torch-only interpolation
+        features.py      # conductance, compensation, masks
+    reproducibility.py  # random + torch seeds and deterministic options
+    model.py             # PyTorch model
+    training.py          # fit, inner validation, early stopping
+    inference.py         # predict from one sensor input only
+
+scripts/
+    build_torch_cache.py
+    train_torch.py
+    predict_torch.py
+
+tests/torch_native/
+    test_contracts.py
+    test_normalization.py
+    test_metrics.py
+    test_folds.py
+    test_io.py
+    test_preprocessing.py
+    test_training.py
+    test_inference.py
+    test_dependency_policy.py
+```
+
+Первая реализация будет минимальной: `contracts.py`, `normalization.py`, `metrics.py` и их tests. Остальные части появятся по своим этапам.
+
+## 4. Tensor и metadata contracts
+
+### Feature tensor
+
+Текущий подтверждённый внутренним кодом layout одного сенсора:
+
+- Один measurement: `torch.float32 [36, 100]`.
+- Batch: `torch.float32 [N, 36, 100]`.
+- Cooling: signal rows `0..16`, validity mask row `17`.
+- Heating: signal rows `18..34`, validity mask row `35`.
+- Всего 34 signal rows и 2 binary mask rows.
+- Все tensor values должны быть конечными.
+- Маски должны содержать только 0/1 (проверка с допуском не больше `1e-6`).
+- Invalid signal positions должны быть нулевыми после preprocessing и после нормализации.
+- Cache tensor хранится на CPU; перенос на CPU/CUDA device происходит явно на границе обучения/inference. Внутренние вычисления не меняют смысл layout.
+
+Этот контракт относится к текущему reconstructed feature layout. Если официальный preprocessing задаёт иные details, расхождение сначала фиксируется parity audit, а не исправляется молча.
+
+### Labels и sample identity
+
+- Labels для модели: `torch.int64 [N]`, диапазон `0..5`.
+- Mapping задаётся явно для одного Pack: `Pack::Analyte_1` … `Pack::Analyte_6`. Нельзя объединять семантику классов между Pack.
+- `sample_id` идентифицирует одну paired measurement unit. Дата извлекается/проверяется по metadata, а не из временных строк сырых сигналов во время обучения.
+- A и B имеют один `sample_id` и всегда принадлежат одному split/fold.
+- Fold plan содержит Pack, fold id, test date, sample ids и роли TRAIN/TEST. Проверяются дубликаты, пересечение TRAIN/TEST, один Pack и одна TEST date на fold, соответствие даты sample_id и наличие всех 6 классов там, где этого требует внутренний протокол.
+
+### Model / training / inference
+
+- Model input: `float32 [N, 36, 100]` одного сенсора.
+- Model logits: `float32 [N, 6]`.
+- Class labels: `int64 [N]`.
+- Inference API принимает ровно один готовый tensor сенсора. Он не требует paired measurement второго сенсора.
+- Initial model candidate наследует базовую EXP-012 архитектуру `3600 → 128 → 64 → 6`, GELU, dropout, AdamW. Это port существующего baseline, не новая гипотеза о качестве.
+- Class weights вычисляются по source TRAIN. Inner validation используется только для выбора заранее заданной конфигурации/epoch. Outer TEST — только для независимой оценки.
+
+## 5. Хранение данных без чтения target TRAIN
+
+### Важное архитектурное решение
+
+**Не хранить A и B в одном новом `.pt` archive.** При `torch.load()` парного словаря обе сенсорные tensor-переменные попадут в память, даже если вызывающий код попросил только одну. Это усложняет доказательство, что target TRAIN не читался.
+
+Новый feature cache должен хранить сенсоры раздельно, например:
+
+```text
+data/processed/torch_native/
+    feature_manifest.csv
+    cache/
+        <sample_id>__A.pt
+        <sample_id>__B.pt
+```
+
+Manifest остаётся metadata-only CSV, читается `csv.DictReader` и содержит относительные `feature_file_A`/`feature_file_B`, `sample_id`, `pack`, `class_label`, `measurement_date`, статус и версию preprocessing/schema.
+
+Каждый sensor-specific `.pt` содержит только:
+- `schema_version`;
+- `sample_id`;
+- `sensor` (`A` или `B`);
+- `features` — CPU tensor `float32 [36,100]`;
+- `preprocessing_version` / identifier.
+
+Точные имена полей и version number закрепить при реализации IO. Для загрузки использовать CPU map-location и безопасный режим загрузки PyTorch, поддерживаемый закреплённой версией; загружать только доверенные файлы собственного cache.
+
+### Изоляция TRAIN / TEST
+
+- Fold parser формирует TRAIN и TEST IDs без чтения target sensor tensors.
+- Для A→B загружаются A TRAIN; файл B TRAIN не открывается вообще. Для B→A — симметрично.
+- Target sensor features открываются только для TEST inference в соответствующем направлении.
+- Source sensor TEST можно читать только для отдельного same-sensor diagnostic control.
+- Test labels должны использоваться только evaluator-ом после фиксации предсказаний; не передавать их в normalizer, selector, tuning или model fit.
+- Это более строгая реализация правил проекта. Она не заменяет официальное подтверждение target-data policy.
+
+## 6. Численные алгоритмы, которые нужно сохранить при переносе
+
+### Normalization (первая очередь PT-002)
+
+Сохранить поведение EXP-012:
+- fit только на source TRAIN текущего fold;
+- для каждого из 34 signal rows брать значения только в valid grid positions своей фазы;
+- mean и population standard deviation (`ddof=0`) вычислять в `torch.float64`, затем сохранять statistics как `torch.float32 [36]`;
+- строки масок 17/35 не стандартизовать; в state для них оставить mean=0, scale=1;
+- если std не finite или `<= 1e-8`, использовать scale=1;
+- при apply нормализовать только signal rows, invalid positions занулять, mask rows сохранять неизменными;
+- apply не переоценивает statistics и не мутирует input.
+
+### Metrics (первая очередь PT-002)
+
+Сохранить определение EXP-012:
+- confusion matrix: строки = true class, столбцы = predicted class;
+- `C × C` integer counts, где C задан явно (обычно 6);
+- class recall = diagonal / true support; Balanced Accuracy = mean class recall;
+- class precision = diagonal / predicted support; при нулевом predicted support precision этого класса = 0;
+- macro precision = mean class precision;
+- в основном шестиклассовом evaluation true support каждого класса должен быть положительным; иначе evaluation должен вернуть явную ошибку/flag, а не молча менять число классов.
+
+Реализация: `torch.bincount(y_true * C + y_pred, minlength=C*C)` с reshape `[C,C]`, затем torch reductions. Внешний отчёт может переводить финальные scalar/tensor values в Python primitives для `csv`/`json`; никаких NumPy conversions.
+
+### Top-2 feature selector
+
+Не включать в первый финальный baseline. EXP-013 на тех же 12 folds не улучшил EXP-012: mean transfer BA изменился с 0.2124 до 0.2110 в A→B и с 0.2100 до 0.2078 в B→A. Если selector понадобится для отдельной гипотезы, все medians/quantiles/ranking/apply операции реализовать на PyTorch и проверять source-TRAIN-only scope.
+
+## 7. Matrix проверок
+
+| Модуль | Unit / regression tests | Негативные и граничные случаи |
+|---|---|---|
+| `contracts.py` | rank/shape/dtype, finite values, binary mask rows, correct row layout, pack-scoped label mapping | пустой batch, неверный размер, NaN/Inf, mask=0.5, label вне 0..5, unknown class, неправильный device/dtype |
+| `normalization.py` | source-only mean/std; valid-mask-only fit; apply to separate tensor; masks unchanged; invalid positions zero | empty TRAIN, no valid points in phase/channel, constant channel, non-finite input, zero/negative scale, input not mutated |
+| `metrics.py` | known confusion matrix; row/column orientation; BA, macro precision/recall; output totals | shape mismatch, empty labels, out-of-range class, missing true class, class never predicted |
+| `folds.py` | date-blocked split generation and parsing; sample-level disjointness; same paired sample role | duplicate IDs, same date in train/test, mixed Pack, multiple TEST dates in fold, missing class, mismatched sample date |
+| `io.py` / `dataset.py` | sensor-specific .pt round trip; metadata/schema validation; CPU dtype/shape preservation | missing file/key, wrong sensor/sample id, schema mismatch, corrupted tensor, prove source loader does not open target file |
+| `preprocessing/*` | sweep order, direction/run boundaries, filter golden vectors, interpolation reference points, conductance, compensation and masks | missing segments, tied runs, non-monotonic temperature, insufficient grid support, missing/invalid resistance, edge behaviour |
+| `training.py` | tiny CPU synthetic training run, finite loss/logits, class weights, validation-only early stopping, save/load state | missing class in source TRAIN, empty data, invalid epoch/batch config, mismatch shapes |
+| `inference.py` | batch prediction from one sensor input, logits/prediction shapes, CPU/CUDA parity within tolerance | requires second sensor input, wrong shape, non-finite inputs, checkpoint schema mismatch |
+| dependency guard | AST scan only allowlisted imports in final modules; reject banned module imports and NumPy bridges | aliased imports, from-imports, dynamic direct calls if detectable |
+
+### Дополнительные правила тестов
+
+- Новые tests используют только Python Standard Library `unittest` и PyTorch.
+- Синтетические unit tests не требуют raw dataset, NPZ cache, network, GPU или сторонних численных пакетов.
+- Golden vectors для filter/interpolation должны быть получены из оригинального организаторского implementation или documented parity run. Пока эталон отсутствует, эти tests не могут заявлять official parity.
+- Для CPU/CUDA проверить согласованный numerical tolerance, но не обещать bitwise equality между устройствами без фактического подтверждения.
+- Отдельный AST/dependency test должен проверять и новые runtime modules, и final entrypoints, а не исторические experiment files.
+
+## 8. Что можно реализовывать до ответа организаторов
+
+**Можно сейчас:**
+- tensor contracts and validators;
+- source-TRAIN-only normalization;
+- confusion matrix / Balanced Accuracy / macro metrics;
+- Pack-scoped label encoding;
+- fold-plan validation;
+- reproducibility utilities;
+- sensor-specific `.pt` IO и synthetic tests;
+- MLP train/inference scaffold на synthetic tensors.
+
+**Нельзя считать окончательно реализованным без official preprocessing reference/parity:**
+- полный raw CSV interpretation;
+- выбор/порядок сегментов, разрешение неоднозначных случаев;
+- temperature filtering details;
+- cubic interpolation edge behaviour;
+- compensation sign and exact validity-mask logic;
+- утверждение, что новый feature cache совпадает с official baseline.
+
+Все предварительные реализации preprocessing должны иметь отдельный статус `provisional / parity not established` и не подменять текущий baseline.
+
+## 9. Критерий готовности PT-001
+
+PT-001 закрывается, когда:
+1. dependency map подтверждена по фактическим исходникам;
+2. tensor, label, fold, metric и model contracts зафиксированы;
+3. выбран sensor-isolated cache format, не провоцирующий загрузку target TRAIN;
+4. сформирована test matrix;
+5. зафиксировано, что можно реализовывать до официального preprocessing reference.
+
+PT-001 завершён этой спецификацией. Код, старый cache, requirements и результаты экспериментов не изменялись.
