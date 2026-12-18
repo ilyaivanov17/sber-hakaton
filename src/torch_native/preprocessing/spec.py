@@ -17,7 +17,7 @@ _INTERPOLATION_DOMAINS = {"resistance", "conductance"}
 _MONOTONICITY_POLICIES = {"reject", "drop_non_increasing"}
 _COMPENSATION_DIRECTIONS = {"air_minus_cycle2", "cycle2_minus_air"}
 _CSV_REPAIR_POLICIES = {"strict_known_repairs", "reject_malformed"}
-_CHANNEL_VALIDITY_POLICIES = {"shared_temperature_mask", "per_channel_mask"}
+_CHANNEL_VALIDITY_POLICIES = {"shared_temperature_mask"}
 
 
 @dataclass(frozen=True)
