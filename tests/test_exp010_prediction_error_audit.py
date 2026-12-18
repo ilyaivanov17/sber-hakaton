@@ -181,7 +181,7 @@ class Exp010PredictionErrorAuditTests(unittest.TestCase):
         self.assertIn("selection_group_alignment", set(checks.loc[checks.status.eq("ERROR"), "check_id"]))
 
     def test_nan_selection_rank_is_integrity_error_not_crash(self):
-        self.sel.loc[0, "train_selection_rank"] = ""
+        self.sel.loc[0, "train_selection_rank"] = "NaN"
         checks, _, _, _ = self.validate_fixture()
         self.assertGreater(error_count(checks), 0)
         self.assertIn("selection_group_alignment", set(checks.loc[checks.status.eq("ERROR"), "check_id"]))
