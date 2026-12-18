@@ -227,10 +227,12 @@ def train_model(
     model = MLPClassifier(dropout=float(config["dropout"])).to(device)
 
     x_tensor = _tensor_on_device(x_train, device)
-    y_tensor = torch.as_tensor(np.asarray(y_train, dtype=np.int64), device=device)
-    counts = torch.bincount(y_tensor, minlength=CLASS_COUNT).to(dtype=torch.float32)
-    if torch.any(counts <= 0):
+    y_values = np.asarray(y_train, dtype=np.int64)
+    class_counts = np.bincount(y_values, minlength=CLASS_COUNT)
+    if class_counts.shape != (CLASS_COUNT,) or np.any(class_counts <= 0):
         raise ValueError("Every Pack-scoped class must occur in source TRAIN.")
+    y_tensor = torch.as_tensor(y_values, device=device)
+    counts = torch.as_tensor(class_counts, dtype=torch.float32, device=device)
     weights = counts.sum() / (CLASS_COUNT * counts)
     criterion = nn.CrossEntropyLoss(weight=weights)
     optimizer = torch.optim.AdamW(
