@@ -12,6 +12,7 @@ class PreprocessingSpecError(ValueError):
 
 
 _FILTER_APPLICATIONS = {"zero_phase_filtfilt", "causal"}
+_SWEEP_TIE_BREAK_POLICIES = {"earliest", "latest"}
 _SHORT_FILTER_POLICIES = {"reject", "skip", "reflect_pad"}
 _INTERPOLATION_DOMAINS = {"resistance", "conductance"}
 _MONOTONICITY_POLICIES = {"reject", "drop_non_increasing"}
@@ -30,6 +31,7 @@ class PreprocessingSpec:
     adc_min_ohm: float = 1.0
     adc_max_ohm: float = 10_400_000.0
     direction_threshold_c: float = 0.2
+    sweep_tie_break_policy: str | None = None
     grid_min_c: float = 168.0
     grid_max_c: float = 395.0
     grid_points: int = 100
@@ -82,6 +84,7 @@ class PreprocessingSpec:
         if self.interpolation_kind != "cubic":
             raise PreprocessingSpecError("Only the documented cubic interpolation kind is currently represented.")
 
+        self._validate_choice("sweep_tie_break_policy", self.sweep_tie_break_policy, _SWEEP_TIE_BREAK_POLICIES)
         self._validate_choice("filter_application", self.filter_application, _FILTER_APPLICATIONS)
         self._validate_choice("short_filter_policy", self.short_filter_policy, _SHORT_FILTER_POLICIES)
         self._validate_choice("interpolation_domain", self.interpolation_domain, _INTERPOLATION_DOMAINS)
@@ -99,6 +102,7 @@ class PreprocessingSpec:
     @property
     def unresolved_fields(self) -> tuple[str, ...]:
         names = (
+            "sweep_tie_break_policy",
             "filter_application",
             "short_filter_policy",
             "interpolation_domain",
