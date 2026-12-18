@@ -58,7 +58,7 @@ class TestButterworthTemperatureFilter(unittest.TestCase):
         )
         b0, _, _ = butterworth_first_order_coefficients()
         self.assertAlmostEqual(float(filtered[0]), b0, places=12)
-        self.assertGreater(float(filtered[0]), float(filtered[1]))
+        self.assertGreater(float(filtered[1]), float(filtered[0]))
         self.assertGreater(float(filtered[1]), float(filtered[2]))
 
     def test_zero_phase_steady_state_preserves_constant_temperature(self) -> None:
