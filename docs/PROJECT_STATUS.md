@@ -2,7 +2,7 @@
 
 **Дата актуализации:** 18.12.2026  
 **Рабочая ветка эксперимента:** exp011-model-development (EXP-011 full run reviewed; aggregate reports committed as 70a1f66).
-**Последняя завершённая модельная оценка:** EXP-011 — 12 outer folds, 384 metric rows, 78 048 predictions, 144 tuning rows, 0 errors; 48/48 SVC baseline parity rows, max |ΔBA| = 0. **Последний диагностический аудит:** EXP-010 — 58 536 OOF predictions, 879 integrity checks / 0 errors. **Текущий этап:** переход на compliant ML framework — EXP-012 планируется как PyTorch source-only baseline. Локальный поиск оригинального preprocessing завершён; ожидается notebook от организаторов. Target adaptation остаётся заблокированной до подтверждения правил.
+**Последняя завершённая модельная оценка:** EXP-011 — 12 outer folds, 384 metric rows, 78 048 predictions, 144 tuning rows, 0 errors; 48/48 SVC baseline parity rows, max |ΔBA| = 0. **Последний диагностический аудит:** EXP-010 — 58 536 OOF predictions, 879 integrity checks / 0 errors. **Текущий этап:** EXP-012 PyTorch source-only baseline — runner и unit tests добавлены в ветку; локальные compile/tests и one-fold smoke-test ожидают выполнения. Среда PyTorch/CUDA и локальный feature cache проверены. Локальный поиск оригинального preprocessing завершён; ожидается notebook от организаторов. Target adaptation остаётся заблокированной до подтверждения правил.
 **Следующая официальная дата загрузки решения по текущему README:** 11.01.2027 23:59 МСК; защита — 30.01.2027. Сверить даты с последней версией положения.
 
 Подробный устойчивый контекст: [PROJECT_CONTEXT.md](PROJECT_CONTEXT.md).
@@ -351,3 +351,22 @@ EXP-012 перепроектирован как PyTorch source-only baseline, ч
 - Перед установкой PyTorch проверить доступные Python-интерпретаторы, точные версии ОС/torch и CPU/GPU. В PyTorch 2.14 заявлена поддержка Windows wheels для Python 3.15; финально сверить wheel/устройство на локальной машине.
 
 План: [experiments/exp012_pytorch_source_only.md](../experiments/exp012_pytorch_source_only.md).
+
+
+## 18. EXP-012 — локальная среда и подготовка runner (18.12.2026)
+
+Пользователь подтвердил:
+- отдельное окружение `%LOCALAPPDATA%\sber-hakaton-pytorch-venv`, Python 3.12.1;
+- PyTorch 2.16.0+cu135, CUDA runtime 13.5, NumPy 2.5.5;
+- `torch.cuda.is_available() == True`, GPU NVIDIA GeForce RTX 3060 Laptop;
+- матричное умножение 2048×2048 выполнено на `cuda:0`, результат конечный, NumPy bridge работает;
+- local baseline feature cache: 2 439 cached measurements, 7 838 fold rows, 12 unique outer folds, 0 missing sample IDs; NPZ содержит конечные `X_A/X_B` формы 36×100.
+
+Добавлены в ветку:
+- `scripts/mox_exp012_pytorch.py` — source-only MLP trainer/evaluator без pandas и scikit-learn;
+- `tests/test_exp012_pytorch.py` — unit tests формы, бинарных масок, train-only normalization, date splits и metrics;
+- обновлён протокол `experiments/exp012_pytorch_source_only.md`.
+
+Модель: MLP 3600→128→64→6 с GELU и AdamW. Два predeclared dropout кандидата (0.20/0.35) выбираются только по inner leave-one-date-out CV в outer TRAIN. Если inner split неполон по классам, используется фиксированный fallback без случайного sample split. Нормализация обучается отдельно только на валидных source TRAIN значениях; target TEST получает эти же статистики. A→B/B→A — transfer, A→A/B→B — диагностические controls.
+
+**Статус проверки кода:** код опубликован в рабочей ветке, но локальный compile, unit tests и один-fold CUDA smoke-test ещё не выполнялись. Full run не запускать до review smoke. Sample-level `predictions.csv` остаётся локальным; raw CSV и NPZ cache не загружать.
