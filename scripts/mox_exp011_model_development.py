@@ -157,8 +157,14 @@ def build_inner_data(
         source_index = SENSOR_INDEX[source_sensor]
         x_train = np.vstack([feature_vector(item[source_index], selections) for item in inner_train])
         x_valid = np.vstack([feature_vector(item[source_index], selections) for item in inner_valid])
-        inner_data.append({"x_train": x_train, "y_train": y_train,
-                           "x_valid": x_valid, "y_valid": y_valid})
+        train_dates = sorted({measurement_date_from_id(item[0]) for item in inner_train})
+        valid_dates = sorted({measurement_date_from_id(item[0]) for item in inner_valid})
+        inner_data.append({
+            "x_train": x_train, "y_train": y_train,
+            "x_valid": x_valid, "y_valid": y_valid,
+            "inner_train_dates": train_dates,
+            "inner_validation_dates": valid_dates,
+        })
 
     if len(inner_data) != len(splits):
         reason = ";".join(sorted(set(skipped_reasons))) or "incomplete_inner_cv"
@@ -432,6 +438,16 @@ def main() -> int:
                         inner_data, n_inner_groups, inner_status = build_inner_data(
                             train_items, source_sensor, class_order, variant
                         )
+                        outer_train_dates = sorted({
+                            measurement_date_from_id(item[0]) for item in train_items
+                        })
+                        inner_fold_dates = json.dumps([
+                            {
+                                "inner_train_dates": split["inner_train_dates"],
+                                "inner_validation_dates": split["inner_validation_dates"],
+                            }
+                            for split in inner_data
+                        ], sort_keys=True)
                         model_params: dict[str, dict[str, Any]] = {}
                         tuning_status: dict[str, str] = {}
 
@@ -467,6 +483,8 @@ def main() -> int:
                                 "n_inner_dates": n_inner_groups, "n_inner_folds": rbf_folds,
                                 "n_candidates": rbf_candidates, "status": rbf_status,
                                 "inner_cv_status": inner_status,
+                                "outer_train_dates": json.dumps(outer_train_dates),
+                                "inner_fold_dates": inner_fold_dates,
                             },
                             {
                                 "pack": pack, "fold_id": fold_id, "source_sensor": source_sensor,
