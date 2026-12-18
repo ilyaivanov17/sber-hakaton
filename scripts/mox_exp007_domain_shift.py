@@ -380,18 +380,56 @@ def main() -> int:
     parser.add_argument("--folds", default="reports/baseline/fold_assignments.csv")
     parser.add_argument("--out", default="reports/exp007_domain_shift")
     parser.add_argument("--predictions", default="", help="Optional OOF predictions.csv; only SVC_RBF rows are analyzed.")
+    parser.add_argument("--sample-shift", default="",
+                        help="Existing exp007_sample_shift.csv; used with --oof-only to avoid rereading NPZ cache.")
+    parser.add_argument("--oof-only", action="store_true",
+                        help="Run only the OOF error join using --sample-shift and --predictions.")
     parser.add_argument("--max-samples", type=int, default=0, help="Smoke-test limit; 0 processes all TEST-fold samples.")
     args = parser.parse_args()
     if args.max_samples < 0:
         print("ERROR: --max-samples must be >= 0.", file=sys.stderr)
         return 2
 
-    feature_dir = Path(args.feature_dir).expanduser().resolve()
-    folds_path = Path(args.folds).expanduser().resolve()
     out_dir = Path(args.out).expanduser().resolve()
     prediction_path = Path(args.predictions).expanduser().resolve() if args.predictions else None
 
     try:
+        if args.oof_only:
+            if prediction_path is None or not args.sample_shift:
+                raise ValueError("--oof-only requires both --predictions and --sample-shift.")
+            sample_shift_path = Path(args.sample_shift).expanduser().resolve()
+            sample_df = read_csv(
+                sample_shift_path,
+                {"sample_id", "sample_shift_score", "median_common_coverage_pct",
+                 "median_mask_disagreement_pct"},
+                "EXP-007 sample-shift table",
+            )
+            association, bins = summarize_oof_errors(sample_df, prediction_path)
+            out_dir.mkdir(parents=True, exist_ok=True)
+            association.to_csv(out_dir / "exp007_oof_error_association.csv", index=False, encoding="utf-8-sig")
+            bins.to_csv(out_dir / "exp007_oof_error_by_shift_quartile.csv", index=False, encoding="utf-8-sig")
+            report_lines = [
+                "# EXP-007 OOF error join",
+                "",
+                f"- Sample-shift rows: **{len(sample_df)}**",
+                f"- OOF predictions source: {prediction_path}",
+                f"- Sample-shift source: {sample_shift_path}",
+                "- Association statistics use only SVC_RBF rows with a non-missing sample_shift_score.",
+                "- error_rate_all_predictions uses all matched predictions; error_rate_with_shift_score and error_rate use the scored subset.",
+                "- Spearman and quartile error rates are descriptive post-hoc diagnostics, not causal estimates.",
+                "- Interpret results only alongside common temperature coverage and mask disagreement.",
+            ]
+            (out_dir / "oof_join_report.md").write_text("\n".join(report_lines) + "\n", encoding="utf-8")
+            print(f"OOF association rows: {len(association)}")
+            print(f"OOF quartile rows: {len(bins)}")
+            print(f"OOF join reports: {out_dir}")
+            return 0
+
+        if args.sample_shift:
+            raise ValueError("--sample-shift is only valid together with --oof-only.")
+
+        feature_dir = Path(args.feature_dir).expanduser().resolve()
+        folds_path = Path(args.folds).expanduser().resolve()
         inputs = load_inputs(feature_dir, folds_path)
         if args.max_samples:
             inputs = inputs.head(args.max_samples).copy()
