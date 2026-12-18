@@ -1,6 +1,6 @@
 # EXP-009 — абляция каналов с отбором только по TRAIN
 
-**Статус:** код и unit tests опубликованы; локальные compile/tests/smoke/full run ожидают выполнения.  
+**Статус:** пользователь подтвердил локальные compile/tests/smoke/full run 18.12.2026 (50/50 unit tests, 12/12 folds, 288 metric rows, 58 536 predictions, 0 errors); анализ метрик и baseline parity ещё ожидают review.  
 **Мотивация:** EXP-008 показал устойчивое лидерство R1/R2 по fold-TRAIN ranking и почти нулевую вариативность/амплитуду большинства каналов в реконструированном feature cache. EXP-009 проверяет, влияет ли удаление слабых каналов на реальную Balanced Accuracy.
 
 ## 1. Варианты
@@ -64,3 +64,14 @@ Smoke на одном полном fold:
 4. показывает устойчивый выигрыш на date folds, а не на одной дате.
 
 Top-k ablation остаётся исследовательским. Даже если метрика вырастет, нельзя менять production preprocessing до проверки исходного notebook организаторов, физической карты A/B пар и разрешённого inference protocol.
+
+
+## 6. Локальная проверка выполнения (18.12.2026)
+
+Подтверждённые пользователем результаты:
+- compile: успешно;
+- focused tests: 6/6; полный suite: 50/50;
+- smoke на одном fold: 24 metric rows, 3 480 predictions, 0 errors;
+- full: 12 folds, 288 metric rows, 58 536 predictions, 0 errors.
+
+Перед содержательным выводом проверить `report.md`: скрипт должен сопоставить 96 строк `baseline_full` с сохранённым EXP-001 baseline и показать max absolute BA delta 0.0. Если reference не найден или число строк/дельта иные, сначала разобраться с parity. Затем сравнить `train_top2` и `train_all_scored` по Pack, направлению и каждому fold; среднее по всем Pack не является достаточным критерием.
