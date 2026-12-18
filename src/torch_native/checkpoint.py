@@ -7,7 +7,7 @@ import os
 import tempfile
 from dataclasses import asdict, fields
 from pathlib import Path
-from collections.abc import Mapping, Sequence
+from collections.abc import Sequence
 from typing import Any
 
 import torch
@@ -41,6 +41,8 @@ def _validate_normalizer_state(state: NormalizerState) -> None:
     for name, value in (("means", state.means), ("scales", state.scales)):
         if not isinstance(value, torch.Tensor):
             raise TypeError(f"normalizer {name} must be a torch.Tensor.")
+        if value.layout != torch.strided:
+            raise ValueError(f"normalizer {name} must be a dense tensor.")
         if tuple(value.shape) != (36,) or value.dtype != torch.float32:
             raise ValueError(f"normalizer {name} must be float32 with shape [36].")
         if not bool(torch.isfinite(value).all().item()):
@@ -52,6 +54,8 @@ def _validate_normalizer_state(state: NormalizerState) -> None:
 
     if not isinstance(state.valid_counts, torch.Tensor):
         raise TypeError("normalizer valid_counts must be a torch.Tensor.")
+    if state.valid_counts.layout != torch.strided:
+        raise ValueError("normalizer valid_counts must be a dense tensor.")
     if tuple(state.valid_counts.shape) != (36,) or state.valid_counts.dtype != torch.int64:
         raise ValueError("normalizer valid_counts must be int64 with shape [36].")
     if state.valid_counts.device != state.means.device:
@@ -73,6 +77,14 @@ def _validate_history(
     best_epoch: int,
     best_validation_ba: float | None,
 ) -> list[dict[str, int | float | None]]:
+    if isinstance(best_epoch, bool) or not isinstance(best_epoch, int):
+        raise ValueError("best_epoch must be an integer.")
+    if best_validation_ba is not None and (
+        isinstance(best_validation_ba, bool)
+        or not isinstance(best_validation_ba, (int, float))
+        or not math.isfinite(float(best_validation_ba))
+    ):
+        raise ValueError("best_validation_balanced_accuracy must be finite numeric or None.")
     if not history:
         raise ValueError("Training history must contain at least one epoch.")
     serialized: list[dict[str, int | float | None]] = []
@@ -103,7 +115,7 @@ def _validate_history(
     if validation_scores:
         if len(validation_scores) != len(history):
             raise ValueError("Validation Balanced Accuracy must be present for every epoch or none.")
-        if isinstance(best_epoch, bool) or best_epoch not in validation_scores:
+        if best_epoch not in validation_scores:
             raise ValueError("best_epoch must identify an epoch in the validation history.")
         if best_validation_ba is None or not math.isfinite(float(best_validation_ba)):
             raise ValueError("best_validation_balanced_accuracy is required when validation was used.")
@@ -147,6 +159,8 @@ def _validate_result(result: TrainingResult) -> dict[str, Any]:
     for name, value in result.model.state_dict().items():
         if not isinstance(value, torch.Tensor):
             raise TypeError(f"Model state {name!r} is not a tensor.")
+        if value.layout != torch.strided:
+            raise ValueError(f"Model state {name!r} must be a dense tensor.")
         if not bool(torch.isfinite(value).all().item()):
             raise ValueError(f"Model state {name!r} contains NaN or infinity.")
         model_state[name] = value.detach().to(device="cpu").contiguous().clone()
@@ -337,6 +351,8 @@ def load_training_checkpoint(
         value = raw_state[name]
         if not isinstance(value, torch.Tensor):
             raise ValueError(f"Checkpoint model state {name!r} is not a tensor.")
+        if value.layout != torch.strided:
+            raise ValueError(f"Checkpoint model state {name!r} must be a dense tensor.")
         if value.device.type != "cpu" or value.dtype != template.dtype or value.shape != template.shape:
             raise ValueError(f"Checkpoint model state {name!r} has invalid device/dtype/shape.")
         if not bool(torch.isfinite(value).all().item()):
@@ -354,14 +370,6 @@ def load_training_checkpoint(
         valid_counts=normalizer_payload["valid_counts"],
     )
     _validate_normalizer_state(normalizer)
-
-    if type(best_epoch) is not int:
-        raise ValueError("Checkpoint best_epoch must be an integer.")
-    if best_validation_ba is not None and (
-        type(best_validation_ba) not in {int, float}
-        or not math.isfinite(float(best_validation_ba))
-    ):
-        raise ValueError("Checkpoint best validation score must be finite numeric or None.")
 
     target_device = torch.device(device)
     model.load_state_dict(safe_state, strict=True)
