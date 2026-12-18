@@ -5,7 +5,7 @@
 **Рабочая ветка:** exp011-model-development  
 **Текущий инженерный статус:** PT-005D проверен пользователем: py_compile passed, 89/89 tests OK, 6 CUDA-specific tests passed. PT-006 seven-class/paired zero-shot implementation published in current branch, user verification pending (expected 99 tests / 7 CUDA-specific tests). PT-004 torch-native preprocessing port is not yet implemented; organizers do not plan to provide example_run.ipynb/transform code, compensation sign/order remains unresolved.  
 **Активная задача и единственная точка правды:** [WORK_PLAN_PYTORCH_ONLY.md](WORK_PLAN_PYTORCH_ONLY.md). Перед продолжением прочитать этот план, соответствующие исходники и тесты; работать только над указанной активной задачей.
-**Последний подтверждённый пользовательский commit с результатами:** ce5d327 (полный EXP-013). Последний пользовательский pull с локально подтверждёнными checkpoint-тестами: 5cc1306 (PT-005C2; PT-005D коммиты ещё не были локально проверены).  
+**Последний подтверждённый пользовательский результат:** PT-005D на ветке 76ad17f — py_compile passed, 89/89 tests OK, 6 CUDA-specific tests passed. Все PT-006 изменения опубликованы после 76ad17f и ждут локальной проверки.  
 **Назначение:** этот файл — готовый рабочий промт и актуальная сводка для нового чата. Он дополняет, но не заменяет AGENTS.md.
 **Единый план текущих задач:** [WORK_PLAN_PYTORCH_ONLY.md](WORK_PLAN_PYTORCH_ONLY.md). Ответы конференции: [ORGANIZER_CLARIFICATIONS_2026-12-18.md](ORGANIZER_CLARIFICATIONS_2026-12-18.md). Перед продолжением обязательно прочитать эти документы и выполнять только указанную там активную задачу; после сессии обновлять её статус и журнал.
 
@@ -96,10 +96,11 @@
 - External compute services (VM/Kaggle/Colab) are allowed, but final train/inference must run locally offline.
 
 СЛЕДУЮЩИЙ ПРИОРИТЕТ:
-1. В Windows CMD выполнить git fetch origin && git merge --ff-only origin/exp011-model-development --ff-only, py_compile для src\torch_native\__init__.py, io.py, dataset.py, inference.py, tests\torch_native\test_io.py и test_inference.py; затем python -m unittest discover -s tests\torch_native -v. Ожидается **89/89 tests**, включая **6 CUDA-specific tests** при CUDA=True.
-2. Если PT-005D пройдёт, закрыть one-fold source/target data-access integration. Следующий engineering этап определить отдельным шагом; не добавлять CLI или nested CV, пока не закреплены правила inner validation и официальный preprocessing.
-3. PT-004 всё ещё заблокирован: запросить у организаторов оригинальный example_run.ipynb/transform code и точные ответы по segmentation, filtering, interpolation, conductance, compensation sign/order и PyTorch-only compliance. Не повторять локальный поиск notebook в уже проверенных каталогах без новых указаний.
-4. После получения reference выполнить ограниченный parity audit; не менять production path до отчёта о расхождениях и отдельного решения.
+1. В Windows CMD выполнить `git fetch origin`, затем `git merge --ff-only origin/exp011-model-development`; далее проверить, что последний commit совпадает с `origin/exp011-model-development`. Использовать fetch+merge, поскольку ранее `git pull` завершился SSL handshake error.
+2. Запустить `py_compile` для `src\\torch_native\\__init__.py`, `contracts.py`, `model.py`, `training.py`, `folds.py`, `checkpoint.py`, `paired_transfer.py`, `io.py`, `dataset.py`, `inference.py`, `scripts\\mox_prepare_manifest.py` и тестов `test_contracts.py`, `test_model.py`, `test_training.py`, `test_folds.py`, `test_checkpoint.py`, `test_inference.py`, `test_paired_transfer.py`, `test_manifest_protocol.py`.
+3. Запустить `python -m unittest discover -s tests\\torch_native -v`. Ожидается **99 tests**, включая **7 CUDA-specific tests** при CUDA=True. Пользовательский лог обязателен для статуса passed.
+4. Если PT-006 пройдёт, закрыть семь-классовый контракт и paired zero-shot integration. Следующая задача — torch-native preprocessing port по письменному описанию. Организаторы уже сообщили, что example_run.ipynb/transform code не предоставляют; повторно запрашивать их не нужно. Compensation sign/order не угадывать; реализовывать однозначные этапы отдельно, а спорную часть оставить explicit provisional parameter, пока не будет надёжного основания.
+5. Уточнить concrete exp-pair map, definition of four experiments/aggregation, air-with-impurities label convention. До уточнения результаты держать Pack × direction отдельно.
 
 ОТЧЁТ ПО КАЖДОМУ ЗАДАНИЮ:
 Сначала коротко сформулируй план, если задача многоэтапная. Затем выполняй работу текущего хода. По завершении сообщи, что проверено непосредственно, что основано только на документах/логах, какие ограничения остались и какой один следующий шаг приоритетен. Сохраняй документацию и Git history чистыми.
@@ -161,7 +162,8 @@ git log -5 --oneline
 Обновить рабочую ветку:
 ~~~bat
 git switch exp011-model-development
-git pull
+git fetch origin
+git merge --ff-only origin/exp011-model-development
 ~~~
 
 Перед staging:
