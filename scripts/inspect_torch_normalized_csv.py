@@ -532,10 +532,6 @@ def _file_metadata(
         "channels_with_partial_or_invalid_values": channels_with_partial_fill,
         "timestamp_order_policy": summary.timestamp_order_policy,
         "duplicate_timestamp_policy": summary.duplicate_timestamp_policy,
-        "file_size_matches_inventory": (
-            int(inventory_item.get("file_size_bytes", -1))
-            == int(getattr(inventory_item, "unused", inventory_item.get("file_size_bytes", -1)))
-        ),
         "flags": flags,
         "raw_measurement_values_included": False,
     }
@@ -671,10 +667,17 @@ def _aggregate_to_json(aggregate: dict[str, Any]) -> dict[str, Any]:
     return result
 
 
-def _channel_absence_assessment(aggregate: dict[str, Any]) -> dict[str, Any]:
+def _channel_absence_assessment(
+    aggregate: dict[str, Any],
+    *,
+    invalid_warning_pct: float = 1.0,
+    out_of_range_warning_pct: float = 1.0,
+) -> dict[str, Any]:
     absent_all = []
     no_numeric = []
     header_absent_all = []
+    high_invalid = []
+    high_out_of_range = []
     for channel, values in aggregate["channels"].items():
         raw = values["raw"]
         denominator = raw["denominator"]
@@ -684,6 +687,14 @@ def _channel_absence_assessment(aggregate: dict[str, Any]) -> dict[str, Any]:
             no_numeric.append(channel)
         if values["files_total"] and values["files_column_absent"] == values["files_total"]:
             header_absent_all.append(channel)
+        invalid_pct = _percentage(raw["invalid"], denominator)
+        out_pct = _percentage(raw["below_adc_min"] + raw["above_adc_max"], denominator)
+        if invalid_pct is not None and invalid_pct >= invalid_warning_pct and raw["invalid"] > 0:
+            high_invalid.append(channel)
+        if out_pct is not None and out_pct >= out_of_range_warning_pct and (
+            raw["below_adc_min"] + raw["above_adc_max"]
+        ) > 0:
+            high_out_of_range.append(channel)
     return {
         "absent_or_blank_in_all_records": absent_all,
         "no_numeric_valid_values": no_numeric,
@@ -694,6 +705,10 @@ def _channel_absence_assessment(aggregate: dict[str, Any]) -> dict[str, Any]:
                 values["raw"]["missing"] > 0 or values["raw"]["invalid"] > 0
             )
         ],
+        "invalid_rate_at_or_above_warning_threshold": high_invalid,
+        "out_of_adc_range_rate_at_or_above_warning_threshold": high_out_of_range,
+        "invalid_warning_threshold_pct": invalid_warning_pct,
+        "out_of_range_warning_threshold_pct": out_of_range_warning_pct,
     }
 
 
@@ -958,7 +973,11 @@ def audit_full_dataset(
         pack_summaries.append({
             "pack": pack,
             **_aggregate_to_json(aggregate),
-            "channel_absence": _channel_absence_assessment(aggregate),
+            "channel_absence": _channel_absence_assessment(
+                aggregate,
+                invalid_warning_pct=invalid_warning_pct,
+                out_of_range_warning_pct=out_of_range_warning_pct,
+            ),
         })
 
     pack_type_summaries = []
@@ -971,7 +990,11 @@ def audit_full_dataset(
             ),
             "experiment_class_group": experiment_class,
             **_aggregate_to_json(aggregate),
-            "channel_absence": _channel_absence_assessment(aggregate),
+            "channel_absence": _channel_absence_assessment(
+                aggregate,
+                invalid_warning_pct=invalid_warning_pct,
+                out_of_range_warning_pct=out_of_range_warning_pct,
+            ),
         })
 
     sensor_summaries = []
@@ -985,7 +1008,11 @@ def audit_full_dataset(
             "sensor_experiment_id": sensor_id,
             "sensor_side": side,
             **_aggregate_to_json(aggregate),
-            "channel_absence": _channel_absence_assessment(aggregate),
+            "channel_absence": _channel_absence_assessment(
+                aggregate,
+                invalid_warning_pct=invalid_warning_pct,
+                out_of_range_warning_pct=out_of_range_warning_pct,
+            ),
         })
 
     overall_aggregate = _aggregate_files(file_records)
@@ -1212,7 +1239,11 @@ def audit_full_dataset(
             "accepted_pct_of_logical_data_records": _percentage(
                 overall_aggregate["accepted_rows"], overall_aggregate["logical_data_records"]
             ),
-            "channel_absence": _channel_absence_assessment(overall_aggregate),
+            "channel_absence": _channel_absence_assessment(
+                overall_aggregate,
+                invalid_warning_pct=invalid_warning_pct,
+                out_of_range_warning_pct=out_of_range_warning_pct,
+            ),
         },
         "by_pack": pack_summaries,
         "by_pack_and_experiment_class": pack_type_summaries,
