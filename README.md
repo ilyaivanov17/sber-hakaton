@@ -2,10 +2,13 @@
 
 Проект по переносу классификации между двумя экземплярами MOX-газовых сенсоров.
 
+> **Главный приоритет разработки:** [docs/COMPETITION_MISSION.md](docs/COMPETITION_MISSION.md). Каждый разработчик и AI coding agent обязан прочитать его до начала работы. Документ фиксирует цель хакатона, семь классов, strict zero-shot protocol, ограничения, этапы P1–P6 и критерии готовности.
+
 ## Точка входа для нового чата или разработчика
 
 Перед продолжением работы прочитайте:
-1. [AGENTS.md](AGENTS.md) — обязательные правила работы с проектом и экспериментами.
+1. [docs/COMPETITION_MISSION.md](docs/COMPETITION_MISSION.md) — обязательный главный контракт проекта и приоритет P1–P6.
+2. [AGENTS.md](AGENTS.md) — обязательные правила работы с проектом и экспериментами.
 2. [docs/PROJECT_CONTEXT.md](docs/PROJECT_CONTEXT.md) — цель, архитектура, данные, протоколы, результаты и технические ограничения.
 3. [docs/PROJECT_STATUS.md](docs/PROJECT_STATUS.md) — актуальный статус и следующий приоритетный шаг.
 4. [docs/WORK_PLAN_PYTORCH_ONLY.md](docs/WORK_PLAN_PYTORCH_ONLY.md) — единый план этапов, текущая задача и журнал выполненной работы.
@@ -47,9 +50,11 @@ EXP-012 и EXP-013 остаются историческими шестикла�
 
 По ответам организаторов от 18.12.2026 конкурсная задача включает 7 Pack-scoped классов: air + Analyte_1…Analyte_6. Основной сценарий — strict zero-shot: обучение только на source sensor, тест — синхронные target sensor измерения, парные с source TRAIN, но загружаемые в модель только после завершения fit. Проверяются отдельно A→B и B→A по каждому Pack/domain. Непарные target измерения исключаются; непарные source можно проверить отдельным вариантом.
 
-Ветка `exp011-model-development` содержит PT-006: новый 7-class contract, checkpoint schema v2, отдельную competition config, manifest generator с настраиваемой семантикой air и synthetic paired zero-shot runner. **Локальная проверка этих новых изменений ещё ожидается**; предыдущий подтверждённый suite PT-005D — 89/89 tests, 6 CUDA tests. Подробности и команда проверки — [WORK_PLAN_PYTORCH_ONLY.md](docs/WORK_PLAN_PYTORCH_ONLY.md).
+Ветка `exp011-model-development` содержит PT-006: новый 7-class contract, checkpoint schema v2, отдельную competition config, manifest generator с настраиваемой семантикой air и synthetic paired zero-shot runner. Последние результаты локальной проверки PT-006 и grouped normalization нужно сверять с локальным worktree и handoff: часть результатов от 19.12.2026 сообщена пользователем, но на момент этой GitHub revision ещё не была подтверждена как опубликованная в удалённой ветке. Не считать отсутствие локальных изменений в GitHub доказательством, что задача не выполнена.
 
-Следующий инженерный этап после локальной проверки PT-006 — самостоятельная PyTorch-реконструкция preprocessing по письменному описанию. Организаторы сообщили, что example_run.ipynb/transform code не предоставляют. До устранения противоречия знака/порядка compensation parity не заявлять и новую конкурсную оценку не запускать.
+Текущий инженерный этап по главному mission — P1: интеграция grouped timestamp normalization с фазовой сегментацией. Пользователь сообщил PASS full-data grouped validation 6 021/6 021 файлов 19.12.2026; повторный аудит не запускать без конкретной причины. Далее — P2 end-to-end feature pipeline, P3 семиклассовая выборка, P4 семиклассовая PyTorch оценка, P5 финальный inference и P6 комплект сдачи. Подробности — в COMPETITION_MISSION.md.
+
+Следующий этап после локальной проверки PT-006 — самостоятельная PyTorch-реконструкция preprocessing по письменному описанию. Организаторы сообщили, что example_run.ipynb/transform code не предоставляют. До устранения противоречия знака/порядка compensation parity не заявлять и новую конкурсную оценку не запускать.
 
 Не менять `src/preprocessing.py`, старый feature cache и EXP-001–013; не использовать target TRAIN/labels/adaptation при fit; не объединять BA по четырём экспериментам до уточнения их определения и формулы агрегации. Сохранять PyTorch как основной train/inference path.
 
