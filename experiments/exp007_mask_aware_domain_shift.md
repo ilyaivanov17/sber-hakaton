@@ -1,6 +1,6 @@
 # EXP-007 — mask-aware диагностика сдвига домена сенсоров A/B
 
-**Статус:** локально подтверждены py_compile, focused tests 5/5, полный suite 28/28; smoke-test 40 measurements / 1 360 channel rows / 0 errors; full run 2 439 measurements / 82 926 channel rows / 0 errors. Требуется разбор report.md и опциональный OOF prediction join.  
+**Статус:** полный EXP-007 выполнен: 2 439 measurements / 82 926 channel rows / 0 errors. Первичный review: experiments/exp007_results_review_2026-12-18.md. OOF summary исправлен, чтобы error rates и Spearman относились к явно обозначенным subsets; повторить только OOF join.  
 **Базовый feature cache:** data/processed/baseline_features (read-only).  
 **Primary folds:** reports/baseline/fold_assignments.csv (12 date-blocked folds).  
 **Production preprocessing:** не изменяется.
@@ -87,3 +87,8 @@ py scripts\mox_exp007_domain_shift.py --out reports\exp007_domain_shift_with_oof
 - Pack_4 heating при малом числе общих точек нужно помечать как unsupported/low-support, а не ранжировать по curve MAE/correlation.
 
 Ни один вывод EXP-007 сам по себе не разрешает paired-target adaptation и не подтверждает физическую карту A/B пар. До отдельного эксперимента и подтверждения inference-протокола baseline остаётся неизменным.
+
+
+## Initial result review
+
+См. [первичный review результатов](exp007_results_review_2026-12-18.md). Ключевое ограничение: Pack_4 median common mask coverage равен 0% для обеих фаз. R11/R12 robust shift values не использовать для ranking из-за near-zero signal scale. OOF shift/error association не показывает устойчивой положительной связи и не контролирует class/date confounding.
