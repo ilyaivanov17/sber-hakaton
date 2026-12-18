@@ -348,13 +348,11 @@ def load_sensor_from_manifest(
 ) -> torch.Tensor:
     """Load only the selected sensor file; the opposite sensor path is not opened or stat'ed."""
     sensor = _validate_sensor(sensor)
-    sample_id = _require_non_empty_string(manifest_row.get("sample_id"), "sample_id")
-    preprocessing_version = _require_non_empty_string(
-        manifest_row.get("preprocessing_version"),
-        "preprocessing_version",
-    )
+    validated_row = validate_feature_manifest_rows([manifest_row])[0]
+    sample_id = validated_row["sample_id"]
+    preprocessing_version = validated_row["preprocessing_version"]
     field_name = f"feature_file_{sensor}"
-    relative_path = _require_non_empty_string(manifest_row.get(field_name), field_name)
+    relative_path = validated_row[field_name]
     resolved_path = _resolve_under_root(
         Path(feature_root),
         relative_path,
