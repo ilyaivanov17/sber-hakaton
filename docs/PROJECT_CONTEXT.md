@@ -2,7 +2,7 @@
 
 **Назначение:** этот документ предназначен для быстрого восстановления контекста в новом чате. Он описывает не только то, что уже сделано, но и ограничения, из-за которых результаты пока нельзя считать окончательным решением.
 
-**Последняя сверка:** 18.12.2026; EXP-005/006 завершены; EXP-007 full diagnostics и OOF denominator fix завершены; EXP-008 smoke/full run выполнены на машине пользователя, 44/44 unit tests прошли. Содержательный review локальных EXP-008 отчётов ожидается.  
+**Последняя сверка:** 18.12.2026; EXP-005/006 завершены; EXP-007 full diagnostics и OOF denominator fix завершены; EXP-008 smoke/full run выполнены на машине пользователя, 44/44 unit tests прошли. EXP-008 report review выполнен; EXP-009 train-only channel ablation code/tests опубликованы, локальный запуск ожидается.  
 **Репозиторий:** https://github.com/ilyaivanov17/sber-hakaton  
 **Основная ветка:** main
 
@@ -404,3 +404,12 @@ The EXP-008 channel table is sensor-specific: 2,439 measurements × 2 sensors ×
 - EXP-008 full: 2 439/2 439 measurements, 165 852 channel rows, 816 fold-stability rows, 576 OOF confusion rows, 0 errors.
 
 Это подтверждает исполнение кода на локальном cache и прохождение unit tests, но не является научным выводом о полезности отдельных каналов. Содержательный review `reports/exp008_channel_informativeness/report.md` и агрегированных CSV ещё не выполнен. До review не применять feature selection, normalization или domain adaptation; production preprocessing/baseline остаются неизменными.
+
+
+## 15. EXP-008 review и EXP-009 protocol
+
+По переданному пользователем EXP-008 report R1/R2 стабильно занимают первые два места в source-sensor TRAIN-fold rankings. В 14–15 из 17 каналов отмечены near-zero signal/variability по текущему компенсированному cache; это не доказывает, что физические каналы сенсора мертвы, поскольку причиной могут быть clipping/сегментная компенсация/реконструкция preprocessing. Разделимость R1/R2 зависит от Pack и сенсора: Pack_3 B лучше остальных (ratio до 3.35, mean overlap около 0.38–0.45), Pack_2 B заметно хуже (overlap около 0.89–0.91). A/B rank agreement в большинстве групп низок или нестабилен.
+
+Pack_4 median canonical-grid coverage: A cooling/heating 8%/13%, B 19%/15%; median A∩B coverage 0% в обеих фазах. OOF error rates по coverage не показывают универсального монотонного паттерна в Pack_1–3. Для Pack_4 почти все OOF измерения имеют coverage <25%, поэтому сравнивать bins нельзя. Эти данные поддерживают гипотезу о domain/support mismatch, но не доказывают, что низкий mask coverage является единственной причиной ошибок.
+
+EXP-009 сравнивает baseline_full, train_top2 и train_all_scored. Каналы выбираются отдельно для source sensor, Pack, fold, direction и phase по labeled TRAIN measurements only; выбранные каналы применяются к target sensor без использования target TEST labels/features при выборе. Учитываются same-sensor controls. Full run должен точно воспроизвести EXP-001 baseline metrics в baseline_full ветке до интерпретации ablation. Код/tests опубликованы; локальные compile/tests/smoke/full run ожидают проверки. Production preprocessing и baseline cache остаются неизменными.

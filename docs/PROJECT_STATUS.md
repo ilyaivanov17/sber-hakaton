@@ -2,7 +2,7 @@
 
 **Дата актуализации:** 18.12.2026  
 **Проверенная ветка:** main  
-**Последняя завершённая оценка модели:** EXP-006 temporal embargo sensitivity (commit `1b820e3`); 0-minute run точно воспроизводит baseline. **Последний завершённый диагностический прогон:** EXP-008 channel informativeness — 2 439 measurements, 165 852 channel rows, 816 fold-stability rows, 576 OOF confusion rows, 0 ошибок. Пользователь подтвердил 44/44 unit tests, smoke и full run. **Текущий этап:** анализ локальных EXP-008 report/CSV; эти артефакты не хранятся в Git.  
+**Последняя завершённая оценка модели:** EXP-006 temporal embargo sensitivity (commit `1b820e3`); 0-minute run точно воспроизводит baseline. **Последний завершённый диагностический прогон:** EXP-008 channel informativeness — 2 439 measurements, 165 852 channel rows, 816 fold-stability rows, 576 OOF confusion rows, 0 ошибок. Пользователь подтвердил 44/44 unit tests, smoke и full run. **Текущий этап:** EXP-009 train-only channel ablation — код/tests опубликованы, локальный compile/unit/smoke/full run ожидаются.  
 **Следующая официальная дата загрузки решения по текущему README:** 11.01.2027 23:59 МСК; защита — 30.01.2027. Сверить даты с последней версией положения.
 
 Подробный устойчивый контекст: [PROJECT_CONTEXT.md](PROJECT_CONTEXT.md).
@@ -196,3 +196,12 @@ EXP-007 OOF join исправлен: общий error rate рассчитыва�
 ### EXP-008 audit refinements
 
 The EXP-008 diagnostic additionally compares A/B channel-rank agreement using Spearman correlation of the two sensor-specific TRAIN ranks within each fold/phase. OOF channel-margin diagnostics compare each target TEST sample with source-TRAIN class medians per channel; this is not attribution of the fitted multivariate SVC and is marked diagnostic-only. For 2,439 measurements the feature table contains 165,852 rows and the 12 date folds produce 816 fold-stability rows. User-side compile/tests/full run remain pending.
+
+
+## 8. EXP-008 review и EXP-009 запуск
+
+EXP-008 report, переданный пользователем 18.12.2026, показывает, что R1/R2 стабильно занимают первые два места в TRAIN-fold channel ranking. В 14–15 из 17 каналов на комбинацию Pack × phase × sensor отмечены near-zero signal/variability флаги; это относится к текущему компенсированному feature cache и не доказывает физическую неработоспособность каналов. Разделимость R1/R2 умеренная и сильно зависит от Pack/sensor: Pack_3 B наиболее выражен (between/within до 3.35, mean pair overlap около 0.38–0.45), Pack_2 B слабый (overlap около 0.89–0.91). A/B TRAIN-rank agreement преимущественно низкий/нестабильный; fold count мал.
+
+Pack_4 support особенно ограничен: медианное покрытие абсолютной температурной сетки A — 8% cooling / 13% heating, B — 19% / 15%; медианное A∩B coverage равно 0% в обеих фазах. В OOF error-by-coverage нет устойчивого монотонного снижения ошибок при большем coverage в Pack_1–3; в Pack_4 почти все измерения попадают в нижний coverage bin, поэтому градиент там не оценивается. Coverage недостаточно, чтобы объяснить transfer gap в одиночку.
+
+Подготовлен EXP-009: baseline_full parity control против train_top2 и train_all_scored. Отбор channel IDs пересчитывается отдельно для каждой fold/direction/phase только по labeled TRAIN measurements исходного сенсора; target TEST не участвует. Production preprocessing/cache не изменяются. Локальный прогон ещё не выполнялся.

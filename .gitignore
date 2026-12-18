@@ -48,3 +48,6 @@ Thumbs.db
 
 # EXP-008 local diagnostics
 /reports/exp008_channel_informativeness*/
+
+# EXP-009 local ablation outputs
+/reports/exp009_channel_ablation*/
