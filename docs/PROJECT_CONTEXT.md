@@ -14,6 +14,23 @@
 
 ---
 
+## Актуальные решения после вводной конференции (18.12.2026)
+
+Эта секция и документ [ORGANIZER_CLARIFICATIONS_2026-12-18.md](ORGANIZER_CLARIFICATIONS_2026-12-18.md) supersede конфликтующие старые формулировки ниже. Старые EXP-001–013 и их метрики остаются историческими и шестиклассовыми.
+
+- Air — полноценный **7-й supervised class** (отсутствие целевого аналита); current canonical Pack order: air, Analyte_1, …, Analyte_6.
+- Главный конкурсный сценарий — strict zero-shot. При fit не использовать target TRAIN, target labels, paired target features, unsupervised alignment/calibration или adaptation.
+- Target TEST содержит синхронные с source TRAIN измерения. Для одной физической measurement пары один sample_id используется как source TRAIN на одном сенсоре и target TEST на другом. Это две независимые sensor-specific feature files; один sensor at a time для model.
+- Pair IDs используются только для alignment/evaluator. Target sensor features открываются после source fit; inference API не принимает target labels. Для оценки можно после фиксации predictions использовать химическую метку той же синхронной физической measurement.
+- Непарные записи разрешены для source-only training в отдельном эксперименте, но исключаются из primary paired target TEST. Первый baseline — paired-only.
+- Проверять A→B и B→A раздельно в каждом Pack/domain. Организаторы пока не уточнили точное определение четырёх экспериментов и aggregation rule; не вычислять единый итоговый score до уточнения.
+- Команды выбирают собственный split и обязаны документировать его. Source-side date LODO остаётся inner-validation/diagnostic protocol, а не конкурсным paired TEST split.
+- Конкретная карта exp150/151, exp161/165, exp167/168, exp171/172 остаётся provisional; организаторы подтвердили синхронную постановку, но не эту конкретную карту.
+- Organizers do not plan to share example_run.ipynb/transform code. Reconstruct PyTorch preprocessing from the written description. Compensation sign/order conflict remains unresolved; do not guess or claim parity.
+- VM/Kaggle/Colab могут использоваться для вычислений, но итоговый pipeline должен запускаться локально без интернета.
+- Отсутствующие каналы sensor tracks — нормальная ситуация; сохранять validity masks, не отбрасывать sample только из-за пустых каналов.
+- Текущий код PT-006 (7-классовый контракт и paired zero-shot runner) опубликован в exp011-model-development, но ожидает локального py_compile/unit test. Он ещё не обрабатывает реальные MOX данные. Предыдущий подтверждённый локальный suite PT-005D: 89/89, включая 6 CUDA tests.
+
 ## 1. Задача
 
 Проект выполняется для хакатона Сколтех × Сбер. Цель — разработать воспроизводимый preprocessing и/или ML-метод, который обучается на одном экземпляре MOX-газового сенсора и переносится на парный аналогичный сенсор с минимальной потерей качества.
@@ -24,9 +41,7 @@
 - A→B — обучение на A, проверка на B;
 - B→A — обучение на B, проверка на A.
 
-Целевые метки — Analyte_1…Analyte_6 отдельно внутри каждого Pack. Одинаковый номер метки из разных Pack нельзя считать одним и тем же химическим классом без подтверждения организаторов.
-
-Файлы air используются как фоновые/контрольные измерения, но в EXP-001 не являются седьмым supervised-классом.
+Исторические EXP-001–013 использовали шесть классов Analyte_1…Analyte_6. По ответу организаторов от 18.12.2026 конкурсная задача включает также air как полноценный седьмой supervised class. Current canonical order: Pack::air, Pack::Analyte_1 … Pack::Analyte_6. Классы не объединяются между Pack.
 
 ## 2. Источники и качество подтверждения
 
@@ -37,7 +52,7 @@
 
 Также в корне лежит текстовое описание preprocessing: 2026.07.14 - data_preprocessing_pipeline.md.
 
-**Критический пробел:** исходный notebooks/example_run.ipynb и исходный код transform-классов организаторов пока отсутствуют в репозитории. src/preprocessing.py — самостоятельная реконструкция tracked Markdown-описания. Поэтому текущие метрики исследовательские и не должны называться воспроизведением официального baseline до проверки на оригинальном коде.
+**Критический пробел:** организаторы подтвердили 18.12.2026, что example_run.ipynb и transform-классы являются внутренними артефактами и предоставляться не планируются. src/preprocessing.py — самостоятельная реконструкция tracked Markdown-описания. Поэтому нужно написать отдельный torch-native port; его parity не установлена, а знак/порядок compensation остаётся неоднозначным.
 
 Пары экспериментов также предварительные:
 - Pack_1: exp150 ↔ exp151;
