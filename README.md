@@ -8,6 +8,7 @@
 1. [AGENTS.md](AGENTS.md) — обязательные правила работы с проектом и экспериментами.
 2. [docs/PROJECT_CONTEXT.md](docs/PROJECT_CONTEXT.md) — цель, архитектура, данные, протоколы, результаты и технические ограничения.
 3. [docs/PROJECT_STATUS.md](docs/PROJECT_STATUS.md) — актуальный статус и следующий приоритетный шаг.
+4. [docs/CHATGPT_HANDOFF.md](docs/CHATGPT_HANDOFF.md) — подробный промт для нового чата и локальный handoff.
 
 ## Цель
 
