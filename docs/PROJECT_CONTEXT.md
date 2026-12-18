@@ -424,4 +424,23 @@ EXP-009 сравнивает baseline_full, train_top2 и train_all_scored. Ка
 - smoke: один fold, 24 metric rows, 3 480 predictions, 0 errors;
 - full: 12/12 folds, 288 metric rows, 58 536 predictions, 0 errors.
 
-EXP-009 сравнивает baseline_full, train_top2 и train_all_scored; выбор каналов выполняется только по labeled TRAIN source sensor отдельно для fold/direction/phase. Production preprocessing/cache остаются неизменными. Пока не получен report.md/CSV, нельзя утверждать, что top-k улучшает перенос; baseline parity (96 matched rows, max BA delta 0.0) ещё должна быть проверена по report.
+EXP-009 сравнивает baseline_full, train_top2 и train_all_scored; выбор каналов выполняется только по labeled TRAIN source sensor отдельно для fold/direction/phase. Production preprocessing/cache остались неизменными. Baseline parity подтверждён по переданному report: 96 matched rows, max absolute BA delta = 0.0.
+
+## 17. EXP-009 results review (18.12.2026)
+
+`train_top2` сокращает flattened tensor с 3 600 до 600 features. По среднему SVC_RBF BA выигрыш относительно baseline есть в 6/8 комбинаций Pack × transfer direction:
+
+| Pack | A→B baseline → top-2 | B→A baseline → top-2 |
+|---|---:|---:|
+| Pack_1 | 0.1667 → 0.1750 | 0.2340 → 0.2488 |
+| Pack_2 | 0.1639 → 0.1667 | 0.1639 → 0.1777 |
+| Pack_3 | 0.1667 → 0.1806 | 0.1829 → 0.1961 |
+| Pack_4 | 0.1624 → 0.1624 | 0.1761 → 0.1761 |
+
+По отдельным folds A→B: 5 улучшений, 2 ухудшения, 5 равенств; B→A: 7 улучшений, 2 ухудшения, 3 равенства. В Pack_4 результаты baseline и обоих ablation вариантов совпадают на всех трёх датах. Поэтому рост средних значений в Pack_1–3 не следует трактовать как гарантированный междатный выигрыш.
+
+Same-sensor контроль A→A: 1 fold лучше, 8 хуже, 3 равны; B→B: 2 лучше, 6 хуже, 4 равны. Заметная цена отбора наблюдается в Pack_3 B→B, где top-2 снижает BA на 0.0951 в fold 2026-10-17. Следовательно, сокращение признаков иногда помогает transfer, но отбрасывает признаки, полезные для внутрисенсорной классификации.
+
+Канальный отбор стабилен: top-2 всегда выбирает R1/R2 для обеих фаз и обоих source sensors во всех folds и направлениях. `train_all_scored` совпадает с top-2 кроме Pack_3 source B, где к R1/R2 каждый fold добавляется R11 для cooling и heating. В Pack_3 B→A средняя BA all-scored 0.1884 против 0.1961 top-2; B→B 0.5117 против 0.5078. Это не подтверждает, что третий канал улучшает transfer.
+
+Итог: EXP-009 даёт ограниченный exploratory сигнал для межсенсорного переноса в Pack_1–3, но не новый baseline: метрики всё ещё близки к random six-class benchmark, folds немного, а same-sensor controls часто ухудшаются. Production preprocessing/cache/baseline не изменять. Дальнейший приоритет — разобрать confusion matrices и per-class recall/error pairs для cross-sensor `baseline_full` vs `train_top2`; отдельно проверить, не связаны ли небольшие выигрыши BA с нестабильным восстановлением отдельных классов.
