@@ -566,8 +566,17 @@ def build_oof_channel_error_diagnostics(
         if len(pack_values) != 1:
             raise ValueError(f"{fold_id}: expected one Pack for channel diagnostics.")
         pack = str(pack_values[0])
+        if not fold_predictions["pack"].astype(str).eq(pack).all():
+            raise ValueError(f"{fold_id}: OOF prediction Pack disagrees with fold metadata.")
         train_ids = set(fold.loc[fold["split"].eq("TRAIN"), "sample_id"])
+        test_ids = set(fold.loc[fold["split"].eq("TEST"), "sample_id"])
         for direction, prediction_part in fold_predictions.groupby("direction", sort=True):
+            predicted_ids = set(prediction_part["sample_id"].astype(str))
+            if not predicted_ids.issubset(test_ids):
+                bad_ids = sorted(predicted_ids - test_ids)
+                raise ValueError(
+                    f"{fold_id}/{direction}: OOF predictions contain samples not assigned to TEST: {bad_ids[:5]}"
+                )
             if direction not in sensor_map:
                 raise ValueError(f"Unknown OOF direction: {direction}")
             source_sensor, target_sensor = sensor_map[direction]
@@ -580,9 +589,17 @@ def build_oof_channel_error_diagnostics(
             target_rows = feature_df[
                 feature_df["pack"].eq(pack)
                 & feature_df["sensor"].eq(target_sensor)
-                & feature_df["sample_id"].isin(set(prediction_part["sample_id"]))
+                & feature_df["sample_id"].isin(predicted_ids)
                 & feature_df["valid_for_stats"].astype(bool)
             ]
+            target_labels = target_rows.groupby("sample_id")["class_label"].first().to_dict()
+            for prediction in prediction_part.itertuples(index=False):
+                observed_label = target_labels.get(str(prediction.sample_id))
+                if observed_label is not None and str(observed_label) != str(prediction.true_label):
+                    raise ValueError(
+                        f"{prediction.sample_id}: OOF true_label disagrees with feature manifest "
+                        f"({prediction.true_label!r} vs {observed_label!r})."
+                    )
             for phase in ("cooling", "heating"):
                 for channel in CHANNELS:
                     train_channel = source_rows[
@@ -697,13 +714,14 @@ def write_report(
     zero["near_zero_signal_pct"] = 100.0 * zero["near_zero_signal_channels"] / zero["channels"]
     lines += [
         "", "## Каналы с нулевой или почти нулевой вариативностью", "",
-        "| Pack | Phase | Sensor | Channels | Near-zero variability | Near-zero signal |",
-        "|---|---|---|---:|---:|---:|",
+        "| Pack | Phase | Sensor | Channels | Near-zero variability | Share | Near-zero signal | Share |",
+        "|---|---|---|---:|---:|---:|---:|---:|",
     ]
     for row in zero.itertuples(index=False):
         lines.append(
             f"| {row.pack} | {row.phase} | {row.sensor} | {int(row.channels)} | "
-            f"{int(row.near_zero_variability_channels)} | {int(row.near_zero_signal_channels)} |"
+            f"{int(row.near_zero_variability_channels)} | {row.near_zero_variability_pct:.1f}% | "
+            f"{int(row.near_zero_signal_channels)} | {row.near_zero_signal_pct:.1f}% |"
         )
 
     if not stability_df.empty:
@@ -809,7 +827,7 @@ def write_report(
         ]
         ranked = channel_error_df.sort_values(
             ["pack", "direction", "correct_minus_error_margin_gap"],
-            ascending=[True, True, True], na_position="last"
+            ascending=[True, True, False], na_position="last"
         )
         for (pack, direction), part in ranked.groupby(["pack", "direction"], sort=True):
             for row in part.head(4).itertuples(index=False):

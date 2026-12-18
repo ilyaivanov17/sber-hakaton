@@ -246,5 +246,41 @@ class Exp008ChannelInformativenessTests(unittest.TestCase):
         self.assertLess(row["median_margin_errors"], 0.0)
         self.assertTrue(bool(row["test_diagnostic_only"]))
 
+
+    def test_oof_channel_margin_rejects_prediction_not_in_test_split(self):
+        from scripts.mox_exp008_channel_informativeness import build_oof_channel_error_diagnostics
+        feature_rows = []
+        for sensor in ("A", "B"):
+            for label, value in (("Analyte_1", 0.0), ("Analyte_2", 10.0)):
+                feature_rows.append({
+                    "sample_id": f"tr_{label}", "pack": "Pack_1",
+                    "class_label": f"Pack_1::{label}", "sensor": sensor,
+                    "phase": "cooling", "channel": "R1",
+                    "measurement_median": value, "valid_for_stats": True,
+                })
+        feature_rows.append({
+            "sample_id": "q1", "pack": "Pack_1", "class_label": "Pack_1::Analyte_1",
+            "sensor": "B", "phase": "cooling", "channel": "R1",
+            "measurement_median": 0.2, "valid_for_stats": True,
+        })
+        folds = pd.DataFrame([
+            {"fold_id": "fold_1", "pack": "Pack_1", "sample_id": sid, "split": split}
+            for sid, split in (("tr_Analyte_1", "TRAIN"), ("tr_Analyte_2", "TRAIN"), ("q1", "TRAIN"))
+        ])
+        predictions = pd.DataFrame([{
+            "fold_id": "fold_1", "sample_id": "q1", "pack": "Pack_1",
+            "direction": "A_to_B", "model": "SVC_RBF",
+            "true_label": "Pack_1::Analyte_1", "predicted_label": "Pack_1::Analyte_2",
+        }])
+        import tempfile
+        from pathlib import Path
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "predictions.csv"
+            predictions.to_csv(path, index=False)
+            with self.assertRaisesRegex(ValueError, "not assigned to TEST"):
+                build_oof_channel_error_diagnostics(
+                    pd.DataFrame(feature_rows), folds, path, min_class_samples=1
+                )
+
 if __name__ == "__main__":
     unittest.main()
