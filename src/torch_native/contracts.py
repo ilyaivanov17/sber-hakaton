@@ -1,0 +1,143 @@
+"""Tensor and label contracts for the final PyTorch-only pipeline."""
+
+from __future__ import annotations
+
+from collections.abc import Sequence
+
+import torch
+
+
+CLASS_COUNT = 6
+INPUT_SHAPE = (36, 100)
+MASK_ROWS = (17, 35)
+SIGNAL_ROWS = tuple(range(17)) + tuple(range(18, 35))
+MASK_ATOL = 1e-6
+
+
+def _context(sample_id: str | None, sensor: str | None) -> str:
+    parts = []
+    if sample_id:
+        parts.append(str(sample_id))
+    if sensor:
+        parts.append(f"sensor={sensor}")
+    return f"[{', '.join(parts)}] " if parts else ""
+
+
+def _require_tensor(value: torch.Tensor, name: str) -> None:
+    if not isinstance(value, torch.Tensor):
+        raise TypeError(f"{name} must be a torch.Tensor, got {type(value).__name__}.")
+
+
+def validate_feature_sample(
+    features: torch.Tensor,
+    sample_id: str | None = None,
+    sensor: str | None = None,
+) -> torch.Tensor:
+    """Validate one single-sensor feature tensor with shape [36, 100]."""
+    _require_tensor(features, "features")
+    prefix = _context(sample_id, sensor)
+
+    if features.dtype != torch.float32:
+        raise TypeError(f"{prefix}features must have dtype torch.float32, got {features.dtype}.")
+    if tuple(features.shape) != INPUT_SHAPE:
+        raise ValueError(f"{prefix}expected feature shape {INPUT_SHAPE}, got {tuple(features.shape)}.")
+    if not bool(torch.isfinite(features).all().item()):
+        raise ValueError(f"{prefix}features contain NaN or infinity.")
+
+    for mask_row in MASK_ROWS:
+        mask = features[mask_row]
+        is_binary = (mask.abs() <= MASK_ATOL) | ((mask - 1.0).abs() <= MASK_ATOL)
+        if not bool(is_binary.all().item()):
+            raise ValueError(f"{prefix}validity mask row {mask_row} must contain only 0/1.")
+
+    return features
+
+
+def validate_feature_batch(
+    features: torch.Tensor,
+    sample_ids: Sequence[str] | None = None,
+    sensor: str | None = None,
+) -> torch.Tensor:
+    """Validate a batch of single-sensor features with shape [N, 36, 100]."""
+    _require_tensor(features, "features")
+    if features.ndim != 3 or tuple(features.shape[1:]) != INPUT_SHAPE:
+        raise ValueError(
+            f"Expected feature batch shape [N, {INPUT_SHAPE[0]}, {INPUT_SHAPE[1]}], "
+            f"got {tuple(features.shape)}."
+        )
+    if features.shape[0] == 0:
+        raise ValueError("Feature batch must contain at least one measurement.")
+    if features.dtype != torch.float32:
+        raise TypeError(f"Feature batch must have dtype torch.float32, got {features.dtype}.")
+    if not bool(torch.isfinite(features).all().item()):
+        raise ValueError("Feature batch contains NaN or infinity.")
+
+    for mask_row in MASK_ROWS:
+        mask = features[:, mask_row, :]
+        is_binary = (mask.abs() <= MASK_ATOL) | ((mask - 1.0).abs() <= MASK_ATOL)
+        invalid = ~is_binary
+        if bool(invalid.any().item()):
+            bad_sample = int(torch.nonzero(invalid.any(dim=1), as_tuple=False)[0, 0].item())
+            sample_id = None
+            if sample_ids is not None and bad_sample < len(sample_ids):
+                sample_id = sample_ids[bad_sample]
+            prefix = _context(sample_id, sensor)
+            raise ValueError(
+                f"{prefix}validity mask row {mask_row} must contain only 0/1."
+            )
+
+    if sample_ids is not None and len(sample_ids) != features.shape[0]:
+        raise ValueError(
+            f"sample_ids length {len(sample_ids)} does not match batch size {features.shape[0]}."
+        )
+    return features
+
+
+def validate_label_tensor(
+    labels: torch.Tensor,
+    class_count: int = CLASS_COUNT,
+    expected_count: int | None = None,
+    require_all_classes: bool = False,
+) -> torch.Tensor:
+    """Validate integer class indices; class meanings remain Pack-scoped."""
+    _require_tensor(labels, "labels")
+    if labels.dtype != torch.int64:
+        raise TypeError(f"labels must have dtype torch.int64, got {labels.dtype}.")
+    if labels.ndim != 1 or labels.numel() == 0:
+        raise ValueError("labels must be a non-empty 1D tensor.")
+    if class_count < 2:
+        raise ValueError("class_count must be at least 2.")
+    if expected_count is not None and labels.numel() != expected_count:
+        raise ValueError(
+            f"Expected {expected_count} labels, received {labels.numel()}."
+        )
+    if bool(((labels < 0) | (labels >= class_count)).any().item()):
+        raise ValueError(f"labels must be in the range [0, {class_count - 1}].")
+    if require_all_classes:
+        counts = torch.bincount(labels, minlength=class_count)
+        if bool((counts == 0).any().item()):
+            missing = torch.nonzero(counts == 0, as_tuple=False).flatten().tolist()
+            raise ValueError(f"labels are missing required classes: {missing}.")
+    return labels
+
+
+def encode_labels(
+    labels: Sequence[str],
+    class_order: Sequence[str],
+    device: torch.device | str | None = None,
+) -> torch.Tensor:
+    """Encode labels using an explicit class order for exactly one Pack."""
+    if not class_order:
+        raise ValueError("class_order must not be empty.")
+    if len(class_order) != len(set(class_order)):
+        raise ValueError("class_order contains duplicate class names.")
+    if not labels:
+        raise ValueError("labels must not be empty.")
+
+    mapping = {name: index for index, name in enumerate(class_order)}
+    unknown = sorted({str(label) for label in labels} - set(mapping))
+    if unknown:
+        raise ValueError(f"Labels outside the configured Pack-scoped class order: {unknown}.")
+
+    values = [mapping[str(label)] for label in labels]
+    return torch.tensor(values, dtype=torch.int64, device=device)
