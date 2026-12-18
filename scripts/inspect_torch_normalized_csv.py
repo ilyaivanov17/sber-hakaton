@@ -1140,10 +1140,30 @@ def audit_full_dataset(
         and counts_match
         and processed_successfully + len(file_errors) == len(accepted_items)
     )
+    snapshot_mismatch_files = [
+        item for item in file_records
+        if (
+            item.get("file_size_matches_inventory") is False
+            or item.get("header_matches_inventory") is False
+        )
+    ]
+    snapshot_consistency = (
+        len(file_errors) == 0
+        and len(snapshot_mismatch_files) == 0
+        and all(
+            item.get("file_size_matches_inventory") is True
+            and item.get("header_matches_inventory") is True
+            for item in file_records
+            if item.get("status", "").startswith("normalized")
+        )
+    )
     readiness = {
         "audit_coverage_complete": coverage_complete,
         "all_accepted_files_normalized": len(file_errors) == 0 and processed_successfully == len(accepted_items),
         "all_row_accounting_checks_pass": len(row_accounting_errors) == 0,
+        "all_successfully_read_files_match_inventory_size_and_header": snapshot_consistency,
+        "files_with_inventory_snapshot_mismatch": len(snapshot_mismatch_files),
+        "files_without_snapshot_check_due_to_file_error": len(file_errors),
         "unaccounted_inventory_entries": 0 if all_entries_accounted else (
             len(inventory_items) - len(rejected_items) - len(file_records)
         ),
@@ -1847,6 +1867,7 @@ def main() -> int:
                 report["readiness"]["audit_coverage_complete"]
                 and report["readiness"]["all_accepted_files_normalized"]
                 and report["readiness"]["all_row_accounting_checks_pass"]
+                and report["readiness"]["all_successfully_read_files_match_inventory_size_and_header"]
             ) else 1
 
         smoke = inspect_normalized_files(
