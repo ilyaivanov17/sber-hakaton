@@ -168,6 +168,10 @@ def validate(predictions: pd.DataFrame, metrics: pd.DataFrame, confusion: pd.Dat
         add_check(checks, "balanced_accuracy_reconciliation", "PASS" if ok else "ERROR",
                   details, str(key[0]), str(key[1]), str(key[2]), str(key[3]), str(key[4]))
 
+    # Confusion table keys must be unique before checking all 36 cells per group.
+    cm_dup = cm.duplicated(CM_KEY, keep=False)
+    add_check(checks, "confusion_cell_uniqueness", "ERROR" if cm_dup.any() else "PASS",
+              f"duplicate confusion cells={int(cm_dup.sum())}")
     # Compare every 6x6 confusion table, including zero-count cells.
     cm_groups = set(map(tuple, cm[GROUP].drop_duplicates().itertuples(index=False, name=None)))
     cm_group_errors = len(cm_groups - pred_groups)
@@ -225,7 +229,11 @@ def validate(predictions: pd.DataFrame, metrics: pd.DataFrame, confusion: pd.Dat
         else:
             if group.channel.tolist() != [f"R{int(i)+1}" for i in idx]:
                 problems.append("channel names do not match channel indexes")
-        if idx.nunique() != len(group) or sorted(ranks.astype(int).tolist()) != list(range(1, len(group)+1)):
+        ranks_valid = (not ranks.isna().any() and np.isfinite(ranks).all()
+                       and np.equal(ranks, np.floor(ranks)).all())
+        if not ranks_valid:
+            problems.append("selection ranks must be finite integers")
+        elif idx.nunique() != len(group) or sorted(ranks.astype(int).tolist()) != list(range(1, len(group)+1)):
             problems.append("duplicate channels or non-contiguous ranks")
         if variant == "train_top2" and len(group) != 2:
             problems.append("train_top2 must contain exactly two channels per phase")
@@ -450,10 +458,50 @@ def build_report(pred: pd.DataFrame, metrics: pd.DataFrame, checks: pd.DataFrame
                     changes.append(f"{fold}/{date}: reduced={int(row.get('reduced',0))}, new={int(row.get('new_error',0))}, disappeared={int(row.get('disappeared',0))}, increased={int(row.get('increased',0))}")
                 lines.append("- Fold changes: " + "; ".join(changes) + ".")
             lines.append("")
-    lines += ["## ранее отмеченные случаи", "",
-        "- Pack_3 A→B: проверить уменьшение ошибок в predicted Analyte_6 и появление новых ошибок в Analyte_5.",
-        "- Pack_3 B→A: проверить true Analyte_6→predicted Analyte_5 и true Analyte_4→predicted Analyte_6.",
-        "- Pack_2 A→B: проверить переход распознавания с Analyte_1 на Analyte_2 по отдельным датам.",
+    def pooled_pair(pack: str, direction: str, variant: str, true_suffix: str, pred_suffix: str, column: str) -> int:
+        q = pairs[(pairs.scope.eq("pooled_oof")) & pairs.pack.eq(pack) & pairs.direction.eq(direction)
+                  & pairs.model.eq("SVC_RBF") & pairs.comparison_variant.eq(variant)
+                  & pairs.true_label.str.endswith("::" + true_suffix)
+                  & pairs.predicted_label.str.endswith("::" + pred_suffix)]
+        return int(q[column].sum()) if not q.empty else 0
+
+    def pooled_inbound(pack: str, direction: str, variant: str, pred_suffix: str, column: str) -> int:
+        q = pairs[(pairs.scope.eq("pooled_oof")) & pairs.pack.eq(pack) & pairs.direction.eq(direction)
+                  & pairs.model.eq("SVC_RBF") & pairs.comparison_variant.eq(variant)
+                  & pairs.predicted_label.str.endswith("::" + pred_suffix)]
+        return int(q[column].sum()) if not q.empty else 0
+
+    lines += ["## Проверка ранее замеченных сценариев", "",
+              "Считаются только off-diagonal ошибки; истинные/предсказанные классы разных Pack не смешиваются.", ""]
+    for variant in COMPARE:
+        lines.append(
+            f"- Pack_3 A→B, {variant}: ошибочные predictions в Analyte_6 "
+            f"{pooled_inbound('Pack_3','A_to_B',variant,'Analyte_6','baseline_count')}→"
+            f"{pooled_inbound('Pack_3','A_to_B',variant,'Analyte_6','variant_count')}; "
+            f"в Analyte_5 "
+            f"{pooled_inbound('Pack_3','A_to_B',variant,'Analyte_5','baseline_count')}→"
+            f"{pooled_inbound('Pack_3','A_to_B',variant,'Analyte_5','variant_count')}."
+        )
+        lines.append(
+            f"- Pack_3 B→A, {variant}: true Analyte_6→predicted Analyte_5 "
+            f"{pooled_pair('Pack_3','B_to_A',variant,'Analyte_6','Analyte_5','baseline_count')}→"
+            f"{pooled_pair('Pack_3','B_to_A',variant,'Analyte_6','Analyte_5','variant_count')}; "
+            f"true Analyte_4→predicted Analyte_6 "
+            f"{pooled_pair('Pack_3','B_to_A',variant,'Analyte_4','Analyte_6','baseline_count')}→"
+            f"{pooled_pair('Pack_3','B_to_A',variant,'Analyte_4','Analyte_6','variant_count')}."
+        )
+        q = recall[(recall.pack.eq("Pack_2")) & recall.direction.eq("A_to_B")
+                   & recall.model.eq("SVC_RBF") & recall.variant.eq(variant)]
+        by_class = q.groupby("class_label")[["support", "correct"]].sum() if not q.empty else pd.DataFrame()
+        if not by_class.empty:
+            a1 = by_class.loc["Pack_2::Analyte_1"] if "Pack_2::Analyte_1" in by_class.index else pd.Series({"support":0,"correct":0})
+            a2 = by_class.loc["Pack_2::Analyte_2"] if "Pack_2::Analyte_2" in by_class.index else pd.Series({"support":0,"correct":0})
+            lines.append(
+                f"- Pack_2 A→B, {variant}: pooled support/correct Analyte_1 "
+                f"{int(a1.support)}/{int(a1.correct)}, Analyte_2 {int(a2.support)}/{int(a2.correct)}; "
+                "доли и recall по каждому fold находятся в per_fold_class_recall.csv."
+            )
+    lines += ["",
         "", "## Ограничения", "",
         "- Pooled OOF recall/counts — суммы по sample, а не средние per-fold recall.",
         "- На Pack приходится только 2–4 date folds; устойчивость остаётся exploratory.",
@@ -496,8 +544,13 @@ def main() -> int:
     if errors:
         (out / "report.md").write_text(build_report(enriched, metrics, checks, recon,
             pd.DataFrame(), pd.DataFrame(), pd.DataFrame(), pd.DataFrame()) if False else
-            "# EXP-010 — BLOCKED\n\nIntegrity checks failed; no comparisons were built.\n\n" +
-            checks[checks.status.eq("ERROR")].to_markdown(index=False) + "\n", encoding="utf-8")
+            "# EXP-010 — BLOCKED\\n\\nIntegrity checks failed; no comparisons were built.\\n\\n" +
+            "| Check | Pack | Fold | Direction | Variant | Model | Details |\\n" +
+            "|---|---|---|---|---|---|---|\\n" +
+            "\\n".join(
+                f"| {r.check_id} | {r.pack} | {r.fold_id} | {r.direction} | {r.variant} | {r.model} | {str(r.details).replace('|', '/')} |"
+                for r in checks[checks.status.eq("ERROR")].itertuples(index=False)
+            ) + "\\n", encoding="utf-8")
         print(f"Integrity errors: {errors}; comparisons blocked. Results: {out}", file=sys.stderr)
         return 1
     recall, dist, transitions, pairs = analyze(enriched, classes)
