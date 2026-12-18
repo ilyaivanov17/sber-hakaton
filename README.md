@@ -44,6 +44,8 @@ ExtraTrees улучшил A→B на 12/12 outer folds; B→A неоднород
 - способ построения hidden test и точное агрегирование BACC;
 - требуемый формат submission и ограничения на preprocessing/inference.
 
+Локальная среда PyTorch подготовлена: Python 3.12.1, PyTorch 2.16.0+cu135, NumPy 2.5.5, CUDA 13.5 и RTX 3060; GPU-вычисление проверено. Feature cache проверен: 2 439 измерений, 12 folds, пропущенных sample_id нет. Runner `scripts/mox_exp012_pytorch.py` и unit tests добавлены; локальные compile/tests и one-fold smoke-test ещё ожидают выполнения.
+
 Реконструированный `src/preprocessing.py` ещё не сверен с оригинальным `example_run.ipynb`/transform code. Официальный split/scoring и правила target-data также требуют уточнения. Поэтому текущие метрики остаются исследовательскими. Target adaptation пока не используем. См. [официальные документы](docs/official/README.md), [статус проекта](docs/PROJECT_STATUS.md), [контекст](docs/PROJECT_CONTEXT.md) и [handoff](docs/CHATGPT_HANDOFF.md).
 
 ## Структура
