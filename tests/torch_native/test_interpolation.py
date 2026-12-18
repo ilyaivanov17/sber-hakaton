@@ -98,6 +98,10 @@ class TestNotAKnotCubicSpline(unittest.TestCase):
 
 
 class TestTemperatureGridInterpolation(unittest.TestCase):
+    def test_minimum_interpolation_points_cannot_be_lowered_below_cubic_requirement(self) -> None:
+        with self.assertRaisesRegex(PreprocessingSpecError, "integer >= 4"):
+            PreprocessingSpec(interpolation_min_points=3)
+
     def test_resistance_domain_interpolates_then_converts_to_conductance(self) -> None:
         temperature = torch.tensor([0.0, 1.0, 2.0, 3.0, 4.0, 5.0], dtype=torch.float64)
         resistance = torch.stack([100.0 + 10.0 * temperature.pow(2) for _ in range(17)])
