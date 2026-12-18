@@ -122,8 +122,8 @@
 - проверки feature sample/batch: shape, float32, finite values, binary mask rows 17/35;
 - Pack-scoped label encoding ровно для шести классов, int64;
 - source-TRAIN-only normalizer с valid-mask filtering, float64 reductions, float32 state, scale fallback 1 для постоянного канала, неизменными masks и нулями на invalid positions;
-- confusion matrix, Balanced Accuracy, macro precision/recall на torch tensors;
-- AST guard для запрещённых импортов и NumPy bridge calls в runtime package и его tests.
+- confusion matrix, Balanced Accuracy, macro precision/recall на torch tensors; накопление counts сделано через equality + integer sum, без CUDA torch.bincount;
+- AST guard запрещает NumPy bridges и bincount в runtime package и его tests.
 
 ### Acceptance criteria
 
