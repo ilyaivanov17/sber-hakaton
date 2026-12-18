@@ -31,6 +31,16 @@ from src.torch_native.folds import (
     FoldPlan,
     read_fold_assignments,
 )
+from src.torch_native.dataset import (
+    SourceTrainBatch,
+    TargetTestBatch,
+    load_source_train_batch,
+    load_target_test_batch,
+)
+from src.torch_native.inference import (
+    TransferInferenceResult,
+    run_transfer_inference,
+)
 from src.torch_native.model import (
     DEFAULT_DROPOUT,
     HIDDEN_FEATURES,
@@ -77,6 +87,9 @@ __all__ = [
     "SIGNAL_ROWS",
     "ClassificationMetrics",
     "FoldPlan",
+    "SourceTrainBatch",
+    "TargetTestBatch",
+    "TransferInferenceResult",
     "NormalizerState",
     "apply_normalizer",
     "build_confusion_matrix",
@@ -87,6 +100,9 @@ __all__ = [
     "load_sensor_tensor",
     "read_feature_manifest",
     "read_fold_assignments",
+    "load_source_train_batch",
+    "load_target_test_batch",
+    "run_transfer_inference",
     "predict_classes",
     "train_source_model",
     "load_training_checkpoint",
