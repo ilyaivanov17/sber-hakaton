@@ -15,6 +15,17 @@ from src.torch_native.metrics import (
     build_confusion_matrix,
     compute_classification_metrics,
 )
+from src.torch_native.io import (
+    CACHE_SCHEMA_VERSION,
+    MANIFEST_FIELDS,
+    load_sensor_from_manifest,
+    load_sensor_tensor,
+    read_feature_manifest,
+    save_sensor_tensor,
+    sensor_feature_relative_path,
+    validate_feature_manifest_rows,
+    write_feature_manifest,
+)
 from src.torch_native.normalization import (
     NormalizerState,
     apply_normalizer,
@@ -22,8 +33,10 @@ from src.torch_native.normalization import (
 )
 
 __all__ = [
+    "CACHE_SCHEMA_VERSION",
     "CLASS_COUNT",
     "INPUT_SHAPE",
+    "MANIFEST_FIELDS",
     "MASK_ROWS",
     "SIGNAL_ROWS",
     "ClassificationMetrics",
@@ -33,6 +46,13 @@ __all__ = [
     "compute_classification_metrics",
     "encode_labels",
     "fit_normalizer",
+    "load_sensor_from_manifest",
+    "load_sensor_tensor",
+    "read_feature_manifest",
+    "save_sensor_tensor",
+    "sensor_feature_relative_path",
+    "validate_feature_manifest_rows",
+    "write_feature_manifest",
     "validate_feature_batch",
     "validate_feature_sample",
     "validate_label_tensor",
