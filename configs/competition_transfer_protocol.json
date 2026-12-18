@@ -1,0 +1,63 @@
+{
+  "experiment_id": "competition_transfer_7class_v1",
+  "description": "Competition-oriented zero-shot cross-sensor protocol based on organizer clarifications from 2026-12-18. This is distinct from historical six-class EXP-001..013.",
+  "seed": 42,
+  "class_mode": "pack_scoped",
+  "classes": [
+    "air",
+    "Analyte_1",
+    "Analyte_2",
+    "Analyte_3",
+    "Analyte_4",
+    "Analyte_5",
+    "Analyte_6"
+  ],
+  "control_run_types": [],
+  "exclude_dates_from_primary_cv": {
+    "Pack_4": [
+      "2026-10-22"
+    ]
+  },
+  "source_validation": {
+    "method": "leave_one_acquisition_date_out",
+    "group_key": "measurement_date",
+    "scope": "within_pack",
+    "purpose": "source_sensor_only_inner_validation_and_diagnostics",
+    "target_sensor_data_used": false,
+    "require_all_classes_in_train_and_validation": true
+  },
+  "transfer_evaluation": {
+    "method": "paired_cross_sensor_zero_shot",
+    "directions": [
+      "A_to_B",
+      "B_to_A"
+    ],
+    "target_sensor_data_used_during_fit": false,
+    "target_labels_used_during_fit": false,
+    "target_adaptation": "disabled",
+    "target_test_pairing": "each target TEST measurement is synchronized with a source-sensor TRAIN measurement; pair identity is used only for evaluation alignment and is not passed to the model",
+    "paired_target_measurements_used_for_training": false,
+    "unpaired_source_measurements": "permitted for source-only training, but excluded from paired target evaluation",
+    "unpaired_target_measurements": "excluded from primary paired transfer evaluation"
+  },
+  "primary_metric": "balanced_accuracy",
+  "metric_class_count": 7,
+  "aggregation": {
+    "status": "pending_organizer_clarification",
+    "required_reporting": "report each Pack and each transfer direction separately; do not publish one aggregate score until the four experiment definitions and aggregation rule are confirmed"
+  },
+  "pairing": {
+    "source": "strict one-to-one synchronization candidate pairs in reports/strict_sync",
+    "status": "candidate mapping; organizer has confirmed synchronized testing in principle but has not explicitly approved each exp-pair mapping",
+    "unmatched_records": "do not use as target TEST; optional source-only training in a separate reported variant"
+  },
+  "preprocessing": {
+    "implementation": "reconstruct from tracked text description using PyTorch",
+    "original_notebook_or_transform_code": "not planned to be provided by organizers",
+    "compensation_sign": "unresolved; do not guess"
+  },
+  "inference_environment": {
+    "must_run_locally_without_internet": true,
+    "external_training_compute_allowed": true
+  }
+}
