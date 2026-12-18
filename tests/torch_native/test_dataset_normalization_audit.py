@@ -6,7 +6,10 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from scripts.inspect_torch_normalized_csv import audit_full_dataset
+from scripts.inspect_torch_normalized_csv import (
+    audit_full_dataset,
+    render_full_audit_markdown,
+)
 
 
 class TestFullDatasetNormalizationAudit(unittest.TestCase):
@@ -186,6 +189,12 @@ class TestFullDatasetNormalizationAudit(unittest.TestCase):
             self.assertTrue(report["readiness"]["all_accepted_files_normalized"])
             self.assertTrue(report["readiness"]["all_row_accounting_checks_pass"])
             self.assertEqual(report["manifest"]["accepted_inventory_files_matched_to_manifest"], 1)
+
+            markdown = render_full_audit_markdown(report)
+            self.assertIn("## 1. Общая статистика", markdown)
+            self.assertIn("## 5. Покрытие каналов R1–R17", markdown)
+            self.assertIn("воздух", markdown)
+            self.assertIn("Accepted coverage", markdown)
 
             serialized = json.dumps(report, ensure_ascii=False)
             self.assertNotIn("987654.321", serialized)
