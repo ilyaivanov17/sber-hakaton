@@ -5,6 +5,7 @@ import unittest
 import torch
 
 from src.torch_native.contracts import (
+    CLASS_NAMES,
     encode_labels,
     validate_feature_batch,
     validate_feature_sample,
@@ -56,11 +57,11 @@ class TestTensorContracts(unittest.TestCase):
             validate_feature_batch(torch.stack((sample, sample)), sample_ids=["only-one"])
 
     def test_pack_scoped_label_encoding(self) -> None:
-        order = [f"Pack_2::Analyte_{index}" for index in range(1, 7)]
-        labels = [order[2], order[0], order[5]]
+        order = [f"Pack_2::{name}" for name in CLASS_NAMES]
+        labels = [order[2], order[0], order[6]]
         encoded = encode_labels(labels, order)
         self.assertEqual(encoded.dtype, torch.int64)
-        self.assertEqual(encoded.tolist(), [2, 0, 5])
+        self.assertEqual(encoded.tolist(), [2, 0, 6])
 
     def test_label_encoding_rejects_unknown_and_duplicate_classes(self) -> None:
         with self.assertRaises(ValueError):
