@@ -9,7 +9,7 @@ from datetime import date
 from pathlib import Path
 from typing import Any
 
-from src.torch_native.contracts import CLASS_COUNT
+from src.torch_native.contracts import CLASS_COUNT, pack_class_order
 from src.torch_native.io import validate_feature_manifest_rows
 
 
@@ -202,10 +202,13 @@ def read_fold_assignments(
             raise ValueError(
                 f"Fold {fold_id!r} must contain non-empty TRAIN and TEST partitions."
             )
-        if len(set(train_class_labels)) != CLASS_COUNT:
+        expected_classes = set(pack_class_order(pack))
+        if set(train_class_labels) != expected_classes:
+            missing = sorted(expected_classes - set(train_class_labels))
+            unexpected = sorted(set(train_class_labels) - expected_classes)
             raise ValueError(
-                f"Fold {fold_id!r} TRAIN must contain exactly {CLASS_COUNT} "
-                "distinct Pack-scoped classes."
+                f"Fold {fold_id!r} TRAIN class coverage mismatch; "
+                f"missing={missing}, unexpected={unexpected}."
             )
 
         plans.append(
