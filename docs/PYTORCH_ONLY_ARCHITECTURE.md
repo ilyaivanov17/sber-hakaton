@@ -220,7 +220,7 @@ Feature manifest содержит следующие обязательные к
 - Model and normalizer are moved to the explicitly requested device after validation; model is returned in eval mode.
 - Save writes a temporary file in the destination directory and atomically replaces the target. Existing file overwrite is prohibited by default.
 - This is an inference artifact, not a resumable training snapshot: optimizer state is deliberately absent. Checkpoint stores only aggregate epoch history.
-- 12 synthetic tests cover round-trip predictions/state, direct weights_only load, overwrite policy, identity mismatch, schema/payload/tensor corruption and CUDA round-trip. Local user compile/unit test confirmation is pending.
+- 13 synthetic tests cover round-trip predictions/state, direct weights_only load, validation-history round-trip, overwrite policy, identity mismatch, schema/payload/tensor corruption and CUDA round-trip. Local user compile/unit test confirmation is pending.
 
 
 
