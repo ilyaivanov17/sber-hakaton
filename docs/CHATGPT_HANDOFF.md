@@ -73,14 +73,16 @@
 - Fallbacks EXP-013: Pack_2 — 4 runs из-за недостатка inner acquisition dates; Pack_4 — 4 runs на датах 2026-10-20/21 из-за fallback_inner_channel_selection_failed:ValueError. Точная причина ValueError не записана; не угадывать.
 - EXP-013 smoke, focused tests (4/4), py_compile и полный CUDA-run подтверждены пользователем.
 - Raw/sample-level файлы остались локальными; в GitHub есть только 8 разрешённых агрегированных файлов.
-- Инженерная миграция: PT-001, PT-002 и PT-003 завершены и локально проверены (37/37 focused tests, включая CUDA).
+- Инженерная миграция: PT-001, PT-002, PT-003 завершены и локально проверены. Для PT-003 пользователь подтвердил 37/37 focused tests, включая все 3 тогдашних CUDA-specific tests.
 - PT-004 preprocessing parity остаётся BLOCKED: official reference; не угадывать segmentation/filter/interpolation/conductance/compensation.
-- PT-005A реализован в exp011-model-development: folds.py/FoldPlan читает только metadata CSV, проверяет date/Pack/cohort integrity и не экспонирует TEST labels. Добавлено 12 synthetic tests; локальная py_compile/unit проверка PT-005A пока не выполнялась пользователем.
+- PT-005A fold-plan integrity завершён: folds.py читает metadata CSV без .pt tensors; сверяет date/Pack/cohort, проверяет TEST exactly once и TRAIN class coverage; FoldPlan не содержит TEST labels. Пользователь подтвердил py_compile и **49/49 tests OK** в Windows CMD (Python 3.12 / PyTorch 2.16.0+cu135, CUDA=True), включая все 3 CUDA-specific tests.
+- PT-005B реализован, но пользовательская проверка ожидается: model.py содержит single-sensor MLP 3600→128→64→6 с GELU и dropout 0.20; predict_classes() принимает один sensor tensor и не принимает labels/парный сенсор. Добавлено 8 synthetic model tests: forward/contract, optimizer update, prediction, determinism и CUDA smoke.
+- После PT-005B общий focused suite должен содержать **57 tests**, включая 4 CUDA-specific tests при доступной CUDA. Py_compile и tests для model.py ещё не выполнялись пользователем.
 - Старый локальный untracked clutter не трогать.
 
 СЛЕДУЮЩИЙ ПРИОРИТЕТ:
-1. В Windows CMD выполнить git pull --ff-only после fix commit a96c33b, повторить py_compile и python -m unittest discover -s tests\torch_native -v; подтвердить 49/49 tests. Предыдущий запуск: py_compile passed, 48 tests passed и 1 test-fixture error; не считать suite закрытым до retest. Не запускать повторно старые EXP-012/013.
-2. Если PT-005A пройдёт, закрыть fold-plan contract и перейти к PT-005B: минимальный PyTorch source-only train/inference scaffold с синтетическими tensors, безопасным source TRAIN, нормализацией, deterministic settings и single-sensor inference. Реальный feature run остаётся зависимым от PT-004 parity.
+1. В Windows CMD выполнить git pull --ff-only, py_compile для src\torch_native\model.py, src\torch_native\__init__.py и tests\torch_native\test_model.py; затем python -m unittest discover -s tests\torch_native -v. Ожидается 57/57 tests в CUDA-enabled среде (4 CUDA-specific tests).
+2. Если PT-005B пройдёт, закрыть model contract. Следующая подзадача PT-005C — source-only training loop и checkpoint schema на синтетических данных; не запускать реальные features до разрешения PT-004 parity.
 3. PT-004 всё ещё заблокирован: запросить у организаторов оригинальный example_run.ipynb/transform code и точные ответы по segmentation, filtering, interpolation, conductance, compensation sign/order и PyTorch-only compliance. Не повторять локальный поиск notebook в уже проверенных каталогах без новых указаний.
 4. После получения reference выполнить ограниченный parity audit; не менять production path до отчёта о расхождениях и отдельного решения.
 
