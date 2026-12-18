@@ -2,12 +2,12 @@
 
 ## Инженерное обновление PyTorch-only preprocessing (18.12.2026)
 
-- PT-004A: пользователь подтвердил focused suite **124/124 tests OK**.
-- PT-004B: пользователь сообщил focused suite **139/139 tests OK** после добавления Butterworth filter. Отдельный `py_compile` log для этого прогона не приложен.
-- PT-004C: опубликована torch-native cubic interpolation reconstruction (`not_a_knot`), добавлены 19 synthetic tests; локальная проверка ожидается.
-- Неоднозначные `interpolation_domain`, `monotonicity_policy`, filter policies и `compensation_direction` не получают production defaults: runtime fail-closed сохраняется.
-- Raw CSV reader/repair, end-to-end feature builder, real-data cache и preprocessing parity не готовы. Исторические результаты/кеши и `src/preprocessing.py` не менялись.
-- Единственная точка правды по следующей инженерной задаче: [WORK_PLAN_PYTORCH_ONLY.md](WORK_PLAN_PYTORCH_ONLY.md).
+- PT-004A/B/C: пользователь подтвердил focused suites **124/124**, **139/139** и **158/158 tests OK**; для PT-004C отдельно подтверждён `py_compile`.
+- PT-004D: добавлены strict Standard Library CSV reader, raw header validation, public exports, 20 synthetic tests и metadata-only inventory CLI. Локальные compile/tests/inventory ожидаются.
+- Reader сохраняет исходные строки и не делает numeric conversion, сортировки, deduplication или эвристического восстановления UserLabel. `strict_known_repairs` не реализован без точных organizer rules.
+- Неоднозначные `interpolation_domain`, `monotonicity_policy`, filter policies, `compensation_direction` и empty-channel semantics не получают production defaults: runtime fail-closed сохраняется.
+- Raw-row normalization, end-to-end feature builder, real-data cache и preprocessing parity не готовы. Исторические результаты/кеши и `src/preprocessing.py` не менялись.
+- Следующий шаг: один локальный compile + focused-suite прогон, затем metadata-only inventory реальных CSV. Единственная точка правды: [WORK_PLAN_PYTORCH_ONLY.md](WORK_PLAN_PYTORCH_ONLY.md).
 
 **Дата актуализации:** 18.12.2026  
 **Рабочая ветка эксперимента:** exp011-model-development; полный EXP-013 опубликован commit ce5d327.  
