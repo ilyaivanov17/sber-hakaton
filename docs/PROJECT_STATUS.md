@@ -406,7 +406,7 @@ Compared with EXP-011 baseline_full ExtraTrees, the PyTorch MLP does not show a 
 Detailed protocol and class-wise review: [EXP-012](../experiments/exp012_pytorch_source_only.md#14-полный-12-fold-запуск-и-review-результатов-18122026). Aggregate reports: reports/exp012_pytorch_source_only/.
 
 
-## 21. EXP-013 — PyTorch source-only top-2 channel selection (протокол добавлен, запуск ожидается)
+## 21. EXP-013 — PyTorch source-only top-2 channel selection (исторический checkpoint до full run)
 
 Гипотеза основана на EXP-009: source-TRAIN-only выбор двух физических каналов на каждую фазу дал небольшой прирост cross-sensor SVC BA в 6 из 8 сочетаний Pack × направление. EXP-012 использовал все 17 каналов на каждой фазе. Проверяется, снизит ли top-2 вход переобучение MLP на сенсор-специфичные признаки.
 
@@ -420,7 +420,9 @@ Detailed protocol and class-wise review: [EXP-012](../experiments/exp012_pytorch
 **Статус проверки на 18.12.2026:** файлы добавлены в рабочую ветку; локальные py_compile, focused tests, CUDA smoke и full 12-fold run ещё не подтверждены. До результатов EXP-013 не считать улучшением. После полного прогона сравнить per-fold и per-class показатели с EXP-012 по тем же folds, отдельно для A→B и B→A; Pack_2 fallback анализировать отдельно.
 
 
-### EXP-013 smoke-test checkpoint (18.12.2026)
+### EXP-013 smoke-test checkpoint (18.12.2026; историческая запись до полного запуска)
+
+Этот checkpoint superseded разделом 22 ниже. Полный run и review завершены.
 
 Runner compilation succeeded, four focused tests passed, and one-fold CUDA smoke completed with 4 metric rows and 0 fold errors. Full 12-fold evaluation remains pending. Do not infer model-quality improvement from this smoke-test.
 
