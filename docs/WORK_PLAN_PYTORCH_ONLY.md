@@ -69,7 +69,7 @@
 | 2 | Реализовать базовые численные примитивы на PyTorch: contracts, source-TRAIN-only normalization, BA/macro metrics, confusion matrix | **DONE** | Пользователь подтвердил py_compile и 23/23 tests в Python 3.12 / PyTorch 2.16.0+cu135; оба CUDA-теста реально прошли |
 | 3 | Реализовать metadata CSV и sensor-isolated `.pt` storage/loader | **DONE** | Пользователь подтвердил `py_compile` и 37/37 focused tests в Windows venv (Python 3.12 / PyTorch 2.16.0+cu135, CUDA=True), включая все 3 CUDA-specific tests; старый NPZ cache не затронут |
 | 4 | Реализовать preprocessing на PyTorch в отдельном модуле: segmentation, temperature filtering, interpolation, conductance, compensation, masks | **BLOCKED: official reference** | Получен оригинальный notebook/transform code или письменное достаточно точное описание; проведён parity audit промежуточных результатов |
-| 5 | Собрать новый source-only PyTorch train/validation/inference runner без NumPy-мостов | **IN PROGRESS (PT-005B)** | Model contract и синтетический train/inference smoke; далее training orchestration и checkpoint contract |
+| 5 | Собрать новый source-only PyTorch train/validation/inference runner без NumPy-мостов | **IN PROGRESS (PT-005C1)** | Source-only training loop; далее safe checkpoint schema/load-save и интеграция fold/dataset/inference |
 | 6 | Проверить воспроизводимость и качество после parity | **BLOCKED: stages 4–5** | Unit/smoke/full checks; контроль метрик на одинаковых folds; per-Pack/per-direction/per-class review; отчёт о различиях |
 | 7 | Подготовить финальную сборку и документацию сдачи | NOT STARTED | Чистая установка, локальный запуск, зафиксированные версии/seeds/configs, модельные артефакты и отчёт |
 
@@ -77,48 +77,52 @@
 
 ## 5. Текущая задача
 
-**ID:** PT-005B  
-**Этап:** 5 — source-only PyTorch train/validation/inference runner  
+**ID:** PT-005C1
+**Этап:** 5 — source-only PyTorch train/validation/inference runner
 **Статус:** IMPLEMENTED; USER VERIFICATION PENDING
 
 ### Основание
 
-PT-005A (fold-plan integrity) завершён и локально проверен: py_compile без ошибок, focused suite 49/49 OK в Windows venv, включая 3 CUDA-specific tests.
+PT-005A (fold-plan integrity) и PT-005B (single-sensor MLP contract) реализованы и локально проверены пользователем:
+- PT-005A: py_compile passed; 49/49 tests OK.
+- PT-005B: py_compile passed; 57/57 tests OK, включая 4 CUDA-specific tests.
 
-PT-004 (raw-signal preprocessing) остаётся **BLOCKED: official reference**. PT-005B не использует raw sensor CSV или существующий feature cache: модель проверяется только на синтетических tensors, чтобы безопасно развивать ML-инфраструктуру независимо от parity.
+PT-004 (raw-signal preprocessing) остаётся **BLOCKED: official reference**. PT-005C1 работает только с готовыми synthetic tensors и не читает raw CSV, старый NPZ cache или реальные features.
 
-### Цель PT-005B
+### Цель PT-005C1
 
-Выделить минимальную single-sensor MLP-модель в независимый PyTorch-only runtime package и проверить базовый forward/backward/inference contract на синтетических данных. Это архитектурный port baseline EXP-012, не новый model sweep и не оценка transfer quality.
+Добавить компактный source-only training loop для MLP. Функция получает source TRAIN и, опционально, внутреннюю validation выборку; outer TEST в API отсутствует.
 
-### Контракт модели
+### Контракт training loop
 
-- Вход: один готовый feature batch torch.float32 [N, 36, 100]; модель не принимает пару A/B.
-- Архитектура: flatten 3 600 → Linear(128) → GELU → Dropout(0.20) → Linear(64) → GELU → Dropout(0.20) → Linear(6).
-- Dropout можно задать при создании модели; значение должно быть конечным и находиться в [0, 1). Перебор архитектур/параметров не добавлялся.
-- Forward проверяет существующий feature contract и возвращает конечные logits torch.float32 [N, 6].
-- Модель не выполняет preprocessing или нормализацию. Статистики должны быть fit только на source TRAIN с fit_normalizer() и применены вызывающим кодом до forward.
-- predict_classes(model, features) получает только один sensor tensor, не принимает labels/второй сенсор, переключает model в eval на время inference и восстанавливает исходный train/eval mode.
-- Вход inference должен быть на том же device, что и параметры модели; скрытой передачи между CPU/CUDA нет.
+- TrainingConfig валидирует epochs, batch size, learning rate, weight decay, dropout, patience, min_delta и seed.
+- Вход source TRAIN: один сенсорный batch [N,36,100] и int64 labels [N]. Все шесть Pack-scoped classes обязательны.
+- Normalizer fit выполняется исключительно на source_train_features. Validation преобразуется тем же state; validation не участвует в fit normalizer.
+- Class weights считаются по source_train_labels через Torch equality/reduction, без bincount/NumPy.
+- AdamW + CrossEntropyLoss; batch order строится отдельным seeded torch.Generator. При одинаковой среде, device и seed synthetic CPU run проверяет точное повторение параметров/истории.
+- При inner validation используется только validation Balanced Accuracy для early stopping и выбора best epoch. Validation labels обязаны содержать все шесть классов; если validation не передана, выполняется ровно max_epochs без early stopping.
+- Функция принимает только source TRAIN и optional inner validation. В ней нет аргументов outer TEST, target features или target labels.
+- Результат возвращает модель в eval mode, source-TRAIN NormalizerState, Pack/class/sensor/preprocessing metadata, TrainingConfig, epoch history и best epoch.
+- Training не выполняет preprocessing, не загружает файлы и не сериализует checkpoint.
 
 ### Изменённые файлы
 
-- src/torch_native/model.py — MLPClassifier, архитектурный контракт и predict_classes().
-- src/torch_native/__init__.py — публичный экспорт model API.
-- tests/torch_native/test_model.py — 8 синтетических tests: logits contract, input validation, dropout validation, prediction/mode restoration, one-step optimizer update, repeatable initialization и CUDA forward/backward/inference.
+- src/torch_native/training.py — TrainingConfig, EpochRecord, TrainingResult, train_source_model().
+- src/torch_native/__init__.py — публичный export API.
+- tests/torch_native/test_training.py — 11 synthetic tests на fixed-epoch fit, train-only normalization, validation early stopping, Pack/classes, repeatability, inference и негативные конфигурации.
 
 ### Границы текущей задачи
 
-- Это unit/synthetic smoke, не полноценный training runner.
-- Не реализованы inner CV, early stopping, checkpoint serialization, CLI, real-cache dataset loading или official preprocessing.
-- Не делаются выводы о BA/transfer и не запускаются EXP-012/013 повторно.
-- PT-004 parity и официальные правила target-data остаются отдельными блокерами до real-data run.
+- Это training primitive, а не end-to-end fold runner.
+- Не реализованы checkpoint save/load, inner fold orchestration, real .pt dataset loading, CLI или report writer.
+- Не выполняются реальные MOX training runs и не делаются выводы по BA/transfer.
+- PT-004 parity и official target-data policy остаются отдельными блокерами перед real-data evaluation.
 
 ### Локальная проверка
 
-Новая реализация опубликована в GitHub; GitHub source review и локальные пользовательские py_compile/unit tests ещё не выполнены. При добавлении 8 model tests focused suite должен содержать 57 tests; в CUDA-enabled среде ожидается выполнение всех 4 CUDA-specific tests.
+GitHub source review выполнен. Пользовательские py_compile/unit tests для training.py и новых 11 tests ещё не запускались. После добавления ожидается 68 focused tests; в CUDA-enabled среде — 4 CUDA-specific tests.
 
-**Следующий шаг:** выполнить git pull --ff-only, py_compile для model module/tests/exports и python -m unittest discover -s tests\torch_native -v; ожидаемый результат — 57/57 OK.
+**Следующий шаг:** выполнить git pull --ff-only, py_compile для training.py, __init__.py и test_training.py, затем python -m unittest discover -s tests\torch_native -v; ожидается 68/68 OK.
 
 ## 5.1. Закрытая задача PT-003
 
@@ -194,6 +198,28 @@ Untracked user files observed before pull (`git`, `py`, local reports, predictio
 
 PT-005A не подтверждает official split approval и не меняет блокировку PT-004.
 
+## 5.4. Закрытая задача PT-005B
+
+**Этап:** 5 — single-sensor MLP model contract
+**Статус:** DONE — реализация и локальная проверка подтверждены пользователем.
+
+### Реализация
+
+- src/torch_native/model.py: MLPClassifier, архитектура 3600 → 128 → 64 → 6, GELU, Dropout 0.20; predict_classes() для одного сенсора.
+- tests/torch_native/test_model.py: 8 synthetic tests.
+- Модель валидирует feature contract, возвращает конечные logits [N,6], не принимает парный сенсор или labels для inference и восстанавливает исходное train/eval state после prediction.
+- Нормализация и preprocessing в модели отсутствуют; вызывающий код обязан применять source-TRAIN-only normalizer.
+- Один synthetic AdamW/CrossEntropy optimizer step проверяет backward, finite gradients и обновление весов.
+
+### Фактическая проверка пользователя
+
+Пользователь подтвердил в Windows CMD (Python 3.12 / PyTorch 2.16.0+cu135, CUDA=True):
+- py_compile для __init__.py, model.py и test_model.py завершился без ошибок.
+- Полный focused suite: 57 tests, OK.
+- Все 4 CUDA-specific tests прошли, включая MLP forward/backward/inference на CUDA.
+
+Synthetic model tests не являются real-data smoke, training evaluation или подтверждением preprocessing parity.
+
 ## 6. Предварительный эскиз архитектуры
 
 Детальная и актуальная спецификация модулей, API и тестов находится в [PYTORCH_ONLY_ARCHITECTURE.md](PYTORCH_ONLY_ARCHITECTURE.md). Эскиз ниже сохранён как краткая схема; при расхождении приоритет у отдельной спецификации.
@@ -201,16 +227,15 @@ PT-005A не подтверждает official split approval и не меняе
 ```text
 src/torch_native/
     __init__.py
-    contracts.py
-    model.py             # single-sensor MLP model contract
-    folds.py            # validated Pack-scoped date-fold plan; no TEST labels exposed       # shape/dtype/schema validation
+    contracts.py       # shape/dtype/schema validation
+    folds.py            # validated Pack-scoped date-fold plan; no TEST labels exposed
+    model.py            # single-sensor MLP model contract
     io.py              # stdlib CSV/JSON input and metadata
     preprocessing.py   # torch-only signal operations (after parity spec)
     normalization.py   # source-TRAIN-only statistics
     metrics.py         # BA, macro precision/recall, confusion matrix
     dataset.py         # tensor dataset / .pt serialization
-    model.py           # PyTorch model definition
-    training.py        # train/validation loop
+    training.py        # source-only train/validation loop
     inference.py       # single-sensor inference
 
 tests/torch_native/
@@ -269,3 +294,6 @@ tests/torch_native/
 
 | 18.12.2026 | PT-005A user verification | Пользователь повторил py_compile и focused unittest после исправления test fixture | Windows CMD; Python 3.12 / PyTorch 2.16.0+cu135; py_compile без ошибок; 49/49 tests OK, включая 12 fold tests и 3 CUDA-specific tests | DONE; следующий шаг PT-005B: single-sensor MLP model contract |
 | 18.12.2026 | PT-005B implementation | Добавлены src/torch_native/model.py, exports и 8 synthetic model tests: forward, validation, one-step train, prediction, determinism, CUDA | GitHub source review; пользовательские py_compile/unit tests ещё не запускались | IMPLEMENTED; user verification pending; следующий шаг — локальная проверка полного focused suite (57 tests) |
+
+| 18.12.2026 | PT-005B user verification | Пользователь выполнил py_compile для model.py/exports/tests и полный focused unittest после pull | Windows CMD; Python 3.12 / PyTorch 2.16.0+cu135; py_compile без ошибок; **57/57 tests OK**, включая 4 CUDA-specific tests, в том числе CUDA MLP forward/backward/inference | DONE; следующий шаг PT-005C1: source-only training loop |
+| 18.12.2026 | PT-005C1 implementation | Добавлены src/torch_native/training.py, exports и 11 synthetic training tests: source-only normalizer/class weights, seeded batch order, optional validation-BA early stopping | GitHub source review; py_compile/unit tests для новых файлов ещё не запускались | IMPLEMENTED; user verification pending; следующий шаг — локальная проверка focused suite (68 tests) |
