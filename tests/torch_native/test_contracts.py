@@ -67,6 +67,8 @@ class TestTensorContracts(unittest.TestCase):
             encode_labels(["Pack_1::Analyte_1", "Pack_2::Analyte_1"], ["Pack_1::Analyte_1"])
         with self.assertRaises(ValueError):
             encode_labels(["a"], ["a", "a"])
+        with self.assertRaises(ValueError):
+            encode_labels(["a"], ["a"])
 
     def test_label_tensor_validates_range_and_required_classes(self) -> None:
         with self.assertRaises(ValueError):
