@@ -216,6 +216,28 @@ class TestFullDatasetNormalizationAudit(unittest.TestCase):
             self.assertFalse(report["readiness"]["all_accepted_files_normalized"])
             self.assertEqual(report["file_errors"][0]["status"], "normalization_error")
 
+
+    def test_detects_header_changed_since_bounded_inventory(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            data_root, inventory, manifest, protocol, _ = self._write_inputs(
+                Path(directory)
+            )
+            payload = json.loads(inventory.read_text(encoding="utf-8"))
+            payload["files"][0]["columns"][-1] = "R2_stale_inventory_name"
+            inventory.write_text(json.dumps(payload), encoding="utf-8")
+            report = self._audit(data_root, inventory, manifest, protocol, 1)
+            item = report["files"][0]
+            self.assertFalse(item["header_matches_inventory"])
+            self.assertIn("header_changed_since_inventory", item["flags"])
+            self.assertEqual(
+                report["inventory"]["files_with_header_changed_since_inventory"],
+                1,
+            )
+            self.assertEqual(
+                report["inventory"]["actual_header_schema_variant_count_from_full_pass"],
+                1,
+            )
+
     def test_duplicate_inventory_paths_are_rejected_before_processing(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             data_root, inventory, manifest, protocol, _ = self._write_inputs(
