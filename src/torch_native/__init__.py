@@ -2,10 +2,12 @@
 
 from src.torch_native.contracts import (
     CLASS_COUNT,
+    CLASS_NAMES,
     INPUT_SHAPE,
     MASK_ROWS,
     SIGNAL_ROWS,
     encode_labels,
+    pack_class_order,
     validate_feature_batch,
     validate_feature_sample,
     validate_label_tensor,
@@ -74,6 +76,7 @@ __all__ = [
     "CACHE_SCHEMA_VERSION",
     "CHECKPOINT_SCHEMA_VERSION",
     "CLASS_COUNT",
+    "CLASS_NAMES",
     "FOLD_ASSIGNMENT_FIELDS",
     "DEFAULT_DROPOUT",
     "EpochRecord",
@@ -96,6 +99,7 @@ __all__ = [
     "build_confusion_matrix",
     "compute_classification_metrics",
     "encode_labels",
+    "pack_class_order",
     "fit_normalizer",
     "load_sensor_by_reference",
     "load_sensor_from_manifest",
