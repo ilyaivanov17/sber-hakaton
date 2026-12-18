@@ -26,6 +26,11 @@ from src.torch_native.io import (
     validate_feature_manifest_rows,
     write_feature_manifest,
 )
+from src.torch_native.folds import (
+    FOLD_ASSIGNMENT_FIELDS,
+    FoldPlan,
+    read_fold_assignments,
+)
 from src.torch_native.normalization import (
     NormalizerState,
     apply_normalizer,
@@ -35,11 +40,13 @@ from src.torch_native.normalization import (
 __all__ = [
     "CACHE_SCHEMA_VERSION",
     "CLASS_COUNT",
+    "FOLD_ASSIGNMENT_FIELDS",
     "INPUT_SHAPE",
     "MANIFEST_FIELDS",
     "MASK_ROWS",
     "SIGNAL_ROWS",
     "ClassificationMetrics",
+    "FoldPlan",
     "NormalizerState",
     "apply_normalizer",
     "build_confusion_matrix",
@@ -49,6 +56,7 @@ __all__ = [
     "load_sensor_from_manifest",
     "load_sensor_tensor",
     "read_feature_manifest",
+    "read_fold_assignments",
     "save_sensor_tensor",
     "sensor_feature_relative_path",
     "validate_feature_manifest_rows",
