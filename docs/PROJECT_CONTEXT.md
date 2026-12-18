@@ -2,7 +2,7 @@
 
 **Назначение:** этот документ предназначен для быстрого восстановления контекста в новом чате. Он описывает не только то, что уже сделано, но и ограничения, из-за которых результаты пока нельзя считать окончательным решением.
 
-**Последняя сверка:** 18.12.2026; EXP-005–010 завершены и reviewed; EXP-011 full sklearn model-development run завершён и опубликован как исследовательский reference; EXP-012 перепроектирован как PyTorch source-only baseline в соответствии с технической средой хакатона.
+**Последняя сверка:** 18.12.2026; EXP-011 full sklearn model-development run опубликован как исторический research reference; EXP-012 PyTorch source-only baseline и EXP-013 PyTorch top-2 full runs завершены и reviewed. EXP-013 не улучшил transfer BA относительно EXP-012. Актуальный статус, сравнение и следующие шаги — в PROJECT_STATUS.md.
 **Репозиторий:** https://github.com/ilyaivanov17/sber-hakaton  
 **Основная ветка:** main
 
@@ -529,3 +529,30 @@ ExtraTrees с baseline_full улучшил A→B относительно SVC_RB
 - Повторяемость фиксируется по seed, версиям Python/PyTorch/NumPy, device и детерминированным настройкам. PyTorch предупреждает, что абсолютная воспроизводимость между релизами и CPU/GPU-платформами не гарантируется; сравнение повторов выполнять на одной версии/device.
 
 Официальный framework wording цитируется в [compliance audit](official/COMPLIANCE_AUDIT_2026-12-18.md); протокол EXP-012 находится в [experiments/exp012_pytorch_source_only.md](../experiments/exp012_pytorch_source_only.md).
+
+
+## 22. EXP-013 full run и актуальное решение (18.12.2026)
+
+EXP-013 PyTorch source-only top-2 полностью выполнен и опубликован в ветке exp011-model-development, commit ce5d327. Технический итог: 12/12 outer folds, 48 metric rows, 80 tuning records, 0 fold errors, CUDA на NVIDIA RTX 3060 Laptop GPU. Raw data, NPZ cache, predictions.csv и training_history.csv в GitHub не загружались.
+
+Средняя BA по всем outer folds:
+- A→B: 0.2110;
+- B→A: 0.2078;
+- A→A control: 0.3290;
+- B→B control: 0.3594.
+
+EXP-012 на тех же folds:
+- A→B: 0.2124;
+- B→A: 0.2100;
+- A→A control: 0.3326;
+- B→B control: 0.3637.
+
+Следовательно, top-2 не улучшил cross-sensor transfer. В 24 final source-model runs селектор всегда выбрал cooling R1/R2 и heating R1/R2. Pack_2 (4 model runs) использовал fallback из-за недостатка acquisition dates для inner CV. Pack_4 (4 runs, outer dates 2026-10-20 и 2026-10-21) использовал fallback_inner_channel_selection_failed:ValueError; точная первопричина не записана, потому что runner сохраняет только тип исключения.
+
+**Текущее решение:** EXP-013 оставить как отрицательный/нейтральный research result; не заменять им EXP-012 и не расширять широкий hyperparameter sweep. Следующий приоритет — получить оригинальный preprocessing notebook/transform code и официальные ответы по split/scoring, class mapping, target-data policy и inference scenario. До этого не менять src/preprocessing.py, baseline feature cache или применять target adaptation.
+
+Подробнее:
+- reports/exp013_pytorch_source_top2/report.md;
+- experiments/exp013_pytorch_source_top2.md;
+- docs/PROJECT_STATUS.md, раздел 22;
+- docs/CHATGPT_HANDOFF.md — актуальный рабочий промт для нового чата.
