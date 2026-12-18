@@ -87,6 +87,7 @@ Written locally to reports/exp008_channel_informativeness/:
 - exp008_class_pair_errors.csv
 - exp008_pack4_support.csv
 - exp008_oof_support_error.csv (additional support/error cross-tab)
+- exp008_oof_channel_error_diagnostic.csv (source-TRAIN class-centroid margin by channel for OOF samples; univariate diagnostic, not SVC attribution)
 - report.md
 
 No raw CSV, NPZ cache, full feature tensors or prediction dump is copied to the report directory or committed to GitHub. All generated EXP-008 CSV/report artifacts are ignored by .gitignore.
@@ -108,10 +109,13 @@ Full run with confusion/support tables:
 
     py scripts\mox_exp008_channel_informativeness.py --predictions reports\exp006_embargo_00\predictions.csv --out reports\exp008_channel_informativeness
 
-Expected full-data counts for this dataset: 2,439 measurements and 82,926 channel rows. The full fold-stability output should contain 12 × 4 × 2 × 2 × 17 = 3,264 rows. OOF confusion cell count depends on the class labels present per Pack/direction; fold prediction coverage should be checked.
+Expected full-data counts for this dataset: 2,439 measurements and 165,852 channel rows (2 sensors × 2 phases × 17 channels per measurement). The full fold-stability output should contain 12 total date folds × 2 phases × 2 sensors × 17 channels = 816 rows. OOF confusion cell count depends on observed labels per Pack/direction; prediction coverage should be checked.
 
 ## 10. Interpretation and next decision
 
 Do not automatically move to robust normalization, feature selection or domain adaptation. First inspect whether TRAIN-only channel ranks are stable, whether class overlap is intrinsically high, and whether errors concentrate in low target mask coverage. A candidate normalization experiment requires a separate protocol, source TRAIN-only fitted parameters, untouched date-fold TEST evaluation and confirmation that the required target-sensor information is legal/available at inference.
 
 All existing EXP-001–EXP-007 metrics remain unchanged. The preprocessing reconstruction still requires comparison with the official organizers' notebook.
+
+
+For channel-level OOF context, the optional channel-margin table compares each target TEST sample's one-channel median with class medians estimated on the source-side TRAIN fold only. Positive margin means the sample is closer to its true-class source median than to the nearest other-class median. Compare margins for correct and incorrect OOF predictions. This is a univariate diagnostic and must not be presented as attribution of the multivariate RBF SVC.

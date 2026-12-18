@@ -199,5 +199,52 @@ class Exp008ChannelInformativenessTests(unittest.TestCase):
         self.assertEqual(p2["target_min_phase_coverage_bin"], "75-100")
 
 
+
+    def test_oof_channel_margin_uses_source_train_centers_only(self):
+        from scripts.mox_exp008_channel_informativeness import build_oof_channel_error_diagnostics
+        rows = []
+        def add(sample_id, label, sensor, value):
+            rows.append({
+                "sample_id": sample_id, "pack": "Pack_1",
+                "class_label": f"Pack_1::{label}", "sensor": sensor,
+                "phase": "cooling", "channel": "R1",
+                "measurement_median": value, "valid_for_stats": True,
+            })
+        for sensor in ("A", "B"):
+            add("t1", "Analyte_1", sensor, 0.0)
+            add("t2", "Analyte_1", sensor, 0.1)
+            add("t3", "Analyte_2", sensor, 10.0)
+            add("t4", "Analyte_2", sensor, 10.1)
+        add("q1", "Analyte_1", "B", 0.05)
+        add("q2", "Analyte_1", "B", 9.9)
+        folds = pd.DataFrame([
+            {"fold_id": "fold_1", "pack": "Pack_1", "sample_id": sid, "split": split}
+            for sid, split in (("t1", "TRAIN"), ("t2", "TRAIN"),
+                               ("t3", "TRAIN"), ("t4", "TRAIN"),
+                               ("q1", "TEST"), ("q2", "TEST"))
+        ])
+        predictions = pd.DataFrame([
+            {"fold_id": "fold_1", "sample_id": "q1", "pack": "Pack_1",
+             "direction": "A_to_B", "model": "SVC_RBF",
+             "true_label": "Pack_1::Analyte_1", "predicted_label": "Pack_1::Analyte_1"},
+            {"fold_id": "fold_1", "sample_id": "q2", "pack": "Pack_1",
+             "direction": "A_to_B", "model": "SVC_RBF",
+             "true_label": "Pack_1::Analyte_1", "predicted_label": "Pack_1::Analyte_2"},
+        ])
+        import tempfile
+        from pathlib import Path
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "predictions.csv"
+            predictions.to_csv(path, index=False)
+            result = build_oof_channel_error_diagnostics(
+                pd.DataFrame(rows), folds, path, min_class_samples=2
+            )
+        row = result.iloc[0]
+        self.assertEqual(row["n_scored_measurements"], 2)
+        self.assertEqual(row["n_errors"], 1)
+        self.assertGreater(row["median_margin_correct"], 0.0)
+        self.assertLess(row["median_margin_errors"], 0.0)
+        self.assertTrue(bool(row["test_diagnostic_only"]))
+
 if __name__ == "__main__":
     unittest.main()

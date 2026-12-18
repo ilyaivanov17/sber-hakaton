@@ -393,6 +393,16 @@ def build_fold_stability(
         how="left",
         validate="many_to_one",
     )
+    agreement_rows = []
+    for key, part in result.groupby(["pack", "fold_id", "phase"], sort=True):
+        pivot = part.pivot(index="channel", columns="sensor", values="train_rank")
+        rho = pivot["A"].corr(pivot["B"], method="spearman") if {"A", "B"}.issubset(pivot.columns) else float("nan")
+        agreement_rows.append({
+            "pack": key[0], "fold_id": key[1], "phase": key[2],
+            "train_rank_spearman_A_vs_B": float(rho),
+        })
+    agreement_df = pd.DataFrame(agreement_rows)
+    result = result.merge(agreement_df, on=["pack", "fold_id", "phase"], how="left", validate="many_to_one")
     result["rank_stability_scope"] = "TRAIN_only; TEST metrics are diagnostic only"
     return result.sort_values(["pack", "fold_id", "phase", "sensor", "train_rank", "channel"])
 
@@ -520,13 +530,139 @@ def build_oof_tables(
     return confusion_df, pair_df, pd.DataFrame(support_rows)
 
 
+def build_oof_channel_error_diagnostics(
+    feature_df: pd.DataFrame,
+    folds_df: pd.DataFrame,
+    predictions_path: Path,
+    min_class_samples: int = DEFAULT_MIN_CLASS_SAMPLES,
+) -> pd.DataFrame:
+    """Compare OOF target values to source-TRAIN class medians, one channel at a time.
+
+    This is a fold-aware univariate diagnostic, not an attribution of the fitted
+    RBF SVC. Source class centres are estimated only from each fold's TRAIN set.
+    """
+    predictions = read_csv(
+        predictions_path,
+        {"fold_id", "sample_id", "pack", "direction", "model", "true_label", "predicted_label"},
+        "OOF predictions for channel diagnostics",
+    )
+    predictions = predictions[predictions["model"].eq("SVC_RBF")].copy()
+    if predictions.empty:
+        raise ValueError("OOF predictions contain no SVC_RBF rows for channel diagnostics.")
+    duplicate_key = ["sample_id", "pack", "direction", "model"]
+    if predictions.duplicated(duplicate_key).any():
+        raise ValueError("Duplicate SVC_RBF OOF prediction keys in channel diagnostics.")
+
+    sensor_map = {
+        "A_to_B": ("A", "B"), "B_to_A": ("B", "A"),
+        "A_to_A": ("A", "A"), "B_to_B": ("B", "B"),
+    }
+    records: list[dict[str, Any]] = []
+    for fold_id, fold_predictions in predictions.groupby("fold_id", sort=True):
+        fold = folds_df[folds_df["fold_id"].eq(fold_id)]
+        if fold.empty:
+            raise ValueError(f"Predictions refer to unknown fold_id: {fold_id}")
+        pack_values = fold["pack"].unique().tolist()
+        if len(pack_values) != 1:
+            raise ValueError(f"{fold_id}: expected one Pack for channel diagnostics.")
+        pack = str(pack_values[0])
+        train_ids = set(fold.loc[fold["split"].eq("TRAIN"), "sample_id"])
+        for direction, prediction_part in fold_predictions.groupby("direction", sort=True):
+            if direction not in sensor_map:
+                raise ValueError(f"Unknown OOF direction: {direction}")
+            source_sensor, target_sensor = sensor_map[direction]
+            source_rows = feature_df[
+                feature_df["pack"].eq(pack)
+                & feature_df["sensor"].eq(source_sensor)
+                & feature_df["sample_id"].isin(train_ids)
+                & feature_df["valid_for_stats"].astype(bool)
+            ]
+            target_rows = feature_df[
+                feature_df["pack"].eq(pack)
+                & feature_df["sensor"].eq(target_sensor)
+                & feature_df["sample_id"].isin(set(prediction_part["sample_id"]))
+                & feature_df["valid_for_stats"].astype(bool)
+            ]
+            for phase in ("cooling", "heating"):
+                for channel in CHANNELS:
+                    train_channel = source_rows[
+                        source_rows["phase"].eq(phase) & source_rows["channel"].eq(channel)
+                    ]
+                    counts = train_channel.groupby("class_label")["sample_id"].nunique()
+                    centers = train_channel.groupby("class_label")["measurement_median"].median()
+                    centers = centers[counts >= min_class_samples]
+                    if len(centers) < 2:
+                        continue
+                    target_channel = target_rows[
+                        target_rows["phase"].eq(phase) & target_rows["channel"].eq(channel)
+                    ].set_index("sample_id")
+                    for prediction in prediction_part.itertuples(index=False):
+                        if prediction.sample_id not in target_channel.index:
+                            continue
+                        target_value = target_channel.loc[prediction.sample_id, "measurement_median"]
+                        if isinstance(target_value, pd.Series) or pd.isna(target_value):
+                            continue
+                        true_label = str(prediction.true_label)
+                        if true_label not in centers.index:
+                            continue
+                        true_distance = abs(float(target_value) - float(centers.loc[true_label]))
+                        other_centers = centers.drop(index=true_label)
+                        nearest_other_distance = float(
+                            np.min(np.abs(other_centers.to_numpy(dtype=np.float64) - float(target_value)))
+                        )
+                        records.append({
+                            "pack": pack, "fold_id": str(fold_id),
+                            "direction": direction, "source_sensor": source_sensor,
+                            "target_sensor": target_sensor, "phase": phase, "channel": channel,
+                            "sample_id": str(prediction.sample_id), "true_label": true_label,
+                            "predicted_label": str(prediction.predicted_label),
+                            "is_error": int(true_label != str(prediction.predicted_label)),
+                            "n_source_train_class_centers": int(len(centers)),
+                            "distance_to_true_source_class_median": float(true_distance),
+                            "distance_to_nearest_other_source_class_median": nearest_other_distance,
+                            "true_vs_other_margin": float(nearest_other_distance - true_distance),
+                            "test_diagnostic_only": True,
+                        })
+    if not records:
+        return pd.DataFrame(columns=[
+            "pack", "direction", "source_sensor", "target_sensor", "phase", "channel",
+            "n_scored_measurements", "n_errors", "error_rate_channel_subset",
+            "median_margin_all", "median_margin_correct", "median_margin_errors",
+            "correct_minus_error_margin_gap", "test_diagnostic_only",
+        ])
+    raw = pd.DataFrame(records)
+    rows = []
+    keys = ["pack", "direction", "source_sensor", "target_sensor", "phase", "channel"]
+    for key, part in raw.groupby(keys, sort=True):
+        correct = part.loc[part["is_error"].eq(0), "true_vs_other_margin"]
+        errors = part.loc[part["is_error"].eq(1), "true_vs_other_margin"]
+        median_correct = float(correct.median()) if not correct.empty else float("nan")
+        median_errors = float(errors.median()) if not errors.empty else float("nan")
+        rows.append({
+            **dict(zip(keys, key)),
+            "n_scored_measurements": int(len(part)),
+            "n_errors": int(part["is_error"].sum()),
+            "error_rate_channel_subset": float(part["is_error"].mean()),
+            "median_margin_all": float(part["true_vs_other_margin"].median()),
+            "median_margin_correct": median_correct,
+            "median_margin_errors": median_errors,
+            "correct_minus_error_margin_gap": (
+                median_correct - median_errors
+                if np.isfinite(median_correct) and np.isfinite(median_errors) else float("nan")
+            ),
+            "test_diagnostic_only": True,
+            "diagnostic_method": "distance margin to source-TRAIN class medians; not SVC feature attribution",
+        })
+    return pd.DataFrame(rows)
+
+
 def write_report(
     out_dir: Path, meta: pd.DataFrame, feature_df: pd.DataFrame,
     channel_df: pd.DataFrame, separability_df: pd.DataFrame,
     stability_df: pd.DataFrame, pack4_df: pd.DataFrame,
     confusion_df: pd.DataFrame, pair_errors_df: pd.DataFrame,
-    support_error_df: pd.DataFrame, limited: bool,
-    predictions_path: Path | None,
+    support_error_df: pd.DataFrame, channel_error_df: pd.DataFrame,
+    limited: bool, predictions_path: Path | None,
 ) -> None:
     lines = [
         "# EXP-008 — информативность каналов и диагностика OOF-ошибок",
@@ -557,6 +693,8 @@ def write_report(
         near_zero_variability_channels=("near_zero_variability", "sum"),
         near_zero_signal_channels=("near_zero_signal", "sum"),
     )
+    zero["near_zero_variability_pct"] = 100.0 * zero["near_zero_variability_channels"] / zero["channels"]
+    zero["near_zero_signal_pct"] = 100.0 * zero["near_zero_signal_channels"] / zero["channels"]
     lines += [
         "", "## Каналы с нулевой или почти нулевой вариативностью", "",
         "| Pack | Phase | Sensor | Channels | Near-zero variability | Near-zero signal |",
@@ -585,6 +723,20 @@ def write_report(
                     f"{sd if pd.notna(sd) else float('nan'):.2f} | "
                     f"{int(row.top3_train_rank_folds)}/{int(row.n_folds_ranked)} |"
                 )
+        agreement = stability_df.groupby(["pack", "phase"], as_index=False).agg(
+            train_rank_agreement_A_vs_B_mean=("train_rank_spearman_A_vs_B", "mean"),
+            train_rank_agreement_A_vs_B_std=("train_rank_spearman_A_vs_B", "std"),
+        ).drop_duplicates(["pack", "phase"])
+        lines += [
+            "", "TRAIN rank agreement between sensors (Spearman across 17 channels; fold-level):",
+            "", "| Pack | Phase | Mean A/B rank rho | SD |", "|---|---|---:|---:|",
+        ]
+        for row in agreement.itertuples(index=False):
+            sd = row.train_rank_agreement_A_vs_B_std
+            lines.append(
+                f"| {row.pack} | {row.phase} | {row.train_rank_agreement_A_vs_B_mean:.3f} | "
+                f"{sd if pd.notna(sd) else float('nan'):.3f} |"
+            )
 
     if not separability_df.empty:
         lines += [
@@ -647,6 +799,26 @@ def write_report(
             "", "## OOF анализ", "",
             "Не запускался. Для confusion matrix и ошибки по target-side coverage передайте --predictions reports/exp006_embargo_00/predictions.csv.",
         ]
+
+    if not channel_error_df.empty:
+        lines += [
+            "", "## Fold-aware channel margin vs OOF errors", "",
+            "For each OOF sample, each channel is compared with class medians estimated only on source-side TRAIN. The margin is nearest-other-class distance minus true-class distance. This is a univariate diagnostic, not attribution of the fitted RBF SVC and not a feature-selection criterion.",
+            "", "| Pack | Direction | Phase | Channel | N | Errors | Median margin correct | Median margin errors |",
+            "|---|---|---|---|---:|---:|---:|---:|",
+        ]
+        ranked = channel_error_df.sort_values(
+            ["pack", "direction", "correct_minus_error_margin_gap"],
+            ascending=[True, True, True], na_position="last"
+        )
+        for (pack, direction), part in ranked.groupby(["pack", "direction"], sort=True):
+            for row in part.head(4).itertuples(index=False):
+                mc = row.median_margin_correct if pd.notna(row.median_margin_correct) else float("nan")
+                me = row.median_margin_errors if pd.notna(row.median_margin_errors) else float("nan")
+                lines.append(
+                    f"| {pack} | {direction} | {row.phase} | {row.channel} | "
+                    f"{int(row.n_scored_measurements)} | {int(row.n_errors)} | {mc:.4g} | {me:.4g} |"
+                )
 
     lines += [
         "", "## Ограничения интерпретации", "",
@@ -732,13 +904,16 @@ def main() -> int:
         channel_df = summarize_channel_summary(feature_df, min_class_samples)
         separability_df = summarize_class_separability(feature_df, min_class_samples)
         if limited:
-            stability_df = confusion_df = pair_errors_df = support_error_df = pd.DataFrame()
+            stability_df = confusion_df = pair_errors_df = support_error_df = channel_error_df = pd.DataFrame()
         else:
             stability_df = build_fold_stability(feature_df, folds, min_class_samples)
             if predictions_path is not None:
                 confusion_df, pair_errors_df, support_error_df = build_oof_tables(predictions_path, mask_df)
+                channel_error_df = build_oof_channel_error_diagnostics(
+                    feature_df, folds, predictions_path, min_class_samples
+                )
             else:
-                confusion_df = pair_errors_df = support_error_df = pd.DataFrame()
+                confusion_df = pair_errors_df = support_error_df = channel_error_df = pd.DataFrame()
 
         pack4_df = summarize_pack4_support(mask_df)
         out_dir.mkdir(parents=True, exist_ok=True)
@@ -750,12 +925,13 @@ def main() -> int:
             "exp008_class_pair_errors.csv": pair_errors_df,
             "exp008_pack4_support.csv": pack4_df,
             "exp008_oof_support_error.csv": support_error_df,
+            "exp008_oof_channel_error_diagnostic.csv": channel_error_df,
         }
         for filename, frame in outputs.items():
             frame.to_csv(out_dir / filename, index=False, encoding="utf-8-sig")
         write_report(
             out_dir, meta, feature_df, channel_df, separability_df, stability_df,
-            pack4_df, confusion_df, pair_errors_df, support_error_df,
+            pack4_df, confusion_df, pair_errors_df, support_error_df, channel_error_df,
             limited, predictions_path,
         )
         print(

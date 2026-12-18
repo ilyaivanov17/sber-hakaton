@@ -389,3 +389,8 @@ EXP-008 adds a read-only channel audit over the local 36×100 paired feature cac
 - Pack_4 per-sensor canonical-grid support and A∩B mask support.
 
 No model is fitted and no feature selection/normalization is applied. All-measurement summaries are descriptive and cannot be used to select features. Local outputs are written under reports/exp008_channel_informativeness/ and ignored by Git. Local compile/tests/full-run remain to be confirmed after pulling the commit.
+
+
+### EXP-008 row-count and channel-error diagnostic clarification
+
+The EXP-008 channel table is sensor-specific: 2,439 measurements × 2 sensors × 2 phases × 17 channels = 165,852 rows. There are 12 date folds in total across all Packs, so the fold-stability table is 12 × 2 × 2 × 17 = 816 rows. The optional channel-margin diagnostic compares each OOF target sample to source-TRAIN class medians per channel; it is univariate diagnostic evidence, not direct attribution of a fitted RBF SVC.

@@ -190,3 +190,8 @@ EXP-007 OOF join исправлен: общий error rate рассчитыва�
 
 Добавлены EXP-008 script, unit tests, protocol и README. Скрипт предназначен для локального feature cache: channel summary, class separability, TRAIN-only fold rank stability, TEST-only diagnostic metrics, SVC_RBF OOF confusion, target-side mask support/error table и Pack_4 canonical-grid support. Не обучает модель и не меняет baseline. Пользовательская компиляция, unit tests и полный 2,439-measurement run ещё не подтверждены. Локальные EXP-008 CSV/report остаются вне Git.
 
+
+
+### EXP-008 audit refinements
+
+The EXP-008 diagnostic additionally compares A/B channel-rank agreement using Spearman correlation of the two sensor-specific TRAIN ranks within each fold/phase. OOF channel-margin diagnostics compare each target TEST sample with source-TRAIN class medians per channel; this is not attribution of the fitted multivariate SVC and is marked diagnostic-only. For 2,439 measurements the feature table contains 165,852 rows and the 12 date folds produce 816 fold-stability rows. User-side compile/tests/full run remain pending.
