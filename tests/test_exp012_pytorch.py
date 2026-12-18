@@ -1,6 +1,8 @@
 from __future__ import annotations
 
+import tempfile
 import unittest
+from pathlib import Path
 
 import numpy as np
 import torch
@@ -77,6 +79,19 @@ class Exp012PyTorchTests(unittest.TestCase):
         tensor[17, 0] = 0.5
         with self.assertRaises(ValueError):
             exp.validate_feature_tensor(tensor, "sample", "A")
+
+    def test_loader_reads_only_requested_sensor_from_paired_npz(self):
+        valid_a = np.zeros((36, 100), dtype=np.float32)
+        valid_a[17, :30] = 1.0
+        valid_a[35, :25] = 1.0
+        invalid_b = np.zeros((1,), dtype=np.float32)
+        with tempfile.TemporaryDirectory() as directory:
+            archive = Path(directory) / "paired.npz"
+            np.savez_compressed(archive, X_A=valid_a, X_B=invalid_b)
+            loaded = exp.load_feature_tensor(Path(directory), "paired.npz", "sample", "A")
+            self.assertEqual(loaded.shape, (36, 100))
+            with self.assertRaises(ValueError):
+                exp.load_feature_tensor(Path(directory), "paired.npz", "sample", "B")
 
     def test_mlp_preserves_expected_input_output_contract(self):
         model = exp.MLPClassifier(dropout=0.2)
