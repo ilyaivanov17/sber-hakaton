@@ -108,7 +108,7 @@ PT-004 (raw-signal preprocessing) остаётся **BLOCKED: official reference
 
 GitHub source review выполнен. Пользовательские py_compile и focused unit tests для новой реализации ещё не запускались. До получения лога PT-005A не считать закрытым.
 
-**Следующий шаг:** выполнить git pull --ff-only, py_compile для folds.py и тестов, затем python -m unittest discover -s tests\torch_native -v; ожидается 48/48 tests.
+**Следующий шаг:** выполнить git pull --ff-only, py_compile для folds.py и тестов, затем python -m unittest discover -s tests\torch_native -v; ожидается 49/49 tests.
 
 ## 5.1. Закрытая задача PT-003
 
@@ -229,4 +229,4 @@ tests/torch_native/
 | 18.12.2026 | PT-002 user verification | Пользователь выполнил pull, py_compile и focused unittest в Windows CMD; рабочие untracked файлы не тронуты | Python 3.12 / PyTorch 2.16.0+cu135; CUDA=True; py_compile без ошибок; 23/23 tests OK, включая CUDA tests | DONE; следующий шаг PT-003: sensor-isolated `.pt` IO |
 | 18.12.2026 | PT-003 implementation | Добавлены `src/torch_native/io.py`, exports и 14 IO tests; cache и legacy preprocessing не менялись | GitHub source review выполнен; py_compile и локальные tests ещё не запускались | IMPLEMENTED; user verification pending |
 | 18.12.2026 | PT-003 user verification | Пользователь выполнил `git pull --ff-only`, затем py_compile всех PT-002/PT-003 модулей и focused unittest после обновления ветки | Windows CMD; Python 3.12 / PyTorch 2.16.0+cu135; CUDA=True; py_compile без ошибок; **37/37 tests OK**, включая 14 IO tests и все 3 CUDA-specific tests | DONE; следующий этап PT-004 заблокирован до получения официального preprocessing reference |
-| 18.12.2026 | PT-005A implementation | Добавлены `src/torch_native/folds.py`, exports и 11 synthetic fold-integrity tests; work plan, architecture и handoff переключены на проверку PT-005A; PT-004 остался заблокирован | GitHub source review; пользовательские py_compile/unit tests ещё не запускались | IMPLEMENTED; user verification pending; следующий шаг — проверить parser локально в Windows venv |
+| 18.12.2026 | PT-005A implementation | Добавлены `src/torch_native/folds.py`, exports и 12 synthetic fold-integrity tests; work plan, architecture и handoff переключены на проверку PT-005A; PT-004 остался заблокирован | GitHub source review; пользовательские py_compile/unit tests ещё не запускались | IMPLEMENTED; user verification pending; следующий шаг — проверить parser локально в Windows venv |
