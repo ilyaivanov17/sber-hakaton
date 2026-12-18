@@ -190,10 +190,13 @@ class TestFullDatasetNormalizationAudit(unittest.TestCase):
             self.assertTrue(report["readiness"]["all_row_accounting_checks_pass"])
             self.assertEqual(report["manifest"]["accepted_inventory_files_matched_to_manifest"], 1)
 
+            self.assertEqual(
+                phases["phase_cycle_group_order"][0]["group_label"],
+                "воздух",
+            )
             markdown = render_full_audit_markdown(report)
             self.assertIn("## 1. Общая статистика", markdown)
             self.assertIn("## 5. Покрытие каналов R1–R17", markdown)
-            self.assertIn("воздух", markdown)
             self.assertIn("Accepted coverage", markdown)
 
             serialized = json.dumps(report, ensure_ascii=False)
