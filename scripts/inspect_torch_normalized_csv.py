@@ -1578,7 +1578,10 @@ def render_full_audit_markdown(report: dict[str, Any]) -> str:
         absences = item["channel_absence"]
         lines.append(
             f"- {item['pack']} / {item['experiment_class'] or UNKNOWN_EXPERIMENT_CLASS} / "
-            f"{item['sensor_experiment_id']} ({item['sensor_side']}), files={item['files_total']}: "
+            f"{item['sensor_experiment_id']} ({item['sensor_side']}), "
+            f"files_assessed={absences['files_assessed']}, "
+            f"file_errors_not_assessed={absences['files_with_errors_not_assessed']}, "
+            f"raw_record_denominator={absences['record_denominator']}: "
             f"all-records-missing={', '.join(absences['absent_or_blank_in_all_records']) or 'none'}; "
             f"header-absent={', '.join(absences['column_absent_in_every_successfully_normalized_file']) or 'none'}; "
             f"partial={', '.join(absences['partial_channels']) or 'none'}; "
@@ -1606,9 +1609,12 @@ def render_full_audit_markdown(report: dict[str, Any]) -> str:
     for item in report["by_pack"]:
         absence = item["channel_absence"]
         lines.append(
-            f"- {item['pack']}: absent/blank in all records — "
+            f"- {item['pack']} (files assessed={absence['files_assessed']}, "
+            f"file errors not assessed={absence['files_with_errors_not_assessed']}, "
+            f"raw record denominator={absence['record_denominator']}): "
+            f"absent/blank in all assessed records — "
             f"{', '.join(absence['absent_or_blank_in_all_records']) or 'none'}; "
-            f"column absent in all files — "
+            f"column absent in all successfully normalized files — "
             f"{', '.join(absence['column_absent_in_every_successfully_normalized_file']) or 'none'}; "
             f"no numeric valid values — {', '.join(absence['no_numeric_valid_values']) or 'none'}; "
             f"high-invalid (threshold {absence['invalid_warning_threshold_pct']}%) — "
