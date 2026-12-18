@@ -364,4 +364,4 @@ Cross-sensor A→B почти не изменился. В B→A наблюдал
 - class separability A/B отдельно внутри каждого Pack;
 - опциональную post-hoc связь sample shift score с OOF errors SVC_RBF через --predictions.
 
-EXP-007 не меняет preprocessing/cache и не обучает classifier или adaptation. Пользователь подтвердил py_compile без ошибок, 5/5 focused unit tests, 28/28 полный suite и smoke-test: 40 measurements, 1 360 channel rows, 0 errors. Полный прогон ещё не выполнен.
+EXP-007 не меняет preprocessing/cache и не обучает classifier или adaptation. Пользователь подтвердил py_compile без ошибок, 5/5 focused unit tests, 28/28 полный suite, smoke-test 40 measurements / 1 360 channel rows / 0 errors и полный прогон 2 439 measurements / 82 926 channel rows / 0 errors. Требуется разобрать report.md и выполнить OOF prediction join с EXP-006.
