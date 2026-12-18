@@ -1,7 +1,7 @@
 # Архитектура финального PyTorch-only pipeline
 
 **Дата:** 18.12.2026  
-**Статус:** PT-001 architecture completed; PT-002 primitives and PT-003 sensor-isolated IO implemented and verified by user; PT-005A fold-plan parser implemented, user-environment verification pending; PT-004 preprocessing remains blocked on official reference.  
+**Статус:** PT-001 architecture, PT-002 primitives, PT-003 sensor-isolated IO and PT-005A fold-plan validation completed and verified by user; PT-005B MLP model contract implemented, user verification pending; PT-004 preprocessing remains blocked on official reference.  
 **Рабочая ветка:** `exp011-model-development`  
 **Связанный план:** [WORK_PLAN_PYTORCH_ONLY.md](WORK_PLAN_PYTORCH_ONLY.md)
 
@@ -117,7 +117,9 @@ tests/torch_native/
 - Model logits: `float32 [N, 6]`.
 - Class labels: `int64 [N]`.
 - Inference API принимает ровно один готовый tensor сенсора. Он не требует paired measurement второго сенсора.
-- Initial model candidate наследует базовую EXP-012 архитектуру `3600 → 128 → 64 → 6`, GELU, dropout, AdamW. Это port существующего baseline, не новая гипотеза о качестве.
+- Implemented PT-005B model: MLPClassifier in src/torch_native/model.py, fixed MLP 3600 → 128 → 64 → 6, GELU and default dropout 0.20; the eight model tests include one synthetic AdamW/CrossEntropy update. This is a structure port of EXP-012, not a new quality hypothesis.
+- predict_classes(model, features) accepts exactly one validated single-sensor batch, does not take labels or a paired sensor, checks model/input device, runs in eval/inference mode and restores the caller's prior train/eval state.
+- The model does not fit or apply normalization and does not preprocess raw signals. Callers must fit fit_normalizer() on source TRAIN only, then pass the normalized sensor tensor. Class mapping remains external and Pack-scoped.
 - Class weights вычисляются по source TRAIN. Inner validation используется только для выбора заранее заданной конфигурации/epoch. Outer TEST — только для независимой оценки.
 
 ## 5. Хранение данных без чтения target TRAIN
@@ -185,6 +187,17 @@ Feature manifest содержит следующие обязательные к
 - Test labels должны использоваться только evaluator-ом после фиксации предсказаний; не передавать их в normalizer, selector, tuning или model fit.
 - Это более строгая реализация правил проекта. Она не заменяет официальное подтверждение target-data policy.
 
+### MLP model contract (PT-005B)
+
+- src/torch_native/model.py реализует MLPClassifier: Flatten(3600) → Linear(128) → GELU → Dropout(0.20) → Linear(64) → GELU → Dropout(0.20) → Linear(6). Архитектура повторяет shape/topology EXP-012, но модуль не импортирует исторический script.
+- Dropout принимает только конечное число в диапазоне [0, 1); базовая конфигурация фиксирована на 0.20, расширенного hyperparameter grid нет.
+- forward(features) валидирует float32 [N,36,100] и маски через общий contract; выдаёт конечные logits [N,6].
+- predict_classes(model, features) получает только один sensor batch. Он проверяет общий device, включает eval/inference mode на время предсказания и восстанавливает исходное состояние модели.
+- Модель не выполняет preprocessing или нормализацию; fit/apply нормализатора остаётся обязанностью вызывающего training/inference code. Class mapping хранится отдельно и всегда Pack-scoped.
+- Synthetic tests проверяют logits, shape/mask/dropout rejection, optimizer step с finite gradients, повторяемую инициализацию и CUDA forward/backward/inference. Эти проверки подтверждают программный контракт, не transfer quality и не official preprocessing parity.
+- PT-005B не включает пока общий training runner, inner CV, early stopping или checkpoint I/O.
+
+
 ### Fold-plan loader (PT-005A)
 
 Реализация находится в src/torch_native/folds.py; публичный API — read_fold_assignments(path, feature_manifest_rows), результат — неизменяемый FoldPlan.
@@ -233,6 +246,7 @@ Feature manifest содержит следующие обязательные к
 | `normalization.py` | source-only mean/std; valid-mask-only fit; apply to separate tensor; masks unchanged; invalid positions zero | empty TRAIN, no valid points in phase/channel, constant channel, non-finite input, zero/negative scale, input not mutated |
 | `metrics.py` | known confusion matrix; row/column orientation; BA, macro precision/recall; output totals | shape mismatch, empty labels, out-of-range class, missing true class, class never predicted |
 | `folds.py` | CSV-to-FoldPlan; manifest date/Pack reconciliation; same cohort per Pack; each sample in TEST once; TRAIN class coverage; no TEST labels exposed | duplicate/unknown IDs, wrong fold ID/date/role, mixed Pack, incomplete cohort, missing TRAIN class |
+| `model.py` | single-sensor [N,36,100] forward; finite [N,6] logits; one-step synthetic optimizer update; inference mode restoration; deterministic initialization; CPU/CUDA smoke | invalid shape/masks/dropout, invalid logits, wrong device for inference |
 | `io.py` / `dataset.py` | sensor-specific .pt round trip; metadata/schema validation; CPU dtype/shape preservation | missing file/key, wrong sensor/sample id, schema mismatch, corrupted tensor, prove source loader does not open target file |
 | `preprocessing/*` | sweep order, direction/run boundaries, filter golden vectors, interpolation reference points, conductance, compensation and masks | missing segments, tied runs, non-monotonic temperature, insufficient grid support, missing/invalid resistance, edge behaviour |
 | `training.py` | tiny CPU synthetic training run, finite loss/logits, class weights, validation-only early stopping, save/load state | missing class in source TRAIN, empty data, invalid epoch/batch config, mismatch shapes |
