@@ -155,7 +155,7 @@ class TestTorchFoldDatasetAndTransferInference(unittest.TestCase):
         )
 
         self.assertEqual(batch.sample_ids, self.fold_plan.test_sample_ids)
-        self.assertEqual(batch.features.shape, (6, 36, 100))
+        self.assertEqual(batch.features.shape, (len(CLASS_NAMES), 36, 100))
         self.assertFalse(hasattr(batch, "labels"))
         self.assertFalse(
             any((self.root / "cache" / f"{sample_id}__B.pt").exists()
@@ -268,7 +268,7 @@ class TestTorchFoldDatasetAndTransferInference(unittest.TestCase):
 
         self.assertEqual(next(result.training_result.model.parameters()).device.type, "cuda")
         self.assertEqual(result.predicted_class_indices.device.type, "cpu")
-        self.assertEqual(tuple(result.predicted_class_indices.shape), (6,))
+        self.assertEqual(tuple(result.predicted_class_indices.shape), (len(CLASS_NAMES),))
 
 
 if __name__ == "__main__":
