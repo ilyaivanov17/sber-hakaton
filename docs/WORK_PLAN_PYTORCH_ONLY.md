@@ -129,8 +129,9 @@
 ### Current checks and acceptance
 
 - PT-005D old-contract user log: **89/89 passed**, 6 CUDA tests passed.
-- PT-006 code/tests: GitHub source review only; user-side py_compile and unittest are **not run yet**.
-- Expected updated focused suite: **99 tests**, including **7 CUDA-specific tests** with the user's CUDA-enabled environment. Three additional manifest protocol tests verify supervised air, historic control-only compatibility and rejection of contradictory config.
+- PT-006 local verification, first run (user Windows CMD, after fast-forward to 4e8ca12): all listed files passed `py_compile`; full suite ran **99 tests** with **97 OK / 2 FAIL**. All **7 CUDA-specific tests passed**. Both failures were test assertion regex mismatches only: checkpoint wrong-class-order expected a different canonical error string; training duplicate-class-order expected "seven unique" while validator returns "7 unique labels". Runtime exceptions were the intended ValueErrors; no numerical/leakage test failed.
+- Corrected only the two test expectations in commits `6ee66b1` and `bd6580b`; runtime code is unchanged by the fix. Re-run of all 99 tests is **pending**.
+- Expected focused suite after correction: **99/99 OK**, including **7 CUDA-specific tests**, subject to user's rerun.
 - Do not claim any new model quality or preprocessing parity from these synthetic checks.
 
 **Следующий шаг:** sync exp011-model-development, run py_compile on changed runtime modules/tests, then run all tests\torch_native; fix any failures before real data work.
@@ -363,3 +364,5 @@ tests/torch_native/
 
 | 18.12.2026 | PT-005D user verification | Пользователь выполнил py_compile и полный focused unittest после обновления ветки до 76ad17f | Windows CMD; **89/89 tests OK**, включая **6 CUDA-specific tests** | DONE; следующий этап — внедрить официальное требование air как 7-го класса и paired zero-shot evaluation |
 | 18.12.2026 | PT-006A/B implementation | Переведены class contracts/model/training/folds/checkpoint на 7 классов; добавлены отдельный competition config, запись ответов организаторов, manifest builder behavior для supervised air, PairedTransferPlan и paired zero-shot inference/evaluator; добавлены 7 synthetic tests | GitHub source review; локальные py_compile/unit tests не запускались; ожидается 99 tests, 7 CUDA-specific | IMPLEMENTED; user verification pending; следующий шаг — локальная проверка обновлённого suite |
+
+| 18.12.2026 | PT-006 first local verification | Пользователь выполнил fetch + fast-forward merge до 4e8ca12, py_compile всех перечисленных PT-006 файлов и полный unittest suite | Windows CMD; py_compile без ошибок; **99 tests: 97 OK, 2 FAIL**; все **7 CUDA-specific tests OK**. Два FAIL — несовпадение regex ожидаемого текста ValueError в test_checkpoint/test_training; runtime validation behavior был ожидаемым | Исправлены только два regex assertions в commits 6ee66b1 и bd6580b; ждём повторного полного 99-test run |
