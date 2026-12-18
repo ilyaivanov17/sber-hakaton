@@ -39,7 +39,7 @@ class RawMeasurementRecord:
     time_utc: datetime
     label: str
     cycle: str
-    temperature_c: float
+    temperature_values: tuple[float, ...]
     resistance_ohm: tuple[float | None, ...]
     state_values: tuple[tuple[str, int], ...]
     raw_user_label: str
@@ -144,16 +144,14 @@ def _parse_temperature(
     row: dict[str, str],
     source_name: str,
     source_columns: tuple[str, ...],
-) -> float | None:
+) -> tuple[float, ...] | None:
     values: list[float] = []
     for column in source_columns:
         value, status = _parse_finite_float(row.get(column))
         if status != "ok" or value is None:
             return None
         values.append(value)
-    if source_name == "T_mean":
-        return values[0]
-    return (values[0] + values[1]) / 2.0
+    return tuple(values)
 
 
 def _state_values(row: dict[str, str]) -> tuple[tuple[str, int], ...]:
@@ -185,7 +183,9 @@ def normalize_raw_measurement_rows(
     UserLabel is split at its first comma. A non-empty separate Cycle column
     takes precedence; otherwise the embedded suffix is used. Resistance cells
     are parsed but never imputed or clipped here: missing/invalid values remain
-    None and are counted independently for each channel.
+    None and are counted independently for each channel. Temperature source
+    values are preserved as parsed scalars; their mean is intentionally deferred
+    to a batched PyTorch operation in a later preprocessing stage.
     """
     if not isinstance(raw, RawCSVReadResult):
         raise TypeError("raw must be a RawCSVReadResult.")
@@ -268,7 +268,7 @@ def normalize_raw_measurement_rows(
         separate_cycle = row.get("Cycle") if "Cycle" in present_columns else None
         cycle_value = separate_cycle if not _missing(separate_cycle) else embedded_cycle
         cycle = _normalize_cycle(cycle_value)
-        temperature = _parse_temperature(
+        temperature_values = _parse_temperature(
             row, temperature_name, temperature_columns
         )
 
@@ -303,7 +303,7 @@ def normalize_raw_measurement_rows(
                 )
             )
             continue
-        if temperature is None:
+        if temperature_values is None:
             rejected.append(
                 RawRowIssue(
                     source_line_number=line_number,
@@ -319,7 +319,7 @@ def normalize_raw_measurement_rows(
                 time_utc=time_utc,
                 label=label,
                 cycle=cycle,
-                temperature_c=temperature,
+                temperature_values=temperature_values,
                 resistance_ohm=tuple(resistance_values),
                 state_values=_state_values(row),
                 raw_user_label=row.get("UserLabel", ""),
