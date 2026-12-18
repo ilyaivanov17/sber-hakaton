@@ -2,7 +2,7 @@
 
 **Дата актуализации:** 18.12.2026  
 **Проверенная ветка:** main  
-**Последняя завершённая оценка модели:** EXP-006 temporal embargo sensitivity (commit `1b820e3`); 0-minute run точно воспроизводит baseline. **Последний завершённый диагностический прогон:** EXP-007 full run на 2 439 measurements; OOF join пересчитан после исправлений. **Текущий этап:** EXP-008 channel informativeness — код и тесты опубликованы, локальная компиляция, тесты, smoke/full run ещё ожидаются.  
+**Последняя завершённая оценка модели:** EXP-006 temporal embargo sensitivity (commit `1b820e3`); 0-minute run точно воспроизводит baseline. **Последний завершённый диагностический прогон:** EXP-008 channel informativeness — 2 439 measurements, 165 852 channel rows, 816 fold-stability rows, 576 OOF confusion rows, 0 ошибок. Пользователь подтвердил 44/44 unit tests, smoke и full run. **Текущий этап:** анализ локальных EXP-008 report/CSV; эти артефакты не хранятся в Git.  
 **Следующая официальная дата загрузки решения по текущему README:** 11.01.2027 23:59 МСК; защита — 30.01.2027. Сверить даты с последней версией положения.
 
 Подробный устойчивый контекст: [PROJECT_CONTEXT.md](PROJECT_CONTEXT.md).
@@ -25,6 +25,7 @@ EXP-004 завершён: EXP-004A дал локальные улучшения 
 - Выполнена первичная диагностика feature shift, validity masks, temperature ranges и выбора heating/cooling участков.
 - EXP-005 завершён: 2 439/2 439 пар, 0 ошибок; time-gap sessions остаются эвристикой, а не подтверждёнными физическими сессиями.
 - EXP-006 завершён: 3 запуска (embargo 0/30/60 min), каждый 96 metric rows и 0 fold errors; 0-minute results точно совпали с baseline, exclusions 0/107/212 TRAIN rows.
+- EXP-008 завершён локально: пользователь подтвердил `py_compile`, smoke-run (40 measurements / 2 720 channel rows / 0 errors), full-run (2 439 / 165 852 channel rows / 816 fold-stability rows / 576 OOF confusion rows / 0 errors) и полный unit suite 44/44. Численные выводы по каналам и ошибкам ещё требуют review локального `report.md` и CSV; production preprocessing/baseline не изменялись.
 - Выполнен полный EXP-002: 2 439 paired measurements, 12/12 folds, 144 metric rows, 29 268 predictions, 0 errors.
 - Joint-direction smoke-test после исправления max-span: 11 пар, 990 candidate rows, 0 errors.
 - **Выполнен полный joint-direction diagnostic:** 571 парное измерение, 51 390 candidate rows, 0 pair-level errors; timestamp tolerance 1 sec. Результаты опубликованы в reports/joint_direction_diagnostics/.
@@ -188,7 +189,7 @@ A→B почти не изменился. Для A→B mean BA по Pack ост�
 
 EXP-007 OOF join исправлен: общий error rate рассчитывается по всем SVC_RBF predictions через left join; Spearman и error rate на scored subset — только по строкам с finite shift score. В отдельные поля вынесены отсутствующие строки sample-shift и строки с пустым score. Добавлены проверки duplicate prediction keys, duplicate sample IDs и нулевого совпадения. На маленьком тесте 3/4 неверных prediction означают all-prediction error rate 0.75; среди двух scored rows ошибочен 1/2, то есть 0.50.
 
-Добавлены EXP-008 script, unit tests, protocol и README. Скрипт предназначен для локального feature cache: channel summary, class separability, TRAIN-only fold rank stability, TEST-only diagnostic metrics, SVC_RBF OOF confusion, target-side mask support/error table и Pack_4 canonical-grid support. Не обучает модель и не меняет baseline. Пользовательская компиляция, unit tests и полный 2,439-measurement run ещё не подтверждены. Локальные EXP-008 CSV/report остаются вне Git.
+Добавлены EXP-008 script, unit tests, protocol и README. Скрипт предназначен для локального feature cache: channel summary, class separability, TRAIN-only fold rank stability, TEST-only diagnostic metrics, SVC_RBF OOF confusion, target-side mask support/error table и Pack_4 canonical-grid support. Не обучает модель и не меняет baseline. Пользователь подтвердил `py_compile`, smoke/full run и 44/44 unit tests. Full run обработал 2 439 measurements, сформировал 165 852 channel rows, 816 fold-stability rows и 576 OOF confusion rows при 0 ошибках. Локальные EXP-008 CSV/report остаются вне Git и ожидают содержательного review; до него никакие каналы не выбираются и preprocessing не меняется.
 
 
 
