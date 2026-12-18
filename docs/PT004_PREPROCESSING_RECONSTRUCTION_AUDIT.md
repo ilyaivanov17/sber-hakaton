@@ -2,7 +2,7 @@
 
 **Дата:** 18.12.2026  
 **Ветка:** exp011-model-development  
-**Статус:** PT-004A/B/C реализованы и локально проверены пользователем (124/124, 139/139, 158/158; для PT-004C подтверждён py_compile). PT-004D Standard Library CSV reader опубликован с 20 tests, локальная проверка ожидается. Полный raw→feature pipeline и official parity ещё не готовы.
+**Статус:** PT-004A/B/C реализованы и локально проверены пользователем (124/124, 139/139, 158/158; для PT-004C подтверждён py_compile). PT-004D Standard Library CSV reader опубликован с 24 tests, локальная проверка ожидается. Полный raw→feature pipeline и official parity ещё не готовы.
 
 ## 1. Источники и границы аудита
 
@@ -138,7 +138,7 @@ Default pipeline документирован как последователь�
 - Read-only review письменного описания и legacy реконструкции завершён; выводы первоначального аудита сохранены без изменения legacy-кода.
 - Зафиксированы расхождения и недоопределённые детали: interpolation domain, фильтрация, strict monotonicity, CSV repair, channel validity и compensation sign.
 - PT-004A/B/C: пользователь подтвердил соответственно **124/124**, **139/139**, **158/158 tests**; для PT-004C отдельно подтверждён `py_compile`.
-- PT-004D: reader и 20 tests опубликованы; локальные compile/tests pending.
+- PT-004D: reader и 24 tests опубликованы; локальные compile/tests pending.
 - `src/preprocessing.py`, raw CSV, NPZ/cache, EXP-001–013 и локальные артефакты пользователя не изменялись.
 
-**Следующий шаг:** один локальный compile + full focused-suite прогон (ожидается 178 tests), затем metadata-only inventory реальных CSV через `scripts/inspect_torch_raw_csv.py`. По агрегированному результату реализовать raw-row normalization и сквозной `.pt` cache path; не добавлять отдельные test-only этапы без необходимости. До выбора unresolved compensation/channel/filter/interpolation policies не заявлять parity и не публиковать конкурсную BA.
+**Следующий шаг:** один локальный compile + full focused-suite прогон (ожидается 182 tests), затем metadata-only inventory реальных CSV через `scripts/inspect_torch_raw_csv.py`. По агрегированному результату реализовать raw-row normalization и сквозной `.pt` cache path; не добавлять отдельные test-only этапы без необходимости. До выбора unresolved compensation/channel/filter/interpolation policies не заявлять parity и не публиковать конкурсную BA.
