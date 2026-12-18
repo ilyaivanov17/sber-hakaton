@@ -40,7 +40,7 @@ def make_synthetic_batch(
 
 
 class TestTorchNativeMLP(unittest.TestCase):
-    def test_forward_returns_finite_six_class_logits(self) -> None:
+    def test_forward_returns_finite_seven_class_logits(self) -> None:
         model = MLPClassifier()
         features = make_synthetic_batch(5)
 
