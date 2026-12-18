@@ -1,5 +1,14 @@
 # Текущий статус проекта
 
+## Инженерное обновление PyTorch-only preprocessing (18.12.2026)
+
+- PT-004A: пользователь подтвердил focused suite **124/124 tests OK**.
+- PT-004B: пользователь сообщил focused suite **139/139 tests OK** после добавления Butterworth filter. Отдельный `py_compile` log для этого прогона не приложен.
+- PT-004C: опубликована torch-native cubic interpolation reconstruction (`not_a_knot`), добавлены 19 synthetic tests; локальная проверка ожидается.
+- Неоднозначные `interpolation_domain`, `monotonicity_policy`, filter policies и `compensation_direction` не получают production defaults: runtime fail-closed сохраняется.
+- Raw CSV reader/repair, end-to-end feature builder, real-data cache и preprocessing parity не готовы. Исторические результаты/кеши и `src/preprocessing.py` не менялись.
+- Единственная точка правды по следующей инженерной задаче: [WORK_PLAN_PYTORCH_ONLY.md](WORK_PLAN_PYTORCH_ONLY.md).
+
 **Дата актуализации:** 18.12.2026  
 **Рабочая ветка эксперимента:** exp011-model-development; полный EXP-013 опубликован commit ce5d327.  
 **План этапов и текущая инженерная задача:** [WORK_PLAN_PYTORCH_ONLY.md](WORK_PLAN_PYTORCH_ONLY.md). Обновлять после каждой рабочей сессии; он является единственным источником текущего этапа PyTorch-only миграции.
