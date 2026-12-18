@@ -11,8 +11,11 @@ Outputs:
   fold_summary.csv         - class counts and split coverage per fold;
   manifest_report.md       - human-readable summary.
 
-The split unit is the acquisition date within each Pack. A pair of sensor files
-is one sample_id and can never be split across train and test. 'air' is treated as a supervised class or a control according to the selected protocol config.
+The source-validation split unit is the acquisition date within each Pack; both
+sensor files of one physical measurement remain one sample_id. For the competition's
+paired cross-sensor TEST, the source-sensor file is TRAIN while the synchronized
+target-sensor file is TEST under a separate PairedTransferPlan. 'air' is supervised
+or control-only according to the selected protocol config.
 """
 from __future__ import annotations
 
