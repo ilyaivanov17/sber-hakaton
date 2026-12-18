@@ -239,11 +239,12 @@ def validate(predictions: pd.DataFrame, metrics: pd.DataFrame, confusion: pd.Dat
             problems.append(f"source_sensor must be {expected_source}")
         if group.selection_scope.nunique() != 1 or group.selection_scope.iloc[0] != "source_sensor_labeled_TRAIN_only":
             problems.append("selection_scope is not source_sensor_labeled_TRAIN_only")
-        if idx.isna().any() or idx.lt(0).any() or idx.gt(16).any():
-            problems.append("channel index outside 0..16")
-        else:
-            if group.channel.tolist() != [f"R{int(i)+1}" for i in idx]:
-                problems.append("channel names do not match channel indexes")
+        idx_valid = (not idx.isna().any() and np.isfinite(idx).all()
+                     and np.equal(idx, np.floor(idx)).all())
+        if not idx_valid or idx.lt(0).any() or idx.gt(16).any():
+            problems.append("channel indexes must be finite integers in 0..16")
+        elif group.channel.tolist() != [f"R{int(i)+1}" for i in idx]:
+            problems.append("channel names do not match channel indexes")
         ranks_valid = (not ranks.isna().any() and np.isfinite(ranks).all()
                        and np.equal(ranks, np.floor(ranks)).all())
         if not ranks_valid:
