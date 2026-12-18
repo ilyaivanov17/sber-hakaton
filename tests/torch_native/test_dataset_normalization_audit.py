@@ -198,6 +198,10 @@ class TestFullDatasetNormalizationAudit(unittest.TestCase):
             self.assertIn("## 1. Общая статистика", markdown)
             self.assertIn("## 5. Покрытие каналов R1–R17", markdown)
             self.assertIn("Accepted coverage", markdown)
+            self.assertIn(
+                "All read files match inventory file size and header: **True**",
+                markdown,
+            )
 
             serialized = json.dumps(report, ensure_ascii=False)
             self.assertNotIn("987654.321", serialized)
@@ -241,6 +245,11 @@ class TestFullDatasetNormalizationAudit(unittest.TestCase):
                 report["readiness"][
                     "all_successfully_read_files_match_inventory_size_and_header"
                 ]
+            )
+            markdown = render_full_audit_markdown(report)
+            self.assertIn(
+                "Files with inventory snapshot mismatch: **1**",
+                markdown,
             )
 
     def test_duplicate_inventory_paths_are_rejected_before_processing(self) -> None:
