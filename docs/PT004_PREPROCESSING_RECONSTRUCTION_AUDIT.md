@@ -113,7 +113,14 @@ Default pipeline документирован как последователь�
 7. Добавить synthetic CPU/CUDA tests, dependency-policy test, preprocessing version/hash в feature manifest, затем локально проверить в Windows venv.
 8. До разрешения спорных пунктов и parity review не строить конкурсный feature cache и не сообщать 7-class real-data BA.
 
-## 6. Результат текущего аудита
+## 6. Дополнение после PT-004A (реализация опубликована, локальная проверка pending)
+
+- В исходном письменном описании указано выбирать самый длинный непрерывный directional run, но не определено поведение при равной длине нескольких runs.
+- В новом `segmentation.py` tie-break обязателен на уровне API: `earliest` или `latest`; default отсутствует. `PreprocessingSpec.sweep_tie_break_policy` также остаётся unresolved до явного выбора и входит в SHA-256 fingerprint.
+- Опубликованы versioned `PreprocessingSpec`, segmentation, resistance-to-conductance primitive, explicit-direction compensation, mask intersection и feature layout assembly. Добавлено 25 synthetic tests, включая один CUDA-specific test. Пользовательская compile/unit verification новых файлов пока не получена.
+- CSV parser/repair, Butterworth filter, cubic interpolation и полная raw→feature orchestration ещё не реализованы.
+
+## 7. Результат read-only аудита
 
 - Read-only review письменного описания и legacy реконструкции завершён.
 - Зафиксировано минимум одно конкретное расхождение в численном порядке операций (conductance до/после интерполяции) и несколько недоопределённых деталей фильтрации/CSV/masks.
