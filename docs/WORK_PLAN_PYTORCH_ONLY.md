@@ -234,8 +234,9 @@ src/torch_native/
     preprocessing.py   # torch-only signal operations (after parity spec)
     normalization.py   # source-TRAIN-only statistics
     metrics.py         # BA, macro precision/recall, confusion matrix
-    dataset.py         # tensor dataset / .pt serialization
+    dataset.py         # sensor-specific tensor dataset
     training.py        # source-only train/validation loop
+    checkpoint.py      # planned safe checkpoint save/load
     inference.py       # single-sensor inference
 
 tests/torch_native/
@@ -248,6 +249,7 @@ tests/torch_native/
     test_metrics.py
     test_dataset.py
     test_training.py
+    test_checkpoint.py  # planned
 ```
 
 Не обязательно создавать все эти файлы сразу. На каждом этапе добавлять только то, что требуется для текущего закрываемого контракта.
