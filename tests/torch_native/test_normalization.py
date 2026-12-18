@@ -76,6 +76,14 @@ class TestTorchNormalization(unittest.TestCase):
         with self.assertRaises(ValueError):
             fit_normalizer(no_support)
 
+    @unittest.skipUnless(torch.cuda.is_available(), "CUDA is not available in this environment.")
+    def test_normalization_runs_on_cuda(self) -> None:
+        train = make_train_batch().to("cuda")
+        state = fit_normalizer(train)
+        normalized = apply_normalizer(train, state)
+        self.assertEqual(normalized.device.type, "cuda")
+        self.assertTrue(bool(torch.isfinite(normalized).all().item()))
+
     def test_non_positive_scale_epsilon_is_rejected(self) -> None:
         with self.assertRaises(ValueError):
             fit_normalizer(make_train_batch(), scale_epsilon=0.0)
