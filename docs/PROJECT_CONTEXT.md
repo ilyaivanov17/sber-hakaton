@@ -8,7 +8,8 @@
 
 Сначала читать также:
 - [AI-инструкции](../AGENTS.md)
-- [Текущий статус и план](PROJECT_STATUS.md)
+- [Текущий статус экспериментов](PROJECT_STATUS.md)
+- [Поэтапный план PyTorch-only миграции и журнал текущих задач](WORK_PLAN_PYTORCH_ONLY.md)
 - [Подробный промт и handoff для нового чата](CHATGPT_HANDOFF.md)
 
 ---
