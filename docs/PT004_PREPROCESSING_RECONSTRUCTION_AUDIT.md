@@ -125,7 +125,7 @@ Default pipeline документирован как последователь�
 ## 6.1. Дополнение PT-004C и PT-004D
 
 - **PT-004C local verification:** пользователь сообщил `py_compile` без ошибок и **158/158 tests OK за 18.256 s** после sync до `fe99bbb`. Реальный feature cache не запускался.
-- **PT-004D implementation:** добавлен `src/torch_native/preprocessing/csv_reader.py` на Standard Library `csv.reader(strict=True)`, package exports и `tests/torch_native/test_csv_reader.py` (20 synthetic tests).
+- **PT-004D implementation:** добавлен `src/torch_native/preprocessing/csv_reader.py` на Standard Library `csv.reader(strict=True)`, package exports и `tests/torch_native/test_csv_reader.py` (20 synthetic tests). Добавлен `scripts/inspect_torch_raw_csv.py` для metadata-only инвентаризации локального набора.
 - Reader требует `Timestamp`, `UserLabel` и один из temperature schemas: `T_mean`, `Chip_T0_C + Chip_T1_C`, `Chip_T(R1) + Chip_T(R2)`. Он не требует `Cycle` или R1–R17 columns на этапе чтения, чтобы не отвергать сенсоры с отсутствующими каналами.
 - Строки и значения сохраняются в исходном порядке и как raw strings; дубликаты Timestamp не удаляются, сортировки и numeric conversion нет. Запоминаются starting physical line numbers. Quoted commas/newlines поддерживаются стандартным CSV parser.
 - UTF-8-BOM — default; CP1251 и иные codecs должны быть указаны явно. Автоматический encoding fallback не используется.
@@ -141,4 +141,4 @@ Default pipeline документирован как последователь�
 - PT-004D: reader и 20 tests опубликованы; локальные compile/tests pending.
 - `src/preprocessing.py`, raw CSV, NPZ/cache, EXP-001–013 и локальные артефакты пользователя не изменялись.
 
-**Следующий шаг:** локально проверить PT-004D (178 focused tests ожидается). Затем двигаться к сквозной обработке raw rows и построению локального `.pt` cache, не добавляя отдельные тестовые этапы без необходимости. До выбора unresolved compensation/channel/filter/interpolation policies не заявлять parity и не публиковать конкурсную BA.
+**Следующий шаг:** один локальный compile + full focused-suite прогон (ожидается 178 tests), затем metadata-only inventory реальных CSV через `scripts/inspect_torch_raw_csv.py`. По агрегированному результату реализовать raw-row normalization и сквозной `.pt` cache path; не добавлять отдельные test-only этапы без необходимости. До выбора unresolved compensation/channel/filter/interpolation policies не заявлять parity и не публиковать конкурсную BA.
