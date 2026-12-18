@@ -2,7 +2,7 @@
 
 **Назначение:** этот документ предназначен для быстрого восстановления контекста в новом чате. Он описывает не только то, что уже сделано, но и ограничения, из-за которых результаты пока нельзя считать окончательным решением.
 
-**Последняя сверка:** 18.12.2026; EXP-005/006 завершены; EXP-007 full diagnostics и OOF denominator fix завершены; EXP-008 smoke/full run выполнены на машине пользователя, 44/44 unit tests прошли. EXP-008 report review выполнен; EXP-009 train-only channel ablation code/tests опубликованы, локальный запуск ожидается.  
+**Последняя сверка:** 18.12.2026; EXP-005/006 завершены; EXP-007 full diagnostics и OOF denominator fix завершены; EXP-008 smoke/full run выполнены на машине пользователя, 44/44 unit tests прошли. EXP-008 report review выполнен; EXP-009 train-only channel ablation code/tests опубликованы; пользователь подтвердил local compile, 50/50 tests, smoke и full run; метрический review ожидается.  
 **Репозиторий:** https://github.com/ilyaivanov17/sber-hakaton  
 **Основная ветка:** main
 
@@ -413,3 +413,15 @@ The EXP-008 channel table is sensor-specific: 2,439 measurements × 2 sensors ×
 Pack_4 median canonical-grid coverage: A cooling/heating 8%/13%, B 19%/15%; median A∩B coverage 0% в обеих фазах. OOF error rates по coverage не показывают универсального монотонного паттерна в Pack_1–3. Для Pack_4 почти все OOF измерения имеют coverage <25%, поэтому сравнивать bins нельзя. Эти данные поддерживают гипотезу о domain/support mismatch, но не доказывают, что низкий mask coverage является единственной причиной ошибок.
 
 EXP-009 сравнивает baseline_full, train_top2 и train_all_scored. Каналы выбираются отдельно для source sensor, Pack, fold, direction и phase по labeled TRAIN measurements only; выбранные каналы применяются к target sensor без использования target TEST labels/features при выборе. Учитываются same-sensor controls. Full run должен точно воспроизвести EXP-001 baseline metrics в baseline_full ветке до интерпретации ablation. Код/tests опубликованы; локальные compile/tests/smoke/full run ожидают проверки. Production preprocessing и baseline cache остаются неизменными.
+
+
+## 16. EXP-009 local execution (18.12.2026)
+
+Пользователь выполнил после pull commit `162ef23`:
+- compile: OK;
+- focused EXP-009 tests: 6/6 OK;
+- полный suite: 50/50 OK;
+- smoke: один fold, 24 metric rows, 3 480 predictions, 0 errors;
+- full: 12/12 folds, 288 metric rows, 58 536 predictions, 0 errors.
+
+EXP-009 сравнивает baseline_full, train_top2 и train_all_scored; выбор каналов выполняется только по labeled TRAIN source sensor отдельно для fold/direction/phase. Production preprocessing/cache остаются неизменными. Пока не получен report.md/CSV, нельзя утверждать, что top-k улучшает перенос; baseline parity (96 matched rows, max BA delta 0.0) ещё должна быть проверена по report.
