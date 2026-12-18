@@ -195,6 +195,35 @@ class TestTorchFoldDatasetAndTransferInference(unittest.TestCase):
                 for sample_id in self.fold_plan.test_sample_ids)
         )
 
+    def test_b_to_a_inference_reads_source_train_and_target_test_only(self) -> None:
+        self._save_partition(self.fold_plan.train_sample_ids, "B")
+        self._save_partition(self.fold_plan.test_sample_ids, "A")
+
+        result = run_transfer_inference(
+            self.root,
+            self.guarded_rows,
+            self.fold_plan,
+            class_order=CLASS_ORDER,
+            source_sensor="B",
+            target_sensor="A",
+            preprocessing_version=PREPROCESSING_VERSION,
+            config=TrainingConfig(max_epochs=1, batch_size=6, seed=2026),
+            device="cpu",
+        )
+
+        self.assertEqual(result.source_sensor, "B")
+        self.assertEqual(result.target_sensor, "A")
+        self.assertEqual(result.sample_ids, self.fold_plan.test_sample_ids)
+        self.assertEqual(tuple(result.predicted_class_indices.shape), (6,))
+        self.assertFalse(
+            any((self.root / "cache" / f"{sample_id}__A.pt").exists()
+                for sample_id in self.fold_plan.train_sample_ids)
+        )
+        self.assertFalse(
+            any((self.root / "cache" / f"{sample_id}__B.pt").exists()
+                for sample_id in self.fold_plan.test_sample_ids)
+        )
+
     def test_transfer_inference_rejects_same_sensor_control(self) -> None:
         with self.assertRaisesRegex(ValueError, "different source and target"):
             run_transfer_inference(
