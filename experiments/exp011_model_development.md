@@ -54,7 +54,7 @@ EXP-011 — исследовательский эксперимент. Он не
 Обязательные проверки при review:
 - 12 outer folds, 384 metric rows (12 × 4 directions × 2 variants × 4 model choices), если все folds завершились;
 - 0 fold errors;
-- \`baseline_full\` + \`SVC_RBF_baseline\` должно точно воспроизвести EXP-001 на совпадающих 96 строках (max |ΔBA| = 0);
+- \`baseline_full\` + \`SVC_RBF_baseline\` должно точно воспроизвести EXP-001 на совпадающих 48 строк SVC_RBFах (max |ΔBA| = 0);
 - tuning records должны показывать только outer TRAIN даты и inner validation даты;
 - все 6 классов присутствуют в outer TRAIN и TEST;
 - для Pack без inner date CV должен быть отмечен fallback, без подмены на случайный sample split.
