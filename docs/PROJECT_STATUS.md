@@ -2,7 +2,7 @@
 
 **Дата актуализации:** 18.12.2026  
 **Рабочая ветка эксперимента:** exp011-model-development (EXP-011 full run reviewed; aggregate reports committed as 70a1f66).
-**Последняя завершённая модельная оценка:** EXP-011 — 12 outer folds, 384 metric rows, 78 048 predictions, 144 tuning rows, 0 errors; 48/48 SVC baseline parity rows, max |ΔBA| = 0. **Последний диагностический аудит:** EXP-010 — 58 536 OOF predictions, 879 integrity checks / 0 errors. **Текущий этап:** EXP-012 PyTorch source-only baseline — runner и unit tests добавлены в ветку; локальные compile/tests и one-fold smoke-test ожидают выполнения. Среда PyTorch/CUDA и локальный feature cache проверены. Локальный поиск оригинального preprocessing завершён; ожидается notebook от организаторов. Target adaptation остаётся заблокированной до подтверждения правил.
+**Последняя завершённая модельная оценка:** EXP-011 — 12 outer folds, 384 metric rows, 78 048 predictions, 144 tuning rows, 0 errors; 48/48 SVC baseline parity rows, max |ΔBA| = 0. **Последний диагностический аудит:** EXP-010 — 58 536 OOF predictions, 879 integrity checks / 0 errors. **Текущий этап:** EXP-012 PyTorch source-only baseline — runner и unit tests добавлены в ветку; локальные compile и unit tests (10/10) пройдены; one-fold CUDA smoke завершён без ошибок (4 metric rows). Full 12-fold run ожидает запуска. Среда PyTorch/CUDA и локальный feature cache проверены. Локальный поиск оригинального preprocessing завершён; ожидается notebook от организаторов. Target adaptation остаётся заблокированной до подтверждения правил.
 **Следующая официальная дата загрузки решения по текущему README:** 11.01.2027 23:59 МСК; защита — 30.01.2027. Сверить даты с последней версией положения.
 
 Подробный устойчивый контекст: [PROJECT_CONTEXT.md](PROJECT_CONTEXT.md).
@@ -370,3 +370,10 @@ EXP-012 перепроектирован как PyTorch source-only baseline, ч
 Модель: MLP 3600→128→64→6 с GELU и AdamW. Два predeclared dropout кандидата (0.20/0.35) выбираются только по inner leave-one-date-out CV в outer TRAIN. Если inner split неполон по классам, используется фиксированный fallback без случайного sample split. Нормализация обучается отдельно только на валидных source TRAIN значениях; target TEST получает эти же статистики. A→B/B→A — transfer, A→A/B→B — диагностические controls.
 
 **Статус проверки кода:** код опубликован в рабочей ветке, но локальный compile, unit tests и один-fold CUDA smoke-test ещё не выполнялись. Full run не запускать до review smoke. Sample-level `predictions.csv` остаётся локальным; raw CSV и NPZ cache не загружать.
+
+
+## 19. EXP-012 — one-fold smoke review (18.12.2026)
+
+Один fold `Pack_1_leave_date_2026-10-06` успешно завершён на CUDA: 4 metric rows, 8 tuning records, 0 fold errors; unit tests 10/10, py_compile OK.
+
+Balanced Accuracy: A→B 0.2681; A→A 0.2742; B→A 0.2700; B→B 0.2376. A→B per-class recall (Analyte_1…6): 0.000/0.000/0.971/0.000/0.238/0.400. B→A: 0.364/0.455/0.000/0.190/0.571/0.040. Качество выше uniform six-class reference 0.1667, но наблюдается сильный class-collapse; одного fold недостаточно для оценки устойчивости. Следующий шаг — полный заранее запланированный 12-fold EXP-012 без изменения архитектуры и без использования outer TEST для выбора.
