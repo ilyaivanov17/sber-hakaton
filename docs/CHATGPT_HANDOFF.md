@@ -3,7 +3,7 @@
 **Актуальность:** 18.12.2026  
 **Репозиторий:** ilyaivanov17/sber-hakaton  
 **Рабочая ветка:** exp011-model-development  
-**Текущий инженерный статус:** PT-005D проверен пользователем: py_compile passed, 89/89 tests OK, 6 CUDA-specific tests passed. PT-006 seven-class/paired zero-shot implementation published in current branch, user verification pending (expected 99 tests / 7 CUDA-specific tests). PT-004 now requires local PyTorch reconstruction; organizers do not plan to provide example_run.ipynb/transform code, compensation sign/order remains unresolved.  
+**Текущий инженерный статус:** PT-005D проверен пользователем: py_compile passed, 89/89 tests OK, 6 CUDA-specific tests passed. PT-006 seven-class/paired zero-shot implementation published in current branch, user verification pending (expected 99 tests / 7 CUDA-specific tests). PT-004 torch-native preprocessing port is not yet implemented; organizers do not plan to provide example_run.ipynb/transform code, compensation sign/order remains unresolved.  
 **Активная задача и единственная точка правды:** [WORK_PLAN_PYTORCH_ONLY.md](WORK_PLAN_PYTORCH_ONLY.md). Перед продолжением прочитать этот план, соответствующие исходники и тесты; работать только над указанной активной задачей.
 **Последний подтверждённый пользовательский commit с результатами:** ce5d327 (полный EXP-013). Последний пользовательский pull с локально подтверждёнными checkpoint-тестами: 5cc1306 (PT-005C2; PT-005D коммиты ещё не были локально проверены).  
 **Назначение:** этот файл — готовый рабочий промт и актуальная сводка для нового чата. Он дополняет, но не заменяет AGENTS.md.
