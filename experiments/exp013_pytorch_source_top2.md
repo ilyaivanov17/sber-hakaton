@@ -35,7 +35,7 @@ EXP-009 показал небольшой сигнал в пользу сокр�
 
 Затем focused tests:
 
-"%LOCALAPPDATA%\sber-hakaton-pytorch-venv\Scripts\python.exe" -m unittest tests.test_exp013_pytorch_top2 -v
+"%LOCALAPPDATA%\sber-hakaton-pytorch-venv\Scripts\python.exe" -m unittest discover -s tests -p test_exp013_pytorch_top2.py -v
 
 Smoke на одном outer fold:
 
