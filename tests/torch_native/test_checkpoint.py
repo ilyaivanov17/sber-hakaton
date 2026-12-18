@@ -14,6 +14,7 @@ from src.torch_native.checkpoint import (
 )
 from src.torch_native.contracts import CLASS_COUNT, INPUT_SHAPE, MASK_ROWS, SIGNAL_ROWS
 from src.torch_native.model import predict_classes
+from src.torch_native.normalization import apply_normalizer
 from src.torch_native.training import TrainingConfig, train_source_model
 
 
@@ -75,16 +76,10 @@ class TestTorchCheckpointIO(unittest.TestCase):
         return load_training_checkpoint(self.path, **expected_identity())
 
     def test_round_trip_restores_model_normalizer_and_training_metadata(self) -> None:
-        original_predictions = predict_classes(
-            self.result.model,
-            self.result.normalizer and __import__("src.torch_native.normalization", fromlist=["apply_normalizer"]).apply_normalizer(
-                self.features, self.result.normalizer
-            ),
-        )
+        original_normalized = apply_normalizer(self.features, self.result.normalizer)
+        original_predictions = predict_classes(self.result.model, original_normalized)
         restored = self.save_and_load()
-        restored_features = __import__("src.torch_native.normalization", fromlist=["apply_normalizer"]).apply_normalizer(
-            self.features, restored.normalizer
-        )
+        restored_features = apply_normalizer(self.features, restored.normalizer)
         restored_predictions = predict_classes(restored.model, restored_features)
 
         self.assertTrue(torch.equal(original_predictions, restored_predictions))
@@ -176,9 +171,7 @@ class TestTorchCheckpointIO(unittest.TestCase):
 
         self.assertEqual(next(restored.model.parameters()).device.type, "cuda")
         self.assertEqual(restored.normalizer.means.device.type, "cuda")
-        normalized = __import__("src.torch_native.normalization", fromlist=["apply_normalizer"]).apply_normalizer(
-            features.to("cuda"), restored.normalizer
-        )
+        normalized = apply_normalizer(features.to("cuda"), restored.normalizer)
         predictions = predict_classes(restored.model, normalized)
         self.assertEqual(predictions.device.type, "cuda")
 
