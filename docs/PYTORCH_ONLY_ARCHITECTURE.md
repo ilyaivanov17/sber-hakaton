@@ -213,9 +213,9 @@ Feature manifest содержит следующие обязательные к
 ### Safe inference checkpoint (PT-005C2)
 
 - Public API: `save_training_checkpoint(path, result, overwrite=False)` and `load_training_checkpoint(path, expected_pack, expected_class_order, expected_sensor, expected_preprocessing_version, device='cpu')`.
-- Checkpoint schema v1 stores only dense CPU tensors and primitive Python values in a plain dictionary: MLP state_dict, NormalizerState tensors, Pack/class/sensor/preprocessing identity, TrainingConfig, aggregate epoch history and best epoch.
+- Checkpoint schema v1 stores only dense CPU tensors and primitive Python values in a plain dictionary: MLP state_dict, NormalizerState tensors, explicit model architecture ID, Pack/class/sensor/preprocessing identity, TrainingConfig, aggregate epoch history and best epoch.
 - No custom model/dataclass objects, optimizer instances, NumPy arrays, raw measurements, sample-level predictions/features or labels are serialized.
-- Load always calls `torch.load(path, map_location='cpu', weights_only=True)`; exact top-level/metadata/state keys and model/normalizer tensor layout, shape, dtype, device and finiteness are checked before reconstruction.
+- Load always calls `torch.load(path, map_location='cpu', weights_only=True)`; exact top-level/metadata/state keys, supported architecture ID and model/normalizer tensor layout, shape, dtype, device and finiteness are checked before reconstruction.
 - Caller must explicitly match Pack, exact class order, sensor A/B and preprocessing_version. Any mismatch rejects the checkpoint.
 - Model and normalizer are moved to the explicitly requested device after validation; model is returned in eval mode.
 - Save writes a temporary file in the destination directory and atomically replaces the target. Existing file overwrite is prohibited by default.
