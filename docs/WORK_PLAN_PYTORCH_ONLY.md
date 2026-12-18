@@ -107,7 +107,7 @@
 - scripts/mox_prepare_manifest.py can mark air supervised through config. Legacy configs/baseline_protocol.json remains six-class and unchanged.
 - configs/competition_transfer_protocol.json is the separate competition config; it defines paired zero-shot evaluation, both directions, 7-class BA and current exclusions.
 - src/torch_native/paired_transfer.py adds PairedTransferPlan, source-only and target-only sensor loaders, paired zero-shot inference and evaluator. Pair IDs intentionally overlap across source TRAIN and target TEST, while model/training APIs receive only one sensor and target labels are absent.
-- tests/torch_native/test_paired_transfer.py adds seven synthetic tests, including both directions, class coverage, label guard, and CUDA.
+- tests/torch_native/test_paired_transfer.py adds seven synthetic tests, including both directions, class coverage, label guard, and CUDA. tests/torch_native/test_manifest_protocol.py adds three subprocess tests for the manifest config behavior.
 
 ### Paired transfer contract
 
@@ -130,7 +130,7 @@
 
 - PT-005D old-contract user log: **89/89 passed**, 6 CUDA tests passed.
 - PT-006 code/tests: GitHub source review only; user-side py_compile and unittest are **not run yet**.
-- Expected updated focused suite: **96 tests**, including **7 CUDA-specific tests** with the user's CUDA-enabled environment.
+- Expected updated focused suite: **99 tests**, including **7 CUDA-specific tests** with the user's CUDA-enabled environment. Three additional manifest protocol tests verify supervised air, historic control-only compatibility and rejection of contradictory config.
 - Do not claim any new model quality or preprocessing parity from these synthetic checks.
 
 **Следующий шаг:** sync exp011-model-development, run py_compile on changed runtime modules/tests, then run all tests\torch_native; fix any failures before real data work.
@@ -362,4 +362,4 @@ tests/torch_native/
 | 18.12.2026 | PT-005D implementation | Добавлены label-free sensor reference loader, source TRAIN / target TEST batches и one-fold A→B/B→A inference runner; добавлены synthetic leakage tests | GitHub source review; локальные py_compile/unit tests ещё не запускались; ожидается 89 tests, 6 CUDA-specific | IMPLEMENTED; user verification pending; следующий шаг — локальная проверка полного focused suite |
 
 | 18.12.2026 | PT-005D user verification | Пользователь выполнил py_compile и полный focused unittest после обновления ветки до 76ad17f | Windows CMD; **89/89 tests OK**, включая **6 CUDA-specific tests** | DONE; следующий этап — внедрить официальное требование air как 7-го класса и paired zero-shot evaluation |
-| 18.12.2026 | PT-006A/B implementation | Переведены class contracts/model/training/folds/checkpoint на 7 классов; добавлены отдельный competition config, запись ответов организаторов, manifest builder behavior для supervised air, PairedTransferPlan и paired zero-shot inference/evaluator; добавлены 7 synthetic tests | GitHub source review; локальные py_compile/unit tests не запускались; ожидается 96 tests, 7 CUDA-specific | IMPLEMENTED; user verification pending; следующий шаг — локальная проверка обновлённого suite |
+| 18.12.2026 | PT-006A/B implementation | Переведены class contracts/model/training/folds/checkpoint на 7 классов; добавлены отдельный competition config, запись ответов организаторов, manifest builder behavior для supervised air, PairedTransferPlan и paired zero-shot inference/evaluator; добавлены 7 synthetic tests | GitHub source review; локальные py_compile/unit tests не запускались; ожидается 99 tests, 7 CUDA-specific | IMPLEMENTED; user verification pending; следующий шаг — локальная проверка обновлённого suite |
