@@ -223,6 +223,25 @@ class TestTorchFeatureIO(unittest.TestCase):
             with self.assertRaises(ValueError):
                 load_sensor_from_manifest(root, row, "A")
 
+    @unittest.skipUnless(torch.cuda.is_available(), "CUDA is not available in this environment.")
+    def test_saving_cuda_tensor_writes_cpu_tensor_file(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "sample.pt"
+            save_sensor_tensor(
+                path,
+                sample_id="cuda-sample",
+                sensor="B",
+                preprocessing_version=PREPROCESSING_VERSION,
+                features=valid_features().to("cuda"),
+            )
+            loaded = load_sensor_tensor(
+                path,
+                expected_sample_id="cuda-sample",
+                expected_sensor="B",
+                expected_preprocessing_version=PREPROCESSING_VERSION,
+            )
+            self.assertEqual(loaded.device.type, "cpu")
+
 
 if __name__ == "__main__":
     unittest.main()
