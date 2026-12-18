@@ -117,8 +117,9 @@ Default pipeline документирован как последователь�
 
 - В исходном письменном описании указано выбирать самый длинный непрерывный directional run, но не определено поведение при равной длине нескольких runs.
 - В новом `segmentation.py` tie-break обязателен на уровне API: `earliest` или `latest`; default отсутствует. `PreprocessingSpec.sweep_tie_break_policy` также остаётся unresolved до явного выбора и входит в SHA-256 fingerprint.
-- Опубликованы versioned `PreprocessingSpec`, segmentation, resistance-to-conductance primitive, explicit-direction compensation, mask intersection и feature layout assembly. Добавлено 25 synthetic tests, включая один CUDA-specific test. Пользовательская compile/unit verification новых файлов пока не получена.
-- CSV parser/repair, Butterworth filter, cubic interpolation и полная raw→feature orchestration ещё не реализованы.
+- PT-004A: опубликованы versioned `PreprocessingSpec`, segmentation, resistance-to-conductance primitive, explicit-direction compensation, mask intersection и feature layout assembly. Пользователь подтвердил full focused suite **124/124 tests OK** после sync до `6981fc2`.
+- PT-004B: опубликован `filtering.py` — bilinear first-order Butterworth, causal and forward-backward modes, explicit state/edge initialization, optional reflect padding and short-series reject/skip policy. Добавлено 15 synthetic tests, включая CUDA. Локальная compile/test verification PT-004B pending.
+- CSV parser/repair, cubic interpolation и полная raw→feature orchestration ещё не реализованы. Фильтр не заявлен parity-equivalent к SciPy `filtfilt` или transform организаторов.
 
 ## 7. Результат read-only аудита
 
