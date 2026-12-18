@@ -7,7 +7,8 @@ from collections.abc import Sequence
 import torch
 
 
-CLASS_COUNT = 6
+CLASS_NAMES = ("air", "Analyte_1", "Analyte_2", "Analyte_3", "Analyte_4", "Analyte_5", "Analyte_6")
+CLASS_COUNT = len(CLASS_NAMES)
 INPUT_SHAPE = (36, 100)
 MASK_ROWS = (17, 35)
 SIGNAL_ROWS = tuple(range(17)) + tuple(range(18, 35))
@@ -127,6 +128,14 @@ def validate_label_tensor(
     return labels
 
 
+def pack_class_order(pack: str) -> tuple[str, ...]:
+    """Return the canonical seven-class label order for one Pack."""
+    if not isinstance(pack, str) or not pack.strip() or "::" in pack:
+        raise ValueError("pack must be a non-empty Pack identifier without '::'.")
+    canonical_pack = pack.strip()
+    return tuple(f"{canonical_pack}::{name}" for name in CLASS_NAMES)
+
+
 def encode_labels(
     labels: Sequence[str],
     class_order: Sequence[str],
@@ -137,6 +146,12 @@ def encode_labels(
         raise ValueError(f"class_order must contain exactly {CLASS_COUNT} Pack-scoped classes.")
     if len(class_order) != len(set(class_order)):
         raise ValueError("class_order contains duplicate class names.")
+    first = str(class_order[0]) if class_order else ""
+    if "::" not in first:
+        raise ValueError("class_order labels must be Pack-scoped.")
+    pack = first.split("::", 1)[0]
+    if tuple(class_order) != pack_class_order(pack):
+        raise ValueError("class_order must follow the canonical order: air, Analyte_1..Analyte_6.")
     if not labels:
         raise ValueError("labels must not be empty.")
 
