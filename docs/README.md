@@ -4,6 +4,8 @@
 
 - [PROJECT_CONTEXT.md](PROJECT_CONTEXT.md) — постоянный технический контекст для нового чата: цель, данные, архитектура, preprocessing, protocol, эксперименты, результаты и ограничения.
 - [PROJECT_STATUS.md](PROJECT_STATUS.md) — статус на текущую дату, открытые вопросы и следующий план работ.
+- [WORK_PLAN_PYTORCH_ONLY.md](WORK_PLAN_PYTORCH_ONLY.md) — единая точка правды по инженерным этапам и следующему действию.
+- [ORGANIZER_CLARIFICATIONS_2026-12-18.md](ORGANIZER_CLARIFICATIONS_2026-12-18.md) — ответы вводной конференции и принятый 7-классовый paired zero-shot протокол.
 - [../AGENTS.md](../AGENTS.md) — правила для AI-ассистентов и разработчиков.
 - [Разбор joint-direction diagnostics](../reports/joint_direction_diagnostics/review_2026-12-18.md) — выводы полного прогона на 571 парном измерении.
 - [EXP-003: протокол нативных температурных кривых Pack_4](../experiments/exp003_pack4_temperature_trace_diagnostics.md).
