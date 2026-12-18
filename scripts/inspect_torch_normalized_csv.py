@@ -842,13 +842,20 @@ def audit_full_dataset(
             record = _file_metadata(
                 relative, item, raw, normalized, manifest_info, pack_directory
             )
+            inventory_columns = [str(name) for name in item.get("columns", [])]
+            actual_columns = [str(name) for name in raw.columns]
+            actual_header_sha256 = _sha256_bytes("\0".join(actual_columns).encode("utf-8"))
+            header_matches_inventory = actual_columns == inventory_columns
+            record["header_schema_sha256"] = actual_header_sha256
+            record["actual_header_columns"] = actual_columns
+            record["header_matches_inventory"] = header_matches_inventory
+            if not header_matches_inventory:
+                record["flags"].append("header_changed_since_inventory")
             record["file_size_bytes_at_audit"] = actual_size
             record["file_size_matches_inventory"] = actual_size == expected_size
             record["inventory_file_size_bytes"] = expected_size
             if actual_size != expected_size:
                 record["flags"].append("file_size_changed_since_inventory")
-            if record["file_size_matches_inventory"] is False:
-                record["file_size_changed_since_inventory"] = True
             file_records.append(record)
         except Exception as exc:
             message = str(exc).replace(str(path), relative)
