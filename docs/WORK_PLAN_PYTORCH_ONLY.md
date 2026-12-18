@@ -1,9 +1,9 @@
 # План этапов: PyTorch-only pipeline и журнал работ
 
-**Актуальность:** 18.12.2026 — PT-006 и PT-004A/B/C локально проверены пользователем; PT-004D reader/inventory прошли локальную проверку; PT-004E raw-row normalization опубликован, локальная проверка ожидается  
+**Актуальность:** 18.12.2026 — PT-006 и PT-004A/B/C локально проверены пользователем; PT-004D reader/inventory прошли локальную проверку; PT-004E raw-row normalizer опубликован; PT-004D full-dataset audit tool опубликован, локальная проверка и запуск на 6 021 файле ожидаются  
 **Репозиторий:** `ilyaivanov17/sber-hakaton`  
 **Рабочая ветка:** `exp011-model-development`  
-**Статус:** PT-001–PT-003 и PT-005A–PT-005D локально проверены; PT-006: py_compile и 99/99 tests OK. PT-004A/B/C подтверждены пользовательскими логами: 124/124, 139/139 и 158/158 tests соответственно; для PT-004C также подтверждён py_compile. PT-004D: пользователь подтвердил **182/182 tests OK за 11.434 s**, inventory выявил 6 040 CSV, из них 6 021 приняты по выборке и 19 отклонены. Все 6 021 принятых файлов имеют одинаковую схему из **59 столбцов**. PT-004E raw-row normalization и metadata-only smoke inspector опубликованы; их локальная проверка ожидается (добавлено 14 тестов, ожидается 196 тестов в focused suite). Raw→feature orchestration и cache ещё не завершены. Preprocessing parity остаётся открытым из-за неоднозначностей, указанных в [PT-004 audit](PT004_PREPROCESSING_RECONSTRUCTION_AUDIT.md).
+**Статус:** PT-001–PT-003 и PT-005A–PT-005D локально проверены; PT-006: py_compile и 99/99 tests OK. PT-004A/B/C подтверждены пользовательскими логами: 124/124, 139/139 и 158/158 tests соответственно; для PT-004C также подтверждён py_compile. PT-004D: пользователь подтвердил **182/182 tests OK за 11.434 s**, inventory выявил 6 040 CSV, из них 6 021 приняты по выборке и 19 отклонены. Все 6 021 принятых файлов имеют одинаковую схему из **59 столбцов**. PT-004E raw-row normalization и metadata-only smoke inspector опубликованы; пользовательский полный suite на версии до фикса тестовых fixtures показал 196 tests с 3 ошибками; fixtures исправлены commit ed69c0e, но успешный повторный запуск ещё не подтверждён. PT-004D full-dataset audit расширяет тот же inspector режимом --full-audit; добавлены physical-line accounting и 4 synthetic audit tests (ожидается 200 tests в focused suite). Локальные compile/tests/full audit не запускались. Raw→feature orchestration и cache ещё не завершены. Preprocessing parity остаётся открытым из-за неоднозначностей, указанных в [PT-004 audit](PT004_PREPROCESSING_RECONSTRUCTION_AUDIT.md).
 
 > **Этот файл — единственная точка правды о текущем этапе инженерной миграции.**  
 > `docs/PROJECT_STATUS.md` остаётся источником фактов о завершённых исследованиях и метриках. Этот файл отвечает на вопросы: что делаем сейчас, что уже завершили, что заблокировано, что делать следующим и какие правила нельзя нарушать.
@@ -78,7 +78,7 @@
 ## 5. Текущая задача — PT-004 preprocessing reconstruction
 
 **Этап:** 4 — torch-native preprocessing по письменному описанию  
-**Статус:** IN PROGRESS — PT-004A/B/C локально проверены (124/124, 139/139 и 158/158); PT-004C также прошёл py_compile. PT-004D: 182/182 tests подтверждены пользователем; bounded inventory: 6 040 CSV, 6 021 accepted, 19 rejected; принятая схема единая, 59 columns. PT-004E raw-row normalization опубликован с 14 synthetic tests и metadata-only inspector для полной обработки одного CSV за запуск; compile/tests/smoke пользователя ещё ожидаются. Cache orchestration и official parity остаются открыты.
+**Статус:** IN PROGRESS — PT-004A/B/C локально проверены (124/124, 139/139 и 158/158); PT-004C также прошёл py_compile. PT-004D reader: 182/182 tests подтверждены пользователем; bounded inventory: 6 040 CSV, 6 021 accepted, 19 rejected; принятая схема единая, 59 columns. PT-004E raw-row normalizer опубликован с 14 synthetic tests; пользовательский прогон 196 tests до commit ed69c0e имел 3 ошибки из-за отсутствующего Cycle в fixtures, исправлено, повторный успешный прогон не подтверждён. PT-004D full audit published: existing inspector gained --full-audit, actual-vs-inventory header integrity, raw/accepted denominators, per Pack/class/sensor channel statistics, phase/cycle diagnostics, file accounting and JSON/Markdown report rendering; added 4 synthetic audit tests (expected focused suite total 200). Local py_compile, focused/project tests and full 6 021-file audit are pending. Cache orchestration and official parity remain open.
 
 ### Источники, проверенные в текущем ходе
 
@@ -159,6 +159,42 @@
 
 **PT-004E verification status:** source published; локальные `py_compile`, 196-test suite и one-file real-data smoke ещё не запускались.
 
+### PT-004D-FULL-AUDIT — полный metadata-only аудит нормализации датасета (реализация опубликована, локальная проверка ожидается)
+
+Цель подзадачи — пройти все 6 021 inventory-accepted CSV ровно один раз и охарактеризовать фактические строки без построения признаков. Существующий `scripts/inspect_torch_normalized_csv.py` расширен флагом `--full-audit`; исходный one-file smoke mode и его CLI defaults сохранены. Второй CLI и второй нормализатор не создавались.
+
+Изменения:
+
+- `src/torch_native/preprocessing/csv_reader.py`: `RawCSVReadResult.physical_line_count` хранит число физических строк, включая header и physical lines внутри quoted multiline fields. Значение получается из `csv.reader.line_num` после EOF.
+- `tests/torch_native/test_csv_reader.py`: добавлены assertions для multiline и blank physical lines.
+- `scripts/inspect_torch_normalized_csv.py`: `audit_full_dataset(...)` читает каждый accepted inventory path один раз за запуск через существующий `read_raw_measurement_csv` и затем вызывает существующий `normalize_raw_measurement_rows`. Повторяющиеся inventory paths приводят к preflight error; unsafe paths/file missing/full-read failures записываются как file-level errors, не скрываются под normalized status.
+- Сверяются file size и фактический header с bounded inventory. Отдельно записываются schema variants из bounded inventory и полного прохода; header mismatch становится флагом.
+- `experiment_class` берётся дословно из `reports/baseline/measurement_manifest.csv:run_type`; `manifest_class_label` сохраняется отдельно. Источник называется baseline manifest, а не official/organizer-verified mapping. Если файла нет в manifest, experiment_class остаётся unknown; из filename class не выводится.
+- `phase_label` классифицируется отдельно в audit metadata (`air/analyte/purge/unknown`) и не маппится в competition class. Конкурсный семиклассовый список из `configs/competition_transfer_protocol.json` сохраняется только как reference; mapping не выполняется.
+- Для каждой channel R1–R17 отдельно считаются raw denominators (все nonblank logical data records) и accepted denominators (accepted normalized rows). Missing, invalid, finite numeric, below/above ADC range и coverage не смешиваются. Значения не заполняются, не обрезаются и не экспортируются.
+- Температурная статистика считает выбранный header source, missing/invalid cell rows на raw/accepted denominator. Фильтрация/сегментация/interpolation/compensation не запускаются.
+- Phase/cycle distributions, first-appearance order и реальные `(UserLabel,Cycle)` group keys сохраняются per file. Row rejections и duplicate Timestamp rows имеют отдельные reason/source-line metadata.
+- Строятся overall, per Pack, per Pack × manifest run_type и per sensor experiment/side aggregates; channel absence/partial fill/high-invalid diagnostics сохраняются.
+- Short-series detection — только явный cohort-relative warning (raw logical rows < 0.5 × median для Pack × manifest experiment_class, cohort >=5 files); это не удаляет файлы и не влияет на normalizer.
+- Добавлен `tests/torch_native/test_dataset_normalization_audit.py`: 4 synthetic audit tests на denominators, phase/experiment separation, channel stats, file errors, duplicate inventory paths, header drift и Markdown rendering.
+
+**Denominators and definitions:**
+
+- physical file lines: physical lines consumed by csv reader, includes header and multiline quoted cells;
+- logical data records: nonblank logical CSV records after header;
+- valid Timestamp: finite numeric Unix milliseconds that also convert to UTC datetime;
+- duplicate Timestamp: exact numeric timestamp duplicates excluded by explicit stable keep-first policy;
+- accepted: unique valid-timestamp rows with non-empty UserLabel, usable cycle and finite selected temperature;
+- rejected: all normalizer row rejects (reason code + physical line); duplicates are reported separately;
+- raw channel denominator: every nonblank logical data record, including rows later rejected and duplicate timestamps;
+- accepted channel denominator: accepted normalized records only;
+- finite numeric resistance outside ADC interval remains numeric and is separately counted as below/above; no clipping or imputation.
+
+Outputs are local only:
+`pt004d_normalization_full_audit.json` and `pt004d_normalization_full_audit.md`. JSON stores metadata only; no resistance/temperature readings, tensor values, or sample-level predictions. Full audit is not considered completed until the user supplies local run logs and report summaries.
+
+**PT-004D-FULL-AUDIT verification status:** source review completed; `py_compile`, focused suite (expected 200 test methods), full project suite, and the 6 021-file audit are **not run by assistant and await user-side execution**. No feature cache or model operation is part of this audit.
+
 ### Ключевые документированные параметры
 
 - Группировка по (UserLabel, Cycle), порядок первого появления; первые три сегмента ожидаются как cycles 1–3.
@@ -186,7 +222,7 @@
 - Не строить real-data competition cache и не публиковать 7-class real-data BA до решения compensation и review parity-critical behavior.
 - Любые provisional choices должны быть заданы явными versioned parameters и включены в preprocessing identity.
 
-**Следующий шаг:** после локальной проверки новых PT-004E файлов запустить `scripts\\inspect_torch_normalized_csv.py` на одном принятом CSV из inventory (`--limit 1`). Проверить полный-file parsing, фактическое распределение label/cycle и долю пропусков R1–R17. Не запускать нормализацию всех 6 021 файлов и не строить real-data feature cache/BA до проверки первого реального файла и явного решения channel validity/compensation/interpolation/filter policies.
+**Следующий шаг:** локально выполнить py_compile изменённых PT-004D audit files, focused-suite и full project suite; затем запустить `scripts\\inspect_torch_normalized_csv.py --full-audit` по всем 6 021 accepted files с JSON/Markdown output в `%TEMP%`. Проверить exact counts, file errors, row-accounting invariants и metadata-only report. До этих пользовательских результатов не объявлять audit завершённым и не переходить к feature/cache этапу.
 
 ## Закрытая задача PT-006
 
