@@ -7,7 +7,6 @@ from dataclasses import dataclass
 import torch
 
 from src.torch_native.contracts import (
-    INPUT_SHAPE,
     MASK_ROWS,
     SIGNAL_ROWS,
     validate_feature_batch,
@@ -86,6 +85,11 @@ def _validate_state(state: NormalizerState, device: torch.device) -> None:
         raise ValueError("Normalizer valid_counts must be int64 with shape [36].")
     if state.valid_counts.device != device:
         raise ValueError("Normalizer valid_counts and feature tensors must share a device.")
+    if bool((state.valid_counts < 0).any().item()):
+        raise ValueError("Normalizer valid_counts cannot be negative.")
+    signal_counts = state.valid_counts[list(SIGNAL_ROWS)]
+    if bool((signal_counts == 0).any().item()):
+        raise ValueError("Normalizer state has a signal row with no valid source TRAIN points.")
 
 
 def apply_normalizer(
@@ -110,6 +114,8 @@ def apply_normalizer(
         )
 
     # Validity-mask rows are never standardized.
+    if not bool(torch.isfinite(output).all().item()):
+        raise ValueError("Normalized features contain NaN or infinity.")
     if is_sample:
         return output[0]
     return output
