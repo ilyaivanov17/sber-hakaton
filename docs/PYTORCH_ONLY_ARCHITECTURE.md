@@ -1,9 +1,25 @@
 # Архитектура финального PyTorch-only pipeline
 
 **Дата:** 18.12.2026  
-**Статус:** PT-001–PT-003 and PT-005A–PT-005C2 completed and verified by user; PT-005D fold/dataset/single-fold transfer inference implemented, user verification pending; PT-004 preprocessing remains blocked on official reference.
+**Статус:** PT-001–PT-003 и PT-005A–PT-005D реализованы и локально проверены пользователем; PT-006 (7-классовый конкурсный контракт и paired zero-shot runner) опубликован, локальная проверка ожидается. PT-004 требует самостоятельной torch-native реконструкции; preprocessing parity не подтверждён, знак/порядок компенсации неоднозначен.
 **Рабочая ветка:** `exp011-model-development`  
 **Связанный план:** [WORK_PLAN_PYTORCH_ONLY.md](WORK_PLAN_PYTORCH_ONLY.md)
+
+## Текущая конкурсная постановка после ответов организаторов (18.12.2026)
+
+Эта секция имеет приоритет над историческими шестиклассовыми примерами PT-001–PT-005D ниже. Ответы организаторов полностью записаны в [ORGANIZER_CLARIFICATIONS_2026-12-18.md](ORGANIZER_CLARIFICATIONS_2026-12-18.md).
+
+- **Классы:** семь Pack-scoped classes в фиксированном порядке: air, Analyte_1, Analyte_2, Analyte_3, Analyte_4, Analyte_5, Analyte_6. Один Pack даёт class indices 0..6. Air — supervised target class.
+- **Model:** input float32 [N,36,100]; logits float32 [N,7]; current MLP 3600→128→64→7, GELU, dropout 0.20. Checkpoint schema v2, architecture ID mlp_3600_128_64_7_gelu.
+- **Source validation:** leave-one-acquisition-date-out remains available for source-only inner validation/diagnostics. A/B files of one physical measurement remain one measurement unit in this source-side split.
+- **Competition transfer:** paired zero-shot in both directions. The same pair ID intentionally appears in source TRAIN and target TEST, but the model sees separate sensor-specific files: fit sees source sensor tensor/label only; target sensor tensor is opened only after fit; no target label or paired target tensor is passed to the model.
+- **Pair IDs are evaluator metadata only.** The evaluation-only scorer may use the chemical identity of the synchronized physical measurement after predictions are fixed. The inference result itself contains predictions and pair IDs but no target labels.
+- **Unpaired source measurements** may be used for an explicitly separate source-only training variant. Unpaired target records are excluded from primary paired TEST. The first implementation is paired-only.
+- **No pooled result** across the organizer's "four experiments" until their exact definitions and aggregation rule are clarified. Report Pack × direction independently.
+- **Current candidate sync mapping** (exp150/151, exp161/165, exp167/168, exp171/172) remains provisional; the organizer confirmed synchronous test principle, not this exact file map.
+- **Data count estimate:** 2,876 candidate paired rows, including 430 air; one air record is on excluded Pack_4 date 2026-10-22, leaving 429 eligible air rows. With 2,439 eligible analyte rows, the expected 7-class metadata cohort is 2,868 before feature extraction failures.
+- **Current tests are synthetic.** No new 7-class real-data score exists. Historical EXP-001–013 and six-class caches/reports remain unchanged.
+- Organizers do not plan to provide example_run.ipynb or transform code. Build the preprocessing port from the written description, but do not claim parity while compensation sign/order is unresolved.
 
 ## 1. Область действия
 
@@ -38,7 +54,7 @@
 2. `mox_build_features.py` для каждой записи открывает CSV сенсора A и B отдельно, вызывает reconstructed preprocessing и сохраняет оба массива `X_A`/`X_B` в одном NPZ.
 3. `mox_exp012_pytorch.py` читает metadata CSV стандартной библиотекой, но признаки грузит из NPZ в NumPy arrays. В каждом outer fold обучается отдельно для source sensor A и B, а target sensor загружается для outer TEST prediction. Inner CV — leave-one-date-out внутри outer TRAIN.
 4. `fit_normalizer()` собирает статистики отдельно по signal rows и валидным точкам phase masks. Маски не нормализуются; invalid positions после нормализации становятся нулями.
-5. MLP выдаёт logits формы `[N, 6]`; обучение использует weighted CrossEntropy и AdamW. Validation macro recall выбирает epoch/config. Metrics и отчёты далее снова идут через NumPy/Standard Library.
+5. MLP выдаёт logits формы `[N, 7]`; обучение использует weighted CrossEntropy и AdamW. Validation macro recall выбирает epoch/config. Metrics и отчёты далее снова идут через NumPy/Standard Library.
 6. EXP-013 наследует большую часть пути EXP-012 и добавляет source-TRAIN-only top-2 selector. Он не включается в первый финальный baseline.
 
 ## 3. Архитектура нового pipeline
@@ -106,19 +122,19 @@ tests/torch_native/
 
 ### Labels и sample identity
 
-- Labels для модели: `torch.int64 [N]`, диапазон `0..5`.
-- Mapping задаётся явно для одного Pack: `Pack::Analyte_1` … `Pack::Analyte_6`. Нельзя объединять семантику классов между Pack.
+- Current competition labels: `torch.int64 [N]`, диапазон `0..6`; historical six-class EXP-001–013 use their archived `0..5` mapping.
+- Current mapping задаётся явно для одного Pack: `Pack::air`, `Pack::Analyte_1` … `Pack::Analyte_6`, в canonical order. Нельзя объединять семантику классов между Pack.
 - `sample_id` идентифицирует одну paired measurement unit. Дата извлекается/проверяется по metadata, а не из временных строк сырых сигналов во время обучения.
-- A и B имеют один `sample_id` и всегда принадлежат одному split/fold.
-- Fold plan содержит Pack, fold id, test date, sample ids и роли TRAIN/TEST. Проверяются дубликаты, пересечение TRAIN/TEST, один Pack и одна TEST date на fold, соответствие даты sample_id и наличие всех 6 классов там, где этого требует внутренний протокол.
+- A и B имеют один `sample_id`. В source-side validation они остаются одной measurement unit и идут в один fold. В paired transfer evaluation тот же `sample_id` намеренно относится к source TRAIN (один sensor file) и target TEST (другой sensor file); для этого сценария используется отдельный `PairedTransferPlan`, а не disjoint `FoldPlan`.
+- Fold plan содержит Pack, fold id, test date, sample ids и роли TRAIN/TEST. Проверяются дубликаты, пересечение TRAIN/TEST, один Pack и одна TEST date на fold, соответствие даты sample_id и наличие всех 7 классов в текущем конкурсном source-side протоколе.
 
 ### Model / training / inference
 
 - Model input: `float32 [N, 36, 100]` одного сенсора.
-- Model logits: `float32 [N, 6]`.
+- Current competition model logits: `float32 [N, 7]` (historical six-class checkpoints are incompatible).
 - Class labels: `int64 [N]`.
 - Inference API принимает ровно один готовый tensor сенсора. Он не требует paired measurement второго сенсора.
-- Implemented PT-005B model: MLPClassifier in src/torch_native/model.py, fixed MLP 3600 → 128 → 64 → 6, GELU and default dropout 0.20; the eight model tests include one synthetic AdamW/CrossEntropy update. This is a structure port of EXP-012, not a new quality hypothesis.
+- Current model: MLPClassifier in src/torch_native/model.py, fixed MLP 3600 → 128 → 64 → 7, GELU and default dropout 0.20. Its width derives from the seven-class shared contract; synthetic tests include an AdamW/CrossEntropy update. Historical PT-005B was six-class.
 - predict_classes(model, features) accepts exactly one validated single-sensor batch, does not take labels or a paired sensor, checks model/input device, runs in eval/inference mode and restores the caller's prior train/eval state.
 - The model does not fit or apply normalization and does not preprocess raw signals. Callers must fit fit_normalizer() on source TRAIN only, then pass the normalized sensor tensor. Class mapping remains external and Pack-scoped.
 - Class weights вычисляются по source TRAIN. Inner validation используется только для выбора заранее заданной конфигурации/epoch. Outer TEST — только для независимой оценки.
@@ -190,9 +206,9 @@ Feature manifest содержит следующие обязательные к
 
 ### MLP model contract (PT-005B)
 
-- src/torch_native/model.py реализует MLPClassifier: Flatten(3600) → Linear(128) → GELU → Dropout(0.20) → Linear(64) → GELU → Dropout(0.20) → Linear(6). Архитектура повторяет shape/topology EXP-012, но модуль не импортирует исторический script.
+- src/torch_native/model.py реализует MLPClassifier: Flatten(3600) → Linear(128) → GELU → Dropout(0.20) → Linear(64) → GELU → Dropout(0.20) → Linear(7). Архитектура повторяет shape/topology EXP-012, но модуль не импортирует исторический script.
 - Dropout принимает только конечное число в диапазоне [0, 1); базовая конфигурация фиксирована на 0.20, расширенного hyperparameter grid нет.
-- forward(features) валидирует float32 [N,36,100] и маски через общий contract; выдаёт конечные logits [N,6].
+- forward(features) валидирует float32 [N,36,100] и маски через общий contract; выдаёт конечные logits [N,7].
 - predict_classes(model, features) получает только один sensor batch. Он проверяет общий device, включает eval/inference mode на время предсказания и восстанавливает исходное состояние модели.
 - Модель не выполняет preprocessing или нормализацию; fit/apply нормализатора остаётся обязанностью вызывающего training/inference code. Class mapping хранится отдельно и всегда Pack-scoped.
 - Synthetic tests проверяют logits, shape/mask/dropout rejection, optimizer step с finite gradients, повторяемую инициализацию и CUDA forward/backward/inference. Эти проверки подтверждают программный контракт, не transfer quality и не official preprocessing parity.
@@ -201,11 +217,11 @@ Feature manifest содержит следующие обязательные к
 
 - Public API: train_source_model(source_train_features, source_train_labels, *, pack, class_order, sensor, preprocessing_version, config, validation_features, validation_labels, device). The API deliberately has no outer TEST/target arguments.
 - TrainingConfig fixes one run's max_epochs, batch_size, AdamW learning_rate/weight_decay, dropout, patience, min_delta and seed; every field is validated before training.
-- All six classes must occur in source TRAIN. The Pack-scoped class_order must contain six unique labels prefixed by the selected Pack.
+- All seven current competition classes (air + six analytes) must occur in source TRAIN. The Pack-scoped class_order must use the canonical seven-label order.
 - Normalizer fit is performed only on source_train_features. Optional inner validation is transformed by the fitted source state; it never contributes to normalizer statistics.
 - Inverse-frequency class weights are calculated from source_train_labels using PyTorch equality and integer reductions, not NumPy or bincount.
 - A dedicated seeded CPU torch.Generator controls minibatch permutation. Model initialization and dropout use the configured torch seed. Exact repeatability is asserted for repeated CPU runs in one fixed environment.
-- Optional validation computes six-class Balanced Accuracy only for early stopping/best-epoch selection. Validation must contain all six classes. With no validation, exactly max_epochs are executed and no early stopping occurs.
+- Optional validation computes seven-class Balanced Accuracy only for early stopping/best-epoch selection. Validation must contain all seven classes. With no validation, exactly max_epochs are executed and no early stopping occurs.
 - TrainingResult returns the model in eval mode, source-TRAIN NormalizerState, Pack/sensor/preprocessing identity, config, epoch records and best epoch. It does not serialize files or read a dataset.
 - 11 synthetic tests cover fixed-epoch fit, validation-only early stopping, source-only normalization, class/Pack contracts, same-seed repeatability, prediction and invalid settings. Local user test results are pending.
 - This is one-fold training infrastructure, not an outer-fold runner. Checkpoint safe-save/load, inner-date-fold orchestration and CLI remain separate follow-up tasks.
@@ -213,7 +229,7 @@ Feature manifest содержит следующие обязательные к
 ### Safe inference checkpoint (PT-005C2)
 
 - Public API: `save_training_checkpoint(path, result, overwrite=False)` and `load_training_checkpoint(path, expected_pack, expected_class_order, expected_sensor, expected_preprocessing_version, device='cpu')`.
-- Checkpoint schema v1 stores only dense CPU tensors and primitive Python values in a plain dictionary: MLP state_dict, NormalizerState tensors, explicit model architecture ID, Pack/class/sensor/preprocessing identity, TrainingConfig, aggregate epoch history and best epoch.
+- Checkpoint schema v2 stores only dense CPU tensors and primitive Python values in a plain dictionary: MLP state_dict, NormalizerState tensors, explicit model architecture ID, Pack/class/sensor/preprocessing identity, TrainingConfig, aggregate epoch history and best epoch.
 - No custom model/dataclass objects, optimizer instances, NumPy arrays, raw measurements, sample-level predictions/features or labels are serialized.
 - Load always calls `torch.load(path, map_location='cpu', weights_only=True)`; exact top-level/metadata/state keys, supported architecture ID and model/normalizer tensor layout, shape, dtype, device and finiteness are checked before reconstruction.
 - Caller must explicitly match Pack, exact class order, sensor A/B and preprocessing_version. Any mismatch rejects the checkpoint.
@@ -268,7 +284,7 @@ Feature manifest содержит следующие обязательные к
 - class recall = diagonal / true support; Balanced Accuracy = mean class recall;
 - class precision = diagonal / predicted support; при нулевом predicted support precision этого класса = 0;
 - macro precision = mean class precision;
-- в основном шестиклассовом evaluation true support каждого класса должен быть положительным; иначе evaluation должен вернуть явную ошибку/flag, а не молча менять число классов.
+- в основном семиклассовом evaluation true support каждого класса должен быть положительным; иначе evaluation должен вернуть явную ошибку/flag, а не молча менять число классов.
 
 Реализация: построить вектор bin indices `0..C*C-1`, сравнить его с `y_true * C + y_pred` через broadcasting и выполнить integer `sum(dim=0)`, затем reshape `[C,C]`. Аналогично считать поддержку классов через equality matrix. Не использовать CUDA `torch.bincount` в deterministic mode. Внешний отчёт может переводить финальные scalar/tensor values в Python primitives для `csv`/`json`; никаких NumPy conversions.
 
@@ -280,11 +296,11 @@ Feature manifest содержит следующие обязательные к
 
 | Модуль | Unit / regression tests | Негативные и граничные случаи |
 |---|---|---|
-| `contracts.py` | rank/shape/dtype, finite values, binary mask rows, correct row layout, pack-scoped label mapping | пустой batch, неверный размер, NaN/Inf, mask=0.5, label вне 0..5, unknown class, неправильный device/dtype |
+| `contracts.py` | rank/shape/dtype, finite values, binary mask rows, correct row layout, pack-scoped label mapping | пустой batch, неверный размер, NaN/Inf, mask=0.5, label вне 0..6, unknown class, неправильный device/dtype |
 | `normalization.py` | source-only mean/std; valid-mask-only fit; apply to separate tensor; masks unchanged; invalid positions zero | empty TRAIN, no valid points in phase/channel, constant channel, non-finite input, zero/negative scale, input not mutated |
 | `metrics.py` | known confusion matrix; row/column orientation; BA, macro precision/recall; output totals | shape mismatch, empty labels, out-of-range class, missing true class, class never predicted |
 | `folds.py` | CSV-to-FoldPlan; manifest date/Pack reconciliation; same cohort per Pack; each sample in TEST once; TRAIN class coverage; no TEST labels exposed | duplicate/unknown IDs, wrong fold ID/date/role, mixed Pack, incomplete cohort, missing TRAIN class |
-| `model.py` | single-sensor [N,36,100] forward; finite [N,6] logits; one-step synthetic optimizer update; inference mode restoration; deterministic initialization; CPU/CUDA smoke | invalid shape/masks/dropout, invalid logits, wrong device for inference |
+| `model.py` | single-sensor [N,36,100] forward; finite [N,7] logits; one-step synthetic optimizer update; inference mode restoration; deterministic initialization; CPU/CUDA smoke | invalid shape/masks/dropout, invalid logits, wrong device for inference |
 | `training.py` | source-only normalizer/class weights; finite epoch loss/gradients; fixed epoch mode; inner-validation BA early stopping; seeded same-device repeatability; single-sensor prediction | missing TRAIN/validation class, Pack/class mismatch, unpaired validation arguments, invalid config, malformed feature tensors |
 | `checkpoint.py` | safe weights_only round-trip; model/normalizer restoration; Pack/class/sensor/preprocessing identity gate; atomic save; CPU/CUDA restore | wrong task identity, schema/keys/state corruption, invalid normalizer/history, overwrite denied |
 | `io.py` / `dataset.py` | sensor-specific .pt round trip; label-free reference loading; FoldPlan-aligned source TRAIN labels; selected-sensor source TRAIN and target TEST batches | unsafe path, missing file/key, wrong sensor/sample id, schema mismatch, corrupted tensor, manifest class_label access, target TRAIN/source TEST file access |
