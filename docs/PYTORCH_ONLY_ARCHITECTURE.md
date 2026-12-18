@@ -1,7 +1,7 @@
 # Архитектура финального PyTorch-only pipeline
 
 **Дата:** 18.12.2026  
-**Статус:** PT-001 architecture specification completed; PT-002 primitives implemented and verified by user; PT-003 sensor-isolated IO implemented, user-environment verification pending.  
+**Статус:** PT-001 architecture completed; PT-002 primitives and PT-003 sensor-isolated IO implemented and verified by user; PT-005A fold-plan parser implemented, user-environment verification pending; PT-004 preprocessing remains blocked on official reference.  
 **Рабочая ветка:** `exp011-model-development`  
 **Связанный план:** [WORK_PLAN_PYTORCH_ONLY.md](WORK_PLAN_PYTORCH_ONLY.md)
 
@@ -51,7 +51,7 @@ src/torch_native/
     contracts.py        # формы, dtype, mask и label validation
     normalization.py    # только source-TRAIN statistics
     metrics.py          # confusion matrix, BA, macro precision/recall
-    folds.py            # чтение/валидация fold plan; torch indices
+    folds.py            # date-fold validation; TRAIN labels only, no TEST labels exposed
     io.py               # Standard Library CSV/JSON + torch serialization
     dataset.py           # sensor-specific tensors and dataset access
     preprocessing/
@@ -178,12 +178,23 @@ Feature manifest содержит следующие обязательные к
 
 ### Изоляция TRAIN / TEST
 
-- Fold parser формирует TRAIN и TEST IDs без чтения target sensor tensors.
+- Реализованный folds.py формирует TRAIN и TEST IDs без чтения каких-либо .pt sensor tensors.
 - Для A→B загружаются A TRAIN; файл B TRAIN не открывается вообще. Для B→A — симметрично.
 - Target sensor features открываются только для TEST inference в соответствующем направлении.
 - Source sensor TEST можно читать только для отдельного same-sensor diagnostic control.
 - Test labels должны использоваться только evaluator-ом после фиксации предсказаний; не передавать их в normalizer, selector, tuning или model fit.
 - Это более строгая реализация правил проекта. Она не заменяет официальное подтверждение target-data policy.
+
+### Fold-plan loader (PT-005A)
+
+Реализация находится в src/torch_native/folds.py; публичный API — read_fold_assignments(path, feature_manifest_rows), результат — неизменяемый FoldPlan.
+
+- CSV parser сверяет fold_id, Pack, test_date, sample_id и split с measurement_date из feature metadata.
+- Проверяет повторные sample IDs внутри fold, одинаковый sample cohort во всех folds Pack и ровно одно TEST-появление каждого sample в полном date-blocked наборе.
+- В каждой TRAIN части должны присутствовать все шесть разных Pack-scoped class_label; TRAIN labels также сверяются с feature manifest.
+- FoldPlan содержит train_sample_ids, train_class_labels и test_sample_ids. В нём нет поля для test_class_labels; значение class_label из строки TEST намеренно игнорируется.
+- Loader работает только с metadata rows и CSV. Он не вызывает load_sensor_tensor/load_sensor_from_manifest и не читает ни source, ни target .pt files.
+- 11 synthetic tests покрывают корректный round-trip, отсутствие TEST labels в API, duplicate/unknown IDs, Pack/date/role mismatch, неполный cohort и неполное покрытие классов TRAIN. Результат локальной проверки пользователя пока ожидается.
 
 ## 6. Численные алгоритмы, которые нужно сохранить при переносе
 
@@ -221,7 +232,7 @@ Feature manifest содержит следующие обязательные к
 | `contracts.py` | rank/shape/dtype, finite values, binary mask rows, correct row layout, pack-scoped label mapping | пустой batch, неверный размер, NaN/Inf, mask=0.5, label вне 0..5, unknown class, неправильный device/dtype |
 | `normalization.py` | source-only mean/std; valid-mask-only fit; apply to separate tensor; masks unchanged; invalid positions zero | empty TRAIN, no valid points in phase/channel, constant channel, non-finite input, zero/negative scale, input not mutated |
 | `metrics.py` | known confusion matrix; row/column orientation; BA, macro precision/recall; output totals | shape mismatch, empty labels, out-of-range class, missing true class, class never predicted |
-| `folds.py` | date-blocked split generation and parsing; sample-level disjointness; same paired sample role | duplicate IDs, same date in train/test, mixed Pack, multiple TEST dates in fold, missing class, mismatched sample date |
+| `folds.py` | CSV-to-FoldPlan; manifest date/Pack reconciliation; same cohort per Pack; each sample in TEST once; TRAIN class coverage; no TEST labels exposed | duplicate/unknown IDs, wrong fold ID/date/role, mixed Pack, incomplete cohort, missing TRAIN class |
 | `io.py` / `dataset.py` | sensor-specific .pt round trip; metadata/schema validation; CPU dtype/shape preservation | missing file/key, wrong sensor/sample id, schema mismatch, corrupted tensor, prove source loader does not open target file |
 | `preprocessing/*` | sweep order, direction/run boundaries, filter golden vectors, interpolation reference points, conductance, compensation and masks | missing segments, tied runs, non-monotonic temperature, insufficient grid support, missing/invalid resistance, edge behaviour |
 | `training.py` | tiny CPU synthetic training run, finite loss/logits, class weights, validation-only early stopping, save/load state | missing class in source TRAIN, empty data, invalid epoch/batch config, mismatch shapes |
