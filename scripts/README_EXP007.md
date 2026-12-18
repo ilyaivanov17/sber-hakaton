@@ -10,7 +10,7 @@ py scripts\mox_exp007_domain_shift.py --out reports\exp007_domain_shift
 Optional join with out-of-fold predictions:
 
 ~~~bat
-py scripts\mox_exp007_domain_shift.py --out reports\exp007_domain_shift_with_oof --predictions reports\exp006_embargo_00\predictions.csv
+py scripts\mox_exp007_domain_shift.py --oof-only --sample-shift reports\exp007_domain_shift\exp007_sample_shift.csv --predictions reports\exp006_embargo_00\predictions.csv --out reports\exp007_domain_shift_with_oof
 ~~~
 
 Run the focused tests with:
