@@ -20,6 +20,7 @@ from src.torch_native.training import EpochRecord, TrainingConfig, TrainingResul
 
 CHECKPOINT_SCHEMA_VERSION = 1
 CHECKPOINT_TYPE = "mox_torch_native_inference_checkpoint"
+MODEL_ARCHITECTURE = "mlp_3600_128_64_6_gelu"
 PAYLOAD_FIELDS = {"schema_version", "checkpoint_type", "metadata", "model_state", "normalizer_state"}
 METADATA_FIELDS = {
     "pack",
@@ -31,6 +32,7 @@ METADATA_FIELDS = {
     "best_epoch",
     "best_validation_balanced_accuracy",
     "model_dropout",
+    "model_architecture",
 }
 NORMALIZER_FIELDS = {"means", "scales", "valid_counts"}
 
@@ -192,6 +194,7 @@ def _validate_result(result: TrainingResult) -> dict[str, Any]:
             else float(result.best_validation_balanced_accuracy)
         ),
         "model_dropout": float(result.model.dropout_probability),
+        "model_architecture": MODEL_ARCHITECTURE,
     }
     return {
         "schema_version": CHECKPOINT_SCHEMA_VERSION,
@@ -316,6 +319,8 @@ def load_training_checkpoint(
         raise ValueError("Checkpoint type is not a supported inference checkpoint.")
 
     metadata = _require_exact_keys(payload["metadata"], METADATA_FIELDS, "checkpoint metadata")
+    if metadata["model_architecture"] != MODEL_ARCHITECTURE:
+        raise ValueError("Checkpoint model architecture is not supported.")
     if (
         metadata["pack"] != expected_pack
         or metadata["class_order"] != list(expected_classes)
