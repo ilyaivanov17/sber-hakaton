@@ -15,28 +15,30 @@
 
 ## Текущий статус — 18.12.2026
 
-### Выполнено
+### Выполнено (актуально на 18.12.2026)
 
-- [x] Инвентаризация исходных CSV: 6 021 файл, около 19,1 млн строк.
-- [x] Предварительное сопоставление пар измерений внутри четырёх пакетов.
-- [x] Строгая one-to-one проверка синхронизации: 2 876 кандидатных пар, 0 ошибок.
-- [x] Manifest и 12 date-blocked folds с отдельными классами внутри каждого Pack.
-- [x] Реконструкция preprocessing по техническому Markdown и синтетические тесты.
-- [x] Построение признаков для 2 439 CV-eligible пар: 2 439 успешно, 0 ошибок.
-- [x] EXP-001 SVC baseline и same-sensor controls: 96 строк метрик, 19 512 predictions, 0 fold errors.
-- [x] Диагностика feature shift, validity masks, температурных диапазонов и выбора heating/cooling интервалов.
-- [x] Полный EXP-002 temperature-calibrated classification: 2 439 measurements, 12/12 folds, 144 metric rows, 29 268 predictions, 0 errors.
-- [x] Полный joint-direction diagnostics: 571 пар, 51 390 candidate rows, 0 pair-level errors.
-- [x] EXP-003 Pack_4 native temperature traces: 535 пар, 9 630 pair rows, 176 195 runs, 0 errors.
-- [x] EXP-004A/EXP-004B: два полных варианта признаков и оценки SVC на тех же 12 folds; по 2 439 пар, по 96 строк метрик, 0 fold errors.
-- [ ] EXP-005: аудит фактических Timestamp, временных групп и пересечения с date folds; скрипт и тесты добавлены, полный локальный запуск ожидается.
+- [x] Data inventory, strict A/B timestamp synchronization, metadata manifest и 12 date-blocked folds.
+- [x] Reconstructed preprocessing, paired 36×100 feature cache для 2 439 eligible measurements.
+- [x] EXP-001 baseline и same-sensor controls.
+- [x] EXP-002 temperature-calibrated classifier; устойчивого общего выигрыша нет.
+- [x] EXP-003 Pack_4 native temperature traces.
+- [x] EXP-004 absolute/relative temperature feature diagnostics; общего улучшения нет.
+- [x] EXP-005 acquisition-time integrity audit.
+- [x] EXP-006 temporal embargo sensitivity; embargo 30/60 min не объяснил низкий cross-sensor BA.
+- [x] EXP-007 mask-aware domain-shift audit.
+- [x] EXP-008 channel informativeness audit.
+- [x] EXP-009 train-only channel ablation: 12 folds, 288 metric rows, 58 536 predictions, 0 errors; baseline parity exact.
+
+### Текущий этап — EXP-010
+
+Подготовлен отдельный протокол read-only prediction-level error transition audit: проверка sample_id/true_label alignment между тремя variants, per-fold × per-class recall, class distributions, пяти категорий sample-level transitions, confusion-pair changes и пересчёт Balanced Accuracy из predictions. Реальные локальные EXP-009 CSV ещё не проверены этим аудитом; численных результатов EXP-010 пока нет. См. [protocol](experiments/exp010_prediction_error_audit.md).
 
 ### Главный нерешённый результат
 
-Cross-sensor классификация пока не продемонстрирована: SVC BA близка к 0,1667 для шести классов. Same-sensor controls существенно выше в Pack_1–3, особенно Pack_3 B→B (0.5512). Простая affine/isotonic температурная калибровка не дала устойчивого выигрыша в классификации.
+Cross-sensor классификация остаётся слабой: средние SVC Balanced Accuracy для A→B/B→A близки к случайному ориентиру 0,1667 для шести классов. EXP-009 показал среднее улучшение train_top2 в 6 из 8 Pack × direction комбинаций, но fold-level результаты смешанные, same-sensor controls часто ухудшились, а pooled OOF review указывает на перераспределение ошибок между классами. До sample-level EXP-010 review это не подтверждённое улучшение классификации.
 
-EXP-003 подтвердил низкий температурный overlap Pack_4 даже при выборе runs на полном независимом потоке каждого сенсора; дальнейший перебор longest/max-span не даёт существенного улучшения. EXP-004 завершён: ни абсолютный новый selector, ни relative temperature не дали устойчивого общего улучшения cross-sensor. Следующий этап — EXP-005: аудит реальных Timestamp-интервалов и чувствительности date folds к непрерывным временным группам. Baseline не менять. Официальный preprocessing, физическая карта пар A/B, семантика меток и inference/paired-data rules всё ещё требуют подтверждения.
-
+README содержит историческую сводку и раньше отмечал EXP-005 незавершённым; этот milestone block синхронизирован с более поздними PROJECT_STATUS/PROJECT_CONTEXT и протоколами. Официальные требования хакатона этим изменением не интерпретируются и не дополняются.
+ 
 ## Структура
 
 - docs/ — документация проекта и официальные документы;
