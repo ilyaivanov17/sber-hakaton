@@ -67,6 +67,8 @@ class Exp011ModelDevelopmentTests(unittest.TestCase):
             self.assertEqual(split["x_valid"].shape[1], 3600)
             self.assertEqual(set(split["y_train"]), set(classes))
             self.assertEqual(set(split["y_valid"]), set(classes))
+            self.assertEqual(len(split["inner_train_dates"]), 2)
+            self.assertEqual(len(split["inner_validation_dates"]), 1)
 
     def test_candidate_grids_include_baseline_parameters(self):
         config = {"baseline_model": {"C": 2.0, "gamma": "scale"}}
