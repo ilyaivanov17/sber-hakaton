@@ -39,6 +39,13 @@ from src.torch_native.model import (
     predict_classes,
 )
 
+from src.torch_native.training import (
+    EpochRecord,
+    TrainingConfig,
+    TrainingResult,
+    train_source_model,
+)
+
 from src.torch_native.normalization import (
     NormalizerState,
     apply_normalizer,
@@ -50,6 +57,9 @@ __all__ = [
     "CLASS_COUNT",
     "FOLD_ASSIGNMENT_FIELDS",
     "DEFAULT_DROPOUT",
+    "EpochRecord",
+    "TrainingConfig",
+    "TrainingResult",
     "HIDDEN_FEATURES",
     "INPUT_FEATURE_COUNT",
     "MLPClassifier",
@@ -70,6 +80,7 @@ __all__ = [
     "read_feature_manifest",
     "read_fold_assignments",
     "predict_classes",
+    "train_source_model",
     "save_sensor_tensor",
     "sensor_feature_relative_path",
     "validate_feature_manifest_rows",
