@@ -44,6 +44,8 @@ class TestTorchNormalization(unittest.TestCase):
     def test_apply_preserves_masks_and_zeros_invalid_positions(self) -> None:
         state = fit_normalizer(make_train_batch())
         target = torch.full((1, 36, 100), 100.0, dtype=torch.float32)
+        target[:, 17, :] = 0.0
+        target[:, 35, :] = 0.0
         target[:, 17, :2] = 1.0
         target[:, 35, :2] = 1.0
         original = target.clone()
