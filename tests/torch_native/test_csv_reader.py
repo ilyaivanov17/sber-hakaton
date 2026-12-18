@@ -77,6 +77,7 @@ class TestRawMeasurementCSVReader(unittest.TestCase):
             self.assertEqual(result.rows[0]["UserLabel"], "air, cycle 1")
             self.assertEqual(result.rows[1]["UserLabel"], "analyte\ncontinued")
             self.assertEqual(result.source_line_numbers, (2, 3))
+            self.assertEqual(result.physical_line_count, 4)
 
     def test_counts_blank_physical_records(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
@@ -90,6 +91,7 @@ class TestRawMeasurementCSVReader(unittest.TestCase):
             result = read_raw_measurement_csv(path)
             self.assertEqual(result.blank_rows_skipped, 1)
             self.assertEqual(result.source_line_numbers, (2, 4))
+            self.assertEqual(result.physical_line_count, 4)
 
     def test_allows_absent_cycle_and_absent_resistance_channels(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
