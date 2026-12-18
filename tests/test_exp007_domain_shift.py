@@ -150,13 +150,13 @@ class Exp007DomainShiftTests(unittest.TestCase):
         self.assertAlmostEqual(row["error_rate_with_shift_score"], 0.5)
         self.assertAlmostEqual(row["median_common_coverage_pct"], 60.0)
         self.assertAlmostEqual(row["median_mask_disagreement_pct"], 15.0)
-        # Two finite shift scores produce two non-empty quartile bins.
+        # The two finite scores are ranked into separate quartile bins.
         # Rows without a finite score remain in the all-predictions
         # denominator but are excluded from shift-quartile diagnostics.
         self.assertEqual(len(bins), 2)
-        self.assertEqual(int(bins["n_predictions"].sum()), 2)
-        self.assertEqual(int(bins["errors"].sum()), 1)
-        self.assertTrue((bins["error_rate"] == 0.5).all())
+        self.assertEqual(sorted(bins["n_predictions"].tolist()), [1, 1])
+        self.assertEqual(sorted(bins["errors"].tolist()), [0, 1])
+        self.assertEqual(sorted(bins["error_rate"].tolist()), [0.0, 1.0])
 
     def test_oof_join_keeps_predictions_without_sample_metrics_in_all_denominator(self):
         import tempfile
