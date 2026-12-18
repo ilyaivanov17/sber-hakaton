@@ -250,7 +250,7 @@ class TestTorchFeaturePrimitives(unittest.TestCase):
             dtype=torch.float32,
             device="cuda",
         )
-        bounds = find_longest_directional_sweep(temperature, "heating")
+        bounds = find_longest_directional_sweep(temperature, "heating", tie_break_policy="earliest")
         self.assertEqual(bounds, SweepBounds("heating", 3, 7))
 
         resistance = torch.full((17, 100), 2.0, device="cuda")
