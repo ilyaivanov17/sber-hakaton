@@ -1316,15 +1316,20 @@ def _format_channel_table(channels: dict[str, Any]) -> list[str]:
     for channel in CHANNEL_NAMES:
         values = channels[channel]
         raw = values["raw"]
+        accepted = values["accepted"]
+        raw_denominator = raw.get("denominator", raw.get("denominator_data_records", 0))
+        raw_valid = raw.get("valid", raw.get("valid_numeric", 0))
+        accepted_denominator = accepted.get(
+            "denominator", accepted.get("denominator_accepted_records", 0)
+        )
+        accepted_valid = accepted.get("valid", accepted.get("valid_numeric", 0))
         lines.append(
-            f"| {channel} | {raw['denominator']} | {raw['valid']} | "
+            f"| {channel} | {raw_denominator} | {raw_valid} | "
             f"{raw['missing']} | {raw['invalid']} | {raw['below_adc_min']} | "
             f"{raw['above_adc_max']} | {_format_pct(raw['coverage_pct'])} | "
-            f"{values['accepted']['denominator_accepted_records']} | "
-            f"{values['accepted']['valid_numeric']} | "
-            f"{values['accepted']['missing']} | "
-            f"{values['accepted']['invalid']} | "
-            f"{_format_pct(values['accepted']['coverage_pct'])} |"
+            f"{accepted_denominator} | {accepted_valid} | "
+            f"{accepted['missing']} | {accepted['invalid']} | "
+            f"{_format_pct(accepted['coverage_pct'])} |"
         )
     return lines
 
