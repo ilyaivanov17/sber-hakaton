@@ -40,7 +40,7 @@ PAYLOAD_FIELDS = {
 
 def sensor_feature_relative_path(sample_id: str, sensor: str) -> str:
     """Return a deterministic, path-safe relative path for one sensor tensor."""
-    _require_non_empty_string(sample_id, "sample_id")
+    sample_id = _require_non_empty_string(sample_id, "sample_id")
     _validate_sensor(sensor)
     digest = hashlib.sha256(sample_id.encode("utf-8")).hexdigest()
     return PurePosixPath("cache", f"{digest}__{sensor}.pt").as_posix()
@@ -67,8 +67,10 @@ def _validate_relative_cache_path(value: str, field_name: str) -> PurePosixPath:
     windows_path = PureWindowsPath(raw)
     if posix_path.is_absolute() or windows_path.is_absolute() or windows_path.drive:
         raise ValueError(f"{field_name} must be a relative path.")
-    if any(part in {"", ".", ".."} for part in posix_path.parts):
+    if not posix_path.parts or any(part in {"", ".", ".."} for part in posix_path.parts):
         raise ValueError(f"{field_name} contains an unsafe path component.")
+    if posix_path.suffix.lower() != ".pt":
+        raise ValueError(f"{field_name} must reference a .pt tensor file.")
     return posix_path
 
 
@@ -106,6 +108,10 @@ def validate_feature_manifest_rows(
             for field in MANIFEST_FIELDS
         }
         sample_id = row["sample_id"]
+        if not row["class_label"].startswith(f"{row['pack']}::") or not row["class_label"].split("::", 1)[1]:
+            raise ValueError(
+                f"class_label in manifest row {index} must be scoped to pack {row['pack']!r}."
+            )
         if sample_id in seen_sample_ids:
             raise ValueError(f"Duplicate sample_id in feature manifest: {sample_id!r}.")
         seen_sample_ids.add(sample_id)
