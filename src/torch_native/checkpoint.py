@@ -18,9 +18,9 @@ from src.torch_native.normalization import NormalizerState
 from src.torch_native.training import EpochRecord, TrainingConfig, TrainingResult, _validate_run_identity
 
 
-CHECKPOINT_SCHEMA_VERSION = 1
+CHECKPOINT_SCHEMA_VERSION = 2
 CHECKPOINT_TYPE = "mox_torch_native_inference_checkpoint"
-MODEL_ARCHITECTURE = "mlp_3600_128_64_6_gelu"
+MODEL_ARCHITECTURE = "mlp_3600_128_64_7_gelu"
 PAYLOAD_FIELDS = {"schema_version", "checkpoint_type", "metadata", "model_state", "normalizer_state"}
 METADATA_FIELDS = {
     "pack",
