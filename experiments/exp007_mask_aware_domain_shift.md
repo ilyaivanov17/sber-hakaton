@@ -25,7 +25,7 @@ EXP-007 описывает эти факторы отдельно. Экспер�
 
 Class separability оценивается отдельно для A и B внутри Pack: range class medians / median within-class IQR. Значение носит описательный характер и не заменяет CV.
 
-Опционально --predictions присоединяет OOF predictions SVC_RBF и показывает error rate по квартилям sample shift score и Spearman association. Это post-hoc анализ связи, не причинный вывод.
+Опционально --predictions присоединяет OOF predictions SVC_RBF и показывает error rate по квартилям sample shift score и Spearman association. В association CSV отдельно записываются error rate по всем предсказаниям и по подмножеству с доступным shift score; поле error_rate совпадает с подмножеством, на котором рассчитан Spearman. Это post-hoc анализ связи, не причинный вывод. При низком common coverage интерпретация shift-score association ограничена: per-sensor medians могут соответствовать разным температурным областям.
 
 ## 3. Защита от методологических ошибок
 
@@ -34,7 +34,7 @@ Class separability оценивается отдельно для A и B вну�
 - Классы Analyte_1…Analyte_6 остаются scoped внутри Pack.
 - Парные curve errors не вычисляются вне пересечения validity masks. При нулевом пересечении значение остаётся NaN, а не нулём.
 - Signal medians по собственным маскам нельзя интерпретировать без mask coverage: A и B могут поддерживать разные температурные интервалы.
-- OOF error association является только анализом уже завершённых предсказаний. По нему нельзя подбирать и повторно оценивать преобразование на тех же TEST folds.
+- OOF error association является только анализом уже завершённых предсказаний. Error rates all-vs-scored subset указаны раздельно, Spearman использует только measurements с рассчитанным shift score. При низком common temperature support (особенно Pack_4) correlation не следует интерпретировать как sensor-shift effect. По этому post-hoc analysis нельзя подбирать и повторно оценивать преобразование на тех же TEST folds.
 - Скрипт не обучает scaler, classifier или domain adaptation, не пишет в cache и не читает raw CSV.
 
 ## 4. Локальный запуск (Windows CMD)
