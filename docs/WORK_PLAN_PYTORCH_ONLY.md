@@ -3,7 +3,7 @@
 **Актуальность:** 18.12.2026  
 **Репозиторий:** `ilyaivanov17/sber-hakaton`  
 **Рабочая ветка:** `exp011-model-development`  
-**Статус:** PT-001, PT-002 и PT-003 завершены и локально проверены; PT-004 заблокирован до получения официального preprocessing reference. Архитектура: [PYTORCH_ONLY_ARCHITECTURE.md](PYTORCH_ONLY_ARCHITECTURE.md).
+**Статус:** PT-001–PT-003 завершены и локально проверены; PT-004 заблокирован до получения официального preprocessing reference; PT-005A (fold-plan loader) реализован, локальная проверка ожидается. Архитектура: [PYTORCH_ONLY_ARCHITECTURE.md](PYTORCH_ONLY_ARCHITECTURE.md).
 
 > **Этот файл — единственная точка правды о текущем этапе инженерной миграции.**  
 > `docs/PROJECT_STATUS.md` остаётся источником фактов о завершённых исследованиях и метриках. Этот файл отвечает на вопросы: что делаем сейчас, что уже завершили, что заблокировано, что делать следующим и какие правила нельзя нарушать.
@@ -69,7 +69,7 @@
 | 2 | Реализовать базовые численные примитивы на PyTorch: contracts, source-TRAIN-only normalization, BA/macro metrics, confusion matrix | **DONE** | Пользователь подтвердил py_compile и 23/23 tests в Python 3.12 / PyTorch 2.16.0+cu135; оба CUDA-теста реально прошли |
 | 3 | Реализовать metadata CSV и sensor-isolated `.pt` storage/loader | **DONE** | Пользователь подтвердил `py_compile` и 37/37 focused tests в Windows venv (Python 3.12 / PyTorch 2.16.0+cu135, CUDA=True), включая все 3 CUDA-specific tests; старый NPZ cache не затронут |
 | 4 | Реализовать preprocessing на PyTorch в отдельном модуле: segmentation, temperature filtering, interpolation, conductance, compensation, masks | **BLOCKED: official reference** | Получен оригинальный notebook/transform code или письменное достаточно точное описание; проведён parity audit промежуточных результатов |
-| 5 | Собрать новый source-only PyTorch train/validation/inference runner без NumPy-мостов | NOT STARTED | Синтетический end-to-end test; разрешённые source-only данные; fold integrity; inference работает с одним входным сенсором |
+| 5 | Собрать новый source-only PyTorch train/validation/inference runner без NumPy-мостов | **IN PROGRESS (PT-005A)** | Fold-plan integrity; затем синтетический end-to-end test, разрешённые source-only данные и single-sensor inference |
 | 6 | Проверить воспроизводимость и качество после parity | **BLOCKED: stages 4–5** | Unit/smoke/full checks; контроль метрик на одинаковых folds; per-Pack/per-direction/per-class review; отчёт о различиях |
 | 7 | Подготовить финальную сборку и документацию сдачи | NOT STARTED | Чистая установка, локальный запуск, зафиксированные версии/seeds/configs, модельные артефакты и отчёт |
 
@@ -77,25 +77,38 @@
 
 ## 5. Текущая задача
 
-**ID:** `PT-004`  
-**Этап:** 4 — PyTorch-native preprocessing  
-**Статус:** BLOCKED: official reference
+**ID:** PT-005A  
+**Этап:** 5 — source-only PyTorch train/validation/inference runner  
+**Статус:** IMPLEMENTED; USER VERIFICATION PENDING
 
-### Цель PT-004
+### Почему сейчас выполняется PT-005A
 
-Реализовать preprocessing signals на PyTorch в отдельном модуле, сохранив подтверждённое поведение официального pipeline: segmentation, temperature filtering, interpolation, conductance, compensation и validity masks.
+PT-004 (raw-signal preprocessing) остаётся **BLOCKED: official reference**. При этом проверку split/fold integrity можно и нужно реализовать независимо: она работает только с metadata CSV и не зависит от того, как были получены готовые feature tensors. Это не означает, что PT-004 закрыт или что текущие features прошли official parity.
 
-### Блокеры и условия старта
+### Цель PT-005A
 
-- Оригинальный `example_run.ipynb` и исходные transform-классы организаторов пока не представлены.
-- Точный алгоритм segmentation и границы сегментов не подтверждены.
-- Настройки и порядок Butterworth filtering, cubic interpolation и расчёта conductance требуют source/parity audit.
-- В конкурсном описании компенсация записана как `air - analyte`, а на техническом слайде встречается обратный знак. Выбирать один вариант догадкой нельзя.
-- Официальное соответствие PyTorch-only подхода также ожидает письменного ответа организаторов.
+Реализовать безопасный parser fold_assignments.csv, который сверяет роли TRAIN/TEST с metadata feature manifest до открытия каких-либо .pt файлов и выдаёт объект fold без TEST labels.
 
-До снятия блокеров допустимы только анализ полученного reference и подготовка явно provisional интерфейсов/синтетических тестов. Не объявлять такую реализацию parity-совместимой и не менять legacy preprocessing или baseline cache.
+### Контракт и проверки
 
-**Следующий шаг:** получить у организаторов оригинальный notebook/transform code либо письменную спецификацию, однозначно задающую segmentation, filtering, interpolation, conductance и знак/порядок compensation; затем выполнить parity audit.
+- Читает только CSV и уже подготовленные metadata rows; .pt tensors не открывает.
+- Проверяет схему CSV, ISO dates, ожидаемый fold_id = Pack_leave_date_YYYY-MM-DD, Pack/sample identity и согласованность роли с measurement_date.
+- Требует один и тот же sample cohort во всех folds одного Pack; sample_id уникален внутри fold и появляется в TEST ровно один раз за весь date-blocked CV.
+- Проверяет совпадение TRAIN class_label с metadata и наличие всех шести Pack-scoped классов в каждом TRAIN.
+- Возвращает train_sample_ids, выровненные train_class_labels и test_sample_ids. TEST labels не включаются в FoldPlan; поле class_label CSV-строк с ролью TEST намеренно не читается.
+- Не загружает сенсорные признаки, не обучает модель и не снимает блокировку official preprocessing parity.
+
+### Изменённые файлы
+
+- src/torch_native/folds.py — FoldPlan и read_fold_assignments().
+- src/torch_native/__init__.py — публичный экспорт fold API.
+- tests/torch_native/test_folds.py — 11 синтетических тестов split integrity и отсутствия TEST labels в API.
+
+### Локальная проверка
+
+GitHub source review выполнен. Пользовательские py_compile и focused unit tests для новой реализации ещё не запускались. До получения лога PT-005A не считать закрытым.
+
+**Следующий шаг:** выполнить git pull --ff-only, py_compile для folds.py и тестов, затем python -m unittest discover -s tests\torch_native -v; ожидается 48/48 tests.
 
 ## 5.1. Закрытая задача PT-003
 
@@ -156,7 +169,8 @@ Untracked user files observed before pull (`git`, `py`, local reports, predictio
 ```text
 src/torch_native/
     __init__.py
-    contracts.py       # shape/dtype/schema validation
+    contracts.py
+    folds.py            # validated Pack-scoped date-fold plan; no TEST labels exposed       # shape/dtype/schema validation
     io.py              # stdlib CSV/JSON input and metadata
     preprocessing.py   # torch-only signal operations (after parity spec)
     normalization.py   # source-TRAIN-only statistics
@@ -168,6 +182,7 @@ src/torch_native/
 
 tests/torch_native/
     test_contracts.py
+    test_folds.py
     test_io.py
     test_preprocessing.py
     test_normalization.py
@@ -214,3 +229,4 @@ tests/torch_native/
 | 18.12.2026 | PT-002 user verification | Пользователь выполнил pull, py_compile и focused unittest в Windows CMD; рабочие untracked файлы не тронуты | Python 3.12 / PyTorch 2.16.0+cu135; CUDA=True; py_compile без ошибок; 23/23 tests OK, включая CUDA tests | DONE; следующий шаг PT-003: sensor-isolated `.pt` IO |
 | 18.12.2026 | PT-003 implementation | Добавлены `src/torch_native/io.py`, exports и 14 IO tests; cache и legacy preprocessing не менялись | GitHub source review выполнен; py_compile и локальные tests ещё не запускались | IMPLEMENTED; user verification pending |
 | 18.12.2026 | PT-003 user verification | Пользователь выполнил `git pull --ff-only`, затем py_compile всех PT-002/PT-003 модулей и focused unittest после обновления ветки | Windows CMD; Python 3.12 / PyTorch 2.16.0+cu135; CUDA=True; py_compile без ошибок; **37/37 tests OK**, включая 14 IO tests и все 3 CUDA-specific tests | DONE; следующий этап PT-004 заблокирован до получения официального preprocessing reference |
+| 18.12.2026 | PT-005A implementation | Добавлены `src/torch_native/folds.py`, exports и 11 synthetic fold-integrity tests; work plan, architecture и handoff переключены на проверку PT-005A; PT-004 остался заблокирован | GitHub source review; пользовательские py_compile/unit tests ещё не запускались | IMPLEMENTED; user verification pending; следующий шаг — проверить parser локально в Windows venv |
