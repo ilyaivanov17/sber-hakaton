@@ -10,7 +10,7 @@
 
 Это проверка текстового содержания. Визуальная постраничная сверка оригинальных PDF и схем отдельно не выполнена. Для спорных деталей приоритет имеет оригинальный `example_run.ipynb` и разъяснения организаторов.
 
-**Вывод:** текущая инфраструктура проекта годится для исследовательской проверки переноса, но полное соответствие официальному протоколу пока не подтверждено. EXP-012 и любые target-adaptation методы следует отложить до сверки исходного notebook и официальных правил split/inference.
+**Вывод:** текущая инфраструктура проекта годится для исследовательской проверки переноса, но полное соответствие preprocessing и official evaluation protocol пока не подтверждено. EXP-012 может начаться как source-only PyTorch-модель на текущих внутренних folds; target-adaptation методы следует отложить до письменного подтверждения target-data policy.
 
 ## 1. Что требуют организаторы
 
@@ -113,7 +113,7 @@
 4. Только после получения исходника выполнить локальный preprocessing parity-check: одинаковые входные CSV → сравнение parsing, segmentation, temperature grid, filtering/interpolation, conductance, masks, compensation sign, labels и финальных features.
 5. Зафиксировать официальный evaluation protocol и только затем выбрать следующий эксперимент и подготовить воспроизводимый inference/submission пакет.
 
-**До пунктов 2–5 не запускать EXP-012, CORAL, pseudo-labeling, DANN или другие target-adaptation подходы.**
+**До подтверждения правил не запускать CORAL, pseudo-labeling, DANN, paired calibration или другие target-adaptation подходы. Source-only PyTorch baseline в EXP-012 разрешён как внутренний исследовательский эксперимент, при условии что он не использует target data для fit/model selection и явно маркируется как non-official evaluation.**
 
 
 ## 8. Принятое решение по ML framework (18.12.2026)
