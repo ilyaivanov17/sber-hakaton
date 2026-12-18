@@ -6,7 +6,7 @@ from pathlib import Path
 
 
 BANNED_ROOT_MODULES = {"numpy", "pandas", "scipy", "sklearn"}
-FORBIDDEN_TENSOR_BRIDGES = {"numpy", "from_numpy"}
+FORBIDDEN_TENSOR_CALLS = {"numpy", "from_numpy", "bincount"}
 
 
 class TestTorchNativeDependencyPolicy(unittest.TestCase):
@@ -38,9 +38,9 @@ class TestTorchNativeDependencyPolicy(unittest.TestCase):
                     if root_name in BANNED_ROOT_MODULES:
                         violations.append(f"{source_path}: banned import from {node.module}")
                 elif isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute):
-                    if node.func.attr in FORBIDDEN_TENSOR_BRIDGES:
+                    if node.func.attr in FORBIDDEN_TENSOR_CALLS:
                         violations.append(
-                            f"{source_path}: forbidden tensor bridge .{node.func.attr}()"
+                            f"{source_path}: forbidden tensor call .{node.func.attr}()"
                         )
 
         self.assertEqual(violations, [], "\n".join(violations))
