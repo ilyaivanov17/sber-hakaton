@@ -179,7 +179,7 @@ Manifest остаётся metadata-only CSV, читается `csv.DictReader` �
 - macro precision = mean class precision;
 - в основном шестиклассовом evaluation true support каждого класса должен быть положительным; иначе evaluation должен вернуть явную ошибку/flag, а не молча менять число классов.
 
-Реализация: `torch.bincount(y_true * C + y_pred, minlength=C*C)` с reshape `[C,C]`, затем torch reductions. Внешний отчёт может переводить финальные scalar/tensor values в Python primitives для `csv`/`json`; никаких NumPy conversions.
+Реализация: построить вектор bin indices `0..C*C-1`, сравнить его с `y_true * C + y_pred` через broadcasting и выполнить integer `sum(dim=0)`, затем reshape `[C,C]`. Аналогично считать поддержку классов через equality matrix. Не использовать CUDA `torch.bincount` в deterministic mode. Внешний отчёт может переводить финальные scalar/tensor values в Python primitives для `csv`/`json`; никаких NumPy conversions.
 
 ### Top-2 feature selector
 
