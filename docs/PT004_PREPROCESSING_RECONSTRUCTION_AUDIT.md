@@ -178,11 +178,12 @@ Default pipeline документирован как последователь�
 
 ### Не запущено / критерии
 
-- Новый код и 4 synthetic audit tests опубликованы; local `py_compile`, focused suite и full project suite ещё ожидают выполнения пользователем.
-- Ожидается около **200 focused tests** после добавления четырёх audit tests; точный test result фиксируется только по пользовательскому логу.
+- Новый код и 4 synthetic audit tests опубликованы; пользователь подтвердил **200/200 focused tests OK за 4.403 s**.
+- Полный project suite: 225 tests обнаружено, 214 успешно, 11 import errors — 10 исторических модулей не могут импортировать pandas, один — scikit-learn; assertion failures нет. Эти ошибки относятся к отсутствующим legacy dependencies в активном окружении, а не к PyTorch-only focused suite. Не устанавливать эти библиотеки в основное PyTorch-only окружение.
+- Отдельный `py_compile` лог после последних full-audit изменений не предоставлен; считать его статус неподтверждённым.
 - Full 6 021-file audit не запускался в этой сессии, поскольку dataset и inventory доступны только на локальной машине пользователя.
 - Audit не выполняет segmentation, filtering, interpolation, conductance, compensation, feature construction, cache creation или training.
 - Даже полный успешный audit не разрешает preprocessing parity: compensation sign, per-channel validity, interpolation domain, monotonicity и filter edge policies остаются открытыми.
 
-**Следующий шаг:** локальный py_compile + focused suite + full project suite; после успешных тестов выполнить `--full-audit` с JSON/Markdown report paths вне data root. Результат считать завершённым только после проверки exact counts, все accepted files accounted exactly once, file errors и row-accounting invariants.
+**Следующий шаг:** выполнить `--full-audit` с JSON/Markdown report paths вне data root. Focused suite уже прошёл 200/200; full project suite ограничен 11 import errors legacy dependencies. Результат считать завершённым только после проверки exact counts, все accepted files accounted exactly once, file errors и row-accounting invariants.
 
