@@ -2,7 +2,7 @@
 
 **Дата актуализации:** 18.12.2026  
 **Проверенная ветка:** main  
-**Последняя завершённая оценка модели:** EXP-006 temporal embargo sensitivity (commit `1b820e3`); 0-minute run точно воспроизводит baseline. **Последний завершённый диагностический прогон:** EXP-008 channel informativeness — 2 439 measurements, 165 852 channel rows, 816 fold-stability rows, 576 OOF confusion rows, 0 ошибок. Пользователь подтвердил 44/44 unit tests, smoke и full run. **Текущий этап:** EXP-009 train-only channel ablation — локальные compile и unit tests (50/50), smoke и full run подтверждены; численное сравнение вариантов и baseline parity ожидают review `report.md`/CSV.  
+**Последняя завершённая модельная оценка:** EXP-009 train-only channel ablation — 12 folds, 288 metric rows, 58 536 predictions, 0 errors; `baseline_full` точно воспроизвёл EXP-001 (96 matched rows, max |ΔBA| = 0). **Последний завершённый диагностический прогон:** EXP-008 channel informativeness — 2 439 measurements, 165 852 channel rows, 816 fold-stability rows, 576 OOF confusion rows, 0 ошибок. **Текущий этап:** review устойчивости EXP-009 и анализ per-class ошибок; production baseline не менялся.  
 **Следующая официальная дата загрузки решения по текущему README:** 11.01.2027 23:59 МСК; защита — 30.01.2027. Сверить даты с последней версией положения.
 
 Подробный устойчивый контекст: [PROJECT_CONTEXT.md](PROJECT_CONTEXT.md).
@@ -26,7 +26,7 @@ EXP-004 завершён: EXP-004A дал локальные улучшения 
 - EXP-005 завершён: 2 439/2 439 пар, 0 ошибок; time-gap sessions остаются эвристикой, а не подтверждёнными физическими сессиями.
 - EXP-006 завершён: 3 запуска (embargo 0/30/60 min), каждый 96 metric rows и 0 fold errors; 0-minute results точно совпали с baseline, exclusions 0/107/212 TRAIN rows.
 - EXP-008 завершён локально: пользователь подтвердил `py_compile`, smoke-run (40 measurements / 2 720 channel rows / 0 errors), full-run (2 439 / 165 852 channel rows / 816 fold-stability rows / 576 OOF confusion rows / 0 errors) и полный unit suite 44/44. Численные выводы по каналам и ошибкам ещё требуют review локального `report.md` и CSV; production preprocessing/baseline не изменялись.
-- EXP-009 выполнен локально: пользователь подтвердил `py_compile`, focused tests 6/6, полный suite 50/50; smoke на 1 fold — 24 metric rows / 3 480 predictions / 0 errors; full run — 12/12 folds, 288 metric rows / 58 536 predictions / 0 errors. Содержательное сравнение `baseline_full`/`train_top2`/`train_all_scored` и точность baseline parity ещё требуют чтения локального `report.md` и CSV. Production preprocessing/cache не менялись.
+- EXP-009 выполнен и reviewed по report и fold-level CSV: `py_compile`, focused tests 6/6, полный suite 50/50; smoke — 24 metric rows / 3 480 predictions / 0 errors; full run — 12/12 folds, 288 metric rows / 58 536 predictions / 0 errors. `baseline_full` совпал с EXP-001 по 96 строкам (max |ΔBA| = 0). Средняя cross-sensor BA для `train_top2` выше baseline в 6/8 комбинаций Pack × направление, но fold-level выигрыш смешанный; `train_top2` ухудшает большинство A→A folds Pack_1–3 и часть B→B. Top-2 стабильно выбирает R1/R2; `train_all_scored` добавляет R11 только для сенсора B Pack_3. Production preprocessing/cache не менялись.
 - Выполнен полный EXP-002: 2 439 paired measurements, 12/12 folds, 144 metric rows, 29 268 predictions, 0 errors.
 - Joint-direction smoke-test после исправления max-span: 11 пар, 990 candidate rows, 0 errors.
 - **Выполнен полный joint-direction diagnostic:** 571 парное измерение, 51 390 candidate rows, 0 pair-level errors; timestamp tolerance 1 sec. Результаты опубликованы в reports/joint_direction_diagnostics/.
@@ -217,4 +217,25 @@ Pack_4 support особенно ограничен: медианное покр�
 - smoke run: 1/12 fold, 24 metric rows, 3 480 predictions, 0 fold errors;
 - full run: 12/12 folds, 288 metric rows, 58 536 predictions, 0 fold errors.
 
-Это подтверждает исполнение кода, но пока не подтверждает выигрыш от выбора каналов. До интерпретации необходимо проверить в `reports/exp009_channel_ablation/report.md` baseline parity (ожидаются 96 matching rows и max absolute BA delta 0.0), а затем рассмотреть Pack/direction/fold-level BA в `metrics_by_fold.csv`. Локальные отчёты и predictions не загружать в Git.
+Baseline parity проверен по переданному report: 96 строк `baseline_full` сопоставлены с EXP-001, max absolute BA delta = 0.0. Подробный результат — ниже.
+
+## 10. EXP-009 results review (18.12.2026)
+
+`train_top2` сокращает 3 600 признаков до 600 (−83.3%). По средним SVC_RBF BA cross-sensor результат улучшился в 6 из 8 комбинаций Pack × direction:
+
+| Pack | A→B baseline → top-2 | B→A baseline → top-2 |
+|---|---:|---:|
+| Pack_1 | 0.1667 → 0.1750 | 0.2340 → 0.2488 |
+| Pack_2 | 0.1639 → 0.1667 | 0.1639 → 0.1777 |
+| Pack_3 | 0.1667 → 0.1806 | 0.1829 → 0.1961 |
+| Pack_4 | 0.1624 → 0.1624 | 0.1761 → 0.1761 |
+
+Но fold-level картина слабее среднего: в A→B `train_top2` выше baseline в 5 folds, ниже в 2 и равен в 5; в B→A выше в 7, ниже в 2 и равен в 3. Для Pack_4 все 12 направленных/контрольных fold scores совпали с baseline, несмотря на сокращение признаков. Выигрыш не следует считать устойчивым междатным эффектом при 2–4 folds на Pack.
+
+Same-sensor controls показывают цену абляции: A→A top-2 выше baseline только в 1 fold, ниже в 8, равен в 3; B→B выше в 2, ниже в 6, равен в 4. Наиболее заметные просадки B→B наблюдаются в Pack_3 (включая −0.0951 на дате 2026-10-17). Поэтому feature selection не является универсальным улучшением классификатора.
+
+`train_all_scored` совпадает с `train_top2` во всех Pack/направлениях, кроме Pack_3 при source sensor B: он добавляет R11 к R1/R2 (800 вместо 600 features). В B→A средняя BA ниже top-2 (0.1884 против 0.1961); в B→B чуть выше (0.5117 против 0.5078), но с отдельными fold-level просадками. Top-2 выбор R1/R2 повторяется во всех folds, направлениях и фазах. R11 в Pack_3 B all-scored выбирается во всех четырёх folds для обеих фаз, но это не доказывает его переносимость.
+
+Вывод: EXP-009 — положительный exploratory сигнал именно для cross-sensor transfer в Pack_1–3 при сокращении признаков, но не подтверждённый новый baseline. Средние BA остаются близки к случайному ориентиру, fold count мал, same-sensor controls часто ухудшаются. Сохранить production preprocessing, cache, feature schema и baseline без изменений. Следующий анализ — confusion matrix/per-class recall и error pairs для cross-sensor top-2 против baseline; после этого отдельно решать, стоит ли проверять более устойчивую/регуляризованную схему выбора.
+
+Локальные отчёты и predictions не загружать в Git.
