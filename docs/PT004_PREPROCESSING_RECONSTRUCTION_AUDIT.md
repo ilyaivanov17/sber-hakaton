@@ -125,13 +125,13 @@ Default pipeline документирован как последователь�
 ## 6.1. Дополнение PT-004C и PT-004D
 
 - **PT-004C local verification:** пользователь сообщил `py_compile` без ошибок и **158/158 tests OK за 18.256 s** после sync до `fe99bbb`. Реальный feature cache не запускался.
-- **PT-004D implementation:** добавлен `src/torch_native/preprocessing/csv_reader.py` на Standard Library `csv.reader(strict=True)`, package exports и `tests/torch_native/test_csv_reader.py` (20 synthetic tests). Добавлен `scripts/inspect_torch_raw_csv.py` для metadata-only инвентаризации локального набора.
+- **PT-004D implementation:** добавлен `src/torch_native/preprocessing/csv_reader.py` на Standard Library `csv.reader(strict=True)`, package exports и `tests/torch_native/test_csv_reader.py` (24 synthetic tests, including bounded-scan semantics). Добавлен `inspect_raw_measurement_csv(...)` и `scripts/inspect_torch_raw_csv.py`: по умолчанию header + максимум 25 логических записей на файл; `--sample-records 0` — header-only. Выводит прогресс каждые 250 файлов, размер и статус, без чтения всех 19 млн строк.
 - Reader требует `Timestamp`, `UserLabel` и один из temperature schemas: `T_mean`, `Chip_T0_C + Chip_T1_C`, `Chip_T(R1) + Chip_T(R2)`. Он не требует `Cycle` или R1–R17 columns на этапе чтения, чтобы не отвергать сенсоры с отсутствующими каналами.
 - Строки и значения сохраняются в исходном порядке и как raw strings; дубликаты Timestamp не удаляются, сортировки и numeric conversion нет. Запоминаются starting physical line numbers. Quoted commas/newlines поддерживаются стандартным CSV parser.
 - UTF-8-BOM — default; CP1251 и иные codecs должны быть указаны явно. Автоматический encoding fallback не используется.
 - Строки с неправильным числом полей и malformed quoting отклоняются. Пустые физические строки пропускаются и учитываются.
 - `strict_known_repairs` не реализован: конкретные organizer rules для восстановления неэкранированного `UserLabel` отсутствуют. Reader не делает эвристических правок.
-- **PT-004D local verification pending:** новый reader/test module и public exports требуют локальных `py_compile` и полного focused suite; ожидается 178 tests total / 10 CUDA-specific tests при CUDA=True.
+- **PT-004D local verification pending:** новый reader/test module и public exports требуют локальных `py_compile` и полного focused suite; ожидается 182 tests total / 10 CUDA-specific tests при CUDA=True.
 
 ## 7. Результат read-only аудита
 
