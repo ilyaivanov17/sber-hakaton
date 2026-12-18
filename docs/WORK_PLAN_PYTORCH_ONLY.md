@@ -3,7 +3,7 @@
 **Актуальность:** 18.12.2026 — PT-006 и PT-004A/B/C локально проверены пользователем; PT-004D raw CSV reader реализован, локальная compile/test verification ожидается  
 **Репозиторий:** `ilyaivanov17/sber-hakaton`  
 **Рабочая ветка:** `exp011-model-development`  
-**Статус:** PT-001–PT-003 и PT-005A–PT-005D локально проверены; PT-006: py_compile и 99/99 tests OK. PT-004A/B/C подтверждены пользовательскими логами: 124/124, 139/139 и 158/158 tests соответственно; для PT-004C также подтверждён py_compile. PT-004D Standard Library CSV reader и 20 synthetic tests опубликованы; локальная проверка pending. Численная обработка raw rows, единый raw→feature orchestration и реальный cache ещё не завершены. Preprocessing parity остаётся открытым из-за неоднозначностей, указанных в [PT-004 audit](PT004_PREPROCESSING_RECONSTRUCTION_AUDIT.md).
+**Статус:** PT-001–PT-003 и PT-005A–PT-005D локально проверены; PT-006: py_compile и 99/99 tests OK. PT-004A/B/C подтверждены пользовательскими логами: 124/124, 139/139 и 158/158 tests соответственно; для PT-004C также подтверждён py_compile. PT-004D Standard Library CSV reader и 24 synthetic tests опубликованы; локальная проверка pending. Численная обработка raw rows, единый raw→feature orchestration и реальный cache ещё не завершены. Preprocessing parity остаётся открытым из-за неоднозначностей, указанных в [PT-004 audit](PT004_PREPROCESSING_RECONSTRUCTION_AUDIT.md).
 
 > **Этот файл — единственная точка правды о текущем этапе инженерной миграции.**  
 > `docs/PROJECT_STATUS.md` остаётся источником фактов о завершённых исследованиях и метриках. Этот файл отвечает на вопросы: что делаем сейчас, что уже завершили, что заблокировано, что делать следующим и какие правила нельзя нарушать.
@@ -135,8 +135,8 @@
 - UTF-8-BOM по умолчанию; другая кодировка задаётся явно (например, `cp1251`), автоматический fallback отключён.
 - Неправильная ширина строки и повреждённые кавычки вызывают диагностическую ошибку. Пустые физические строки пропускаются и считаются.
 - `strict_known_repairs` намеренно не реализован: точные правила организаторской починки UserLabel не опубликованы. При запросе этого режима reader явно завершится ошибкой, а не будет угадывать.
-- Добавлены exports и `tests/torch_native/test_csv_reader.py`: **20 synthetic tests** на encoding, quoted cells, multiline records, row width, headers, temperature schema, порядок строк и fail-closed behavior.
-- Добавлен `scripts/inspect_torch_raw_csv.py`: локальный metadata-only inventory по `--data-root`; сохраняет относительные имена файлов, заголовки, counts и причины отказа, но не значения исходных измерений.
+- Добавлены exports и `tests/torch_native/test_csv_reader.py`: **24 synthetic tests** на encoding, quoted cells, multiline records, row width, headers, temperature schema, порядок строк, bounded sample и fail-closed behavior.
+- Добавлен `inspect_raw_measurement_csv(...)` и обновлён `scripts/inspect_torch_raw_csv.py`: по умолчанию проверяет заголовок и максимум 25 логических записей на файл, пишет прогресс каждые 250 файлов, размер файла и ошибки; не сканирует все строки и не сохраняет measurement values. `--sample-records 0` включает header-only режим.
 
 Пока не выполняются numeric conversion, timestamp sorting/deduplication, UserLabel/Cycle split, state conversion, resistance imputation или сборка сегментов. Reader только структурно читает и проверяет raw CSV.
 
@@ -169,7 +169,7 @@
 - Не строить real-data competition cache и не публиковать 7-class real-data BA до решения compensation и review parity-critical behavior.
 - Любые provisional choices должны быть заданы явными versioned parameters и включены в preprocessing identity.
 
-**Следующий шаг:** локально выполнить один compile + full focused-suite прогон (ожидается **178 tests**, включая прежние **10 CUDA-specific tests** при CUDA=True), затем запустить metadata-only CSV inventory на реальной папке данных. Это даст фактическую сводку encoding/header/row-width compatibility без раскрытия значений измерений. После inventory прекратить изолированные test-only этапы и перейти к raw-row normalization → segmentation → features → local `.pt` cache. Реальный конкурсный cache/BA останется заблокирован до явной фиксации спорных preprocessing policies.
+**Следующий шаг:** локально выполнить один compile + full focused-suite прогон (ожидается **182 tests**, включая прежние **10 CUDA-specific tests** при CUDA=True), затем запустить bounded metadata-only CSV inventory на реальной папке данных. Это даст фактическую сводку encoding/header/row-width compatibility без раскрытия значений измерений. После inventory прекратить изолированные test-only этапы и перейти к raw-row normalization → segmentation → features → local `.pt` cache. Реальный конкурсный cache/BA останется заблокирован до явной фиксации спорных preprocessing policies.
 
 ## Закрытая задача PT-006
 
