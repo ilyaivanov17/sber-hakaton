@@ -258,7 +258,7 @@ Feature manifest содержит следующие обязательные к
 
 - CSV parser сверяет fold_id, Pack, test_date, sample_id и split с measurement_date из feature metadata.
 - Проверяет повторные sample IDs внутри fold, одинаковый sample cohort во всех folds Pack и ровно одно TEST-появление каждого sample в полном date-blocked наборе.
-- В каждой TRAIN части должны присутствовать все шесть разных Pack-scoped class_label; TRAIN labels также сверяются с feature manifest.
+- В каждой TRAIN части текущего конкурсного протокола должны присутствовать все семь canonical Pack-scoped class_label; TRAIN labels также сверяются с feature manifest. Исторический six-class fold config сохранён отдельно.
 - FoldPlan содержит train_sample_ids, train_class_labels и test_sample_ids. В нём нет поля для test_class_labels; значение class_label из строки TEST намеренно игнорируется.
 - Loader работает только с metadata rows и CSV. Он не вызывает load_sensor_tensor/load_sensor_from_manifest и не читает ни source, ни target .pt files.
 - 12 synthetic tests покрывают корректный round-trip, отсутствие TEST labels в API, duplicate/unknown IDs, Pack/date/role mismatch, неполный cohort и неполное покрытие классов TRAIN. Результат локальной проверки пользователя пока ожидается.
@@ -280,7 +280,7 @@ Feature manifest содержит следующие обязательные к
 
 Сохранить определение EXP-012:
 - confusion matrix: строки = true class, столбцы = predicted class;
-- `C × C` integer counts, где C задан явно (обычно 6);
+- `C × C` integer counts, где C задан явно; в текущей конкурсной задаче C=7, в исторических шести-классовых EXP — C=6;
 - class recall = diagonal / true support; Balanced Accuracy = mean class recall;
 - class precision = diagonal / predicted support; при нулевом predicted support precision этого класса = 0;
 - macro precision = mean class precision;
@@ -299,13 +299,13 @@ Feature manifest содержит следующие обязательные к
 | `contracts.py` | rank/shape/dtype, finite values, binary mask rows, correct row layout, pack-scoped label mapping | пустой batch, неверный размер, NaN/Inf, mask=0.5, label вне 0..6, unknown class, неправильный device/dtype |
 | `normalization.py` | source-only mean/std; valid-mask-only fit; apply to separate tensor; masks unchanged; invalid positions zero | empty TRAIN, no valid points in phase/channel, constant channel, non-finite input, zero/negative scale, input not mutated |
 | `metrics.py` | known confusion matrix; row/column orientation; BA, macro precision/recall; output totals | shape mismatch, empty labels, out-of-range class, missing true class, class never predicted |
-| `folds.py` | CSV-to-FoldPlan; manifest date/Pack reconciliation; same cohort per Pack; each sample in TEST once; TRAIN class coverage; no TEST labels exposed | duplicate/unknown IDs, wrong fold ID/date/role, mixed Pack, incomplete cohort, missing TRAIN class |
+| `folds.py` / `paired_transfer.py` | source date FoldPlan; paired ID alignment; source-only TRAIN; target TEST loaded only after fit; seven-class coverage; label-free inference; post-prediction evaluator | duplicate/unknown IDs, wrong Pack/date/sensor, missing class, same-sensor transfer, target-label access, missing selected sensor file |
 | `model.py` | single-sensor [N,36,100] forward; finite [N,7] logits; one-step synthetic optimizer update; inference mode restoration; deterministic initialization; CPU/CUDA smoke | invalid shape/masks/dropout, invalid logits, wrong device for inference |
 | `training.py` | source-only normalizer/class weights; finite epoch loss/gradients; fixed epoch mode; inner-validation BA early stopping; seeded same-device repeatability; single-sensor prediction | missing TRAIN/validation class, Pack/class mismatch, unpaired validation arguments, invalid config, malformed feature tensors |
 | `checkpoint.py` | safe weights_only round-trip; model/normalizer restoration; Pack/class/sensor/preprocessing identity gate; atomic save; CPU/CUDA restore | wrong task identity, schema/keys/state corruption, invalid normalizer/history, overwrite denied |
 | `io.py` / `dataset.py` | sensor-specific .pt round trip; label-free reference loading; FoldPlan-aligned source TRAIN labels; selected-sensor source TRAIN and target TEST batches | unsafe path, missing file/key, wrong sensor/sample id, schema mismatch, corrupted tensor, manifest class_label access, target TRAIN/source TEST file access |
 | `preprocessing/*` | sweep order, direction/run boundaries, filter golden vectors, interpolation reference points, conductance, compensation and masks | missing segments, tied runs, non-monotonic temperature, insufficient grid support, missing/invalid resistance, edge behaviour |
-| `inference.py` | one-fold source-only fit followed by target-TEST-only A→B/B→A inference; Pack/class/sensor/preprocessing identity; CPU/CUDA prediction output | same-sensor control, target labels/target TRAIN API leakage, source TEST/target TRAIN file access, wrong feature schema or preprocessing identity |
+| `inference.py` / `paired_transfer.py` | legacy date-fold runner and paired zero-shot runner; A→B/B→A; target files loaded after source fit; post-prediction paired evaluator; CPU/CUDA output | same-sensor control, target-label access, wrong pair identity, target data before fit, wrong schema/preprocessing |
 | dependency guard | AST scan only allowlisted imports in final modules; reject banned module imports and NumPy bridges | aliased imports, from-imports, dynamic direct calls if detectable |
 
 ### Дополнительные правила тестов
