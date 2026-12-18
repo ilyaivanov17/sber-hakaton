@@ -23,6 +23,7 @@
 - [x] EXP-009 train-only channel ablation и EXP-010 prediction-level error audit.
 - [x] EXP-011 model development: 12/12 outer folds, 384 metric rows, 78 048 local predictions, 144 tuning rows, 0 fold errors; SVC baseline parity 48/48, max |ΔBA| = 0. Все агрегаты опубликованы в `reports/exp011_model_development_v2/`.
 - [x] EXP-012 PyTorch source-only MLP: 12/12 outer folds, 48 metric rows, 96 tuning records, 0 errors на CUDA; 10/10 unit tests и py_compile пройдены.
+- [ ] EXP-013 PyTorch source-only top-2 channel selection: runner, tests and protocol staged; compile/tests/smoke/full run pending.
 
 ### Последний результат EXP-011
 Для `baseline_full` средняя cross-sensor Balanced Accuracy:
@@ -39,7 +40,7 @@ ExtraTrees улучшил A→B на 12/12 outer folds; B→A неоднород
 ### Текущий этап — PyTorch-реализация под требования хакатона
 Публичное описание организаторов формулирует задачу как перенос модели распознавания запахов с одного сенсора на другой с сохранением BACC и минимальной дополнительной калибровкой. EXP-011 — source-only, zero-extra-calibration reference; он полезен как контроль, но сам по себе ещё не реализует и не подтверждает метод адаптации.
 
-Технические требования конкурсного задания и п. 6.2 Положения прямо указывают PyTorch и/или TensorFlow. Поэтому основную модель переносим на PyTorch; SVC/ExtraTrees из EXP-011 сохраняются только как исследовательские ориентиры. Следующий эксперимент — EXP-012 PyTorch source-only MLP на тех же date-blocked folds. Остаётся закрыть следующие вопросы:
+Технические требования конкурсного задания и п. 6.2 Положения прямо указывают PyTorch и/или TensorFlow. Поэтому основную модель переносим на PyTorch; SVC/ExtraTrees из EXP-011 сохраняются только как исследовательские ориентиры. EXP-012 source-only MLP завершён, но качество cross-sensor transfer пока ограничено. Следующий узкий тест — EXP-013: PyTorch MLP с двумя source-TRAIN-selected физическими каналами на каждую температурную фазу; селекция заново выполняется внутри каждого inner fold. Протокол не использует target TRAIN и не меняет EXP-012 baseline. Параллельно необходимо сверить reconstructed preprocessing с исходным notebook организаторов. Остаётся закрыть следующие вопросы:
 - допустимая информация/данные целевого сенсора и объём калибровки;
 - официальный состав классов и сопоставление Pack/сенсоров;
 - способ построения hidden test и точное агрегирование BACC;
@@ -47,7 +48,7 @@ ExtraTrees улучшил A→B на 12/12 outer folds; B→A неоднород
 
 EXP-012 full run завершён: 12/12 folds, 48 metric rows, 96 tuning records, 0 errors на RTX 3060/CUDA. Средняя transfer BA: A→B 0.2124, B→A 0.2100; same-sensor controls: A→A 0.3326, B→B 0.3637. Перенос немного выше uniform reference 0.1667, но заметно уступает controls и имеет классовые провалы (особенно Analyte_4 в A→B и Analyte_2/4 в B→A). Pack_2 использовал фиксированный fallback без inner CV. Итог и сравнение с EXP-011 описаны в [EXP-012 review](experiments/exp012_pytorch_source_only.md#14-полный-12-fold-запуск-и-review-результатов-18122026).
 
-Реконструированный `src/preprocessing.py` ещё не сверен с оригинальным `example_run.ipynb`/transform code. Официальный split/scoring и правила target-data также требуют уточнения. Поэтому текущие метрики остаются исследовательскими. Target adaptation пока не используем. См. [официальные документы](docs/official/README.md), [статус проекта](docs/PROJECT_STATUS.md), [контекст](docs/PROJECT_CONTEXT.md) и [handoff](docs/CHATGPT_HANDOFF.md).
+Реконструированный `src/preprocessing.py` ещё не сверен с оригинальным `example_run.ipynb`/transform code. Официальный split/scoring и правила target-data также требуют уточнения. Поэтому текущие метрики остаются исследовательскими. Target adaptation пока не используем. Протокол следующего теста: [EXP-013](experiments/exp013_pytorch_source_top2.md). См. [официальные документы](docs/official/README.md), [статус проекта](docs/PROJECT_STATUS.md), [контекст](docs/PROJECT_CONTEXT.md) и [handoff](docs/CHATGPT_HANDOFF.md).
 
 ## Структура
 
