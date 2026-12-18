@@ -262,7 +262,6 @@ Feature manifest содержит следующие обязательные к
 | `training.py` | source-only normalizer/class weights; finite epoch loss/gradients; fixed epoch mode; inner-validation BA early stopping; seeded same-device repeatability; single-sensor prediction | missing TRAIN/validation class, Pack/class mismatch, unpaired validation arguments, invalid config, malformed feature tensors |
 | `io.py` / `dataset.py` | sensor-specific .pt round trip; metadata/schema validation; CPU dtype/shape preservation | missing file/key, wrong sensor/sample id, schema mismatch, corrupted tensor, prove source loader does not open target file |
 | `preprocessing/*` | sweep order, direction/run boundaries, filter golden vectors, interpolation reference points, conductance, compensation and masks | missing segments, tied runs, non-monotonic temperature, insufficient grid support, missing/invalid resistance, edge behaviour |
-| `training.py` | tiny CPU synthetic training run, finite loss/logits, class weights, validation-only early stopping, save/load state | missing class in source TRAIN, empty data, invalid epoch/batch config, mismatch shapes |
 | `inference.py` | batch prediction from one sensor input, logits/prediction shapes, CPU/CUDA parity within tolerance | requires second sensor input, wrong shape, non-finite inputs, checkpoint schema mismatch |
 | dependency guard | AST scan only allowlisted imports in final modules; reject banned module imports and NumPy bridges | aliased imports, from-imports, dynamic direct calls if detectable |
 
