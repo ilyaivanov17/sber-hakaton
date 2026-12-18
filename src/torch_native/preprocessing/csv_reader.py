@@ -167,7 +167,7 @@ def inspect_raw_measurement_csv(
             records_scanned = 0
             data_rows = 0
             blank_rows = 0
-            sample_complete = sample_records == 0
+            sample_complete = False
 
             while records_scanned < sample_records:
                 try:
