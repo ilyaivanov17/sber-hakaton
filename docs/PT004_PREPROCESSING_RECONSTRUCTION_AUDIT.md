@@ -83,7 +83,7 @@ Default pipeline документирован как последователь�
 | Heating/cooling | Строгие пороги ±0.2 °C и самый длинный непрерывный run | Использует ±0.2 °C и longest-run selector без дополнительного сглаживания | Совпадает по описанному правилу |
 | Temperature filter | Указан Butterworth order 1, fs 40, fc 1; не указана реализация forward/backward и padding | Вызывает SciPy butter + filtfilt; для коротких серий фильтр пропускается | Детали не специфицированы |
 | Монотонность | Требуется строго монотонная temperature coordinate | После фильтрации немонотонные точки удаляются, а не вызывается ошибка | Отличается поведением |
-| Порядок conductance/interpolation | Сначала описана cubic interpolation сопротивления, затем формула G=1/R | G=1/R вычисляется до cubic interpolation; интерполируется conductance | Несущественно не эквивалентно; требуется решение |
+| Порядок conductance/interpolation | Сначала описана cubic interpolation сопротивления, затем формула G=1/R | G=1/R вычисляется до cubic interpolation; интерполируется conductance | Численно неэквивалентно; требуется решение |
 | Cubic interpolation | Назван тип cubic | Используется scipy.interpolate.interp1d(kind="cubic") | Torch cubic spline должен быть явно определён; нельзя подменять другой интерполятор без аудита |
 | Compensation sign | Письменный текст даёт air estimate минус cycle 2 | Код использует (first + third)/2 - second | Технический слайд указывает обратный знак; официальная семантика остаётся открытой |
 | Masks | Общая температурная mask для всех 17 каналов; пересечение трёх сегментов | Пересечение masks трёх сегментов, invalid positions зануляются | Совпадает на уровне описанного layout |
