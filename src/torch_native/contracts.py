@@ -93,6 +93,12 @@ def validate_feature_batch(
     return features
 
 
+def _count_class_indices(labels: torch.Tensor, class_count: int) -> torch.Tensor:
+    """Count class occurrences using deterministic equality and integer reduction."""
+    class_indices = torch.arange(class_count, dtype=torch.int64, device=labels.device)
+    return (labels.unsqueeze(1) == class_indices.unsqueeze(0)).sum(dim=0, dtype=torch.int64)
+
+
 def validate_label_tensor(
     labels: torch.Tensor,
     class_count: int = CLASS_COUNT,
@@ -114,7 +120,7 @@ def validate_label_tensor(
     if bool(((labels < 0) | (labels >= class_count)).any().item()):
         raise ValueError(f"labels must be in the range [0, {class_count - 1}].")
     if require_all_classes:
-        counts = torch.bincount(labels, minlength=class_count)
+        counts = _count_class_indices(labels, class_count)
         if bool((counts == 0).any().item()):
             missing = torch.nonzero(counts == 0, as_tuple=False).flatten().tolist()
             raise ValueError(f"labels are missing required classes: {missing}.")
