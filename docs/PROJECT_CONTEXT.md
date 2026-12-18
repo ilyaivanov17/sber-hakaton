@@ -365,3 +365,8 @@ Cross-sensor A→B почти не изменился. В B→A наблюдал
 - опциональную post-hoc связь sample shift score с OOF errors SVC_RBF через --predictions.
 
 EXP-007 не меняет preprocessing/cache и не обучает classifier или adaptation. Пользователь подтвердил py_compile без ошибок, 5/5 focused unit tests, 28/28 полный suite, smoke-test 40 measurements / 1 360 channel rows / 0 errors и полный прогон 2 439 measurements / 82 926 channel rows / 0 errors. Требуется разобрать report.md и выполнить OOF prediction join с EXP-006.
+
+
+## EXP-007 initial review
+
+Полный EXP-007: 2 439 measurements, 82 926 channel rows, 0 errors. Pack_4 median common validity coverage равен 0% в обеих фазах, поэтому paired curve metrics для него не поддержаны. Наибольший robust score R11 Pack_3 heating (до 119) ненадёжен из-за ранее отмеченных near-zero signal levels R11/R12 и малого нормирующего IQR. Кандидаты R1/R2 Pack_3 требуют дополнительной проверки абсолютных значений и разбиения по классу/дате. OOF shift/error Spearman не показывает устойчивой положительной связи; class/date confounding не контролировался. Подробный review — experiments/exp007_results_review_2026-12-18.md. После исправления subset error rates в OOF association скрипте требуется повторить только OOF join, не полный feature audit.
