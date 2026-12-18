@@ -1,7 +1,7 @@
 # Архитектура финального PyTorch-only pipeline
 
 **Дата:** 18.12.2026  
-**Статус:** проектная спецификация PT-001; реализация не начата.  
+**Статус:** PT-001 architecture specification completed; PT-002 primitives implemented and verified by user; PT-003 sensor-isolated IO implemented, user-environment verification pending.  
 **Рабочая ветка:** `exp011-model-development`  
 **Связанный план:** [WORK_PLAN_PYTORCH_ONLY.md](WORK_PLAN_PYTORCH_ONLY.md)
 
