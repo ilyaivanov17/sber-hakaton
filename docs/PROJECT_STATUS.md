@@ -1,8 +1,8 @@
 # Текущий статус проекта
 
 **Дата актуализации:** 18.12.2026  
-**Рабочая ветка эксперимента:** exp011-model-development (код и протокол опубликованы; локальная проверка ожидается).  
-**Последняя завершённая модельная оценка:** EXP-009 train-only channel ablation — 12 folds, 288 metric rows, 58 536 predictions, 0 errors; `baseline_full` точно воспроизвёл EXP-001 (96 matched rows, max |ΔBA| = 0). **Последний завершённый диагностический прогон:** EXP-010 prediction-level error audit — 58 536 predictions, 288 groups, 879 integrity checks / 0 errors, 288 BA reconciliations / max |ΔBA| = 0. **Текущий этап:** EXP-011 date-aware model development; код, протокол и focused tests добавлены, локальные compile/tests/smoke/full run ожидаются. Production preprocessing и baseline не менялись.  
+**Рабочая ветка эксперимента:** exp011-model-development (EXP-011 full run reviewed; aggregate reports committed as 70a1f66).
+**Последняя завершённая модельная оценка:** EXP-011 — 12 outer folds, 384 metric rows, 78 048 predictions, 144 tuning rows, 0 errors; 48/48 SVC baseline parity rows, max |ΔBA| = 0. **Последний диагностический аудит:** EXP-010 — 58 536 OOF predictions, 879 integrity checks / 0 errors. **Текущий этап:** EXP-012 — date-aware refinement ExtraTrees; production preprocessing и baseline не менялись.
 **Следующая официальная дата загрузки решения по текущему README:** 11.01.2027 23:59 МСК; защита — 30.01.2027. Сверить даты с последней версией положения.
 
 Подробный устойчивый контекст: [PROJECT_CONTEXT.md](PROJECT_CONTEXT.md).
@@ -274,15 +274,37 @@ Pooled confusion pairs показывают, что Pack_3 A→B top-2 сокр�
 
 Production preprocessing/cache/baseline не изменялись. EXP-010 не обучал модели.
 
-## 13. EXP-011 — date-aware model development (18.12.2026)
+## 13. EXP-011 — date-aware model development: full results reviewed (18.12.2026)
 
-**Статус:** создана отдельная ветка exp011-model-development от commit cd31707. Добавлены:
-- scripts/mox_exp011_model_development.py;
-- tests/test_exp011_model_development.py;
-- experiments/exp011_model_development.md.
+**Статус:** полный EXP-011 выполнен, агрегаты проверены и опубликованы в `reports/exp011_model_development_v2/` (commit `70a1f66`, ветка `exp011-model-development`). Production preprocessing/cache/baseline не изменялись.
 
-Цель — перейти к сравнению моделей, сохранив те же 12 outer date-blocked folds, source-TRAIN-only fitting и отдельную оценку A_to_B/B_to_A. Сравниваются baseline_full и train_top2; модели: точный SVC_RBF baseline, tuned SVC_RBF, tuned LinearSVC и фиксированный ExtraTrees.
+### Проверки целостности
+- Полный run: 12/12 outer folds, 384 строки `metrics_by_fold.csv`, 78 048 sample-level predictions (локально), 144 строки `tuning_by_fold.csv`, 0 fold errors.
+- `metrics_summary.csv`: 128 агрегированных строк; `confusion_matrix.csv`: 13 824 ячейки для 384 групп.
+- `fold_errors.csv` пуст.
+- Сверка `baseline_full + SVC_RBF_baseline` с EXP-001: 48/48 совпадений, max |ΔBA| = 0.
+- Проверены `outer_train_dates` и `inner_fold_dates`: 0 пересечений внутренних train/validation и 0 попаданий outer TEST date во внутренние splits.
+- Из 144 tuning records: 36 `tuned_inner_date_cv`, 96 `fixed_predeclared`, 12 `fallback_no_valid_inner_date_cv`. Восемь fallback относятся к Pack_2 (в outer TRAIN только одна acquisition date); четыре — к Pack_4 `train_top2`, где inner top-2 selection завершился recorded ValueError fallback.
+- `selected_channels_by_fold.csv`: 96 строк, только `source_sensor_labeled_TRAIN_only`; в этом run выбраны R1/R2.
+- Локальная проверка: py_compile пройден; EXP-011 tests 8/8; полный unit suite 74/74; smoke и full run завершились.
 
-Подбор параметров выполняется только во внутренних date-grouped splits внутри outer TRAIN. tuning_by_fold.csv сохраняет даты outer TRAIN, inner TRAIN и inner validation. Для train_top2 отбор каналов повторяется внутри каждого inner TRAIN, чтобы не допускать selection leakage. Если outer TRAIN не содержит минимум двух дат или внутренние split не поддерживают все 6 классов, поиск параметров явно отключается с записью fallback status. Для Pack_2 это ожидаемый сценарий при текущем малом числе дат.
+### Результаты cross-sensor transfer
 
-**Полный локальный запуск пользователем завершён:** `py_compile` прошёл; focused EXP-011 tests 8/8 и полный suite 74/74 прошли. Smoke: 32 metric rows, 4 640 predictions, 12 tuning rows, 0 fold errors, baseline parity на 4 строках с max |delta|=0.0. Полный run: 12/12 outer folds, 384 metric rows, 78 048 prediction rows, 144 tuning rows, 0 fold errors, baseline parity на 48 строках SVC_RBF с max |delta|=0.0. `LinearSVC` переведён в фиксированный reference-кандидат с C=1, max_iter=20 000 и tol=1e-3; в smoke и полном запуске всё ещё были `ConvergenceWarning`, поэтому его результаты считать вспомогательными и отдельно проверить сходимость перед использованием. Полные отчёты пока находятся локально в `reports/exp011_model_development_v2/`; агрегаты требуют review перед публикацией. Следующий шаг — проверить метрики по Pack/direction/variant, tuning date metadata, confusion matrices и fold errors, затем загрузить только проверенные агрегированные CSV/MD в GitHub. Не загружать predictions/raw/cache.
+Balanced Accuracy, среднее по outer folds, только `baseline_full`:
+
+| Pack | A→B ExtraTrees | A→B SVC_RBF baseline | B→A ExtraTrees | B→A SVC_RBF baseline |
+|---|---:|---:|---:|---:|
+| Pack_1 | 0.2606 | 0.1667 | 0.2360 | 0.2340 |
+| Pack_2 | 0.2070 | 0.1639 | 0.1457 | 0.1639 |
+| Pack_3 | 0.2659 | 0.1667 | 0.2473 | 0.1829 |
+| Pack_4 | 0.1822 | 0.1624 | 0.1781 | 0.1761 |
+
+- `ExtraTrees + baseline_full` превзошёл SVC_RBF baseline в A→B на 12/12 outer folds (P1 3/3, P2 2/2, P3 4/4, P4 3/3). Это наиболее устойчивый сигнал EXP-011.
+- В B→A тот же ExtraTrees неоднороден: 6 folds лучше и 6 хуже; заметный выигрыш Pack_3, ухудшение Pack_2.
+- `LinearSVC_fixed` даёт более высокие средние B→A BA, чем SVC baseline, но во время smoke/full run оставались `ConvergenceWarning`; этот кандидат нельзя объявлять победителем до отдельной проверки сходимости.
+- `train_top2` не универсально лучше `baseline_full`; RBF tuning также не даёт стабильного cross-sensor выигрыша.
+- Cross-sensor BA остаётся низкой и pack-/direction-dependent. Результат exploratory, не production baseline.
+
+### Следующий шаг: EXP-012
+Провести узкую date-aware проверку ExtraTrees: небольшой заранее определённый параметрический grid, inner CV только по acquisition dates внутри outer TRAIN, прежние outer folds и SVC baseline control. При отсутствии валидного inner CV использовать зафиксированный fallback; A→B/B→A оценивать отдельно. Начать с `baseline_full`; не менять production preprocessing и не использовать outer TEST для выбора параметров.
+
