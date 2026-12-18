@@ -129,6 +129,21 @@ def validate(predictions: pd.DataFrame, metrics: pd.DataFrame, confusion: pd.Dat
     if alignment_errors == 0:
         add_check(checks, "variant_alignment_summary", "PASS", "all prediction groups have three aligned variants")
 
+    # Every Pack/fold must contain all four protocol directions.
+    direction_errors = 0
+    for (pack, fold), group in pred.groupby(["pack", "fold_id"], sort=True):
+        found_directions = set(group.direction)
+        missing_directions = sorted(set(DIRECTIONS) - found_directions)
+        unknown_directions = sorted(found_directions - set(DIRECTIONS))
+        if missing_directions or unknown_directions:
+            direction_errors += 1
+            add_check(checks, "fold_direction_coverage", "ERROR",
+                      f"missing directions={missing_directions}; unknown directions={unknown_directions}",
+                      str(pack), str(fold))
+    if direction_errors == 0:
+        add_check(checks, "fold_direction_coverage", "PASS",
+                  "all four A→B/B→A/A→A/B→B directions occur in every Pack/fold")
+
     metric_duplicate = met.duplicated(GROUP, keep=False)
     pred_groups = set(map(tuple, pred[GROUP].drop_duplicates().itertuples(index=False, name=None)))
     metric_groups = set(map(tuple, met[GROUP].drop_duplicates().itertuples(index=False, name=None)))
@@ -441,11 +456,15 @@ def build_report(pred: pd.DataFrame, metrics: pd.DataFrame, checks: pd.DataFrame
             variant_top = q.sort_values("variant_count", ascending=False).head(5)
             new_errors = q[q.change_type.eq("new_error")].sort_values("variant_count", ascending=False).head(5)
             reduced = q[q.change_type.eq("reduced")].sort_values("count_delta").head(5)
+            disappeared = q[q.change_type.eq("disappeared")].sort_values("baseline_count", ascending=False).head(5)
+            increased = q[q.change_type.eq("increased")].sort_values("count_delta", ascending=False).head(5)
             lines.append(f"**{variant} vs baseline_full**")
             for title, table, column in (("Most frequent baseline pairs", baseline_top, "baseline_count"),
                                          ("Most frequent variant pairs", variant_top, "variant_count"),
                                          ("New error pairs", new_errors, "variant_count"),
-                                         ("Reduced error pairs", reduced, "count_delta")):
+                                         ("Reduced error pairs", reduced, "count_delta"),
+                                         ("Disappeared error pairs", disappeared, "baseline_count"),
+                                         ("Increased error pairs", increased, "count_delta")):
                 entries = [f"{short(r.true_label)}→{short(r.predicted_label)} ({int(getattr(r,column))})"
                            for r in table.itertuples()]
                 lines.append(f"- {title}: " + ("; ".join(entries) if entries else "none") + ".")
