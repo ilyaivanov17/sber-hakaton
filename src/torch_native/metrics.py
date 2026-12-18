@@ -32,15 +32,24 @@ def build_confusion_matrix(
         raise ValueError("y_true and y_pred must be on the same device.")
 
     if require_all_true_classes:
-        counts = torch.bincount(y_true, minlength=class_count)
+        class_indices = torch.arange(class_count, dtype=torch.int64, device=y_true.device)
+        counts = (y_true.unsqueeze(1) == class_indices.unsqueeze(0)).sum(
+            dim=0,
+            dtype=torch.int64,
+        )
         if bool((counts == 0).any().item()):
             missing = torch.nonzero(counts == 0, as_tuple=False).flatten().tolist()
             raise ValueError(f"y_true is missing required classes: {missing}.")
 
     flat_indices = y_true * class_count + y_pred
-    return torch.bincount(
-        flat_indices,
-        minlength=class_count * class_count,
+    bin_indices = torch.arange(
+        class_count * class_count,
+        dtype=torch.int64,
+        device=flat_indices.device,
+    )
+    return (flat_indices.unsqueeze(1) == bin_indices.unsqueeze(0)).sum(
+        dim=0,
+        dtype=torch.int64,
     ).reshape(class_count, class_count)
 
 
