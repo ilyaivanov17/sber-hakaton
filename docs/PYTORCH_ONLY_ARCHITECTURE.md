@@ -1,7 +1,7 @@
 # Архитектура финального PyTorch-only pipeline
 
 **Дата:** 18.12.2026  
-**Статус:** PT-001–PT-003, PT-005A–PT-005D и PT-006 локально проверены пользователем; PT-006 прошёл 99/99 tests и 7 CUDA tests. PT-004A partial implementation опубликована: versioned spec, torch-native segmentation with explicit tie policy, conductance, explicit compensation и feature layout + 25 synthetic tests; локальная проверка PT-004A ожидается. CSV reader/repair, Butterworth filter и cubic interpolation ещё не реализованы; official preprocessing parity не подтверждён.
+**Статус:** PT-001–PT-003, PT-005A–PT-005D и PT-006 локально проверены пользователем; PT-006 прошёл 99/99 tests и 7 CUDA tests. PT-004A user verified: 124/124 focused tests OK. PT-004B first-order Butterworth temperature filter опубликован с explicit mode/edge/short-series policies и 15 synthetic tests; локальная проверка PT-004B ожидается. CSV reader/repair и cubic interpolation ещё не реализованы; official preprocessing parity не подтверждён.
 **Рабочая ветка:** `exp011-model-development`  
 **Связанный план:** [WORK_PLAN_PYTORCH_ONLY.md](WORK_PLAN_PYTORCH_ONLY.md)
 
@@ -19,7 +19,7 @@
 - **No pooled result** across the organizer's "four experiments" until their exact definitions and aggregation rule are clarified. Report Pack × direction independently.
 - **Current candidate sync mapping** (exp150/151, exp161/165, exp167/168, exp171/172) remains provisional; the organizer confirmed synchronous test principle, not this exact file map.
 - **Data count estimate:** 2,876 candidate paired rows, including 430 air; one air record is on excluded Pack_4 date 2026-10-22, leaving 429 eligible air rows. With 2,439 eligible analyte rows, the expected 7-class metadata cohort is 2,868 before feature extraction failures.
-- **Current verification:** PT-006 focused suite is user-verified at 99/99, including 7 CUDA tests. PT-004A adds 25 tests; expected total is 124 tests (8 CUDA-specific), local compile/test run pending. All PT-006/PT-004A tests are synthetic. No new 7-class real-data score exists. Historical EXP-001–013 and six-class caches/reports remain unchanged.
+- **Current verification:** PT-006 focused suite is user-verified at 99/99, including 7 CUDA tests. PT-004A is user-verified at 124/124 tests. PT-004B adds 15 synthetic tests; expected total is 139 tests (9 CUDA-specific), local compile/test run pending. All PT-006/PT-004A tests are synthetic. No new 7-class real-data score exists. Historical EXP-001–013 and six-class caches/reports remain unchanged.
 - Organizers do not plan to provide example_run.ipynb or transform code. Build the preprocessing port from the written description, but do not claim parity while compensation sign/order is unresolved.
 
 ## 1. Область действия
@@ -76,7 +76,7 @@ src/torch_native/
         spec.py           # immutable versioned PreprocessingSpec + SHA-256 identity (implemented)
         csv_reader.py     # raw CSV parsing/repair using csv module (pending)
         segmentation.py  # torch-native longest directional sweep (partial implementation)
-        filtering.py      # torch-only Butterworth temperature filter (pending)
+        filtering.py      # torch-only first-order Butterworth filter (implemented; explicit policies, local verification pending)
         interpolation.py  # torch-only cubic interpolation (pending)
         features.py       # conductance, explicit compensation, masks and [36,100] layout (partial implementation)
     reproducibility.py  # random + torch seeds and deterministic options
