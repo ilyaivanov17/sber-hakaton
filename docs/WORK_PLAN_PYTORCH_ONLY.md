@@ -102,13 +102,13 @@ PT-004 (raw-signal preprocessing) остаётся **BLOCKED: official reference
 
 - src/torch_native/folds.py — FoldPlan и read_fold_assignments().
 - src/torch_native/__init__.py — публичный экспорт fold API.
-- tests/torch_native/test_folds.py — 11 синтетических тестов split integrity и отсутствия TEST labels в API.
+- tests/torch_native/test_folds.py — 12 синтетических тестов split integrity и отсутствия TEST labels в API.
 
 ### Локальная проверка
 
-GitHub source review выполнен. Пользовательские py_compile и focused unit tests для новой реализации ещё не запускались. До получения лога PT-005A не считать закрытым.
+GitHub source review выполнен. Пользовательский py_compile прошёл. В focused suite запущено 49 тестов: 48 прошли, один завершился ERROR в helper test fixture test_rejects_missing_required_columns до вызова parser (DictWriter отказался игнорировать лишний test_date при намеренно урезанном header). Исправлено в отдельном commit; ожидается повторный локальный прогон. PT-005A пока не считать закрытым.
 
-**Следующий шаг:** выполнить git pull --ff-only, py_compile для folds.py и тестов, затем python -m unittest discover -s tests\torch_native -v; ожидается 49/49 tests.
+**Следующий шаг:** выполнить git pull --ff-only, затем повторить python -m unittest discover -s tests\torch_native -v; py_compile уже прошёл на предыдущей версии кода, но после обновления с fix его также следует повторить.
 
 ## 5.1. Закрытая задача PT-003
 
@@ -230,3 +230,5 @@ tests/torch_native/
 | 18.12.2026 | PT-003 implementation | Добавлены `src/torch_native/io.py`, exports и 14 IO tests; cache и legacy preprocessing не менялись | GitHub source review выполнен; py_compile и локальные tests ещё не запускались | IMPLEMENTED; user verification pending |
 | 18.12.2026 | PT-003 user verification | Пользователь выполнил `git pull --ff-only`, затем py_compile всех PT-002/PT-003 модулей и focused unittest после обновления ветки | Windows CMD; Python 3.12 / PyTorch 2.16.0+cu135; CUDA=True; py_compile без ошибок; **37/37 tests OK**, включая 14 IO tests и все 3 CUDA-specific tests | DONE; следующий этап PT-004 заблокирован до получения официального preprocessing reference |
 | 18.12.2026 | PT-005A implementation | Добавлены `src/torch_native/folds.py`, exports и 12 synthetic fold-integrity tests; work plan, architecture и handoff переключены на проверку PT-005A; PT-004 остался заблокирован | GitHub source review; пользовательские py_compile/unit tests ещё не запускались | IMPLEMENTED; user verification pending; следующий шаг — проверить parser локально в Windows venv |
+
+| 18.12.2026 | PT-005A user verification / fixture fix | Пользователь выполнил pull, py_compile и 49 focused tests. 48 tests passed; `test_rejects_missing_required_columns` завершился ERROR внутри test helper: DictWriter получил лишний key `test_date` при заголовке без этого столбца. Исправлен helper `test_folds.py`: `extrasaction="ignore"`, чтобы сформировать намеренно malformed CSV и проверить parser | Реальный пользовательский лог: py_compile без ошибок; unittest — 49 run, 1 error, остальные 48 OK. Исправление опубликовано commit a96c33bb8ee3e8f57755be56ecfbb4eadc97c979; новый локальный прогон ещё не выполнен | PT-005A IMPLEMENTED; retest pending; следующий шаг — pull + py_compile + 49/49 retest |
