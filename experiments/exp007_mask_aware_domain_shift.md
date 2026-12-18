@@ -1,6 +1,6 @@
 # EXP-007 — mask-aware диагностика сдвига домена сенсоров A/B
 
-**Статус:** код и unit-тесты добавлены; локальный smoke/full run ещё не выполнен.  
+**Статус:** локально подтверждены py_compile, focused tests 5/5, полный suite 28/28; smoke-test 40 measurements / 1 360 channel rows / 0 errors. Full run 2 439 measurements ожидается.  
 **Базовый feature cache:** data/processed/baseline_features (read-only).  
 **Primary folds:** reports/baseline/fold_assignments.csv (12 date-blocked folds).  
 **Production preprocessing:** не изменяется.
