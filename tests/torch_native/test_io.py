@@ -192,6 +192,12 @@ class TestTorchFeatureIO(unittest.TestCase):
         with self.assertRaises(ValueError):
             validate_feature_manifest_rows([row])
 
+    def test_manifest_rejects_cross_pack_class_label(self) -> None:
+        row = manifest_row()
+        row["class_label"] = "Pack_2::Analyte_1"
+        with self.assertRaises(ValueError):
+            validate_feature_manifest_rows([row])
+
     def test_sensor_loader_does_not_require_the_other_sensor_file(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
