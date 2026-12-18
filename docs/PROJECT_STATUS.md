@@ -6,11 +6,11 @@
 - PT-004D CSV reader и bounded inventory: пользователь подтвердил **182/182 tests OK за 11.434 s**; inventory обнаружил 6 040 CSV, 6 021 accepted по header/sample, 19 rejected. Среди accepted файлов одна схема из 59 столбцов.
 - PT-004E raw-row normalizer: пользователь сообщил успешные `py_compile`, **196/196 tests OK** и one-file real-data smoke: 1 834 logical rows, 1 828 accepted, 6 rejected (все `missing_user_label`). В этом файле R3–R10, R13–R15 были полностью пусты; это не объявлялось ошибкой.
 - PT-004D-FULL-AUDIT опубликован как расширение существующего `scripts/inspect_torch_normalized_csv.py --full-audit`: full-pass физические строки, raw/accepted denominators, actual-vs-inventory header check, per Pack / manifest run_type / sensor-experiment channel coverage, phase/cycle group order, file/row accounting, JSON и Markdown generation. Добавлены physical-line field in reader и **4 synthetic audit tests**.
-- Новый audit focused suite ожидается около **200 tests**; пользователь ещё не запускал текущий HEAD после добавления audit tests. Full project suite и full 6 021-file audit также pending.
+- Пользователь подтвердил **200/200 focused audit tests OK за 4.403 s**. Полный suite: 225 tests обнаружено, 214 успешно, 11 import errors (10 требуют отсутствующий pandas, 1 — scikit-learn); assertion failures нет. Это ограничения окружения для исторических EXP modules, а не ошибки PyTorch-only focused suite. Отдельный py_compile лог после последнего изменения audit не предоставлен. Full 6 021-file audit ещё pending.
 - Источники `experiment_class`: baseline `measurement_manifest.csv:run_type` без переименования; `manifest_class_label` хранится отдельно. Фаза `air` остаётся phase label, не маппится в competition class. Не сопоставленные manifest файлы получают unknown experiment_class.
 - Missing/invalid сопротивления не заполняются и не обрезаются. Пустые каналы сохраняются как наблюдаемая характеристика; не удаляются автоматически.
 - Неоднозначные `interpolation_domain`, `monotonicity_policy`, filter policies, `compensation_direction` и empty-channel semantics не получают production defaults. Raw→feature orchestration, real-data feature cache и preprocessing parity не готовы.
-- Следующий шаг: локально проверить изменённые audit files, затем выполнить полный metadata-only audit в %TEMP%; см. единственную точку правды [WORK_PLAN_PYTORCH_ONLY.md](WORK_PLAN_PYTORCH_ONLY.md).
+- Следующий шаг: выполнить полный metadata-only audit 6 021 accepted files в %TEMP%; см. единственную точку правды [WORK_PLAN_PYTORCH_ONLY.md](WORK_PLAN_PYTORCH_ONLY.md).
 
 **Дата актуализации:** 18.12.2026  
 **Рабочая ветка эксперимента:** exp011-model-development; полный EXP-013 опубликован commit ce5d327.  
