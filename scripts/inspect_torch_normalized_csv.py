@@ -282,7 +282,7 @@ def _temperature_statistics(raw: Any, normalized: Any) -> dict[str, Any]:
 def _phase_cycle_statistics(normalized: Any) -> dict[str, Any]:
     phase_counts: Counter = Counter()
     cycle_counts: Counter = Counter()
-    group_counts: dict[tuple[str, str], dict[str, int]] = {}
+    group_counts: dict[tuple[str, str], dict[str, Any]] = {}
     phase_rows_by_cycle: dict[str, Counter] = {}
     first_appearance = sorted(
         normalized.rows,
@@ -1286,7 +1286,8 @@ def _format_channel_table(channels: dict[str, Any]) -> list[str]:
         "|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|",
     ]
     for channel in CHANNEL_NAMES:
-        raw = channels[channel]["raw"]
+        values = channels[channel]
+        raw = values["raw"]
         lines.append(
             f"| {channel} | {raw['denominator']} | {raw['valid']} | "
             f"{raw['missing']} | {raw['invalid']} | {raw['below_adc_min']} | "
@@ -1405,7 +1406,7 @@ def render_full_audit_markdown(report: dict[str, Any]) -> str:
             continue
         phase = item["phase_cycle"]
         order = " → ".join(
-            f"{group['phase_label']}/cycle={group['cycle']} ({group['row_count']})"
+            f"{group['phase_label']}[{group['group_label']}]/cycle={group['cycle']} ({group['row_count']})"
             for group in phase["phase_cycle_group_order"]
         )
         if phase["missing_expected_phases"] or phase["incomplete_cycles"] or phase["phase_cycle_group_count"] != len(EXPECTED_PHASES):
