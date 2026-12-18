@@ -1,9 +1,9 @@
 # План этапов: PyTorch-only pipeline и журнал работ
 
-**Актуальность:** 18.12.2026 — после ответов организаторов и публикации PT-006  
+**Актуальность:** 18.12.2026 — PT-006 локально закрыт; активен PT-004 preprocessing reconstruction audit  
 **Репозиторий:** `ilyaivanov17/sber-hakaton`  
 **Рабочая ветка:** `exp011-model-development`  
-**Статус:** PT-001–PT-003 и PT-005A–PT-005D локально проверены; PT-006 (7-классовый контракт и paired zero-shot transfer API) опубликован, локальная проверка ожидается; PT-004 torch-native реализация ещё не начата; организаторы подтвердили, что notebook не предоставят, а неоднозначность compensation sign/order должна быть явно разрешена или оформлена как parameterized provisional path. Зафиксированы ответы организаторов от 18.12.2026. Архитектура: [PYTORCH_ONLY_ARCHITECTURE.md](PYTORCH_ONLY_ARCHITECTURE.md); [ответы организаторов](ORGANIZER_CLARIFICATIONS_2026-12-18.md).
+**Статус:** PT-001–PT-003 и PT-005A–PT-005D локально проверены; PT-006 (7-классовый контракт и paired zero-shot transfer API) подтверждён пользователем: py_compile passed, 99/99 focused tests OK, 7 CUDA-specific tests OK. Активна PT-004: read-only audit письменного описания и legacy реконструкции выполнен, torch-native implementation ещё не начата; unresolved compensation sign и другие parity-вопросы зафиксированы в [PT-004 audit](PT004_PREPROCESSING_RECONSTRUCTION_AUDIT.md). Зафиксированы ответы организаторов от 18.12.2026. Архитектура: [PYTORCH_ONLY_ARCHITECTURE.md](PYTORCH_ONLY_ARCHITECTURE.md); [ответы организаторов](ORGANIZER_CLARIFICATIONS_2026-12-18.md).
 
 > **Этот файл — единственная точка правды о текущем этапе инженерной миграции.**  
 > `docs/PROJECT_STATUS.md` остаётся источником фактов о завершённых исследованиях и метриках. Этот файл отвечает на вопросы: что делаем сейчас, что уже завершили, что заблокировано, что делать следующим и какие правила нельзя нарушать.
@@ -68,18 +68,60 @@
 | 1 | Аудит зависимостей финального пути, архитектура модулей, tensor/API contracts и матрица тестов | **DONE** | Спецификация и dependency map опубликованы в `PYTORCH_ONLY_ARCHITECTURE.md` |
 | 2 | Реализовать базовые численные примитивы на PyTorch: contracts, source-TRAIN-only normalization, BA/macro metrics, confusion matrix | **DONE** | Пользователь подтвердил py_compile и 23/23 tests в Python 3.12 / PyTorch 2.16.0+cu135; оба CUDA-теста реально прошли |
 | 3 | Реализовать metadata CSV и sensor-isolated `.pt` storage/loader | **DONE** | Пользователь подтвердил `py_compile` и 37/37 focused tests в Windows venv (Python 3.12 / PyTorch 2.16.0+cu135, CUDA=True), включая все 3 CUDA-specific tests; старый NPZ cache не затронут |
-| 4 | Реализовать preprocessing на PyTorch по письменному описанию: segmentation, temperature filtering, interpolation, conductance, compensation, masks | **NOT STARTED; parity ambiguity open** | Реализованы отдельные torch-native transforms и synthetic tests; разрешена семантика compensation; выполнен parity/consistency audit по документированным контрольным величинам |
+| 4 | Реализовать preprocessing на PyTorch по письменному описанию: segmentation, temperature filtering, interpolation, conductance, compensation, masks | **IN PROGRESS — read-only audit completed; torch port not started; parity questions open** | Реализованы отдельные torch-native transforms и synthetic tests; разрешена семантика compensation; выполнен parity/consistency audit по документированным контрольным величинам |
 | 5 | Базовая source-only инфраструктура: tensor IO, модель, обучение, checkpoint, legacy one-fold helper | **DONE (PT-005A–PT-005D)** | Пользователь подтвердил 89/89 focused tests, включая 6 CUDA tests |
-| 6 | Ввести конкурсный 7-классовый контракт и paired zero-shot transfer runner | **IN PROGRESS (PT-006)** | Пользовательский py_compile и полный focused suite проходят; synthetic tests подтверждают source-only fit, target TEST loading только после fit и scoring семи классов |
+| 6 | Ввести конкурсный 7-классовый контракт и paired zero-shot transfer runner | **DONE (PT-006A/B; user verified)** | Пользователь подтвердил py_compile и 99/99 focused tests, включая все 7 CUDA-specific tests; synthetic tests подтверждают source-only fit и target TEST loading только после fit |
 | 7 | Реализовать torch-native preprocessing/cache builder, затем full experiment orchestration и финальную сборку | **BLOCKED by PT-004 parity** | PyTorch-only raw CSV → .pt cache, local offline train/inference CLI, воспроизводимые Pack × direction результаты и итоговый отчёт |
 
-**Важно:** этап 4 заблокирован только в части подтверждения parity с официальной реализацией. Не подменять отсутствие оригинала предположением, что реконструкция уже совпадает. Можно подготовить интерфейсы и независимые синтетические тесты, явно помечая их как provisional.
+**Важно:** этап 4 активен как инженерная реконструкция по письменному описанию. Official parity заблокирована отсутствием исходного notebook/transform code и нерешёнными вопросами из PT-004 audit. Не подменять отсутствие оригинала предположением, что реконструкция совпадает; provisional behavior должен быть явно версионирован.
 
-## 5. Текущая задача
+## 5. Текущая задача — PT-004 preprocessing reconstruction
+
+**Этап:** 4 — torch-native preprocessing по письменному описанию  
+**Статус:** IN PROGRESS — read-only source audit завершён; torch implementation ещё не начата; official parity остаётся открытой.
+
+### Источники, проверенные в текущем ходе
+
+- 2026.07.14 - data_preprocessing_pipeline.md в корне репозитория — описание notebook default pipeline.
+- src/preprocessing.py — существующая независимая reconstruction, изучена read-only.
+- Инвентаризирован src/torch_native: preprocessing module пока отсутствует; tests/torch_native/test_preprocessing.py и scripts/build_torch_cache.py также отсутствуют.
+
+Подробное сравнение каждого этапа и unresolved questions: [PT-004 preprocessing audit](PT004_PREPROCESSING_RECONSTRUCTION_AUDIT.md).
+
+### Ключевые документированные параметры
+
+- Группировка по (UserLabel, Cycle), порядок первого появления; первые три сегмента ожидаются как cycles 1–3.
+- Heating/cooling: соседний рост строго >0.2 °C / падение строго <−0.2 °C; выбирается самый длинный непрерывный run.
+- Каноническая temperature grid: 168–395 °C, 100 evenly spaced points.
+- Butterworth low-pass первого порядка, fs=40, fc=1; фильтруется только temperature coordinate.
+- Cubic interpolation в пределах реально наблюдавшегося temperature range; вне диапазона — нули + validity mask.
+- Conductance formula: G(T)=1/R(T), resistance clipped to [1, 10,400,000].
+- Две compensation blocks: cooling и heating; по 17 signal channels и одной общей mask row каждая; итог (36,100).
+
+### Выявленные расхождения и блокеры
+
+- В письменном описании resistance cubic-interpolate, затем взять reciprocal; текущий src/preprocessing.py вычисляет conductance до interpolation. Это разные численные алгоритмы.
+- Текущий код использует SciPy filtfilt и пропускает фильтр на коротких сегментах; письменное описание не фиксирует padding/edge policy и short-segment behavior.
+- Текущая reconstruction удаляет немонотонные temperature points после фильтра; письменное описание говорит о строгой монотонности, но не определяет repair/reject policy.
+- Strict CSV repair из EsmellRawDataset не воспроизведён эквивалентно текущим parser.
+- Организаторы разрешают пустые каналы, но current feature layout содержит только общие temperature masks; смысл per-channel validity необходимо сверить.
+- Compensation sign противоречив: письменный pipeline задаёт air−cycle2, технический слайд указывает обратную разность. Не выбирать default без надёжного основания.
+
+### Правила PT-004
+
+- Не менять src/preprocessing.py, NPZ cache и результаты EXP-001–013.
+- Не использовать NumPy/pandas/SciPy в новом final compute path: CSV parsing — Standard Library, все численные преобразования — PyTorch.
+- Target sensor не участвует в preprocessing fit, calibration или joint A/B transforms; каждый raw measurement обрабатывается per-sensor независимо.
+- Не строить real-data competition cache и не публиковать 7-class real-data BA до решения compensation и review parity-critical behavior.
+- Любые provisional choices должны быть заданы явными versioned parameters и включены в preprocessing identity.
+
+**Следующий шаг:** зафиксировать PreprocessingSpec и API contracts для parser/segments/filter/interpolation/conductance/masks; compensation оставить fail-closed до разрешения знака.
+
+## Закрытая задача PT-006
 
 **ID:** PT-006A / PT-006B  
 **Этап:** 6 — competition class contract and paired zero-shot transfer  
-**Статус:** IMPLEMENTED; USER VERIFICATION PENDING
+**Статус:** DONE — implementation and local user verification confirmed
 
 ### Подтверждённое завершение PT-005D
 
@@ -130,11 +172,12 @@
 
 - PT-005D old-contract user log: **89/89 passed**, 6 CUDA tests passed.
 - PT-006 local verification, first run (user Windows CMD, after fast-forward to 4e8ca12): all listed files passed `py_compile`; full suite ran **99 tests** with **97 OK / 2 FAIL**. All **7 CUDA-specific tests passed**. Both failures were test assertion regex mismatches only: checkpoint wrong-class-order expected a different canonical error string; training duplicate-class-order expected "seven unique" while validator returns "7 unique labels". Runtime exceptions were the intended ValueErrors; no numerical/leakage test failed.
-- Corrected only the two test expectations in commits `6ee66b1` and `bd6580b`; runtime code is unchanged by the fix. Re-run of all 99 tests is **pending**.
-- Expected focused suite after correction: **99/99 OK**, including **7 CUDA-specific tests**, subject to user's rerun.
+- Corrected only the two test expectations in commits `6ee66b1` and `bd6580b`; runtime code was unchanged by the fix.
+- User then fast-forwarded to `f831a00`, ran `py_compile` on `test_checkpoint.py` and `test_training.py` successfully, and re-ran the complete suite: **99 tests, OK** (18.839 s). All **7 CUDA-specific tests** passed.
+- PT-006 acceptance is **confirmed by the user's Windows CMD log**; these are synthetic/integration checks, not real-data evaluation.
 - Do not claim any new model quality or preprocessing parity from these synthetic checks.
 
-**Следующий шаг:** sync exp011-model-development, run py_compile on changed runtime modules/tests, then run all tests\torch_native; fix any failures before real data work.
+**Результат:** PT-006 закрыт. Активная задача переключена на PT-004; её read-only audit записан в docs/PT004_PREPROCESSING_RECONSTRUCTION_AUDIT.md.
 
 ## 5.1. Закрытая задача PT-003
 
@@ -365,4 +408,5 @@ tests/torch_native/
 | 18.12.2026 | PT-005D user verification | Пользователь выполнил py_compile и полный focused unittest после обновления ветки до 76ad17f | Windows CMD; **89/89 tests OK**, включая **6 CUDA-specific tests** | DONE; следующий этап — внедрить официальное требование air как 7-го класса и paired zero-shot evaluation |
 | 18.12.2026 | PT-006A/B implementation | Переведены class contracts/model/training/folds/checkpoint на 7 классов; добавлены отдельный competition config, запись ответов организаторов, manifest builder behavior для supervised air, PairedTransferPlan и paired zero-shot inference/evaluator; добавлены 7 synthetic tests | GitHub source review; локальные py_compile/unit tests не запускались; ожидается 99 tests, 7 CUDA-specific | IMPLEMENTED; user verification pending; следующий шаг — локальная проверка обновлённого suite |
 
-| 18.12.2026 | PT-006 first local verification | Пользователь выполнил fetch + fast-forward merge до 4e8ca12, py_compile всех перечисленных PT-006 файлов и полный unittest suite | Windows CMD; py_compile без ошибок; **99 tests: 97 OK, 2 FAIL**; все **7 CUDA-specific tests OK**. Два FAIL — несовпадение regex ожидаемого текста ValueError в test_checkpoint/test_training; runtime validation behavior был ожидаемым | Исправлены только два regex assertions в commits 6ee66b1 и bd6580b; ждём повторного полного 99-test run |
+| 18.12.2026 | PT-006 first local verification | Пользователь выполнил fetch + fast-forward merge до 4e8ca12, py_compile всех перечисленных PT-006 файлов и полный unittest suite | Windows CMD; py_compile без ошибок; **99 tests: 97 OK, 2 FAIL**; все **7 CUDA-specific tests OK**. Два FAIL — несовпадение regex ожидаемого текста ValueError в test_checkpoint/test_training; runtime validation behavior был ожидаемым | Исправлены только два regex assertions в commits 6ee66b1 и bd6580b; далее ожидался полный rerun |
+| 18.12.2026 | PT-006 user verification | Пользователь fast-forward обновил ветку до `f831a00`; py_compile двух исправленных test modules; полный focused suite повторно запущен | Windows CMD; py_compile без ошибок; **99 tests, OK (18.839 s)**; все **7 CUDA-specific tests** прошли | DONE; следующий шаг — PT-004 read-only preprocessing audit и спецификация torch-native transforms |
