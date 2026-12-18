@@ -35,16 +35,16 @@
 
 ExtraTrees улучшил A→B на 12/12 outer folds; B→A неоднороден — 6 folds лучше, 6 хуже. LinearSVC оставлен вспомогательным из-за ConvergenceWarning. Ни одна модель не объявлена production baseline.
 
-### Текущий этап — проверка соответствия требованиям организаторов
+### Текущий этап — PyTorch-реализация под требования хакатона
 Публичное описание организаторов формулирует задачу как перенос модели распознавания запахов с одного сенсора на другой с сохранением BACC и минимальной дополнительной калибровкой. EXP-011 — source-only, zero-extra-calibration reference; он полезен как контроль, но сам по себе ещё не реализует и не подтверждает метод адаптации.
 
-Подробная матрица соответствия и открытых вопросов: [docs/official/COMPLIANCE_AUDIT_2026-12-18.md](docs/official/COMPLIANCE_AUDIT_2026-12-18.md). EXP-012 приостановлен до сверки оригинального notebook и подтверждения официального split/inference-протокола. Нужно закрыть следующие вопросы:
+Технические требования конкурсного задания и п. 6.2 Положения прямо указывают PyTorch и/или TensorFlow. Поэтому основную модель переносим на PyTorch; SVC/ExtraTrees из EXP-011 сохраняются только как исследовательские ориентиры. Следующий эксперимент — EXP-012 PyTorch source-only MLP на тех же date-blocked folds. Нужно закрыть следующие вопросы:
 - допустимая информация/данные целевого сенсора и объём калибровки;
 - официальный состав классов и сопоставление Pack/сенсоров;
 - способ построения hidden test и точное агрегирование BACC;
 - требуемый формат submission и ограничения на preprocessing/inference.
 
-Реконструированный `src/preprocessing.py` ещё не сверен с оригинальным `example_run.ipynb`/transform code. Поэтому метрики остаются исследовательскими. См. [официальные документы](docs/official/README.md), [статус проекта](docs/PROJECT_STATUS.md), [контекст](docs/PROJECT_CONTEXT.md) и [handoff](docs/CHATGPT_HANDOFF.md).
+Реконструированный `src/preprocessing.py` ещё не сверен с оригинальным `example_run.ipynb`/transform code. Официальный split/scoring и правила target-data также требуют уточнения. Поэтому текущие метрики остаются исследовательскими. Target adaptation пока не используем. См. [официальные документы](docs/official/README.md), [статус проекта](docs/PROJECT_STATUS.md), [контекст](docs/PROJECT_CONTEXT.md) и [handoff](docs/CHATGPT_HANDOFF.md).
 
 ## Структура
 
