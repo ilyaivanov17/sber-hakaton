@@ -2,7 +2,7 @@
 
 **Дата:** 18.12.2026  
 **Ветка:** exp011-model-development  
-**Статус:** PT-004A/B/C реализованы и локально проверены пользователем (124/124, 139/139, 158/158; для PT-004C подтверждён py_compile). PT-004D Standard Library CSV reader опубликован с 24 tests, локальная проверка ожидается. Полный raw→feature pipeline и official parity ещё не готовы.
+**Статус:** PT-004A/B/C реализованы и локально проверены пользователем (124/124, 139/139, 158/158; для PT-004C подтверждён py_compile). PT-004D CSV reader/inventory прошли локальный full-suite прогон пользователя (182/182); bounded inventory выявил 6 040 CSV, из них 6 021 accepted и 19 rejected, одна схема из 59 столбцов. PT-004E raw-row normalizer опубликован, но пользовательский прогон 196 tests до исправления fixtures имел 3 ошибки; успешный повторный запуск после commit ed69c0e ещё не подтверждён. PT-004D full-dataset metadata audit code опубликован, local compile/tests/full 6 021-file run pending. Полный raw→feature pipeline и official parity ещё не готовы.
 
 ## 1. Источники и границы аудита
 
@@ -131,7 +131,7 @@ Default pipeline документирован как последователь�
 - UTF-8-BOM — default; CP1251 и иные codecs должны быть указаны явно. Автоматический encoding fallback не используется.
 - Строки с неправильным числом полей и malformed quoting отклоняются. Пустые физические строки пропускаются и учитываются.
 - `strict_known_repairs` не реализован: конкретные organizer rules для восстановления неэкранированного `UserLabel` отсутствуют. Reader не делает эвристических правок.
-- **PT-004D local verification pending:** новый reader/test module и public exports требуют локальных `py_compile` и полного focused suite; ожидается 182 tests total / 10 CUDA-specific tests при CUDA=True.
+- **PT-004D local verification:** пользователь подтвердил полный focused suite `Ran 182 tests in 11.434s — OK`. Bounded inventory на локальном датасете: 6 040 CSV, 6 021 accepted, 19 rejected. Все accepted headers имеют один вариант из 59 columns. Полный проход по строкам тогда ещё не выполнялся.
 
 ## 7. Результат read-only аудита
 
@@ -142,3 +142,43 @@ Default pipeline документирован как последователь�
 - `src/preprocessing.py`, raw CSV, NPZ/cache, EXP-001–013 и локальные артефакты пользователя не изменялись.
 
 **Следующий шаг:** один локальный compile + full focused-suite прогон (ожидается 182 tests), затем metadata-only inventory реальных CSV через `scripts/inspect_torch_raw_csv.py`. По агрегированному результату реализовать raw-row normalization и сквозной `.pt` cache path; не добавлять отдельные test-only этапы без необходимости. До выбора unresolved compensation/channel/filter/interpolation policies не заявлять parity и не публиковать конкурсную BA.
+
+
+## 8. PT-004D full-dataset normalization audit (реализация опубликована, локальный запуск pending)
+
+Цель — проверить **все 6 021 inventory-accepted CSV** ровно один раз, не строя features и не меняя normalization semantics.
+
+### Реализация
+
+- Существующий `scripts/inspect_torch_normalized_csv.py` расширен флагом `--full-audit`; существующий bounded one-file smoke mode сохранён. Второй CLI и второй normalizer не создавались.
+- Используются существующие `read_raw_measurement_csv` и `normalize_raw_measurement_rows`. Full audit не меняет parsing/normalization policies.
+- `RawCSVReadResult.physical_line_count` добавлен для точного счёта физических строк после полного CSV EOF, включая header и physical lines внутри quoted multiline fields.
+- Для каждой accepted inventory entry выполняется одна попытка полного чтения и нормализации. Duplicate relative paths в inventory блокируют запуск до чтения файлов; unsafe paths, missing files и parse/normalization errors записываются per file.
+- Сверяются file size и фактический header с bounded inventory. Полный проход сохраняет actual header schema variants и флаг header drift.
+- Pack и `experiment_class` сопоставляются через `reports/baseline/measurement_manifest.csv` (`pack`, `run_type`, `class_label`, `file_A/file_B`). Это project baseline manifest, а не утверждение об официальном organizer mapping. `run_type` и `class_label` сохраняются отдельно. Файлы вне manifest не получают inferred class из filename; для них experiment_class остаётся unknown.
+- Competition protocol classes читаются только как reference. Phase label (`air/analyte/purge/unknown`) — отдельная ось; фаза `air` не переименовывается в competition class и class mapping не меняется.
+- Per-file, per-Pack, per-Pack × manifest run_type и per-sensor experiment/side summaries содержат R1–R17 channel coverage. Для каналов отдельно даны raw denominator (все nonblank logical data records) и accepted denominator. Missing, invalid, finite numeric, below/above ADC range не смешиваются. Никакие значения не заполняются и не clipping.
+- Температурные source/missing/invalid counts, phase/cycle distributions, original first-appearance group order, duplicate/rejected row diagnostics, short-series warnings и file accounting записываются metadata-only.
+- Report outputs — локальные JSON и Markdown. Raw CSV, sensor values, curves, tensors and sample-level predictions не экспортируются.
+
+### Деноминаторы
+
+- physical file lines: физические строки, потреблённые CSV reader, включая header;
+- logical data records: непустые logical CSV records после header;
+- valid Timestamp: конечное число Unix ms, которое может быть преобразовано в UTC datetime;
+- duplicate Timestamp: точное совпадение numeric timestamp; policy stable sort + keep-first — текущая legacy-compatible reconstruction, не официально подтверждённый код;
+- accepted rows: unique valid-timestamp rows с непустыми UserLabel, usable cycle и конечной температурой из выбранных header columns;
+- rejected rows: все остальные row-level rejects; duplicates выведены отдельно;
+- raw channel coverage: finite numeric cell count / all nonblank logical data records;
+- accepted channel coverage: finite numeric cell count / accepted normalized records.
+
+### Не запущено / критерии
+
+- Новый код и 4 synthetic audit tests опубликованы; local `py_compile`, focused suite и full project suite ещё ожидают выполнения пользователем.
+- Ожидается около **200 focused tests** после добавления четырёх audit tests; точный test result фиксируется только по пользовательскому логу.
+- Full 6 021-file audit не запускался в этой сессии, поскольку dataset и inventory доступны только на локальной машине пользователя.
+- Audit не выполняет segmentation, filtering, interpolation, conductance, compensation, feature construction, cache creation или training.
+- Даже полный успешный audit не разрешает preprocessing parity: compensation sign, per-channel validity, interpolation domain, monotonicity и filter edge policies остаются открытыми.
+
+**Следующий шаг:** локальный py_compile + focused suite + full project suite; после успешных тестов выполнить `--full-audit` с JSON/Markdown report paths вне data root. Результат считать завершённым только после проверки exact counts, все accepted files accounted exactly once, file errors и row-accounting invariants.
+
