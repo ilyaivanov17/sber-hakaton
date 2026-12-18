@@ -103,14 +103,14 @@ class TestRawMeasurementCSVReader(unittest.TestCase):
 
     def test_accepts_each_documented_temperature_source(self) -> None:
         schemas = (
-            "Timestamp,UserLabel,T_mean",
-            "Timestamp,UserLabel,Chip_T0_C,Chip_T1_C",
-            "Timestamp,UserLabel,Chip_T(R1),Chip_T(R2)",
+            ("Timestamp,UserLabel,T_mean", "1,air,200"),
+            ("Timestamp,UserLabel,Chip_T0_C,Chip_T1_C", "1,air,200,201"),
+            ("Timestamp,UserLabel,Chip_T(R1),Chip_T(R2)", "1,air,200,201"),
         )
         with tempfile.TemporaryDirectory() as directory:
-            for index, header in enumerate(schemas):
+            for index, (header, row) in enumerate(schemas):
                 path = Path(directory) / f"temperature_{index}.csv"
-                path.write_text(header + "\n1,air,200,201\n", encoding="utf-8")
+                path.write_text(header + "\n" + row + "\n", encoding="utf-8")
                 result = read_raw_measurement_csv(path)
                 self.assertEqual(result.row_count, 1)
 
