@@ -127,7 +127,7 @@ Outer TEST labels разрешено использовать только по�
 
 Пользователь подготовил отдельное окружение вне репозитория:
 
-- Python 3.12.1, путь `%LOCALAPPDATA%\\sber-hakaton-pytorch-venv`;
+- Python 3.12.1, путь `%LOCALAPPDATA%\sber-hakaton-pytorch-venv`;
 - PyTorch `2.16.0+cu135`;
 - CUDA runtime `13.5`, `torch.cuda.is_available() == True`;
 - NVIDIA GeForce RTX 3060 Laptop GPU, 6 GB VRAM;
@@ -149,9 +149,9 @@ Outer TEST labels разрешено использовать только по�
 После `git pull` в корне репозитория:
 
 ```bat
-"%LOCALAPPDATA%\\sber-hakaton-pytorch-venv\\Scripts\\python.exe" -m py_compile scripts\\mox_exp012_pytorch.py tests\\test_exp012_pytorch.py
-"%LOCALAPPDATA%\\sber-hakaton-pytorch-venv\\Scripts\\python.exe" -m unittest discover -s tests -p test_exp012_pytorch.py -v
-"%LOCALAPPDATA%\\sber-hakaton-pytorch-venv\\Scripts\\python.exe" scripts\\mox_exp012_pytorch.py --max-folds 1 --device cuda --out reports\\exp012_pytorch_source_only_smoke
+"%LOCALAPPDATA%\sber-hakaton-pytorch-venv\Scripts\python.exe" -m py_compile scripts\mox_exp012_pytorch.py tests\test_exp012_pytorch.py
+"%LOCALAPPDATA%\sber-hakaton-pytorch-venv\Scripts\python.exe" -m unittest discover -s tests -p test_exp012_pytorch.py -v
+"%LOCALAPPDATA%\sber-hakaton-pytorch-venv\Scripts\python.exe" scripts\mox_exp012_pytorch.py --max-folds 1 --device cuda --out reports\exp012_pytorch_source_only_smoke
 ```
 
 Сначала проверить compile, все EXP-012 unit tests и один smoke-fold. Full run не запускать, пока smoke не завершится без ошибок и не будут просмотрены `report.md`, `metrics_by_fold.csv`, `tuning_by_fold.csv` и `fold_errors.csv`.
@@ -159,7 +159,7 @@ Outer TEST labels разрешено использовать только по�
 Полный запуск после review smoke:
 
 ```bat
-"%LOCALAPPDATA%\\sber-hakaton-pytorch-venv\\Scripts\\python.exe" scripts\\mox_exp012_pytorch.py --device cuda --out reports\\exp012_pytorch_source_only
+"%LOCALAPPDATA%\sber-hakaton-pytorch-venv\Scripts\python.exe" scripts\mox_exp012_pytorch.py --device cuda --out reports\exp012_pytorch_source_only
 ```
 
 Скрипт использует только стандартную библиотеку Python, NumPy и PyTorch; он не импортирует pandas или scikit-learn. Исходные CSV и NPZ cache не пересчитываются. Предсказания sample-level остаются локальными.
