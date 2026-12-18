@@ -94,8 +94,8 @@ class PreprocessingSpec:
             raise PreprocessingSpecError("filter_cutoff_hz must lie strictly below the Nyquist frequency.")
         if self.interpolation_kind != "cubic":
             raise PreprocessingSpecError("Only the documented cubic interpolation kind is currently represented.")
-        if self.interpolation_min_points < 4:
-            raise PreprocessingSpecError("Cubic interpolation requires interpolation_min_points >= 4.")
+        if not isinstance(self.interpolation_min_points, int) or self.interpolation_min_points < 4:
+            raise PreprocessingSpecError("interpolation_min_points must be an integer >= 4.")
 
         self._validate_choice("sweep_tie_break_policy", self.sweep_tie_break_policy, _SWEEP_TIE_BREAK_POLICIES)
         self._validate_choice("filter_application", self.filter_application, _FILTER_APPLICATIONS)
