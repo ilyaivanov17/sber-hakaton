@@ -179,3 +179,24 @@ Outer TEST labels разрешено использовать только по�
 Predeclared candidates отличаются dropout (0.20 / 0.35); архитектура фиксирована: 3600→128→64→6, GELU, AdamW. По inner date-grouped CV выбирается dropout и median best epoch; при неполном inner CV применяется первый фиксированный candidate и заданное число эпох. Нормализация обучается отдельно в каждом inner/outer source TRAIN и затем только применяется к validation/TEST. A→B/B→A — transfer; A→A/B→B — диагностические controls.
 
 Наличие файлов в GitHub не означает, что они уже выполнены локально. До фактического запуска статус остаётся: код добавлен, compile/tests/smoke pending.
+
+
+## 13. One-fold CUDA smoke-test (18.12.2026)
+
+Пользователь локально подтвердил:
+- `py_compile` прошёл;
+- EXP-012 unit tests: 10/10 OK;
+- один outer fold `Pack_1_leave_date_2026-10-06` завершился на CUDA без ошибок;
+- 4 metric rows (A→B, A→A, B→A, B→B), 8 tuning records, fold_errors=0;
+- для A использован inner date-grouped CV из 2 folds и 8 final epochs; для B — 2 inner folds и 11 final epochs; оба направления выбрали predeclared `mlp_dropout_020`.
+
+| Direction | Balanced Accuracy | Macro Precision | Epochs |
+|---|---:|---:|---:|
+| A→B | 0.2681 | 0.1809 | 8 |
+| A→A (control) | 0.2742 | 0.2577 | 8 |
+| B→A | 0.2700 | 0.2549 | 11 |
+| B→B (control) | 0.2376 | 0.2504 | 11 |
+
+Cross-sensor BA выше шести-классового uniform reference 0.1667, но per-class recall очень неоднороден. Для A→B recall по Analyte_1…6: примерно 0.000, 0.000, 0.971, 0.000, 0.238, 0.400. Для B→A: примерно 0.364, 0.455, 0.000, 0.190, 0.571, 0.040. В обоих направлениях модель почти не распознаёт несколько классов; результаты одного fold нельзя считать свидетельством устойчивого переноса.
+
+Вывод smoke-test: техническая корректность runner подтверждена на одном fold; качество пока ограничено и требует полного заранее заданного 12-fold outer evaluation. Не выбирать модель, менять архитектуру или делать вывод о переносе по этому одному fold. Full run остаётся следующим шагом; sample-level predictions локальные.
