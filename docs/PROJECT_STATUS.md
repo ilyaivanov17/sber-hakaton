@@ -3,11 +3,12 @@
 ## Инженерное обновление PyTorch-only preprocessing (18.12.2026)
 
 - PT-004A/B/C: пользователь подтвердил focused suites **124/124**, **139/139** и **158/158 tests OK**; для PT-004C отдельно подтверждён `py_compile`.
-- PT-004D: добавлены strict Standard Library CSV reader, raw header validation, public exports, 24 synthetic tests; bounded inventory (25 records/file by default) и metadata-only inventory CLI. Локальные compile/tests/inventory ожидаются.
+- PT-004D: Standard Library CSV reader, bounded inspection и metadata-only inventory реализованы. Пользователь подтвердил полный focused suite **182/182 tests OK за 11.434 s**. Отдельный `py_compile` после последних изменений не предоставлен.
+- Реальная bounded inventory: **6 040 CSV**, header/sample accepted **6 021**, rejected **19**. Проверялось не более 25 логических записей на файл; полное содержимое CSV не сканировалось, поэтому это не full-file validation.
 - Reader сохраняет исходные строки и не делает numeric conversion, сортировки, deduplication или эвристического восстановления UserLabel. `strict_known_repairs` не реализован без точных organizer rules.
 - Неоднозначные `interpolation_domain`, `monotonicity_policy`, filter policies, `compensation_direction` и empty-channel semantics не получают production defaults: runtime fail-closed сохраняется.
 - Raw-row normalization, end-to-end feature builder, real-data cache и preprocessing parity не готовы. Исторические результаты/кеши и `src/preprocessing.py` не менялись.
-- Следующий шаг: один локальный compile + focused-suite прогон, затем metadata-only inventory реальных CSV. Единственная точка правды: [WORK_PLAN_PYTORCH_ONLY.md](WORK_PLAN_PYTORCH_ONLY.md).
+- Следующий шаг: агрегировать причины 19 отклонённых файлов и распределение вариантов заголовков из metadata-only JSON, затем зафиксировать raw CSV schema для проектирования нормализатора. Единственная точка правды: [WORK_PLAN_PYTORCH_ONLY.md](WORK_PLAN_PYTORCH_ONLY.md).
 
 **Дата актуализации:** 18.12.2026  
 **Рабочая ветка эксперимента:** exp011-model-development; полный EXP-013 опубликован commit ce5d327.  
