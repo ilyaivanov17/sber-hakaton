@@ -196,6 +196,18 @@ Feature manifest содержит следующие обязательные к
 - Модель не выполняет preprocessing или нормализацию; fit/apply нормализатора остаётся обязанностью вызывающего training/inference code. Class mapping хранится отдельно и всегда Pack-scoped.
 - Synthetic tests проверяют logits, shape/mask/dropout rejection, optimizer step с finite gradients, повторяемую инициализацию и CUDA forward/backward/inference. Эти проверки подтверждают программный контракт, не transfer quality и не official preprocessing parity.
 - PT-005B не включает пока общий training runner, inner CV, early stopping или checkpoint I/O.
+### Source-only training loop (PT-005C1)
+
+- Public API: train_source_model(source_train_features, source_train_labels, *, pack, class_order, sensor, preprocessing_version, config, validation_features, validation_labels, device). The API deliberately has no outer TEST/target arguments.
+- TrainingConfig fixes one run's max_epochs, batch_size, AdamW learning_rate/weight_decay, dropout, patience, min_delta and seed; every field is validated before training.
+- All six classes must occur in source TRAIN. The Pack-scoped class_order must contain six unique labels prefixed by the selected Pack.
+- Normalizer fit is performed only on source_train_features. Optional inner validation is transformed by the fitted source state; it never contributes to normalizer statistics.
+- Inverse-frequency class weights are calculated from source_train_labels using PyTorch equality and integer reductions, not NumPy or bincount.
+- A dedicated seeded CPU torch.Generator controls minibatch permutation. Model initialization and dropout use the configured torch seed. Exact repeatability is asserted for repeated CPU runs in one fixed environment.
+- Optional validation computes six-class Balanced Accuracy only for early stopping/best-epoch selection. Validation must contain all six classes. With no validation, exactly max_epochs are executed and no early stopping occurs.
+- TrainingResult returns the model in eval mode, source-TRAIN NormalizerState, Pack/sensor/preprocessing identity, config, epoch records and best epoch. It does not serialize files or read a dataset.
+- 11 synthetic tests cover fixed-epoch fit, validation-only early stopping, source-only normalization, class/Pack contracts, same-seed repeatability, prediction and invalid settings. Local user test results are pending.
+- This is one-fold training infrastructure, not an outer-fold runner. Checkpoint safe-save/load, inner-date-fold orchestration and CLI remain separate follow-up tasks.
 
 
 ### Fold-plan loader (PT-005A)
@@ -247,6 +259,7 @@ Feature manifest содержит следующие обязательные к
 | `metrics.py` | known confusion matrix; row/column orientation; BA, macro precision/recall; output totals | shape mismatch, empty labels, out-of-range class, missing true class, class never predicted |
 | `folds.py` | CSV-to-FoldPlan; manifest date/Pack reconciliation; same cohort per Pack; each sample in TEST once; TRAIN class coverage; no TEST labels exposed | duplicate/unknown IDs, wrong fold ID/date/role, mixed Pack, incomplete cohort, missing TRAIN class |
 | `model.py` | single-sensor [N,36,100] forward; finite [N,6] logits; one-step synthetic optimizer update; inference mode restoration; deterministic initialization; CPU/CUDA smoke | invalid shape/masks/dropout, invalid logits, wrong device for inference |
+| `training.py` | source-only normalizer/class weights; finite epoch loss/gradients; fixed epoch mode; inner-validation BA early stopping; seeded same-device repeatability; single-sensor prediction | missing TRAIN/validation class, Pack/class mismatch, unpaired validation arguments, invalid config, malformed feature tensors |
 | `io.py` / `dataset.py` | sensor-specific .pt round trip; metadata/schema validation; CPU dtype/shape preservation | missing file/key, wrong sensor/sample id, schema mismatch, corrupted tensor, prove source loader does not open target file |
 | `preprocessing/*` | sweep order, direction/run boundaries, filter golden vectors, interpolation reference points, conductance, compensation and masks | missing segments, tied runs, non-monotonic temperature, insufficient grid support, missing/invalid resistance, edge behaviour |
 | `training.py` | tiny CPU synthetic training run, finite loss/logits, class weights, validation-only early stopping, save/load state | missing class in source TRAIN, empty data, invalid epoch/batch config, mismatch shapes |
