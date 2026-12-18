@@ -39,10 +39,10 @@ from src.torch_native.model import (
     predict_classes,
 )
 
-from src.torch_native.checkpoint import (
-    CHECKPOINT_SCHEMA_VERSION,
-    load_training_checkpoint,
-    save_training_checkpoint,
+from src.torch_native.normalization import (
+    NormalizerState,
+    apply_normalizer,
+    fit_normalizer,
 )
 
 from src.torch_native.training import (
@@ -52,11 +52,12 @@ from src.torch_native.training import (
     train_source_model,
 )
 
-from src.torch_native.normalization import (
-    NormalizerState,
-    apply_normalizer,
-    fit_normalizer,
+from src.torch_native.checkpoint import (
+    CHECKPOINT_SCHEMA_VERSION,
+    load_training_checkpoint,
+    save_training_checkpoint,
 )
+
 
 __all__ = [
     "CACHE_SCHEMA_VERSION",
