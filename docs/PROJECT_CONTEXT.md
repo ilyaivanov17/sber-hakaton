@@ -2,7 +2,7 @@
 
 **Назначение:** этот документ предназначен для быстрого восстановления контекста в новом чате. Он описывает не только то, что уже сделано, но и ограничения, из-за которых результаты пока нельзя считать окончательным решением.
 
-**Последняя сверка:** 18.12.2026; EXP-005/006 завершены, EXP-007 full diagnostics выполнена локально (2 439 measurements), EXP-007 OOF denominator fix опубликован, EXP-008 diagnostic code/tests опубликованы; локальная проверка EXP-008 ожидается.  
+**Последняя сверка:** 18.12.2026; EXP-005/006 завершены; EXP-007 full diagnostics и OOF denominator fix завершены; EXP-008 smoke/full run выполнены на машине пользователя, 44/44 unit tests прошли. Содержательный review локальных EXP-008 отчётов ожидается.  
 **Репозиторий:** https://github.com/ilyaivanov17/sber-hakaton  
 **Основная ветка:** main
 
@@ -388,9 +388,19 @@ EXP-008 adds a read-only channel audit over the local 36×100 paired feature cac
 - SVC_RBF confusion matrices, off-diagonal class-pair errors and target-side mask-coverage error bins;
 - Pack_4 per-sensor canonical-grid support and A∩B mask support.
 
-No model is fitted and no feature selection/normalization is applied. All-measurement summaries are descriptive and cannot be used to select features. Local outputs are written under reports/exp008_channel_informativeness/ and ignored by Git. Local compile/tests/full-run remain to be confirmed after pulling the commit.
+No model is fitted and no feature selection/normalization is applied. All-measurement summaries are descriptive and cannot be used to select features. Local outputs are written under reports/exp008_channel_informativeness/ and ignored by Git. Пользователь подтвердил локальную компиляцию, smoke-run (40 measurements / 2 720 channel rows / 0 errors), full-run (2 439 measurements / 165 852 channel rows / 816 fold-stability rows / 576 OOF confusion rows / 0 errors) и полный unit suite 44/44. Локальные report/CSV остаются вне Git и требуют содержательного review. Production preprocessing и baseline cache не менялись.
 
 
 ### EXP-008 row-count and channel-error diagnostic clarification
 
 The EXP-008 channel table is sensor-specific: 2,439 measurements × 2 sensors × 2 phases × 17 channels = 165,852 rows. There are 12 date folds in total across all Packs, so the fold-stability table is 12 × 2 × 2 × 17 = 816 rows. The optional channel-margin diagnostic compares each OOF target sample to source-TRAIN class medians per channel; it is univariate diagnostic evidence, not direct attribution of a fitted RBF SVC.
+
+
+## 14. EXP-008 local validation (18.12.2026)
+
+Пользователь выполнил после pull commit `1db57ee`:
+- `py -m unittest discover -s tests -v`: **44 tests, OK**;
+- EXP-008 smoke: 40/40 measurements, 2 720 channel rows, 0 errors;
+- EXP-008 full: 2 439/2 439 measurements, 165 852 channel rows, 816 fold-stability rows, 576 OOF confusion rows, 0 errors.
+
+Это подтверждает исполнение кода на локальном cache и прохождение unit tests, но не является научным выводом о полезности отдельных каналов. Содержательный review `reports/exp008_channel_informativeness/report.md` и агрегированных CSV ещё не выполнен. До review не применять feature selection, normalization или domain adaptation; production preprocessing/baseline остаются неизменными.
