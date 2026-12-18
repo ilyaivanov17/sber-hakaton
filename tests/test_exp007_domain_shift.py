@@ -119,6 +119,38 @@ class Exp007DomainShiftTests(unittest.TestCase):
         self.assertAlmostEqual(association.iloc[0]["error_rate_all_predictions"], 0.5)
         self.assertAlmostEqual(association.iloc[0]["error_rate_with_shift_score"], 0.5)
 
+    def test_oof_only_csv_string_columns_are_coerced_to_numeric(self):
+        sample_rows = [
+            {"sample_id": "s1", "sample_shift_score": "0.1",
+             "median_common_coverage_pct": "65.0", "median_mask_disagreement_pct": "10.0"},
+            {"sample_id": "s2", "sample_shift_score": "0.2",
+             "median_common_coverage_pct": "55.0", "median_mask_disagreement_pct": "20.0"},
+            {"sample_id": "s3", "sample_shift_score": "",
+             "median_common_coverage_pct": "0.0", "median_mask_disagreement_pct": "25.0"},
+            {"sample_id": "s4", "sample_shift_score": "",
+             "median_common_coverage_pct": "0.0", "median_mask_disagreement_pct": "25.0"},
+        ]
+        prediction_rows = [
+            {"sample_id": f"s{i}", "pack": "Pack_4", "direction": "A_to_B",
+             "model": "SVC_RBF", "true_label": "Pack_4::Analyte_1",
+             "predicted_label": "Pack_4::Analyte_2" if i >= 2 else "Pack_4::Analyte_1"}
+            for i in range(1, 5)
+        ]
+        import tempfile
+        from pathlib import Path
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "predictions.csv"
+            pd.DataFrame(prediction_rows).to_csv(path, index=False)
+            association, bins = summarize_oof_errors(pd.DataFrame(sample_rows), path)
+        row = association.iloc[0]
+        self.assertEqual(int(row["n_predictions"]), 4)
+        self.assertEqual(int(row["n_with_shift_score"]), 2)
+        self.assertAlmostEqual(row["error_rate_all_predictions"], 0.5)
+        self.assertAlmostEqual(row["error_rate_with_shift_score"], 0.0)
+        self.assertAlmostEqual(row["median_common_coverage_pct"], 60.0)
+        self.assertAlmostEqual(row["median_mask_disagreement_pct"], 15.0)
+        self.assertEqual(len(bins), 0)
+
     def test_oof_error_rates_use_consistent_scored_subset(self):
         sample_rows = [
             {"sample_id": "s1", "sample_shift_score": 0.1,
