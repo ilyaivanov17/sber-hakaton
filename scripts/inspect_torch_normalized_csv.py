@@ -1863,6 +1863,15 @@ def main() -> int:
                 raise FileExistsError("Refusing to overwrite existing report(s): " + ", ".join(existing))
             if json_path == markdown_path:
                 raise ValueError("JSON and Markdown output paths must be different.")
+            protected_inputs = {
+                args.inventory.expanduser().resolve(),
+                args.manifest.expanduser().resolve(),
+                args.protocol.expanduser().resolve(),
+            }
+            if json_path in protected_inputs or markdown_path in protected_inputs:
+                raise ValueError(
+                    "Audit output paths must not overwrite inventory, manifest, or protocol inputs."
+                )
             root = args.data_root.expanduser().resolve()
             for output in (json_path, markdown_path):
                 try:
