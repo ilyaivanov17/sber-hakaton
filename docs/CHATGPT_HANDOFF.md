@@ -1,90 +1,75 @@
 # ChatGPT handoff — Sber hackathon MOX
 
-Этот файл — короткая точка входа для продолжения работы в новом чате. Перед любыми изменениями сначала прочитать этот файл, `AGENTS.md`, `docs/PROJECT_STATUS.md` и документ текущего эксперимента.
+Этот файл — точка входа для продолжения проекта в новом чате. Перед изменениями прочитать этот файл, `AGENTS.md`, `docs/PROJECT_CONTEXT.md`, `docs/PROJECT_STATUS.md` и документ текущего эксперимента.
 
-## Проект
+## Проект и рабочая среда
 - Репозиторий: `ilyaivanov17/sber-hakaton`.
-- Основная рабочая ветка экспериментов: `exp011-model-development`.
-- Основная задача: улучшить классификацию MOX-переноса между сенсорами A/B.
-- Общаться с пользователем по-русски, кратко. Пользователь работает в Windows CMD.
-- Команды давать по одной, в отдельных блоках. Не просить длинные описания и повторную отправку файлов, если они уже есть в GitHub.
+- Рабочая ветка: `exp011-model-development`. Не менять `main`.
+- Задача: улучшить классификацию MOX при переносе между сенсорами A/B.
+- Общаться по-русски, кратко. Пользователь работает в Windows CMD.
+- Команды давать по одной, в отдельных блоках. Не просить повторно присылать файлы, уже доступные в GitHub.
 
-## Обязательные правила экспериментов
-- Сначала изучить `AGENTS.md`; его правила приоритетны.
-- Не менять `main` и не смешивать экспериментальные ветки без необходимости.
-- Не смешивать классы/метки разных Pack: метки Pack-scoped.
+## Обязательный протокол
+- Не смешивать Pack-scoped классы Analyte_1…Analyte_6.
 - Единица наблюдения — отдельное измерение/sample.
-- Основной outer CV: leave-one-acquisition-date-out внутри Pack; пары A/B остаются в одном временном блоке.
-- Все scaler, selector, classifier и параметры fit только на TRAIN.
-- TEST labels нельзя использовать для подбора параметров, отбора признаков, preprocessing, threshold или правил.
-- A→B и B→A — отдельные задачи; A→A и B→B — диагностические контроли.
-- Target unlabeled adaptation разрешена только если это соответствует правилам организатора.
-- Не утверждать, что preprocessing совпадает с официальным notebook, пока это не проверено.
-- Не загружать raw CSV, NPZ, cache и sample-level predictions в GitHub. Публиковать только проверенные компактные агрегаты.
+- Outer CV — leave-one-acquisition-date-out внутри Pack; парные A/B измерения остаются в одном временном fold.
+- Все preprocessing, scaler, selector, гиперпараметры и classifier fit только на соответствующем TRAIN.
+- Outer TEST labels не использовать для выбора модели, признаков, preprocessing, threshold или правил.
+- A→B и B→A анализировать отдельно; A→A/B→B — диагностические controls.
+- Target unlabeled adaptation — только после подтверждения правил организаторов.
+- Не утверждать, что реконструированный preprocessing совпадает с официальным notebook, пока это не сверено.
+- Не загружать raw CSV, NPZ/cache или sample-level predictions. В GitHub хранить код, протокол и проверенные агрегаты.
 
 ## Текущее состояние
 ### EXP-010
-Аудит ошибок завершён; результаты и ограничения описаны в `experiments` и `docs/PROJECT_STATUS.md`. Top-2 channel selection — исследовательский кандидат, не production baseline.
+Аудит ошибок завершён. Top-2 channel selection остаётся исследовательским вариантом, не production baseline.
 
-### EXP-011 — полный запуск завершён
-Локальный output: `reports/exp011_model_development_v2/`.
-- 12/12 outer folds.
-- 384 metric rows.
-- 78,048 prediction rows.
-- 144 tuning rows.
-- 0 fold errors.
-- Baseline parity: 48 строк SVC_RBF, max |delta| = 0.0.
-- Smoke: 32 metric rows, 4,640 predictions, 12 tuning rows, 0 fold errors, 4 baseline parity rows, max |delta| = 0.0.
-- Все 74 unit tests прошли; focused EXP-011 tests — 8/8.
-- Компиляция скрипта и теста прошла.
-- LinearSVC продолжает выдавать ConvergenceWarning. Рассматривать его как вспомогательный/неустойчивый кандидат; не делать на нём основной вывод без отдельного решения. Не скрывать предупреждения.
-- Полный результат пока локальный; агрегированные отчёты ещё нужно проверить и опубликовать в GitHub.
+### EXP-011 — полный run проверен и опубликован
+- Commit: `70a1f66` на `exp011-model-development`.
+- Артефакты: `reports/exp011_model_development_v2/`; опубликованы агрегаты, `predictions.csv` оставлен локально.
+- Полный run: 12/12 folds; 384 metric rows; 78,048 predictions; 144 tuning rows; 0 fold errors.
+- Smoke: 32 metric rows; 4,640 predictions; 12 tuning rows; 0 errors.
+- Все 74 unit tests прошли; focused EXP-011 — 8/8; py_compile прошёл.
+- Baseline parity: 48 строк SVC_RBF, max |ΔBA| = 0.
+- Confusion matrix: 13,824 cells / 384 groups; каждый fold/direction/variant/model включает шесть true classes.
+- Date audit: 0 inner/outer TEST date overlaps. 12 fallback records: 8 ожидаемых Pack_2 (в outer TRAIN только одна дата) и 4 Pack_4 train_top2 (inner top-2 selection failed, recorded fallback).
+- 96 channel-selection rows; selection scope = source_sensor_labeled_TRAIN_only; выбранные каналы R1/R2.
+- LinearSVC: фиксированный C=1, max_iter=20,000, tol=1e-3, dual=True; ConvergenceWarning оставались в smoke/full run. Не считать его надёжным победителем без отдельной проверки сходимости.
+
+### EXP-011 — краткий результат
+- ExtraTrees с `baseline_full` улучшил A→B относительно EXP-001 SVC_RBF на всех 12 outer folds. Средняя BA по Pack: P1 0.2606, P2 0.2070, P3 0.2659, P4 0.1822.
+- Для B→A ExtraTrees неоднороден: P1 0.2360, P2 0.1457, P3 0.2473, P4 0.1781; 6 улучшений и 6 ухудшений по outer folds.
+- LinearSVC показывает высокие средние BA в B→A, но из-за ConvergenceWarning остаётся только вспомогательным результатом.
+- Top-2 не даёт универсального выигрыша; tuned RBF также не даёт устойчивого общего улучшения.
+- Ни preprocessing, ни production baseline не менялись. Перенос всё ещё слабый и результаты exploratory.
 
 ## Следующий шаг
-1. Получить из GitHub актуальные `AGENTS.md`, `docs/PROJECT_STATUS.md`, этот файл и `experiments/exp011_model_development.md`.
-2. Проверить локальные артефакты EXP-011: `metrics_summary.csv`, `metrics_by_fold.csv`, `tuning_by_fold.csv`, `confusion_matrix.csv`, `selected_channels_by_fold.csv`, `fold_errors.csv`, `report.md`.
-3. Проверить counts, baseline parity, отсутствие fold errors, корректность дат inner/outer folds и отсутствие утечек.
-4. Сформулировать сравнение моделей по Pack, направлению A→B/B→A и feature variant. Не выбирать победителя только по общей средней метрике.
-5. Обновить `docs/PROJECT_STATUS.md` и `experiments/exp011_model_development.md`; добавить только проверенные агрегированные результаты в ветку `exp011-model-development`.
-6. Затем предложить следующий конкретный эксперимент по результатам, не возвращаясь к широким диагностикам без причины.
+Сделать EXP-012 — узкую проверку ExtraTrees как кандидата, в первую очередь для A→B:
+1. Сохранить те же outer date folds и SVC_RBF baseline control.
+2. Проверить небольшой заранее заданный grid ExtraTrees через inner date-grouped CV, только на outer TRAIN.
+3. Для Pack_2 и других split без валидного inner CV использовать зафиксированный fallback и записывать его.
+4. A→B и B→A оценивать отдельно; не выбирать один универсальный classifier по общей средней.
+5. Сравнить tuning с текущим фиксированным ExtraTrees и baseline_full; production ничего не менять.
 
-## Рабочий Git workflow (Windows CMD)
-Проверить ветку и изменения:
+## Git workflow (Windows CMD)
+Проверить:
 ```bat
 git branch --show-current
 git status --short
 git log -5 --oneline
 ```
 
-Обновить рабочую ветку:
+Обновить:
 ```bat
 git switch exp011-model-development
 git pull
 ```
 
-После изменения файлов:
+После локальных изменений:
 ```bat
 git diff --check
 git status --short
-```
-
-Добавлять файлы явно, не использовать `git add .`:
-```bat
-git add docs/PROJECT_STATUS.md experiments/exp011_model_development.md
-git commit -m "Document EXP-011 results"
-git push
-```
-
-Перед commit проверить список staged:
-```bat
 git diff --cached --name-only
 ```
 
-Не удалять и не добавлять старые untracked report artifacts автоматически. Не загружать `predictions.csv`, raw data, NPZ или cache.
-
-## Как работать с пользователем
-- Давать только ближайшие необходимые команды, не длинные инструкции.
-- Для проверки просить короткий вывод команд или commit/push в GitHub; если отчёты доступны в репозитории — читать их напрямую.
-- Не просить присылать большие CSV/логи в чат.
-- Не заявлять, что команда/тест/эксперимент прошёл, пока пользователь не показал результат или инструмент не подтвердил его.
-- При изменениях сначала делать отдельную экспериментальную ветку/коммит, не менять `main`.
+Добавлять файлы явно, никогда не использовать `git add .`. Не удалять старые untracked report artifacts автоматически. Не добавлять `predictions.csv`, raw data, NPZ или cache.
