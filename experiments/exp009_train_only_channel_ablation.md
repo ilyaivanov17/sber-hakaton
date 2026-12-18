@@ -103,3 +103,29 @@ Top-2 выбирает R1/R2 во всех folds для обеих фаз, об�
 EXP-009 подтверждает точную воспроизводимость `baseline_full` и показывает небольшое улучшение средней cross-sensor BA в Pack_1–3, наиболее заметное в Pack_3. Но абсолютные значения остаются низкими и близкими к random baseline 0.1667; fold-level результаты смешанные; same-sensor controls часто ухудшаются; число folds на Pack мало. Нельзя объявлять `train_top2` победителем или переносить его в production.
 
 Следующий диагностический шаг — сравнить baseline_full и train_top2 по confusion matrix, per-class recall и ошибочным class pairs именно для A→B/B→A. Это позволит понять, восстанавливает ли ablation конкретные классы, или небольшое изменение macro BA обусловлено неустойчивыми fold-level сдвигами. До выяснения официального preprocessing, физических A/B pairings и inference availability baseline/cache/schema остаются неизменными.
+
+## 8. Pooled OOF per-class and confusion-pair review (18.12.2026)
+
+Пользователь агрегировал `confusion_matrix.csv` для SVC_RBF, directions A_to_B/B_to_A, variants baseline_full/train_top2 по всем folds. Получены следующие pooled per-class recall:
+
+| Pack / direction | baseline_full highlights | train_top2 highlights |
+|---|---|---|
+| Pack_1 A→B | Analyte_6 = 1.000; Analyte_1–5 = 0 | Analyte_1/2/3 = 0.115/0.185/0.133; Analyte_6 = 0.632; Analyte_4/5 = 0 |
+| Pack_1 B→A | Analyte_1/2/3/4/5/6 = 0.254/0.025/0.031/0.375/0.485/0.256 | 0.415/0.143/0.008/0.229/0.124/0.675 |
+| Pack_2 A→B | Analyte_1 = 0.558; Analyte_5 = 0.391; others = 0 | Analyte_2 = 0.569; Analyte_5 = 0.391; others = 0 |
+| Pack_2 B→A | Analyte_1 = 0.558; Analyte_6 = 0.435; others = 0 | Analyte_1 = 0.769; Analyte_4 = 0.344; Analyte_2/3/5/6 = 0 |
+| Pack_3 A→B | Analyte_6 = 1.000; Analyte_1–5 = 0 | Analyte_1/2/3/4/5/6 = 0.007/0.012/0.054/0.220/0.308/0.473 |
+| Pack_3 B→A | Analyte_1/3/4/5/6 = 0.507/0.046/0.142/0.308/0.062; Analyte_2 = 0 | 0.581/0/0.071/0.035/0.479; Analyte_2 = 0 |
+| Pack_4 A→B, B→A | identical baseline/top-2 class recalls | no observed change |
+
+Эти recalls pooled over all OOF samples и не являются mean per-fold recall. Support counts различаются между folds; последующий аудит должен показывать denominators.
+
+Largest confusion-pair examples:
+- Pack_3 A→B true Analyte_2→predicted Analyte_6: 173→75; true Analyte_5→Analyte_6: 143→64; true Analyte_4→Analyte_6: 141→54; true Analyte_1→Analyte_6: 136→46; true Analyte_3→Analyte_6: 130→49.
+- Но top-2 увеличивает некоторые ошибки в Analyte_5: true Analyte_1→Analyte_5: 0→75; true Analyte_3→Analyte_5: 0→71.
+- Pack_1 A→B: ошибочные predictions в Analyte_6 снижаются, например true Analyte_1→Analyte_6 130→77, но это не означает, что все эти samples стали correct.
+- Pack_3 B→A true Analyte_6→predicted Analyte_5: 57→3; simultaneously true Analyte_4→Analyte_6 растёт 8→56.
+
+Интерпретация: train_top2 меняет bias и структуру confusion, иногда возвращая non-dominant classes, но часто переводит ошибки из одного predicted class в другой. Pack_4 неизменен. Не делать вывод о физической природе analytes; pack-scoped labels пока не подтверждены как общая семантика.
+
+Следующее действие — read-only audit existing predictions: (1) per-fold × per-class recall с support; (2) true vs predicted class distributions по Pack/direction/variant/fold; (3) confusion-pair deltas на уровне sample_id, классифицируя old-wrong→new-correct, old-correct→new-wrong, wrong→different-wrong; (4) устойчивость изменений по test date; (5) отдельно `train_all_scored` против baseline/top2. Проверить, что sample IDs и true labels совпадают между variants. Не использовать pooled OOF как замену date-blocked fold evaluation. Никаких новых моделей/feature changes до этого аудита; production preprocessing/cache/baseline не изменять.
