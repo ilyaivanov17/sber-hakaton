@@ -73,13 +73,16 @@
 - Fallbacks EXP-013: Pack_2 — 4 runs из-за недостатка inner acquisition dates; Pack_4 — 4 runs на датах 2026-10-20/21 из-за fallback_inner_channel_selection_failed:ValueError. Точная причина ValueError не записана; не угадывать.
 - EXP-013 smoke, focused tests (4/4), py_compile и полный CUDA-run подтверждены пользователем.
 - Raw/sample-level файлы остались локальными; в GitHub есть только 8 разрешённых агрегированных файлов.
+- Инженерная миграция: PT-001, PT-002 и PT-003 завершены и локально проверены (37/37 focused tests, включая CUDA).
+- PT-004 preprocessing parity остаётся BLOCKED: official reference; не угадывать segmentation/filter/interpolation/conductance/compensation.
+- PT-005A реализован в exp011-model-development: folds.py/FoldPlan читает только metadata CSV, проверяет date/Pack/cohort integrity и не экспонирует TEST labels. Добавлено 11 synthetic tests; локальная py_compile/unit проверка PT-005A пока не выполнялась пользователем.
 - Старый локальный untracked clutter не трогать.
 
 СЛЕДУЮЩИЙ ПРИОРИТЕТ:
-1. Проверить, появились ли в репозитории/сообщениях новые ответы организаторов по official preprocessing, mapping пар/классов, official split/scoring, target-data policy, inference scenario и submission.
-2. Оригинальный example_run.ipynb/transform code ещё не найден после уже выполненного локального поиска. Не повторять тот же поиск без новых указаний. Запросить у организаторов недостающие исходники/пояснения и сохранить ответы отдельно в docs/ с датой.
-3. Когда появится разрешённый оригинальный preprocessing, выполнить локальный parity audit на ограниченной выборке: порядок сегментов, окна heating/cooling, temperature filtering, interpolation grid, conductance, masks, compensation sign/order, выходные tensors. Не менять production path до отчёта о расхождениях и отдельного решения.
-4. Только после закрытия блокеров сформулировать один узкий predeclared PyTorch experiment. До этого не запускать широкий model sweep и target adaptation.
+1. В Windows CMD выполнить git pull --ff-only, py_compile всех PT-002/PT-003/PT-005A модулей и python -m unittest discover -s tests\torch_native -v; ожидается 48/48 tests. Не запускать повторно старые EXP-012/013.
+2. Если PT-005A пройдёт, закрыть fold-plan contract и перейти к PT-005B: минимальный PyTorch source-only train/inference scaffold с синтетическими tensors, безопасным source TRAIN, нормализацией, deterministic settings и single-sensor inference. Реальный feature run остаётся зависимым от PT-004 parity.
+3. PT-004 всё ещё заблокирован: запросить у организаторов оригинальный example_run.ipynb/transform code и точные ответы по segmentation, filtering, interpolation, conductance, compensation sign/order и PyTorch-only compliance. Не повторять локальный поиск notebook в уже проверенных каталогах без новых указаний.
+4. После получения reference выполнить ограниченный parity audit; не менять production path до отчёта о расхождениях и отдельного решения.
 
 ОТЧЁТ ПО КАЖДОМУ ЗАДАНИЮ:
 Сначала коротко сформулируй план, если задача многоэтапная. Затем выполняй работу текущего хода. По завершении сообщи, что проверено непосредственно, что основано только на документах/логах, какие ограничения остались и какой один следующий шаг приоритетен. Сохраняй документацию и Git history чистыми.
