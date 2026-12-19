@@ -492,6 +492,28 @@ Pair losses are Pack-dependent: 1.5× loses all 793 Pack_1 pairs and all 643 Pac
 
 ---
 
+## 22. Exact Timestamp-gap case inspection under P2.3 (20.12.2026)
+
+**Проверка завершена на всех затронутых файлах.** После исправления прямого CLI import path запущен `scripts/inspect_feature_ready_gap_cases.py` на локальном inventory и JSON P2.3 differential audit.
+
+- User-confirmed `tests\\torch_native` full suite: **245/245 OK (9.591 s)**.
+- Affected files inspected: **24/24**.
+- Unique adjacent same-phase/Cycle Timestamp-gap events: **30**.
+- Cumulative event counts by candidate policy: **3× — 30; 4× — 20; 5× — 17; 10× — 5**.
+- Consistency mismatches against each file/policy's audit `added_segments_by_phase`: **0**.
+- File errors: **0**.
+
+Относительные gap bands (для каждого файла используются его Pack-specific nominal cadence): `(3×,4×]` — 10 events; `(4×,5×]` — 3; `(5×,10×]` — 12; `>10×` — 5. В сумме 30 уникальных gap events, расположенных в 24 файлах; несколько файлов содержат более одного gap.
+
+**Что подтверждено:** timestamp-gap boundaries в raw normalized groups полностью объясняют добавленные сегменты по фазам, зарегистрированные предыдущим differential audit. Сравнение строгое (`gap_ms > threshold_ms`), только для соседних LABELED групп одинаковой phase и normalized Cycle; annotation/phase/Cycle transitions сами по себе не считаются time-gap events. Нулевые mismatch подтверждают согласованность inspector и segmentation audit на всех проверенных файлах.
+
+**Чего результат не подтверждает:** физическую допустимость/недопустимость паузы определённой длительности; organizer/hardware rule; production gap cutoff; official preprocessing parity. 10× остаётся diagnostic-only, и никакой production default не выбран.
+
+**Оставшаяся проверка:** точные UTC boundaries, gap durations в миллисекундах и CSV source line numbers сохранены в локальном `%TEMP%` JSON/Markdown report пользователя, но не были включены в переданный console summary. Перед любым выбором cutoff следует просмотреть эти строки и сопоставить с acquisition/device protocol или получить organizer clarification. Feature cache и training остаются заблокированы другими открытыми P2 policies.
+
+Подробный безопасный агрегат: [PT-004D exact-gap inspection report](PT004D_GAP_CASE_INSPECTION_2026-12-20.md).
+
+---
 ## Открытые вопросы и следующий шаг
 
 - **Факты, которые уже можно считать установленными:** PT-004D counts/accounting; фактический порядок фаз purge → analyte → air, `cycle=1`, 3 phase groups во всех 6 021 файлах; 11 полностью пустых R-каналов; 5 551 файл с out-of-ADC warning; quantities duplicate Timestamp и их конфликтные характеристики — по отдельному audit-отчёту. Новый grouped numeric/annotation contract реализован, покрыт 16 synthetic tests и **полным 6 021-файловым validation 19.12.2026** (0 file errors, все expected counts, 10/10 guards, numeric checks, phase order всех файлов); config guard добавлен; raw numeric preservation audit — 0 mismatches на всех 13 855 216 группах. Ограниченный smoke 8 файлов — исторический промежуточный шаг. Per-sensor A/B accepted/missing denominators отсутствуют в предыдущих aggregate reports: их labeled/unlabeled totals — фактические результаты, shared-агрегаты совпали. **Phase segmentation integration (19.12.2026):** `segment_timestamp_groups` реализован, 10 synthetic tests, torch-native suite 229/229 OK; full-data segmentation audit выполнен в P1; see P1 closeout.
