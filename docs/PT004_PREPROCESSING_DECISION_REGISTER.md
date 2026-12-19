@@ -397,21 +397,23 @@ UserLabel: identical **5 270 403** (15 572 all-blank + 5 254 831 same nonblank);
 
 ---
 
-## 17. Phase segmentation integration (19.12.2026)
+## 17. Phase segmentation integration (19.12.2026; P1 static-review fixes)
 
-**Реализация.** [segmentation.py](../src/torch_native/preprocessing/segmentation.py) расширен `segment_timestamp_groups(grouped, *, tie_break_policy, threshold_c=0.2)`, типами `PhaseSegment`, `PhaseSegmentationResult`, `PhaseSegmentStatus` и ошибкой `PhaseSegmentationError`. API принимает `TimestampGroupNormalizationResult` и сохраняет исходные `TimestampGroup` (numeric + annotation + Timestamp) в `result.groups`; `result.numeric_records`, `result.annotations` и `segment.groups` сохраняют связь по Timestamp.
+**Реализация.** [segmentation.py](../src/torch_native/preprocessing/segmentation.py) содержит `segment_timestamp_groups(grouped, *, tie_break_policy, max_timestamp_gap_ms, threshold_c=0.2)`, типы `PhaseSegment`, `PhaseSegmentationResult`, `PhaseSegmentStatus` и `PhaseSegmentationError`. API принимает `TimestampGroupNormalizationResult` и сохраняет исходные `TimestampGroup` (numeric + annotation + Timestamp) в `result.groups`; `result.numeric_records`, `result.annotations` и `segment.groups` сохраняют связь по Timestamp.
 
 **Правила сегментации.**
-- Continuous LABELED blocks группируются по `(phase, cycle)`; смена phase/cycle или встреча `AMBIGUOUS`/`UNLABELED` завершает блок. Блоки не склеиваются через gaps.
+- Continuous LABELED blocks группируются по `(phase, cycle)`; смена phase/cycle, AMBIGUOUS/UNLABELED или временной разрыв закрывает текущий блок. Блоки не склеиваются через gap.
+- Временной разрыв определяется как разница между соседними LABELED Timestamp больше обязательного параметра `max_timestamp_gap_ms` (миллисекунды). Параметр не имеет default: универсальный интервал не зашит, поскольку наблюдаемый p50 отличается между Pack_1–3 и Pack_4. Вызывающая сторона обязана передать явно обоснованный предел для конкретной записи/Pack; реальная policy ещё не утверждена и полный real-data segmentation не запускался.
 - `AMBIGUOUS`/`UNLABELED` никогда не являются фазовыми группами и не удаляют numeric records.
-- Для каждого блока температура = mean выбранных `NumericTimestampRecord.temperature_values`; longest cooling/heating sweeps ищутся через существующий `find_longest_directional_sweep` с порогом 0.2 °C и **обязательным явным** `tie_break_policy`.
+- Для каждого блока температура = mean выбранных `NumericTimestampRecord.temperature_values`; longest cooling/heating sweeps ищутся через `find_longest_directional_sweep` с порогом 0.2 °C и обязательным явным `tie_break_policy`.
 - Неполный sweep получает `PhaseSegmentStatus`: `MISSING_COOLING_SWEEP`, `MISSING_HEATING_SWEEP` или `MISSING_BOTH_SWEEPS`; `feature_ready` false.
-- `phase_order_valid` требует все три фазы purge→analyte→air в first-appearance порядке и non-decreasing phase sequence; `cycle_sequence` хранит cycle отдельно; `missing_phases` фиксирует отсутствующие фазы. `result.feature_ready` требует ровно 3 блока, валидный порядок и оба sweep в каждом.
-- Unknown nonempty phase в LABELED и LABELED без normalized cycle fail closed (`PhaseSegmentationError`). Нормализация при этом не менялась; её fallback для unknown labels остаётся открытым пунктом #15.
+- `phase_order_valid` требует три фазы purge→analyte→air в first-appearance порядке и non-decreasing sequence. `feature_ready` дополнительно требует ровно три блока, оба sweep в каждом и одинаковый Cycle у всех трёх фаз.
+- Missing Cycle вместе с известной phase переводится в `AMBIGUOUS` на normalization boundary; внешний malformed `LABELED` без Cycle дополнительно отклоняется segmentation guard. Unknown nonempty phase остаётся fail-closed в segmentation; нормализация пока сохраняет неизвестную строку, это отдельная открытая policy.
+- Phase order config `configs/baseline_protocol.json` синхронизирован с наблюдаемым `purge → analyte → air` и покрывается `test_phase_order_contract.py`.
 
-**Проверка.** 10 synthetic tests в [test_phase_segmentation.py](../tests/torch_native/test_phase_segmentation.py): normal phases, AMBIGUOUS/UNLABELED gaps, no merging, numeric preservation, wrong order, different cycle, unknown phase, missing cycle, explicit tie-break earliest/latest, missing directional sweeps. `py_compile` exit 0; torch-native suite **229/229 OK**. Полный real-data segmentation/cache/training не запускались.
+**Проверка.** До статического ревью сообщался локальный результат `tests/torch_native` **229/229 OK** для предыдущей версии P1. После review внесены дополнительные изменения: обязательный max-gap параметр, проверка Cycle consistency, missing-Cycle → AMBIGUOUS, новые synthetic cases и обновление phase-order config. **Повторный `py_compile` и unit-test run после этих изменений ожидается; 229/229 не является проверкой текущей редакции.** Полный real-data segmentation/cache/training не запускались.
 
-**Открытые решения.** `sweep_tie_break_policy` в `PreprocessingSpec` остаётся unresolved (API требует аргумент; tests покрывают оба варианта); семантика нескольких cycle/повторных блоков и split-phase зафиксирована как non-decreasing phase sequence + строгий `feature_ready` (3 блока); политика unknown labels на normalization boundary и downstream использование неполных sweep-групп ещё не утверждены.
+**Оставшиеся решения.** Значение/правило выбора `max_timestamp_gap_ms` для реальных Pack не задано; `sweep_tie_break_policy` в `PreprocessingSpec` остаётся unresolved (API требует явный аргумент); downstream использование split-phase/multi-cycle и неполных sweep-групп ещё не утверждено. Official preprocessing parity не подтверждена.
 
 ---
 
