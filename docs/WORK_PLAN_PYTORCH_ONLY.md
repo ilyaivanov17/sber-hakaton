@@ -116,7 +116,7 @@
 - `max_timestamp_gap_ms` остаётся explicit required input; P1 10× cadence threshold — PROVISIONAL diagnostic only.
 - Подробная спецификация и test matrix: [PT004 phase/sweep contract](PT004_PHASE_SWEEP_CONTRACT_2026-12-19.md). Draft organizer question №16 о multi-cycle/split-phase добавлен в follow-up sheet.
 
-**Остающиеся блокеры:** code synchronization (normalizer, sweep statuses, spec/fingerprint), synthetic tests, bounded differential impact of min-four gate, gap cutoff, filter short-series minimum, monotonicity after filtering, channel/missing policies, compensation and interpolation choices. P2.3 документально специфицирован, но инженерная часть не принята; cache/training remain blocked.
+**Остающиеся блокеры P2.3/P2.4:** bounded differential impact audit нового min-four + exact-three readiness gate; затем отдельное решение/проверка gap cutoff, filter short-series minimum, monotonicity after filtering, channel/missing policies, compensation direction and interpolation domain. P2.3 code sync, unit suite и syntax compilation проверены; P2.3 acceptance остаётся pending только до bounded full-data readiness differential. Cache/training remain blocked.
 
 **Проверки:** GitHub source audit on HEAD `f2d20e4`; documentation anchors and current code/test behavior reviewed. No source code or tests changed; Python tests and `py_compile` not run. No feature cache or model training.
 
@@ -125,10 +125,10 @@
 - `segmentation.py`: для cooling/heating добавлены отдельные `READY / TOO_SHORT / MISSING` статусы; bounds коротких runs остаются в диагностике, но не допускаются к interpolation eligibility при длине менее `interpolation_min_points=4`.
 - Measurement `feature_ready` требует ровно три блока в порядке purge→analyte→air, единый Cycle и два READY sweeps в каждом блоке.
 - `PreprocessingSpec` default tie-break установлен в `earliest`; schema/identifier обновлены до v2, tie-break входит в fingerprint. Explicit `max_timestamp_gap_ms` без default сохранён; latest остаётся только explicit diagnostic option.
-- Обновлены synthetic regression tests для unknown labels, 2/3/4 sample sweeps, sweep statuses, preservation и exact block gate. Пользователь подтвердил полный `tests\\torch_native` прогон: **241/241 tests OK (5.982 s)** после синхронизации ветки до `8fcae1c`. Отдельный `py_compile` после финального source sync не подтверждён.
+- Обновлены synthetic regression tests для unknown labels, 2/3/4 sample sweeps, sweep statuses, preservation и exact block gate. Пользователь подтвердил полный `tests\\torch_native` прогон: **241/241 tests OK (5.982 s)** после синхронизации ветки до `8fcae1c`. После этого пользователь выполнил `py_compile` для изменённых preprocessing source modules и P2.3 test modules; команда завершилась без ошибок (**compile passed**, 20.12.2026).
 - **Открытая проверка:** bounded differential audit P1 readiness на локальных CSV с новым min-four predicate. Старые P1 counts нельзя переиспользовать как итог нового gate.
 
-**Статус P2.3:** code/document synchronization опубликована; полный локальный `tests\\torch_native` suite **241/241 OK** (пользовательский лог, 20.12.2026). Отдельный `py_compile` после финального source sync и bounded full-data readiness differential audit ещё pending. Старые P1 readiness counts не считать актуальными для min-four/exact-three gate. Feature cache и training запрещены до закрытия P2 preprocessing blockers.
+**Статус P2.3:** code/document synchronization опубликована; полный локальный `tests\\torch_native` suite **241/241 OK** (5.982 s), `py_compile` изменённых source/test modules завершился без ошибок (пользовательские логи, 20.12.2026). Bounded full-data readiness differential audit ещё pending. Старые P1 readiness counts не считать актуальными для min-four/exact-three gate. Feature cache и training запрещены до закрытия P2 preprocessing blockers.
 
 ### Источники, проверенные в текущем ходе
 
