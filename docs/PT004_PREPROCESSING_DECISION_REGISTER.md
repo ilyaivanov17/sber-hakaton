@@ -2,7 +2,7 @@
 
 **Дата:** 19.12.2026
 **Ветка:** exp011-model-development
-**Статус:** реестр открыт; organizer parity не подтверждена. Пункты #11 (grouped numeric/annotation contract), #13 (наблюдаемый phase order + config guard), #16 (phase vs seven-class target clarification) и #17 (phase segmentation integration) переведены в **DECIDED как проектные решения**. 19.12.2026 фактически выполнен full-data integration validation grouped API по 6 021/6 021 accepted CSV: expected accounting и per-Pack/per-sensor shared aggregates совпали, 10/10 semantic guards прошли, 0 file errors/rejections; numeric checks по missing/out-of-range/masks выполнены; raw numeric preservation audit — **0 mismatches** на 13 855 216 группах (235 538 672 R-ячеек, 27 710 432 temperature values). 19.12.2026 реализована phase segmentation integration (`segment_timestamp_groups`): runtime guard порядка фаз и fail-closed для unknown phase в LABELED; 10 synthetic tests, torch-native suite 229/229 OK; full-data timestamp-gap and segmentation audit выполнен по 6 021/6 021 accepted CSV; P1 закрыт (см. [P1 closeout](P1_PHASE_SEGMENTATION_CLOSEOUT_2026-12-19.md)). Порог 10× nominal cadence остаётся PROVISIONAL diagnostic policy, не production default. Остальные спорные policies (включая feature-fill/feature-usable mask semantics и unknown-label fail-closed policy на normalization boundary) остаются UNKNOWN/PROVISIONAL.
+**Статус:** реестр открыт; organizer parity не подтверждена. Пункты #11 (grouped numeric/annotation contract), #13 (наблюдаемый phase order + config guard), #16 (phase vs seven-class target clarification) и #17 (phase segmentation integration) переведены в **DECIDED как проектные решения**. 19.12.2026 фактически выполнен full-data integration validation grouped API по 6 021/6 021 accepted CSV: expected accounting и per-Pack/per-sensor shared aggregates совпали, 10/10 semantic guards прошли, 0 file errors/rejections; numeric checks по missing/out-of-range/masks выполнены; raw numeric preservation audit — **0 mismatches** на 13 855 216 группах (235 538 672 R-ячеек, 27 710 432 temperature values). 19.12.2026 реализована phase segmentation integration (`segment_timestamp_groups`): runtime guard порядка фаз и fail-closed для unknown phase в LABELED; 10 synthetic tests, torch-native suite 229/229 OK; full-data timestamp-gap and segmentation audit выполнен по 6 021/6 021 accepted CSV; P1 закрыт (см. [P1 closeout](P1_PHASE_SEGMENTATION_CLOSEOUT_2026-12-19.md)). Порог 10× nominal cadence остаётся PROVISIONAL diagnostic policy, не production default. Остальные спорные policies (feature fill/clip, filtering/interpolation, compensation, gap cutoff, sidecar model integration) остаются UNKNOWN/PROVISIONAL; P2.3 phase/sweep semantics документально зафиксированы, code/test synchronization pending.
 
 ## Как читать статусы
 
@@ -47,11 +47,12 @@
 | 12 | UserLabel repair | **UNKNOWN** | strict_known_repairs не реализован; automatic label repair не выполняется |
 | 13 | Phase order | **DECIDED (project, observed data + config guard)** | purge→analyte→air, cycle=1; runtime guard implemented in `segment_timestamp_groups`; full 6 021 order guard passed; config исправлен; organizer semantics не подтверждена |
 | 14 | Channel-to-feature mapping | **PROVISIONAL** | fixed R1–R17 order and [36,100] + [2,17,100] mask sidecar documented; Pack subset and model integration not implemented |
-| 15 | Unknown nonempty UserLabel | **UNKNOWN/PROVISIONAL** | в 6 021 файлах unknown labels = 0; normalization fallback сохраняет raw string; segmentation fail-closed (`PhaseSegmentationError`) на unknown phase в LABELED; policy на normalization boundary не утверждена |
+| 15 | Unknown nonempty UserLabel | **PARTIALLY DECIDED** | project policy: unknown nonempty phase → AMBIGUOUS/no phase/cycle + raw diagnostic; normalization implementation pending |
 | 16 | Process phase vs seven-class target | **DECIDED (project clarification)** | phase labels — роли сегментации; 7-class target — manifest `run_type` (Pack-scoped air + Analyte_1…6); маппинга phase→class нет |
 | 17 | Phase segmentation integration | **DECIDED (project + full-data diagnostic validation)** | continuous LABELED blocks, gap boundaries, phase/Cycle guards, cooling/heating sweeps and numeric-record retention; full-data segmentation audited on 6 021 accepted CSV |
 | 18 | Timestamp gap cutoff | **PROVISIONAL (diagnostic)** | 10× observed median cadence: 1 000 ms Pack_1–3, 500 ms Pack_4, 510 ms UNMAPPED; 6 020/6 021 files and 2 875/2 876 pairs ready; one severe Pack_4 A Analyte_6 record flagged; no production default |
 | 19 | Auxiliary/environmental model inputs | **UNKNOWN** | Q10 unanswered: BME688_H/T/P and other environmental fields not in primary feature contract pending organizer clarification |
+| 20 | Phase/sweep selection contract | **PARTIALLY DECIDED** | earliest tie-break; strict 0.2 °C; ≥4 samples per directional sweep; exactly one purge→analyte→air chain in one Cycle; unknown phase fail-closed; code/tests pending |
 
 ---
 
@@ -382,7 +383,7 @@ UserLabel: identical **5 270 403** (15 572 all-blank + 5 254 831 same nonblank);
 
 **Текущая реализация.** Известные phase aliases (`воздух/аналит/продувка/air/analyte/purge`, casefold) канонизируются; unknown nonempty label сохраняется в `raw_user_labels`, а `_canonical_phase` возвращает stripped raw string. Поэтому при одинаковых unknown labels текущий код может выдать `LABELED` с raw phase; mixed unknown/known или blank+unknown дают `AMBIGUOUS`. В full 6 021 validation unknown nonempty phase labels = **0 groups / 0 rows**, поэтому guard 1 прошёл фактически, но **не является fail-closed code invariant** для будущих данных.
 
-**Решение/статус.** **UNKNOWN/PROVISIONAL.** Unknown nonempty labels не утверждены как phase label; до расширения датасета нужна явная fail-closed/`AMBIGUOUS` policy + synthetic tests. В рамках full validation код не изменялся, поскольку фактических нарушений не было; это ограничение зафиксировано, а не скрыто.
+**Решение P2.3 (project policy).** Unknown nonempty phase не считается `LABELED`: нормализация должна возвращать `AMBIGUOUS` без phase/cycle, сохраняя исходную строку и diagnostic reason `UNKNOWN_PHASE_LABEL`. Это не удаляет numeric record. Существующая segmentation guard остаётся defense-in-depth для malformed внешних grouped objects. **Статус:** **PARTIALLY DECIDED** — семантика выбрана документально; normalizer и synthetic tests ещё не обновлены. В полном dataset audit unknown nonempty labels не наблюдались (0 groups/rows), поэтому full-data impact не ожидается по текущим фактам, но после implementation нужен focused/differential check.
 
 ---
 
@@ -402,24 +403,15 @@ UserLabel: identical **5 270 403** (15 572 all-blank + 5 254 831 same nonblank);
 
 ## 17. Phase segmentation integration (19.12.2026; P1 static-review fixes)
 
-**Реализация.** [segmentation.py](../src/torch_native/preprocessing/segmentation.py) содержит `segment_timestamp_groups(grouped, *, tie_break_policy, max_timestamp_gap_ms, threshold_c=0.2)`, типы `PhaseSegment`, `PhaseSegmentationResult`, `PhaseSegmentStatus` и `PhaseSegmentationError`. API принимает `TimestampGroupNormalizationResult` и сохраняет исходные `TimestampGroup` (numeric + annotation + Timestamp) в `result.groups`; `result.numeric_records`, `result.annotations` и `segment.groups` сохраняют связь по Timestamp.
+**Реализация.** `segment_timestamp_groups` строит continuous LABELED blocks по `(phase, cycle)`, с hard boundaries на phase/cycle changes, AMBIGUOUS/UNLABELED и timestamp gaps. Все исходные groups и numeric records сохраняются. Unknown phase в malformed LABELED annotation и LABELED без Cycle приводят к `PhaseSegmentationError`.
 
-**Правила сегментации.**
-- Continuous LABELED blocks группируются по `(phase, cycle)`; смена phase/cycle, AMBIGUOUS/UNLABELED или временной разрыв закрывает текущий блок. Блоки не склеиваются через gap.
-- Временной разрыв определяется как разница между соседними LABELED Timestamp больше обязательного параметра `max_timestamp_gap_ms` (миллисекунды). Параметр не имеет default. В P1 выполнен full-data audit всех 6 021 файлов; для диагностического прогона использован 10× observed median cadence (Pack_1–3: 1 000 ms; Pack_4: 500 ms; UNMAPPED: 510 ms). Этот cutoff остаётся PROVISIONAL и не зашит в `PreprocessingSpec`/production default.
-- `AMBIGUOUS`/`UNLABELED` никогда не являются фазовыми группами и не удаляют numeric records.
-- Для каждого блока температура = mean выбранных `NumericTimestampRecord.temperature_values`; longest cooling/heating sweeps ищутся через `find_longest_directional_sweep` с порогом 0.2 °C и обязательным явным `tie_break_policy`.
-- Неполный sweep получает `PhaseSegmentStatus`: `MISSING_COOLING_SWEEP`, `MISSING_HEATING_SWEEP` или `MISSING_BOTH_SWEEPS`; `feature_ready` false.
-- `phase_order_valid` требует три фазы purge→analyte→air в first-appearance порядке и non-decreasing sequence. `feature_ready` дополнительно требует ровно три блока, оба sweep в каждом и одинаковый Cycle у всех трёх фаз.
-- Missing Cycle вместе с известной phase переводится в `AMBIGUOUS` на normalization boundary; внешний malformed `LABELED` без Cycle дополнительно отклоняется segmentation guard. Unknown nonempty phase остаётся fail-closed в segmentation; нормализация пока сохраняет неизвестную строку, это отдельная открытая policy.
-- Phase order config `configs/baseline_protocol.json` синхронизирован с наблюдаемым `purge → analyte → air` и покрывается `test_phase_order_contract.py`.
+**P1 verification.** 10 synthetic tests; torch-native suite 229/229 OK на момент P1 closeout. Full-data timestamp-gap/segmentation audit прошёл по 6 021 accepted CSV с diagnostic 10× cadence cutoff; подробности в [P1 closeout](P1_PHASE_SEGMENTATION_CLOSEOUT_2026-12-19.md). Это не означает, что новая P2.3 политика min-four-samples или unknown-label normalization уже реализована.
 
-**Проверка.** Synthetic tests охватывают нормальную последовательность, ambiguous/unlabeled interruption, gap splitting, Cycle changes, unknown phase, tie-break и exact preservation of `groups`/`numeric_records`. Дополнительные policy tests проверяют strict `>` границу, равенство порогу, baseline readiness и Pack-specific scaling. Полный dataset audit 19.12.2026 обработал 6 021/6 021 accepted CSV: baseline без практического time cutoff — 6 021/6 021 ready; 10× diagnostic policy — 6 020/6 021 files ready, 2 875/2 876 paired records ready, zero file errors и zero rejected rows. Один flagged file: `Pack_4/exp171_Analyte_6_2026-10-21_15-52-39.csv`, 3→8 segments (air +2, analyte +3). Numeric group retention is structurally guaranteed by the segmentation API's unchanged `result.groups` tuple and asserted by synthetic tests; independent raw numeric preservation audit found 0 mismatches across 13 855 216 groups. Подробности — [P1 closeout](P1_PHASE_SEGMENTATION_CLOSEOUT_2026-12-19.md).
+**P2.3 documented project contract.** См. [PT004 phase/sweep contract](PT004_PHASE_SWEEP_CONTRACT_2026-12-19.md): primary tie-break earliest; strict directional threshold ±0.2 °C; minimum 4 distinct temperature samples per sweep for cubic interpolation; exactly one ordered purge→analyte→air block triplet in one Cycle; split-phase and multi-cycle measurements remain diagnostic/non-ready; unknown nonempty labels are to become AMBIGUOUS at normalization boundary.
 
-**Оставшиеся решения.** 10× gap cutoff имеет статус PROVISIONAL diagnostic policy: требуется organizer/acquisition-spec confirmation before any production default. `sweep_tie_break_policy` в `PreprocessingSpec` остаётся unresolved (API segmentation требует явный аргумент); downstream использование split-phase/multi-cycle и неполных sweep-групп ещё не утверждено. Official preprocessing parity не подтверждена.
+**Оставшиеся решения/реализация.** 10× gap cutoff остаётся PROVISIONAL diagnostic policy без production default. `PreprocessingSpec.sweep_tie_break_policy` currently remains None until synchronized to the documented earliest choice. `_build_segment` still needs explicit TOO_SHORT diagnostics; current `FEATURE_READY` only checks non-None bounds and does not enforce cubic's four-point minimum. Official phase/preprocessing parity is not confirmed.
 
 ---
-
 
 ## 18. Timestamp gap cutoff (19.12.2026)
 
@@ -448,9 +440,31 @@ UserLabel: identical **5 270 403** (15 572 all-blank + 5 254 831 same nonblank);
 
 ---
 
+## 20. Phase/sweep selection contract (P2.3, 19.12.2026)
+
+**Project decision set (not organizer confirmation).**
+- Canonical phases: `purge → analyte → air`; aliases are case-insensitive after trim and limited to the known English/Russian mappings already listed in normalization.
+- Unknown nonempty labels become `AMBIGUOUS`, with no phase/Cycle, preserved raw label and a diagnostic reason; normalizer change pending.
+- Timestamp groups stay chronological. Phase/Cycle change, `AMBIGUOUS`, `UNLABELED`, and timestamp gap `>` explicit cutoff split continuous blocks; never merge across a boundary.
+- Direction threshold remains strict: heating `ΔT > +0.2 °C`; cooling `ΔT < −0.2 °C`. Equal-to-threshold steps do not qualify. Chosen bounds include endpoints.
+- The longest contiguous run wins. Equal-length ties use the earliest start Timestamp for the primary path (`sweep_tie_break_policy="earliest"`). `latest` remains diagnostic/research-only.
+- Sweep detection and interpolation eligibility are separate. A qualifying 1-step candidate has 2 samples; a 2-step candidate has 3 samples. Cubic interpolation requires ≥4 distinct temperature samples, so runs shorter than 4 are `TOO_SHORT`, not ready. Preserve bounds and sample counts for diagnostics.
+- One feature measurement must have exactly one continuous block each for purge/analyte/air, in this order, all carrying the same normalized Cycle; each block needs cooling and heating sweep with at least four samples.
+- Split-phase and multi-cycle measurements are retained in diagnostics but are not converted into primary features; no automatic first-cycle choice, merging or cross-cycle averaging.
+
+**Current code gaps.** `PreprocessingSpec.sweep_tie_break_policy` remains None; `_build_segment` treats any non-None sweep bounds as ready and lacks `TOO_SHORT`; `_canonical_phase` returns unknown labels unchanged and may let them become LABELED until segmentation fails. These are implementation gaps, not just documentation gaps.
+
+**Existing evidence/tests.** Current synthetic tests already cover threshold strictness, longest run, earliest/latest options, block boundaries, cycle changes, unknown LABELED-phase guard and numeric group preservation. They do not yet cover the required four-sample sweep eligibility or unknown-label conversion at the normalization boundary.
+
+**Required next implementation:** update normalization and segmentation statuses, synchronize the spec/fingerprint, add synthetic tests from [phase/sweep contract](PT004_PHASE_SWEEP_CONTRACT_2026-12-19.md), then run a bounded differential readiness-impact check. The previous P1 counts (6 020/6 021 files; 2 875/2 876 pairs) use the old predicate "both sweep bounds exist" and must not automatically be treated as counts under the new min-four rule.
+
+**Статус:** **PARTIALLY DECIDED (project semantic contract; code/tests pending)**. Organizer phase semantics and official preprocessing parity are not claimed.
+
+---
+
 ## Открытые вопросы и следующий шаг
 
 - **Факты, которые уже можно считать установленными:** PT-004D counts/accounting; фактический порядок фаз purge → analyte → air, `cycle=1`, 3 phase groups во всех 6 021 файлах; 11 полностью пустых R-каналов; 5 551 файл с out-of-ADC warning; quantities duplicate Timestamp и их конфликтные характеристики — по отдельному audit-отчёту. Новый grouped numeric/annotation contract реализован, покрыт 16 synthetic tests и **полным 6 021-файловым validation 19.12.2026** (0 file errors, все expected counts, 10/10 guards, numeric checks, phase order всех файлов); config guard добавлен; raw numeric preservation audit — 0 mismatches на всех 13 855 216 группах. Ограниченный smoke 8 файлов — исторический промежуточный шаг. Per-sensor A/B accepted/missing denominators отсутствуют в предыдущих aggregate reports: их labeled/unlabeled totals — фактические результаты, shared-агрегаты совпали. **Phase segmentation integration (19.12.2026):** `segment_timestamp_groups` реализован, 10 synthetic tests, torch-native suite 229/229 OK; full-data segmentation audit выполнен в P1; see P1 closeout.
-- **Нельзя закрыть без решения/данных:** compensation direction; interpolation domain; monotonicity; filter application/edge/short-series; sampling frequency/resampling; missing-R/ADC feature fill policy and model consumption of per-channel validity sidecar; UserLabel repair; unknown nonempty UserLabel fail-closed policy на normalization boundary (segmentation сейчас fail closed); fill/clip behavior and sidecar model API; `sweep_tie_break_policy`; семантика split-phase/нескольких cycle и downstream использование неполных sweep-групп; channel-to-feature mapping; использование auxiliary/environmental fields (BME688_H/T/P и др., Q10 — ответ отсутствует). Organizer parity семантики фаз и preprocessing не подтверждена.
+- **Нельзя закрыть без решения/данных:** compensation direction; interpolation domain; monotonicity; filter application/edge/short-series; sampling frequency/resampling; missing-R/ADC feature fill policy and model consumption of per-channel validity sidecar; UserLabel repair; unknown nonempty UserLabel code synchronization (policy documented P2.3); fill/clip behavior and sidecar model API; `sweep_tie_break_policy` integration and short-sweep diagnostics; downstream filtering/interpolation; channel-to-feature mapping; использование auxiliary/environmental fields (BME688_H/T/P и др., Q10 — ответ отсутствует). Organizer parity семантики фаз и preprocessing не подтверждена.
 - **Рекомендуемый порядок работы:** (1) full-data validation grouped API завершён; дальнейшие общие normalization audits не требуются; (2) phase segmentation на grouped contract реализована и покрыта synthetic tests; (3) следующий шаг — интегрировать полученные sweep bounds в filtering/interpolation/compensation только после фиксации их unresolved policies; (4) до расширения датасета закрыть unknown-label fail-closed policy на normalization boundary и unresolved feature policies; (5) версионированный feature cache и 7-class paired baseline — после этих решений.
 - Legacy [src/preprocessing.py](../src/preprocessing.py), EXP-001–013, старые NPZ/cache и отчёты не изменяются этим реестром.

@@ -150,6 +150,16 @@ Numeric records и phase annotations хранятся раздельно. Раз
 - неполная feature group получает явный diagnostic status;
 - отсутствие feature-ready tensor не удаляет исходную numeric запись.
 
+### 5.2. Phase/sweep selection contract (P2.3)
+
+- Канонические phases: `purge → analyte → air`; неизвестная непустая `UserLabel` должна стать `AMBIGUOUS` без phase/Cycle, с сохранением raw label и diagnostic reason.
+- Continuous block строится по одинаковым `(phase, Cycle)`; phase/Cycle changes, `AMBIGUOUS`, `UNLABELED` и timestamp gap строго больше explicit cutoff разрывают block. Через границы не склеивать; все numeric groups сохранять.
+- Heating: соседний `ΔT > +0.2 °C`; cooling: `ΔT < −0.2 °C`; qualifying adjacent steps form a contiguous run, and selected bounds include endpoints.
+- Самый длинный run wins; при равной длине primary tie-break — earliest start Timestamp. Это проектное, не organizer-confirmed правило.
+- Cubic interpolation eligibility требует минимум 4 distinct temperature samples. 2/3-sample run сохраняется как diagnostic candidate, но получает `TOO_SHORT`; отсутствие run — `MISSING`.
+- Primary measurement проходит segmentation gate только при одной последовательности purge→analyte→air, ровно одном block каждой phase, одинаковом Cycle и двух eligible sweeps на каждый block. Split-phase/multi-cycle measurements сохраняются, но не автоматически объединяются/выбираются.
+- P1 10× gap cutoff остаётся diagnostic-only. P2.3 code synchronization/tests pending; подробности: [PT004 phase/sweep contract](PT004_PHASE_SWEEP_CONTRACT_2026-12-19.md).
+
 ### Последний локально сообщённый результат (19.12.2026)
 
 Пользователь сообщил PASS полного grouped validation:
