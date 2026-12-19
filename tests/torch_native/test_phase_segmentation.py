@@ -10,13 +10,14 @@ from src.torch_native.preprocessing import (
     PhaseSegmentStatus,
     PhaseSegmentationError,
     SweepBounds,
+    SweepStatus,
     normalize_timestamp_groups_csv,
     segment_timestamp_groups,
 )
 
 
 HEADER = "Timestamp,UserLabel,Chip_T0_C,Chip_T1_C,R1,R2\n"
-BOTH_SWEEPS_TEMPS = [10.0, 11.0, 12.0, 12.0, 11.0, 10.0]
+BOTH_SWEEPS_TEMPS = [10.0, 11.0, 12.0, 13.0, 12.0, 11.0, 10.0]
 SPLIT_PHASE_TEMPS = [10.0, 11.0, 12.0, 11.0]
 
 
@@ -85,9 +86,12 @@ class TestPhaseSegmentation(unittest.TestCase):
 
         for segment in result.segments:
             self.assertEqual(segment.diagnostic_status, PhaseSegmentStatus.FEATURE_READY)
-            self.assertEqual(segment.heating_sweep, SweepBounds("heating", 0, 3))
-            self.assertEqual(segment.cooling_sweep, SweepBounds("cooling", 3, 6))
+            self.assertEqual(segment.heating_sweep, SweepBounds("heating", 0, 4))
+            self.assertEqual(segment.cooling_sweep, SweepBounds("cooling", 3, 7))
+            self.assertEqual(segment.heating_sweep_status, SweepStatus.READY)
+            self.assertEqual(segment.cooling_sweep_status, SweepStatus.READY)
             self.assertEqual(segment.missing_directions, ())
+            self.assertEqual(segment.short_directions, ())
             self.assertEqual(
                 [group.numeric.timestamp_ms for group in segment.groups],
                 list(segment.timestamp_ms),
@@ -124,7 +128,7 @@ class TestPhaseSegmentation(unittest.TestCase):
         self.assertFalse(result.feature_ready)
         self.assertEqual(
             [segment.group_count for segment in result.segments],
-            [6, 4, 4, 6],
+            [7, 4, 4, 7],
         )
         self.assertEqual(result.segments[1].phase, "analyte")
         self.assertEqual(result.segments[2].phase, "analyte")
@@ -169,7 +173,7 @@ class TestPhaseSegmentation(unittest.TestCase):
         )
         self.assertEqual(
             [segment.group_count for segment in result.segments],
-            [6, 4, 4, 6],
+            [7, 4, 4, 7],
         )
         self.assertTrue(result.phase_order_valid)
         self.assertFalse(result.feature_ready)
@@ -211,9 +215,9 @@ class TestPhaseSegmentation(unittest.TestCase):
         self.assertEqual(result.annotations, grouped.annotations)
         self.assertEqual(
             [group.numeric.timestamp_ms for group in result.groups],
-            [1000, 2000, 3000, 4000, 5000, 6000, 10000, 11000, 12000,
-             13000, 14000, 15000, 16000, 20000, 21000, 22000, 23000,
-             24000, 25000, 26000],
+            [1000, 2000, 3000, 4000, 5000, 6000, 7000, 10000,
+             11000, 12000, 13000, 14000, 15000, 16000, 17000, 20000,
+             21000, 22000, 23000, 24000, 25000, 26000, 27000],
         )
         self.assertEqual(result.segment_count, 3)
         self.assertEqual(result.phase_sequence, ("purge", "analyte", "air"))
@@ -291,23 +295,82 @@ class TestPhaseSegmentation(unittest.TestCase):
         self.assertEqual([segment.cycle for segment in result.segments], ["1", "2", "2", "2"])
         self.assertEqual(
             [segment.group_count for segment in result.segments],
-            [6, 6, 6, 6],
+            [7, 7, 7, 7],
         )
 
-    def test_unknown_nonempty_phase_fails_closed(self) -> None:
+    def test_two_three_and_four_sample_sweeps_have_distinct_statuses(self) -> None:
+        rows = _phase_rows(1000, "purge", "1", [0.0, 1.0])
+        rows += _phase_rows(10000, "analyte", "1", [0.0, 1.0, 2.0, 1.0])
+        rows += _phase_rows(20000, "air", "1", [0.0, 1.0, 2.0, 3.0, 2.0, 1.0, 0.0])
+
+        grouped = self._normalize(rows)
+        result = segment_timestamp_groups(
+            grouped,
+            tie_break_policy="earliest",
+            max_timestamp_gap_ms=1000.0,
+        )
+
+        self.assertEqual(result.segment_count, 3)
+        purge, analyte, air = result.segments
+
+        self.assertEqual(purge.heating_sweep, SweepBounds("heating", 0, 2))
+        self.assertEqual(purge.heating_sweep_status, SweepStatus.TOO_SHORT)
+        self.assertIsNone(purge.cooling_sweep)
+        self.assertEqual(purge.cooling_sweep_status, SweepStatus.MISSING)
+        self.assertEqual(purge.short_directions, ("heating",))
+        self.assertEqual(purge.missing_directions, ("cooling",))
+
+        self.assertEqual(analyte.heating_sweep, SweepBounds("heating", 0, 3))
+        self.assertEqual(analyte.cooling_sweep, SweepBounds("cooling", 2, 4))
+        self.assertEqual(analyte.heating_sweep_status, SweepStatus.TOO_SHORT)
+        self.assertEqual(analyte.cooling_sweep_status, SweepStatus.TOO_SHORT)
+        self.assertEqual(analyte.diagnostic_status, PhaseSegmentStatus.TOO_SHORT_BOTH_SWEEPS)
+
+        self.assertEqual(air.heating_sweep, SweepBounds("heating", 0, 4))
+        self.assertEqual(air.cooling_sweep, SweepBounds("cooling", 3, 7))
+        self.assertEqual(air.heating_sweep_status, SweepStatus.READY)
+        self.assertEqual(air.cooling_sweep_status, SweepStatus.READY)
+        self.assertTrue(air.feature_ready)
+
+        self.assertFalse(result.feature_ready)
+        self.assertEqual(result.groups, grouped.groups)
+        self.assertEqual(result.numeric_records, grouped.numeric_records)
+
+    def test_unknown_nonempty_phase_is_ambiguous_at_normalization_boundary(self) -> None:
         grouped = self._normalize(
             _phase_rows(1000, "unknown", "1", BOTH_SWEEPS_TEMPS)
         )
+        group = grouped.groups[0]
+        self.assertEqual(group.annotation.status, AnnotationStatus.AMBIGUOUS)
+        self.assertIsNone(group.annotation.phase)
+        self.assertIsNone(group.annotation.cycle)
         self.assertEqual(
-            grouped.groups[0].annotation.status,
-            AnnotationStatus.LABELED,
+            group.annotation.diagnostic_reasons,
+            ("UNKNOWN_PHASE_LABEL",),
         )
-        with self.assertRaisesRegex(
-            PhaseSegmentationError,
-            "Unknown nonempty phase",
-        ):
+
+        result = segment_timestamp_groups(
+            grouped,
+            tie_break_policy="earliest",
+            max_timestamp_gap_ms=1000.0,
+        )
+        self.assertEqual(result.segment_count, 0)
+        self.assertEqual(result.group_count, grouped.group_count)
+        self.assertEqual(result.groups, grouped.groups)
+        self.assertEqual(result.numeric_records, grouped.numeric_records)
+
+        invalid_annotation = replace(
+            group.annotation,
+            status=AnnotationStatus.LABELED,
+            phase="unknown",
+            cycle="1",
+            diagnostic_reasons=(),
+        )
+        invalid_group = replace(group, annotation=invalid_annotation)
+        invalid_grouped = replace(grouped, groups=(invalid_group,))
+        with self.assertRaisesRegex(PhaseSegmentationError, "Unknown nonempty phase"):
             segment_timestamp_groups(
-                grouped,
+                invalid_grouped,
                 tie_break_policy="earliest",
                 max_timestamp_gap_ms=1000.0,
             )
@@ -350,8 +413,9 @@ class TestPhaseSegmentation(unittest.TestCase):
 
     def test_tie_break_policy_is_explicit_and_applied_to_equal_runs(self) -> None:
         temperatures = [
-            0.0, 1.0, 2.0, 2.1, 2.2, 3.2, 4.2,
-            3.2, 2.2, 2.1, 2.0, 1.0, 0.0,
+            0.0, 1.0, 2.0, 3.0, 4.0,
+            3.0, 2.0, 1.0, 0.0,
+            1.0, 2.0, 3.0, 4.0,
         ]
         grouped = self._normalize(
             _phase_rows(1000, "purge", "1", temperatures)
@@ -377,19 +441,19 @@ class TestPhaseSegmentation(unittest.TestCase):
 
         self.assertEqual(
             earliest.segments[0].heating_sweep,
-            SweepBounds("heating", 0, 3),
+            SweepBounds("heating", 0, 5),
         )
         self.assertEqual(
             earliest.segments[0].cooling_sweep,
-            SweepBounds("cooling", 6, 9),
+            SweepBounds("cooling", 4, 9),
         )
         self.assertEqual(
             latest.segments[0].heating_sweep,
-            SweepBounds("heating", 4, 7),
+            SweepBounds("heating", 8, 13),
         )
         self.assertEqual(
             latest.segments[0].cooling_sweep,
-            SweepBounds("cooling", 10, 13),
+            SweepBounds("cooling", 4, 9),
         )
         self.assertEqual(earliest.sweep_tie_break_policy, "earliest")
         self.assertEqual(latest.sweep_tie_break_policy, "latest")

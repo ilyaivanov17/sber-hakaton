@@ -1,5 +1,6 @@
 """Torch-native MOX preprocessing primitives."""
 from src.torch_native.preprocessing.normalization import (
+    ANNOTATION_DIAGNOSTIC_UNKNOWN_PHASE,
     AnnotationStatus,
     CHANNEL_NAMES,
     NumericTimestampRecord,
@@ -50,6 +51,7 @@ from src.torch_native.preprocessing.segmentation import (
     PhaseSegmentationError,
     PhaseSegmentationResult,
     SweepBounds,
+    SweepStatus,
     find_longest_directional_sweep,
     segment_timestamp_groups,
     select_sweep,
@@ -61,6 +63,7 @@ from src.torch_native.preprocessing.spec import (
 )
 
 __all__ = [
+    "ANNOTATION_DIAGNOSTIC_UNKNOWN_PHASE",
     "AnnotationStatus",
     "CompensatedBlock",
     "InterpolatedSegment",
@@ -95,6 +98,7 @@ __all__ = [
     "RawCSVInspectionResult",
     "inspect_raw_measurement_csv",
     "SweepBounds",
+    "SweepStatus",
     "assemble_feature_sample",
     "butterworth_filter_temperature",
     "butterworth_first_order_coefficients",

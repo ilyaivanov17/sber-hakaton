@@ -7,6 +7,7 @@ from pathlib import Path
 from src.torch_native.contracts import CLASS_COUNT, CLASS_NAMES
 from src.torch_native.preprocessing.csv_reader import read_raw_measurement_csv
 from src.torch_native.preprocessing.normalization import (
+    ANNOTATION_DIAGNOSTIC_UNKNOWN_PHASE,
     CHANNEL_NAMES,
     AnnotationStatus,
     ResistanceStatus,
@@ -257,6 +258,27 @@ class TestTimestampGroupNormalization(unittest.TestCase):
     def test_16_ambiguous_is_not_a_classification_class(self) -> None:
         self.assertEqual(CLASS_COUNT, 7)
         self.assertNotIn("AMBIGUOUS", CLASS_NAMES)
+
+    def test_17_unknown_nonempty_phase_is_ambiguous_with_reason(self) -> None:
+        result = self._normalize(
+            '1000,"mystery_phase, cycle 1",200,202,10,20\\n'
+            '1000,"mystery_phase, cycle 1",200,202,11,21\\n'
+        )
+        group = result.groups[0]
+        self.assertEqual(group.annotation.status, AnnotationStatus.AMBIGUOUS)
+        self.assertIsNone(group.annotation.phase)
+        self.assertIsNone(group.annotation.cycle)
+        self.assertEqual(
+            group.annotation.raw_user_labels,
+            ("mystery_phase, cycle 1", "mystery_phase, cycle 1"),
+        )
+        self.assertEqual(
+            group.annotation.diagnostic_reasons,
+            (ANNOTATION_DIAGNOSTIC_UNKNOWN_PHASE,),
+        )
+        self.assertEqual(result.summary.ambiguous_unknown_phase_groups, 1)
+        self.assertEqual(result.summary.numeric_groups, 1)
+        self.assertEqual(result.summary.rejected_rows, 0)
 
 
 if __name__ == "__main__":

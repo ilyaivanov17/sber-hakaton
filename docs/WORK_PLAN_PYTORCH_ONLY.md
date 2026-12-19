@@ -120,6 +120,16 @@
 
 **Проверки:** GitHub source audit on HEAD `f2d20e4`; documentation anchors and current code/test behavior reviewed. No source code or tests changed; Python tests and `py_compile` not run. No feature cache or model training.
 
+**P2.3 — engineering synchronization (19.12.2026):**
+- `normalization.py`: неизвестные непустые phase labels теперь закрываются как `AMBIGUOUS`, без phase/Cycle, с raw label и `UNKNOWN_PHASE_LABEL`; numeric group не отбрасывается.
+- `segmentation.py`: для cooling/heating добавлены отдельные `READY / TOO_SHORT / MISSING` статусы; bounds коротких runs остаются в диагностике, но не допускаются к interpolation eligibility при длине менее `interpolation_min_points=4`.
+- Measurement `feature_ready` требует ровно три блока в порядке purge→analyte→air, единый Cycle и два READY sweeps в каждом блоке.
+- `PreprocessingSpec` default tie-break установлен в `earliest`; schema/identifier обновлены до v2, tie-break входит в fingerprint. Explicit `max_timestamp_gap_ms` без default сохранён; latest остаётся только explicit diagnostic option.
+- Обновлены synthetic regression tests для unknown labels, 2/3/4 sample sweeps, sweep statuses, preservation и exact block gate. GitHub source review выполнен; локальный запуск тестов/py_compile ещё не подтверждён.
+- **Открытая проверка:** bounded differential audit P1 readiness на локальных CSV с новым min-four predicate. Старые P1 counts нельзя переиспользовать как итог нового gate.
+
+**Статус P2.3:** code/document synchronization опубликована; acceptance остаётся pending до локальных tests/py_compile и bounded differential readiness audit. Feature cache и training запрещены до закрытия P2 preprocessing blockers.
+
 ### Источники, проверенные в текущем ходе
 
 - 2026.07.14 - data_preprocessing_pipeline.md в корне репозитория — описание notebook default pipeline.

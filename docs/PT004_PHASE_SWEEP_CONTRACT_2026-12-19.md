@@ -2,7 +2,7 @@
 
 **Дата:** 19.12.2026  
 **Этап:** P2.3 — phase/sweep selection contract  
-**Статус:** проектная семантика определена документально; synchronization с `PreprocessingSpec`, normalization/segmentation implementation и regression tests ещё ожидает отдельного инженерного шага. Organizer parity не заявляется.  
+**Статус:** проектная семантика синхронизирована с normalizer/segmentation/`PreprocessingSpec` и regression tests в code revision; локальное выполнение тестов и bounded differential readiness audit на исходных CSV ещё ожидают подтверждения. Organizer parity не заявляется.  
 **Связанные документы:** [decision register](PT004_PREPROCESSING_DECISION_REGISTER.md), [validity masks specification](PT004_FEATURE_VALIDITY_SPEC_2026-12-19.md), [organizer follow-up questions](ORGANIZER_FOLLOWUP_QUESTIONS_2026-12-19.md), [P1 closeout](P1_PHASE_SEGMENTATION_CLOSEOUT_2026-12-19.md).
 
 ## 1. Основание и фактические границы
@@ -43,7 +43,7 @@
 
 Существующие правила сохраняются: полностью пустая разметка → `UNLABELED`; конфликтующие nonempty labels, blank+nonblank duplicate group и несогласованный/missing cycle → `AMBIGUOUS`. Fail-closed guard в `segment_timestamp_groups` остаётся второй линией защиты для malformed внешних grouped objects.
 
-**Текущее расхождение:** `_canonical_phase` сейчас возвращает исходную неизвестную строку, поэтому одинаковая unknown label может получить `LABELED`; отказ произойдёт позднее в segmentation. P2.3 задаёт требуемую будущую границу normalizer, но этот код в текущей документационной ревизии не менялся.
+**Реализация:** `_canonical_phase` теперь возвращает только явно разрешённые canonical aliases. Любая неизвестная непустая метка даёт `AMBIGUOUS`, `phase=None`, `cycle=None`, сохраняет raw labels и код `UNKNOWN_PHASE_LABEL`; numeric group сохраняется. Защита в segmentation от malformed внешних `LABELED` объектов оставлена.
 
 ## 3. Формирование continuous phase blocks
 
@@ -78,7 +78,7 @@
 
 Обоснование: детерминированное хронологическое правило, не зависящее от target sensor, target labels или metric performance; обе функции/тесты уже поддерживают такую политику. `latest` остаётся допустимым explicit option для изолированных diagnostics/research, но не primary preprocessing policy.
 
-Это проектный tie-break, а не подтверждённое organizer правило. Его необходимо включить в versioned `PreprocessingSpec` fingerprint. В текущем коде `PreprocessingSpec.sweep_tie_break_policy` всё ещё `None`, а segmentation API требует явный аргумент; production execution остаётся fail-closed до synchronization implementation.
+Это проектный tie-break, а не подтверждённое organizer правило. В versioned `PreprocessingSpec` default установлен `earliest`; schema/identifier повышены до v2, поэтому fingerprint меняется. Segmentation API по-прежнему требует явный аргумент tie-break, который primary caller должен брать из spec; explicit `latest` остаётся диагностическим вариантом.
 
 ### 4.4. Минимальная длина sweep
 
@@ -92,7 +92,7 @@
 
 После downstream filtering/monotonicity transformation число usable distinct temperatures нужно проверить повторно: если их стало меньше четырёх, соответствующая channel/phase curve не проходит interpolation eligibility. Filter-specific minimum samples остаётся отдельной открытой policy и может быть строже.
 
-**Текущее расхождение:** `_build_segment` сейчас выставляет `FEATURE_READY`, если оба sweep bounds не None, даже если длина одного sweep равна 2 или 3. Требуются отдельные per-direction diagnostics `READY / MISSING / TOO_SHORT` (либо эквивалентный статус) и regression tests.
+**Реализация:** `SweepStatus` разделяет `READY / MISSING / TOO_SHORT` для cooling и heating. Bounds 2–3 sample сохраняются диагностически, но не проходят eligibility; минимум берётся из `DEFAULT_PREPROCESSING_SPEC.interpolation_min_points=4`.
 
 ## 5. Структурный контракт одного feature measurement
 
@@ -153,4 +153,4 @@
 
 **Документационная часть P2.3:** определены canonical phase aliases, fail-closed policy для unknown labels, непрерывные block boundaries, primary tie-break `earliest`, минимум 4 distinct temperature samples для cubic eligibility, handling missing/short sweeps и однократная трёхфазная/одноцикловая readiness condition.
 
-**Инженерная часть P2.3 ещё не завершена:** требуется привести normalizer к unknown→AMBIGUOUS; синхронизировать `PreprocessingSpec` с `earliest`; добавить per-direction short-sweep diagnostics и минимальную длину; обновить synthetic tests и выполнить bounded differential impact check P1 readiness. До этого feature cache и обучение не разблокируются.
+**Инженерная синхронизация P2.3 опубликована:** unknown→AMBIGUOUS, spec v2 с `earliest`, per-direction short-sweep diagnostics, min-four gate и exact-three-block measurement gate реализованы; добавлены regression tests. Локальные `py_compile`/unit tests пока не подтверждены этим GitHub-only review. Bounded differential impact check старых P1 readiness counts на локальных исходных CSV остаётся обязательным; до его проверки, остальных unresolved preprocessing policies и утверждения feature contract cache/training не разблокируются.

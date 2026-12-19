@@ -33,6 +33,7 @@ PHASE_ALIASES = {
     "аналит": "analyte",
     "продувка": "purge",
 }
+ANNOTATION_DIAGNOSTIC_UNKNOWN_PHASE = "UNKNOWN_PHASE_LABEL"
 _TIMESTAMP_ORDER_POLICIES = {"stable_ascending"}
 _DUPLICATE_TIMESTAMP_POLICIES = {"keep_first"}
 _MISSING_TOKENS = {"", "na", "n/a", "nan", "none", "null"}
@@ -130,6 +131,7 @@ class TimestampAnnotation:
     cycle: str | None
     raw_user_labels: tuple[str, ...]
     source_line_numbers: tuple[int, ...]
+    diagnostic_reasons: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -180,6 +182,7 @@ class TimestampGroupNormalizationSummary:
     ambiguous_groups: int
     ambiguous_blank_plus_nonblank_groups: int
     ambiguous_conflicting_nonblank_groups: int
+    ambiguous_unknown_phase_groups: int
     labeled_unique_timestamp_groups: int
     labeled_duplicate_groups: int
     unlabeled_unique_timestamp_groups: int
@@ -494,9 +497,9 @@ def normalize_raw_measurement_csv(
     return normalize_raw_measurement_rows(raw)
 
 
-def _canonical_phase(label: str) -> str:
+def _canonical_phase(label: str) -> str | None:
     stripped = label.strip()
-    return PHASE_ALIASES.get(stripped.casefold(), stripped)
+    return PHASE_ALIASES.get(stripped.casefold())
 
 
 def _annotation_for_rows(
@@ -524,18 +527,26 @@ def _annotation_for_rows(
             source_line_numbers=tuple(line_numbers),
         )
 
-    if len(nonblank_indices) != len(rows):
+    canonical_by_index = {
+        index: _canonical_phase(labels[index] or "")
+        for index in nonblank_indices
+    }
+    diagnostic_reasons: list[str] = []
+    if any(phase is None for phase in canonical_by_index.values()):
+        diagnostic_reasons.append(ANNOTATION_DIAGNOSTIC_UNKNOWN_PHASE)
+
+    if len(nonblank_indices) != len(rows) or diagnostic_reasons:
         return TimestampAnnotation(
             status=AnnotationStatus.AMBIGUOUS,
             phase=None,
             cycle=None,
             raw_user_labels=raw_user_labels,
             source_line_numbers=tuple(line_numbers),
+            diagnostic_reasons=tuple(diagnostic_reasons),
         )
 
     canonical_phases = [
-        _canonical_phase(labels[index])  # type: ignore[arg-type]
-        for index in nonblank_indices
+        canonical_by_index[index] for index in nonblank_indices
     ]
     if len(set(canonical_phases)) != 1:
         return TimestampAnnotation(
@@ -563,7 +574,6 @@ def _annotation_for_rows(
         raw_user_labels=raw_user_labels,
         source_line_numbers=tuple(line_numbers),
     )
-
 
 def _resistance_reading(
     row: dict[str, str],
@@ -679,6 +689,7 @@ def normalize_timestamp_groups(
     ambiguous_groups = 0
     ambiguous_blank_plus_nonblank = 0
     ambiguous_conflicting_nonblank = 0
+    ambiguous_unknown_phase = 0
     labeled_unique = 0
     labeled_duplicate = 0
     unlabeled_unique = 0
@@ -742,8 +753,10 @@ def normalize_timestamp_groups(
             )
             if has_blank_label:
                 ambiguous_blank_plus_nonblank += 1
-            else:
+            elif ANNOTATION_DIAGNOSTIC_UNKNOWN_PHASE not in annotation.diagnostic_reasons:
                 ambiguous_conflicting_nonblank += 1
+            if ANNOTATION_DIAGNOSTIC_UNKNOWN_PHASE in annotation.diagnostic_reasons:
+                ambiguous_unknown_phase += 1
 
         numeric = NumericTimestampRecord(
             timestamp_ms=first_timestamp,
@@ -782,6 +795,7 @@ def normalize_timestamp_groups(
         ambiguous_groups=ambiguous_groups,
         ambiguous_blank_plus_nonblank_groups=ambiguous_blank_plus_nonblank,
         ambiguous_conflicting_nonblank_groups=ambiguous_conflicting_nonblank,
+        ambiguous_unknown_phase_groups=ambiguous_unknown_phase,
         labeled_unique_timestamp_groups=labeled_unique,
         labeled_duplicate_groups=labeled_duplicate,
         unlabeled_unique_timestamp_groups=unlabeled_unique,
@@ -819,6 +833,7 @@ def normalize_timestamp_groups_csv(
 
 
 __all__ = [
+    "ANNOTATION_DIAGNOSTIC_UNKNOWN_PHASE",
     "AnnotationStatus",
     "CHANNEL_NAMES",
     "OBSERVED_PHASE_CYCLE",

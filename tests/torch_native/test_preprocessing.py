@@ -21,7 +21,7 @@ from src.torch_native.preprocessing import (
 class TestPreprocessingSpec(unittest.TestCase):
     def test_documented_constants_are_explicit(self) -> None:
         spec = DEFAULT_PREPROCESSING_SPEC
-        self.assertEqual(spec.schema_version, 1)
+        self.assertEqual(spec.schema_version, 2)
         self.assertEqual(spec.channel_count, 17)
         self.assertEqual(spec.adc_min_ohm, 1.0)
         self.assertEqual(spec.adc_max_ohm, 10_400_000.0)
@@ -32,6 +32,8 @@ class TestPreprocessingSpec(unittest.TestCase):
         self.assertEqual(spec.butterworth_order, 1)
         self.assertEqual(spec.filter_sample_rate_hz, 40.0)
         self.assertEqual(spec.filter_cutoff_hz, 1.0)
+        self.assertEqual(spec.sweep_tie_break_policy, "earliest")
+        self.assertEqual(spec.interpolation_min_points, 4)
 
     def test_unresolved_spec_fails_closed(self) -> None:
         spec = DEFAULT_PREPROCESSING_SPEC
@@ -39,7 +41,6 @@ class TestPreprocessingSpec(unittest.TestCase):
         self.assertEqual(
             spec.unresolved_fields,
             (
-                "sweep_tie_break_policy",
                 "filter_application",
                 "short_filter_policy",
                 "filter_min_samples",

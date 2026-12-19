@@ -27,13 +27,13 @@ _CHANNEL_VALIDITY_POLICIES = {"shared_temperature_mask"}
 class PreprocessingSpec:
     """Immutable versioned parameters for one raw-measurement feature pipeline."""
 
-    schema_version: int = 1
-    identifier: str = "mox_written_pipeline_v1"
+    schema_version: int = 2
+    identifier: str = "mox_written_pipeline_v2"
     channel_count: int = 17
     adc_min_ohm: float = 1.0
     adc_max_ohm: float = 10_400_000.0
     direction_threshold_c: float = 0.2
-    sweep_tie_break_policy: str | None = None
+    sweep_tie_break_policy: str | None = "earliest"
     grid_min_c: float = 168.0
     grid_max_c: float = 395.0
     grid_points: int = 100

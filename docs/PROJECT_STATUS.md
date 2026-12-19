@@ -8,6 +8,15 @@
 - The 10× cutoff remains a provisional diagnostic policy; it is not an organizer-confirmed production default. See [P1 closeout](P1_PHASE_SEGMENTATION_CLOSEOUT_2026-12-19.md).
 
 
+## P2.3 phase/sweep engineering synchronization — опубликована 19.12.2026
+
+- Unknown nonempty phase labels теперь нормализуются в `AMBIGUOUS` с `phase=None`, `cycle=None`, raw label и `UNKNOWN_PHASE_LABEL`; numeric payload сохраняется.
+- Cooling/heating имеют раздельные статусы `READY / TOO_SHORT / MISSING`; короткие 2–3 sample bounds остаются для диагностики и не считаются interpolation-ready. Eligibility threshold связан с `interpolation_min_points=4`.
+- Measurement gate требует ровно `purge → analyte → air`, один normalized Cycle, оба READY sweeps в каждом из трёх blocks.
+- `PreprocessingSpec` обновлён до schema v2, default tie-break `earliest` входит в fingerprint. Production gap cutoff остаётся явным параметром без default.
+- Regression tests добавлены/обновлены; фактическое выполнение локального `py_compile` и unit suite ещё не подтверждено. Bounded differential audit P1 readiness на локальном dataset ещё не выполнен, прежние P1 counts не относятся к новому gate.
+- No feature cache, training or inference. Остальные blockers P2.2/P2.4 и official preprocessing parity остаются open.
+
 ## Инженерное обновление PyTorch-only preprocessing (19.12.2026)
 
 - PT-004A/B/C: пользователь подтвердил focused suites **124/124**, **139/139** и **158/158 tests OK**; для PT-004C отдельно подтверждён `py_compile`.
@@ -24,7 +33,7 @@
 - Источники `experiment_class`: baseline `measurement_manifest.csv:run_type` без переименования; `manifest_class_label` хранится отдельно. Фаза `air` остаётся phase label, не маппится в competition class. Не сопоставленные manifest файлы получают unknown experiment_class.
 - Missing/invalid сопротивления в новом row normalizer не заполняются и не обрезаются; legacy reconstruction заполняет missing/invalid через `ADC_MAX`. Это расхождение зафиксировано как открытое. Пустые каналы сохраняются как наблюдаемая характеристика; не удаляются автоматически.
 - Неоднозначные `interpolation_domain`, `monotonicity_policy`, filter application/edge/short-series, sampling frequency/resampling, `compensation_direction`, missing-R feature policy, per-channel validity feature policy и feature-level integration of AMBIGUOUS points не получают production defaults. См. [PT-004 decision register](PT004_PREPROCESSING_DECISION_REGISTER.md). Raw→feature orchestration, real-data feature cache и preprocessing parity не готовы.
-- Следующий шаг: phase segmentation интеграция завершена и покрыта synthetic tests; переходить к интеграции sweep bounds в filtering/interpolation/compensation после фиксации их unresolved policies. До расширения датасета закрыть unknown-label fail-closed policy на normalization boundary; остальные unresolved policies (compensation direction, interpolation domain, monotonicity, filtering, sampling frequency/resampling, feature-fill/feature-usable masks, channel-to-feature mapping) по-прежнему требуют решения; см. единственную точку правды [WORK_PLAN_PYTORCH_ONLY.md](WORK_PLAN_PYTORCH_ONLY.md).
+- Следующий шаг: выполнить локальные `py_compile` и focused torch-native tests на commit с P2.3 synchronization, затем bounded differential readiness audit на существующих локальных raw CSV (сравнить прежний bounds-exist predicate с новым min-four + exact-three gate). Не строить cache и не обучать модель. После приёмки перейти к следующему отдельному unresolved preprocessing policy; см. [WORK_PLAN_PYTORCH_ONLY.md](WORK_PLAN_PYTORCH_ONLY.md).
 
 **Дата актуализации:** 19.12.2026
 **Рабочая ветка эксперимента:** exp011-model-development; полный EXP-013 опубликован commit ce5d327.  

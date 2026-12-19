@@ -8,6 +8,7 @@ from typing import Literal
 
 import torch
 
+from src.torch_native.preprocessing.spec import DEFAULT_PREPROCESSING_SPEC
 from src.torch_native.preprocessing.normalization import (
     AnnotationStatus,
     NumericTimestampRecord,
@@ -27,13 +28,24 @@ class PhaseSegmentationError(ValueError):
     """Raised when grouped annotations cannot be segmented safely."""
 
 
+class SweepStatus(str, Enum):
+    """Interpolation eligibility of one selected directional sweep."""
+
+    READY = "ready"
+    TOO_SHORT = "too_short"
+    MISSING = "missing"
+
+
 class PhaseSegmentStatus(str, Enum):
-    """Diagnostic status of one continuous LABELED phase segment."""
+    """Aggregate diagnostic status of one continuous LABELED phase segment."""
 
     FEATURE_READY = "feature_ready"
     MISSING_COOLING_SWEEP = "missing_cooling_sweep"
     MISSING_HEATING_SWEEP = "missing_heating_sweep"
     MISSING_BOTH_SWEEPS = "missing_both_sweeps"
+    TOO_SHORT_COOLING_SWEEP = "too_short_cooling_sweep"
+    TOO_SHORT_HEATING_SWEEP = "too_short_heating_sweep"
+    TOO_SHORT_BOTH_SWEEPS = "too_short_both_sweeps"
 
 
 @dataclass(frozen=True)
@@ -65,11 +77,16 @@ class PhaseSegment:
     groups: tuple[TimestampGroup, ...]
     cooling_sweep: SweepBounds | None
     heating_sweep: SweepBounds | None
+    cooling_sweep_status: SweepStatus
+    heating_sweep_status: SweepStatus
     diagnostic_status: PhaseSegmentStatus
 
     @property
     def feature_ready(self) -> bool:
-        return self.diagnostic_status == PhaseSegmentStatus.FEATURE_READY
+        return (
+            self.cooling_sweep_status is SweepStatus.READY
+            and self.heating_sweep_status is SweepStatus.READY
+        )
 
     @property
     def group_count(self) -> int:
@@ -90,11 +107,20 @@ class PhaseSegment:
     @property
     def missing_directions(self) -> tuple[SweepDirection, ...]:
         missing: list[SweepDirection] = []
-        if self.cooling_sweep is None:
+        if self.cooling_sweep_status is SweepStatus.MISSING:
             missing.append("cooling")
-        if self.heating_sweep is None:
+        if self.heating_sweep_status is SweepStatus.MISSING:
             missing.append("heating")
         return tuple(missing)
+
+    @property
+    def short_directions(self) -> tuple[SweepDirection, ...]:
+        short: list[SweepDirection] = []
+        if self.cooling_sweep_status is SweepStatus.TOO_SHORT:
+            short.append("cooling")
+        if self.heating_sweep_status is SweepStatus.TOO_SHORT:
+            short.append("heating")
+        return tuple(short)
 
 
 @dataclass(frozen=True)
@@ -180,9 +206,9 @@ class PhaseSegmentationResult:
 
     @property
     def feature_ready(self) -> bool:
-        """True only for one ordered, sweep-complete phase set from one Cycle."""
+        """True only for exactly three ordered phase blocks from one Cycle."""
         return (
-            self.phase_order_valid
+            self.phase_sequence == OBSERVED_PHASE_ORDER
             and self.cycle_consistent
             and all(segment.feature_ready for segment in self.segments)
         )
@@ -297,6 +323,17 @@ def _find_sweep_if_present(
         return None
 
 
+def _sweep_status(
+    bounds: SweepBounds | None,
+    minimum_samples: int,
+) -> SweepStatus:
+    if bounds is None:
+        return SweepStatus.MISSING
+    if bounds.sample_count < minimum_samples:
+        return SweepStatus.TOO_SHORT
+    return SweepStatus.READY
+
+
 def _build_segment(
     phase: str,
     cycle: str,
@@ -304,6 +341,7 @@ def _build_segment(
     *,
     threshold_c: float,
     tie_break_policy: TieBreakPolicy,
+    minimum_sweep_samples: int,
 ) -> PhaseSegment:
     temperatures = torch.tensor(
         [_mean_temperature(group) for group in groups],
@@ -315,23 +353,34 @@ def _build_segment(
     heating_sweep = _find_sweep_if_present(
         temperatures, "heating", threshold_c, tie_break_policy
     )
-    if cooling_sweep is not None and heating_sweep is not None:
+    cooling_status = _sweep_status(cooling_sweep, minimum_sweep_samples)
+    heating_status = _sweep_status(heating_sweep, minimum_sweep_samples)
+
+    if cooling_status is SweepStatus.READY and heating_status is SweepStatus.READY:
         status = PhaseSegmentStatus.FEATURE_READY
-    elif cooling_sweep is None and heating_sweep is None:
+    elif cooling_status is SweepStatus.MISSING and heating_status is SweepStatus.MISSING:
         status = PhaseSegmentStatus.MISSING_BOTH_SWEEPS
-    elif cooling_sweep is None:
+    elif cooling_status is SweepStatus.MISSING:
         status = PhaseSegmentStatus.MISSING_COOLING_SWEEP
-    else:
+    elif heating_status is SweepStatus.MISSING:
         status = PhaseSegmentStatus.MISSING_HEATING_SWEEP
+    elif cooling_status is SweepStatus.TOO_SHORT and heating_status is SweepStatus.TOO_SHORT:
+        status = PhaseSegmentStatus.TOO_SHORT_BOTH_SWEEPS
+    elif cooling_status is SweepStatus.TOO_SHORT:
+        status = PhaseSegmentStatus.TOO_SHORT_COOLING_SWEEP
+    else:
+        status = PhaseSegmentStatus.TOO_SHORT_HEATING_SWEEP
+
     return PhaseSegment(
         phase=phase,
         cycle=cycle,
         groups=tuple(groups),
         cooling_sweep=cooling_sweep,
         heating_sweep=heating_sweep,
+        cooling_sweep_status=cooling_status,
+        heating_sweep_status=heating_status,
         diagnostic_status=status,
     )
-
 
 def _validate_labeled_annotation(
     group: TimestampGroup,
@@ -437,6 +486,7 @@ def segment_timestamp_groups(
             groups,
             threshold_c=threshold_c,
             tie_break_policy=tie_break_policy,
+            minimum_sweep_samples=DEFAULT_PREPROCESSING_SPEC.interpolation_min_points,
         )
         for phase, cycle, groups in blocks
     )
@@ -451,6 +501,7 @@ def segment_timestamp_groups(
 
 
 __all__ = [
+    "SweepStatus",
     "PhaseSegment",
     "PhaseSegmentStatus",
     "PhaseSegmentationError",
