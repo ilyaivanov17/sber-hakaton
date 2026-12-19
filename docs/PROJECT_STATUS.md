@@ -14,7 +14,8 @@
 - Cooling/heating имеют раздельные статусы `READY / TOO_SHORT / MISSING`; короткие 2–3 sample bounds остаются для диагностики и не считаются interpolation-ready. Eligibility threshold связан с `interpolation_min_points=4`.
 - Measurement gate требует ровно `purge → analyte → air`, один normalized Cycle, оба READY sweeps в каждом из трёх blocks.
 - `PreprocessingSpec` обновлён до schema v2, default tie-break `earliest` входит в fingerprint. Production gap cutoff остаётся явным параметром без default.
-- Regression tests добавлены/обновлены; пользователь подтвердил полный `tests\\torch_native` прогон **241/241 OK (5.982 s)** после синхронизации ветки до `8fcae1c` (20.12.2026). Пользователь также подтвердил успешный `py_compile` изменённых preprocessing source modules и P2.3 test modules (20.12.2026). Bounded full-data readiness differential audit ещё не выполнен; прежние P1 counts не относятся к новому gate.
+- Regression tests добавлены/обновлены; пользователь подтвердил полный `tests\\torch_native` прогон **241/241 OK (5.982 s)** после синхронизации P2.3-кода. Пользователь также подтвердил успешный `py_compile` изменённых preprocessing source modules и P2.3 test modules (20.12.2026).
+- **P2.3 bounded full-data readiness differential audit выполнен 20.12.2026:** все 6 021/6 021 accepted files и 2 876/2 876 manifest pairs оценены под baseline без practical gap cutoff и под шестью candidate multipliers; 0 file errors, 0 normalization rejects. Baseline без practical cutoff: 6 021 files / 2 876 pairs ready. Newly lost files/pairs: 1.5× — 2 593 / 1 443; 2× — 680 / 646; 3× — 24 / 23; 4× — 16 / 16; 5× — 13 / 13; 10× — 1 / 1. Подробный Pack × policy breakdown: [P2.3 gap-policy audit](PT004D_GAP_POLICY_AUDIT_2026-12-20.md). 10× остаётся diagnostic-only; production threshold не выбран.
 - No feature cache, training or inference. Остальные blockers P2.2/P2.4 и official preprocessing parity остаются open.
 
 ## Инженерное обновление PyTorch-only preprocessing (19.12.2026)
@@ -35,7 +36,7 @@
 - Неоднозначные `interpolation_domain`, `monotonicity_policy`, filter application/edge/short-series, sampling frequency/resampling, `compensation_direction`, missing-R feature policy, per-channel validity feature policy и feature-level integration of AMBIGUOUS points не получают production defaults. См. [PT-004 decision register](PT004_PREPROCESSING_DECISION_REGISTER.md). Raw→feature orchestration, real-data feature cache и preprocessing parity не готовы.
 - Следующий шаг: выполнить локальные `py_compile` и focused torch-native tests на commit с P2.3 synchronization, затем bounded differential readiness audit на существующих локальных raw CSV (сравнить прежний bounds-exist predicate с новым min-four + exact-three gate). Не строить cache и не обучать модель. После приёмки перейти к следующему отдельному unresolved preprocessing policy; см. [WORK_PLAN_PYTORCH_ONLY.md](WORK_PLAN_PYTORCH_ONLY.md).
 
-**Дата актуализации:** 19.12.2026
+**Дата актуализации:** 20.12.2026
 **Рабочая ветка эксперимента:** exp011-model-development; полный EXP-013 опубликован commit ce5d327.  
 **План этапов и текущая инженерная задача:** [WORK_PLAN_PYTORCH_ONLY.md](WORK_PLAN_PYTORCH_ONLY.md). Обновлять после каждой рабочей сессии; он является единственным источником текущего этапа PyTorch-only миграции.
 **Подробный промт для нового чата:** [CHATGPT_HANDOFF.md](CHATGPT_HANDOFF.md).  
