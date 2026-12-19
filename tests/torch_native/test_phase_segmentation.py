@@ -108,7 +108,11 @@ class TestPhaseSegmentation(unittest.TestCase):
         rows += _phase_rows(40000, "air", "1", BOTH_SWEEPS_TEMPS)
 
         grouped = self._normalize(rows)
-        result = segment_timestamp_groups(grouped, tie_break_policy="earliest")
+        result = segment_timestamp_groups(
+            grouped,
+            tie_break_policy="earliest",
+            max_timestamp_gap_ms=1000.0,
+        )
 
         self.assertEqual(result.segment_count, 4)
         self.assertEqual(
@@ -152,7 +156,11 @@ class TestPhaseSegmentation(unittest.TestCase):
         rows += _phase_rows(40000, "air", "1", BOTH_SWEEPS_TEMPS)
 
         grouped = self._normalize(rows)
-        result = segment_timestamp_groups(grouped, tie_break_policy="earliest")
+        result = segment_timestamp_groups(
+            grouped,
+            tie_break_policy="earliest",
+            max_timestamp_gap_ms=1000.0,
+        )
 
         self.assertEqual(result.segment_count, 4)
         self.assertEqual(
@@ -191,7 +199,11 @@ class TestPhaseSegmentation(unittest.TestCase):
         rows += _phase_rows(21000, "air", "1", BOTH_SWEEPS_TEMPS)
 
         grouped = self._normalize(rows)
-        result = segment_timestamp_groups(grouped, tie_break_policy="earliest")
+        result = segment_timestamp_groups(
+            grouped,
+            tie_break_policy="earliest",
+            max_timestamp_gap_ms=1000.0,
+        )
 
         self.assertEqual(result.group_count, grouped.group_count)
         self.assertEqual(result.groups, grouped.groups)
@@ -294,7 +306,11 @@ class TestPhaseSegmentation(unittest.TestCase):
             PhaseSegmentationError,
             "Unknown nonempty phase",
         ):
-            segment_timestamp_groups(grouped, tie_break_policy="earliest")
+            segment_timestamp_groups(
+                grouped,
+                tie_break_policy="earliest",
+                max_timestamp_gap_ms=1000.0,
+            )
 
     def test_labeled_without_cycle_becomes_ambiguous_at_normalization_boundary(self) -> None:
         rows = [
