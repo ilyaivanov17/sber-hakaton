@@ -182,7 +182,6 @@ class TimestampGroupNormalizationSummary:
     ambiguous_groups: int
     ambiguous_blank_plus_nonblank_groups: int
     ambiguous_conflicting_nonblank_groups: int
-    ambiguous_unknown_phase_groups: int
     labeled_unique_timestamp_groups: int
     labeled_duplicate_groups: int
     unlabeled_unique_timestamp_groups: int
@@ -194,6 +193,7 @@ class TimestampGroupNormalizationSummary:
     out_of_range_resistance_values: tuple[int, ...]
     timestamp_order_policy: str
     duplicate_timestamp_policy: str
+    ambiguous_unknown_phase_groups: int = 0
 
     @property
     def accounted_groups(self) -> int:
