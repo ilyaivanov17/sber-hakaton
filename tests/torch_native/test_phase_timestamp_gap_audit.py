@@ -9,7 +9,11 @@ from scripts.audit_phase_timestamp_gaps import (
     _serialize_aggregate,
     summarize_group_sequence,
 )
-from src.torch_native.preprocessing.normalization import normalize_timestamp_groups_csv
+from src.torch_native.preprocessing.normalization import (
+    ANNOTATION_DIAGNOSTIC_UNKNOWN_PHASE,
+    AnnotationStatus,
+    normalize_timestamp_groups_csv,
+)
 
 
 class TestPhaseTimestampGapAudit(unittest.TestCase):
@@ -77,7 +81,7 @@ class TestPhaseTimestampGapAudit(unittest.TestCase):
         self.assertEqual(purge["candidate_threshold_impact"]["200"]["segments_after_threshold"], 1)
 
 
-    def test_unknown_nonempty_phase_fails_closed(self) -> None:
+    def test_unknown_nonempty_phase_is_ambiguous_and_excluded_from_phase_intervals(self) -> None:
         csv_text = (
             "Timestamp,UserLabel,T_mean\n"
             '1000,"unknown_phase, cycle 1",200\n'
@@ -88,8 +92,22 @@ class TestPhaseTimestampGapAudit(unittest.TestCase):
             path.write_text(csv_text, encoding="utf-8")
             grouped = normalize_timestamp_groups_csv(path)
 
-        with self.assertRaisesRegex(ValueError, "Unknown nonempty phase"):
-            summarize_group_sequence(grouped.groups)
+        self.assertEqual(grouped.group_count, 2)
+        for group in grouped.groups:
+            self.assertEqual(group.annotation.status, AnnotationStatus.AMBIGUOUS)
+            self.assertIsNone(group.annotation.phase)
+            self.assertIsNone(group.annotation.cycle)
+            self.assertEqual(
+                group.annotation.diagnostic_reasons,
+                (ANNOTATION_DIAGNOSTIC_UNKNOWN_PHASE,),
+            )
+
+        summary = summarize_group_sequence(grouped.groups)
+        self.assertEqual(summary.group_count, 2)
+        self.assertEqual(summary.annotation_counts["AMBIGUOUS"], 2)
+        self.assertEqual(summary.annotation_counts["LABELED"], 0)
+        self.assertEqual(summary.intervals_by_phase, {})
+        self.assertEqual(summary.segments_by_phase, {})
 
 
 
