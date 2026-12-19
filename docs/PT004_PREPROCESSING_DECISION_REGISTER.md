@@ -47,12 +47,12 @@
 | 12 | UserLabel repair | **UNKNOWN** | strict_known_repairs не реализован; automatic label repair не выполняется |
 | 13 | Phase order | **DECIDED (project, observed data + config guard)** | purge→analyte→air, cycle=1; runtime guard implemented in `segment_timestamp_groups`; full 6 021 order guard passed; config исправлен; organizer semantics не подтверждена |
 | 14 | Channel-to-feature mapping | **PROVISIONAL** | fixed R1–R17 order and [36,100] + [2,17,100] mask sidecar documented; Pack subset and model integration not implemented |
-| 15 | Unknown nonempty UserLabel | **PARTIALLY DECIDED** | project policy: unknown nonempty phase → AMBIGUOUS/no phase/cycle + raw diagnostic; normalization implementation pending |
+| 15 | Unknown nonempty UserLabel | **DECIDED (project implementation)** | unknown nonempty phase → AMBIGUOUS/no phase/Cycle + raw diagnostic; implemented at normalization boundary and covered by P2.3 tests |
 | 16 | Process phase vs seven-class target | **DECIDED (project clarification)** | phase labels — роли сегментации; 7-class target — manifest `run_type` (Pack-scoped air + Analyte_1…6); маппинга phase→class нет |
 | 17 | Phase segmentation integration | **DECIDED (project + full-data diagnostic validation)** | continuous LABELED blocks, gap boundaries, phase/Cycle guards, cooling/heating sweeps and numeric-record retention; full-data segmentation audited on 6 021 accepted CSV |
 | 18 | Timestamp gap cutoff | **PROVISIONAL (diagnostic)** | 10× observed median cadence: 1 000 ms Pack_1–3, 500 ms Pack_4, 510 ms UNMAPPED; 6 020/6 021 files and 2 875/2 876 pairs ready; one severe Pack_4 A Analyte_6 record flagged; no production default |
 | 19 | Auxiliary/environmental model inputs | **PARTIALLY DECIDED** | Q10 разрешает BME688_H/T/P и другие environmental inputs; до интеграции нужны coverage/semantics/deployment audit и duplicate-Timestamp policy (BME688 differ в 2 650 653 duplicate groups) |
-| 20 | Phase/sweep selection contract | **PARTIALLY DECIDED** | earliest tie-break; strict 0.2 °C; ≥4 samples per directional sweep; exactly one purge→analyte→air chain in one Cycle; unknown phase fail-closed; code/tests pending |
+| 20 | Phase/sweep selection contract | **DECIDED (project implementation)** | earliest tie-break in PreprocessingSpec v2 fingerprint; strict 0.2 °C; ≥4 samples; exact purge→analyte→air one-Cycle gate; unknown phase fail-closed; full suite 245/245 user-confirmed |
 
 ---
 
@@ -335,7 +335,7 @@ UserLabel: identical **5 270 403** (15 572 all-blank + 5 254 831 same nonblank);
 
 ## 13. Phase order
 
-**Текущая реализация.** Legacy [src/preprocessing.py](../src/preprocessing.py) группирует по `(UserLabel, Cycle)` в порядке первого появления и использует первые 3 группы; его константа `PHASE_ORDER = ("air", "analyte", "purge")` не используется в коде и не изменялась. [configs/baseline_protocol.json](../configs/baseline_protocol.json) теперь содержит `segments_expected_in_order = ["purge", "analyte", "air"]`; добавлен regression guard `tests/torch_native/test_phase_order_contract.py`. В torch-native preprocessing grouped annotation contract канонизирует известные phase aliases; отдельного phase-order enforcement/segmentation stage ещё нет.
+**Текущая реализация.** Legacy [src/preprocessing.py](../src/preprocessing.py) группирует по `(UserLabel, Cycle)` в порядке первого появления и использует первые 3 группы; его константа `PHASE_ORDER = ("air", "analyte", "purge")` не используется в коде и не изменялась. [configs/baseline_protocol.json](../configs/baseline_protocol.json) теперь содержит `segments_expected_in_order = ["purge", "analyte", "air"]`; добавлен regression guard `tests/torch_native/test_phase_order_contract.py`. В первичном grouped-normalization audit отдельного phase-order/segmentation stage ещё не было; последующая P1/P2.3 реализация `segment_timestamp_groups` добавила continuous blocks и runtime order/Cycle guard (см. пп. 17 и 20).
 
 **Письменное описание.** Группировка по `(UserLabel, Cycle)` и порядку первого появления; описание называет первые три группы «циклами 1–3», что не совпадает с данными.
 
@@ -349,13 +349,13 @@ UserLabel: identical **5 270 403** (15 572 all-blank + 5 254 831 same nonblank);
 
 **Проверка consumers.** `segments_expected_in_order` не читается ни одним кодом/тестом; конфиг-потребители (`mox_prepare_manifest`, training/experiment scripts, `mox_exp008` для temperature range) используют другие ключи. `scripts/inspect_torch_normalized_csv.py` `EXPECTED_PHASES` — это presence set, а не chronology; legacy `PHASE_ORDER` не используется. Поэтому изменение значения конфигурации минимально и не меняет исполняемые consumers.
 
-**Возможные решения.** Проект выбрал: (a) опираться на наблюдаемый порядок и добавить guard; (b) канонизировать phase aliases в annotation contract; (d) исправить `baseline_protocol.json` и закрепить guard. Позиционный phase segmentation с runtime guard ещё не реализован; фазы для будущих transforms должны проверяться по canonical names, а не только по позиции.
+**Возможные решения.** Проект выбрал: (a) опираться на наблюдаемый порядок и добавить guard; (b) канонизировать phase aliases в annotation contract; (d) исправить `baseline_protocol.json` и закрепить guard. Последующее изменение: `segment_timestamp_groups` реализует named canonical phase blocks и runtime order/Cycle guard; phase-to-feature transforms всё равно должны адресовать фазы по имени, а не по позиции.
 
 **Научные последствия.** Неправильный порядок меняет вычитаемую фазу и знак признаков; при данных этого датасета есть риск только при изменении схемы/новых файлах, поэтому guard обязателен. Организаторская семантика `air/analyte/purge` в этом контексте не подтверждена отдельным документом.
 
-**Необходимый тест.** Synthetic файлы с альтернативными порядками и именами; проверить guard, маппинг ролей и compensation; реальные 6 021 файлов уже дают фактический порядок, но не laboratory reference. Реализован config regression guard и full 6 021 order validation; отдельный synthetic guard/reject для будущей phase segmentation ещё должен быть добавлен вместе с этим transforms слоем.
+**Необходимый тест.** Synthetic файлы с альтернативными порядками и именами; проверить guard, маппинг ролей и compensation; реальные 6 021 файлов уже дают фактический порядок, но не laboratory reference. Config regression guard, synthetic segmentation tests и full 6 021 phase-order validation выполнены; P2.3 дополнил их exact-three-block/min-four readiness tests.
 
-**Статус:** **DECIDED (project; observed data + config guard + full 6 021 order validation, 19.12.2026).** Это project contract для локальной реконструкции, не подтверждение organizer semantics; runtime phase-order guard в segmentation остаётся частью следующего слоя.
+**Статус:** **DECIDED (project; observed data + config guard + full 6 021 order validation, 19.12.2026).** Это project contract для локальной реконструкции, не подтверждение organizer phase semantics. Runtime phase-order guard уже реализован в `segment_timestamp_groups`; последующая readiness synchronization и тесты описаны в пп. 17 и 20.
 
 ---
 
@@ -440,25 +440,22 @@ UserLabel: identical **5 270 403** (15 572 all-blank + 5 254 831 same nonblank);
 
 ---
 
-## 20. Phase/sweep selection contract (P2.3, 19.12.2026)
+## 20. Phase/sweep selection contract (P2.3, engineering synchronization completed 20.12.2026)
 
 **Project decision set (not organizer confirmation).**
-- Canonical phases: `purge → analyte → air`; aliases are case-insensitive after trim and limited to the known English/Russian mappings already listed in normalization.
-- Unknown nonempty labels become `AMBIGUOUS`, with no phase/Cycle, preserved raw label and a diagnostic reason; normalizer change pending.
+- Canonical phases: `purge → analyte → air`; aliases are case-insensitive after trim and limited to known English/Russian mappings in normalization.
+- Unknown nonempty labels become `AMBIGUOUS`, with no phase/Cycle, preserved raw label and `UNKNOWN_PHASE_LABEL` reason; implemented at normalization boundary.
 - Timestamp groups stay chronological. Phase/Cycle change, `AMBIGUOUS`, `UNLABELED`, and timestamp gap `>` explicit cutoff split continuous blocks; never merge across a boundary.
-- Direction threshold remains strict: heating `ΔT > +0.2 °C`; cooling `ΔT < −0.2 °C`. Equal-to-threshold steps do not qualify. Chosen bounds include endpoints.
-- The longest contiguous run wins. Equal-length ties use the earliest start Timestamp for the primary path (`sweep_tie_break_policy="earliest"`). `latest` remains diagnostic/research-only.
-- Sweep detection and interpolation eligibility are separate. A qualifying 1-step candidate has 2 samples; a 2-step candidate has 3 samples. Cubic interpolation requires ≥4 distinct temperature samples, so runs shorter than 4 are `TOO_SHORT`, not ready. Preserve bounds and sample counts for diagnostics.
+- Direction threshold: heating `ΔT > +0.2 °C`; cooling `ΔT < −0.2 °C`. Equal-to-threshold steps do not qualify. Chosen bounds include endpoints.
+- The longest contiguous run wins. Equal-length ties use earliest start Timestamp (`sweep_tie_break_policy="earliest"`); this default is included in PreprocessingSpec schema v2 fingerprint. `latest` is diagnostic/research-only.
+- Sweep detection and interpolation eligibility are separate. Cubic interpolation requires ≥4 distinct temperature samples; shorter detected runs retain diagnostic bounds/status `TOO_SHORT`, and absent runs are `MISSING`.
 - One feature measurement must have exactly one continuous block each for purge/analyte/air, in this order, all carrying the same normalized Cycle; each block needs cooling and heating sweep with at least four samples.
 - Split-phase and multi-cycle measurements are retained in diagnostics but are not converted into primary features; no automatic first-cycle choice, merging or cross-cycle averaging.
+- `max_timestamp_gap_ms` remains an explicit argument with no production default; candidate 10× cadence is diagnostic-only.
 
-**Current code gaps.** `PreprocessingSpec.sweep_tie_break_policy` remains None; `_build_segment` treats any non-None sweep bounds as ready and lacks `TOO_SHORT`; `_canonical_phase` returns unknown labels unchanged and may let them become LABELED until segmentation fails. These are implementation gaps, not just documentation gaps.
+**Implementation and evidence.** P2.3 normalization/segmentation/spec synchronization and regression tests were published. User confirmed full `tests\\torch_native` suite **245/245 OK (9.591 s)** after the CLI import-path fix. Full-data readiness differential covered 6 021 accepted files and 2 876 pairs; exact-gap inspection covered all 24 affected files and 30 events, 0 mismatches, 0 file errors. See [gap-policy audit](PT004D_GAP_POLICY_AUDIT_2026-12-20.md) and [exact-gap report](PT004D_GAP_CASE_INSPECTION_2026-12-20.md).
 
-**Existing evidence/tests.** Current synthetic tests already cover threshold strictness, longest run, earliest/latest options, block boundaries, cycle changes, unknown LABELED-phase guard and numeric group preservation. They do not yet cover the required four-sample sweep eligibility or unknown-label conversion at the normalization boundary.
-
-**Required next implementation:** update normalization and segmentation statuses, synchronize the spec/fingerprint, add synthetic tests from [phase/sweep contract](PT004_PHASE_SWEEP_CONTRACT_2026-12-19.md), then run a bounded differential readiness-impact check. The previous P1 counts (6 020/6 021 files; 2 875/2 876 pairs) use the old predicate "both sweep bounds exist" and must not automatically be treated as counts under the new min-four rule.
-
-**Статус:** **PARTIALLY DECIDED (project semantic contract; code/tests pending)**. Organizer phase semantics and official preprocessing parity are not claimed.
+**Статус:** **DECIDED (project implementation and local verification).** Organizer phase semantics and official preprocessing parity are not claimed. The production Timestamp gap rule remains unresolved (see Q17 in [organizer follow-up](ORGANIZER_FOLLOWUP_QUESTIONS_2026-12-19.md)).
 
 ---
 
