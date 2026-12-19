@@ -1,5 +1,8 @@
 # ChatGPT handoff — Sber hackathon MOX
 
+**Последнее обновление P2.1 (19.12.2026):** organizer answers № 1–9 already captured; Q10 about BME688_H/T/P and environmental inputs is unanswered. Until explicit organizer response, keep the primary model input MOX R1–R17 plus chip-temperature profile only; treat this as a conservative project policy, not an organizer prohibition. Draft follow-up questions № 11–15 are in [ORGANIZER_FOLLOWUP_QUESTIONS_2026-12-19.md](ORGANIZER_FOLLOWUP_QUESTIONS_2026-12-19.md). P2.1 docs-only reconciliation completed; no preprocessing code, cache, or training changed.
+
+
 **Актуальность:** 19.12.2026 — P1 grouped phase segmentation and full-data gap validation closed; see [P1 closeout](P1_PHASE_SEGMENTATION_CLOSEOUT_2026-12-19.md).
 **Репозиторий:** ilyaivanov17/sber-hakaton  
 **Рабочая ветка:** exp011-model-development  

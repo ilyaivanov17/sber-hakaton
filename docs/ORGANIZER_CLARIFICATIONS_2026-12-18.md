@@ -15,6 +15,7 @@
 | 7 | Непарные записи | Непарные измерения можно использовать при обучении классификатора на одном сенсоре; для тестирования переносимости их использовать не следует из-за различий фоновых шумов. | Unpaired source records допустимы в source-only training. Unpaired target records исключить из primary paired transfer TEST. Для первого baseline можно использовать paired-only train/test, затем отдельно оценить добавление unpaired source-only TRAIN. |
 | 8 | Пустые каналы | Некоторые сенсоры могут иметь активное вещество не на всех дорожках; пустые каналы — нормальная ситуация. | Не требовать непустые R1–R17 для каждого Pack. Сохранять channel validity masks и проверять их корректно; не считать пустой канал ошибкой сам по себе. |
 | 9 | Split | Каждая команда самостоятельно выбирает разбиение. | Не заявлять, что команда использует единый официальный split. Протокол и seed должны быть задокументированы и воспроизводимы. |
+| 10 | Дополнительные входные признаки | **Ответ не получен.** Вопрос о BME688_H, BME688_T, BME688_P и других environmental parameters остался без ответа. | До явного ответа не включать auxiliary/environmental fields в primary feature contract, feature cache или fit/inference; основной кандидат остаётся на MOX R1–R17 и температурном профиле чипа. Это консервативное решение проекта, а не утверждение о запрете организаторов. |
 
 ## Технические решения команды
 
@@ -27,6 +28,8 @@
 
 ## Remaining uncertainties requiring follow-up
 
+- **Вопрос № 10 — без ответа:** допустимы ли BME688_H/T/P и иные environmental features, и гарантированы ли эти поля на обоих сенсорах во время реального inference? Точная формулировка и связанные вопросы: [follow-up questions](ORGANIZER_FOLLOWUP_QUESTIONS_2026-12-19.md).
+
 - Exact definition of the “four experiments” and the final aggregation formula for Balanced Accuracy.
 - Explicit approval of the current candidate exp-pair map for each Pack; the conference answer confirms synchronised test data in principle, not the concrete mapping exp150/151, exp161/165, exp167/168, exp171/172.
 - Exact label convention and physical interpretation for air measurements containing background impurities.
@@ -36,3 +39,8 @@
 ## Scope of current implementation update
 
 This clarification set changes the new PyTorch-native runtime from six to seven classes and creates a separate competition protocol config. Historical EXP-001–013, their six-class configs, caches and metrics remain historical and are not rewritten.
+
+
+## Статус вопроса № 10
+
+Вопрос об использовании дополнительных измерений окружающей среды не был отвечен на конференции 18.12.2026. До ответа primary model input ограничен предусмотренными MOX-сопротивлениями R1–R17 и температурным профилем чипа. BME688_H, BME688_T, BME688_P и иные auxiliary/environmental fields не добавляются в основной baseline, feature cache или preprocessing fingerprint. Возврат к этому решению возможен только после явного ответа организаторов и отдельной проверки того, что такие сигналы доступны на обоих сенсорах в целевом deployment-сценарии.

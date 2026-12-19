@@ -50,6 +50,7 @@
 | 16 | Process phase vs seven-class target | **DECIDED (project clarification)** | phase labels — роли сегментации; 7-class target — manifest `run_type` (Pack-scoped air + Analyte_1…6); маппинга phase→class нет |
 | 17 | Phase segmentation integration | **DECIDED (project + full-data diagnostic validation)** | continuous LABELED blocks, gap boundaries, phase/Cycle guards, cooling/heating sweeps and numeric-record retention; full-data segmentation audited on 6 021 accepted CSV |
 | 18 | Timestamp gap cutoff | **PROVISIONAL (diagnostic)** | 10× observed median cadence: 1 000 ms Pack_1–3, 500 ms Pack_4, 510 ms UNMAPPED; 6 020/6 021 files and 2 875/2 876 pairs ready; one severe Pack_4 A Analyte_6 record flagged; no production default |
+| 19 | Auxiliary/environmental model inputs | **UNKNOWN** | Q10 unanswered: BME688_H/T/P and other environmental fields not in primary feature contract pending organizer clarification |
 
 ---
 
@@ -429,9 +430,26 @@ UserLabel: identical **5 270 403** (15 572 all-blank + 5 254 831 same nonblank);
 
 **Статус.** **PROVISIONAL (diagnostic only).** Номинальная cadence взята из эмпирического timestamp audit, а не из утверждённой acquisition specification. Это не organizer-confirmed rule и не production default; max_timestamp_gap_ms остаётся обязательным явным аргументом и не добавлен в PreprocessingSpec default. До production use нужно подтвердить допустимые pause/gap semantics по аппаратной/организаторской спецификации.
 
+## 19. Дополнительные environmental signals как входные признаки
+
+**Вопрос организаторам (№ 10, 18.12.2026).** Допускается ли использование в качестве входных признаков показаний дополнительных датчиков, присутствующих в CSV, например `BME688_H`, `BME688_T`, `BME688_P`, а также других параметров окружающей среды? Или решение должно основываться исключительно на сопротивлениях MOX-сенсора и температурном профиле чипа?
+
+**Статус:** **UNKNOWN — ответ организаторов отсутствует.** Ответы на вопросы № 1–9 не разрешают этот вопрос.
+
+**Временная политика проекта (fail closed).**
+- Primary input остаётся основанным на MOX R1–R17 и температурном профиле чипа, как в реконструируемом baseline.
+- BME688_H/T/P и иные auxiliary/environmental fields не включаются в primary model inputs, preprocessing/cache schema или feature fingerprint.
+- Не считать наличие полей в CSV само по себе разрешением использовать их как признаки.
+- Даже при разрешении организаторов отдельно проверить, что признак доступен для обоих чипов в момент реального inference, имеет одинаковую семантику/единицы и не раскрывает target label или pairing metadata.
+- Возможный auxiliary-feature experiment должен быть отдельной, явно маркированной ablation и не заменять MOX-only zero-shot baseline.
+
+**Следующий шаг.** Получить явный ответ организаторов по вопросу № 10. До этого основной preprocessing и model input contract не расширять.
+
+---
+
 ## Открытые вопросы и следующий шаг
 
 - **Факты, которые уже можно считать установленными:** PT-004D counts/accounting; фактический порядок фаз purge → analyte → air, `cycle=1`, 3 phase groups во всех 6 021 файлах; 11 полностью пустых R-каналов; 5 551 файл с out-of-ADC warning; quantities duplicate Timestamp и их конфликтные характеристики — по отдельному audit-отчёту. Новый grouped numeric/annotation contract реализован, покрыт 16 synthetic tests и **полным 6 021-файловым validation 19.12.2026** (0 file errors, все expected counts, 10/10 guards, numeric checks, phase order всех файлов); config guard добавлен; raw numeric preservation audit — 0 mismatches на всех 13 855 216 группах. Ограниченный smoke 8 файлов — исторический промежуточный шаг. Per-sensor A/B accepted/missing denominators отсутствуют в предыдущих aggregate reports: их labeled/unlabeled totals — фактические результаты, shared-агрегаты совпали. **Phase segmentation integration (19.12.2026):** `segment_timestamp_groups` реализован, 10 synthetic tests, torch-native suite 229/229 OK; full-data segmentation audit выполнен в P1; see P1 closeout.
-- **Нельзя закрыть без решения/данных:** compensation direction; interpolation domain; monotonicity; filter application/edge/short-series; sampling frequency/resampling; missing-R/ADC feature handling; per-channel validity feature policy; UserLabel repair; unknown nonempty UserLabel fail-closed policy на normalization boundary (segmentation сейчас fail closed); `sweep_tie_break_policy`; семантика split-phase/нескольких cycle и downstream использование неполных sweep-групп; channel-to-feature mapping. Organizer parity семантики фаз и preprocessing не подтверждена.
+- **Нельзя закрыть без решения/данных:** compensation direction; interpolation domain; monotonicity; filter application/edge/short-series; sampling frequency/resampling; missing-R/ADC feature handling; per-channel validity feature policy; UserLabel repair; unknown nonempty UserLabel fail-closed policy на normalization boundary (segmentation сейчас fail closed); `sweep_tie_break_policy`; семантика split-phase/нескольких cycle и downstream использование неполных sweep-групп; channel-to-feature mapping; использование auxiliary/environmental fields (BME688_H/T/P и др., Q10 — ответ отсутствует). Organizer parity семантики фаз и preprocessing не подтверждена.
 - **Рекомендуемый порядок работы:** (1) full-data validation grouped API завершён; дальнейшие общие normalization audits не требуются; (2) phase segmentation на grouped contract реализована и покрыта synthetic tests; (3) следующий шаг — интегрировать полученные sweep bounds в filtering/interpolation/compensation только после фиксации их unresolved policies; (4) до расширения датасета закрыть unknown-label fail-closed policy на normalization boundary и unresolved feature policies; (5) версионированный feature cache и 7-class paired baseline — после этих решений.
 - Legacy [src/preprocessing.py](../src/preprocessing.py), EXP-001–013, старые NPZ/cache и отчёты не изменяются этим реестром.
