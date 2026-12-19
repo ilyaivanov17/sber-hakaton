@@ -14,8 +14,8 @@ from src.torch_native.preprocessing import normalize_timestamp_groups_csv, segme
 
 
 HEADER = "Timestamp,UserLabel,Chip_T0_C,Chip_T1_C,R1,R2\n"
-BOTH_SWEEPS = [10.0, 11.0, 12.0, 12.0, 11.0, 10.0]
-HEATING_ONLY = [10.0, 11.0, 12.0, 13.0, 14.0, 15.0]
+BOTH_SWEEPS = [10.0, 11.0, 12.0, 13.0, 12.0, 11.0, 10.0]
+HEATING_ONLY = [10.0, 11.0, 12.0, 13.0, 14.0, 15.0, 16.0]
 
 
 def _rows(
@@ -44,9 +44,9 @@ def _normalize(rows: list[tuple[int, str, float]]):
 
 class TestFeatureReadyGapPolicyAudit(unittest.TestCase):
     def _three_phases(self, *, purge_temperatures: list[float] = BOTH_SWEEPS):
-        rows = _rows([1000, 1100, 1200, 1600, 1700, 1800], "purge", purge_temperatures)
-        rows += _rows([10000 + index * 100 for index in range(6)], "analyte")
-        rows += _rows([20000 + index * 100 for index in range(6)], "air")
+        rows = _rows([1000, 1100, 1200, 1300, 1700, 1800, 1900], "purge", purge_temperatures)
+        rows += _rows([10000 + index * 100 for index in range(7)], "analyte")
+        rows += _rows([20000 + index * 100 for index in range(7)], "air")
         return _normalize(rows)
 
     def _segment(self, grouped, max_gap: float):
