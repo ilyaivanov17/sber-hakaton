@@ -105,12 +105,13 @@
 P2.3 phase/sweep code sync published; user-confirmed full `tests\\torch_native` suite **241/241 OK (5.982 s)** and separate `py_compile` successful (20.12.2026); full-data P2.3 readiness differential audit subsequently completed across 6 021 accepted files and 2 876 paired manifest rows with zero file errors or normalization rejects. Aggregate impact: 1.5× 2 593 files / 1 443 pairs lost; 2× 680 / 646; 3× 24 / 23; 4× 16 / 16; 5× 13 / 13; 10× 1 / 1. See `docs/PT004D_GAP_POLICY_AUDIT_2026-12-20.md`. Gap threshold remains unselected; no feature cache/training.
 
 СЛЕДУЮЩИЙ ПРИОРИТЕТ:
-1. Прочитать [PT-004 decision register](PT004_PREPROCESSING_DECISION_REGISTER.md) и утвердить/явно пометить UNKNOWN/PROVISIONAL решения; не выбирать значения по интуиции.
-2. Phase contract: 3 phase groups, `cycle=1`, порядок purge → analyte → air; config исправлен 19.12.2026, guard добавлен (выполнено; organizer semantics не подтверждена).
-3. Не строить feature cache до закрытия политик: compensation direction, interpolation domain, filter application/edge/short-series, monotonicity, sampling frequency/resampling, missing R/ADC, per-channel validity, duplicate Timestamp policy и UserLabel repair.
-4. После утверждения policies — версионированный raw→feature orchestrator/cache builder, затем ограниченный end-to-end smoke и только потом paired 7-class A→B/B→A baseline.
-5. В 7-class evaluation: source-only fit, target features только после fit, target labels только в evaluator; результаты Pack × direction раздельно; не публиковать pooled score без confirmed aggregation rule.
-6. Не менять `src/preprocessing.py`, старые NPZ/cache, EXP-001–013 и локальные untracked reports; не заявлять official preprocessing parity.
+1. Синхронизировать ветку и проверить новый read-only helper `scripts/inspect_feature_ready_gap_cases.py`: `py_compile`, три focused tests и full `tests\\torch_native` suite (ожидается 244 tests); затем запустить его на локальном inventory + P2.3 audit JSON. Скрипт проверяет точные Timestamp gaps и сверяет число gap splits по фазам с `added_segments_by_phase`; local run ещё pending.
+2. После получения exact-gap report проверить, совпадает ли число событий для каждой политики и фазы с full-data audit; при mismatch остановить gap-policy выводы и исследовать расхождение.
+3. Прочитать [PT-004 decision register](PT004_PREPROCESSING_DECISION_REGISTER.md) и закрывать/явно помечать UNKNOWN/PROVISIONAL решения без догадок. Phase contract: 3 phase groups, `cycle=1`, purge → analyte → air; config/guard выполнены, organizer semantics не подтверждена.
+4. Не строить feature cache до закрытия policies: gap cutoff, compensation direction, interpolation domain, filter application/edge/short-series, monotonicity, sampling frequency/resampling, missing R/ADC, per-channel validity, duplicate Timestamp policy и UserLabel repair.
+5. После утверждения policies — versioned raw→feature orchestrator/cache builder, limited end-to-end smoke, затем paired 7-class A→B/B→A baseline.
+6. В 7-class evaluation: source-only fit; target features только после fit; target labels только в evaluator; результаты Pack × direction раздельно; pooled score не публиковать без confirmed aggregation rule.
+7. Не менять `src/preprocessing.py`, старые NPZ/cache, EXP-001–013 и локальные untracked reports; не заявлять official preprocessing parity.
 ОТЧЁТ ПО КАЖДОМУ ЗАДАНИЮ:
 Сначала коротко сформулируй план, если задача многоэтапная. Затем выполняй работу текущего хода. По завершении сообщи, что проверено непосредственно, что основано только на документах/логах, какие ограничения остались и какой один следующий шаг приоритетен. Сохраняй документацию и Git history чистыми.
 ~~~
