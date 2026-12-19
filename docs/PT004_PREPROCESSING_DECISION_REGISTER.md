@@ -462,6 +462,36 @@ UserLabel: identical **5 270 403** (15 572 all-blank + 5 254 831 same nonblank);
 
 ---
 
+## 21. Full-data gap-policy differential audit under P2.3 (20.12.2026)
+
+**Проверка завершена.** После реализации exact-three-phase-block / same-Cycle / min-four-sample readiness contract запущен `scripts/audit_feature_ready_gap_policies.py` на полном raw CSV dataset. Сравнение использовало непосредственно `PhaseSegmentationResult.feature_ready` и baseline без практического Timestamp gap cutoff.
+
+**Coverage:** 6 040 inventory files; 6 021/6 021 accepted files evaluated; 5 752 accepted files mapped to manifest Pack/sensor and 269 UNMAPPED; 2 876/2 876 manifest pair rows evaluated under baseline and all six policies; 0 normalization rejects; 0 file errors. Baseline without practical time cutoff: 6 021/6 021 files and 2 876/2 876 pairs ready.
+
+**Newly ineligible compared with no-cutoff baseline:**
+
+| Policy | Files lost | Pairs lost | Pair retention |
+|---|---:|---:|---:|
+| 1.5× cadence | 2 593 | 1 443 | 49.8261% |
+| 2× cadence | 680 | 646 | 77.5382% |
+| 3× cadence | 24 | 23 | 99.2003% |
+| 4× cadence | 16 | 16 | 99.4437% |
+| 5× cadence | 13 | 13 | 99.5480% |
+| 10× cadence | 1 | 1 | 99.9652% |
+
+Pair losses are Pack-dependent: 1.5× loses all 793 Pack_1 pairs and all 643 Pack_4 pairs; 2× loses 438/793 Pack_1 and 207/643 Pack_4 pairs; 3× loses 1 Pack_1 and 22 Pack_4 pairs; 4× loses 16 Pack_4 pairs; 5× loses 13 Pack_4 pairs; 10× loses 1 Pack_4 pair. Packs 2 and 3 lose no pairs at 3× or above. Full ready counts, thresholds and coverage definitions are in [P2.3 gap-policy audit](PT004D_GAP_POLICY_AUDIT_2026-12-20.md).
+
+**Interpretation / decision.**
+- This run validates the P2.3 readiness implementation over all accepted raw CSV under explicitly parameterized cutoff scenarios.
+- 1.5× and 2× produce large, strongly Pack-dependent losses. Multipliers 3×–10× preserve at least 99.2% of baseline-ready pairs overall, but still remove different records, primarily in Pack_4.
+- **No production cutoff has been selected.** The 10× value remains provisional/diagnostic only; high retention is not evidence that the physical gap semantics are correct. `max_timestamp_gap_ms` remains an explicit input with no production default.
+- Before a policy decision, inspect the concrete affected measurements at 3×/4×/5×/10× and the actual phase/Cycle gap durations, then resolve acquisition-pause semantics with organizer/hardware documentation where needed.
+- No feature cache, training, inference, or target adaptation was performed. Official preprocessing parity is not claimed.
+
+**Verification evidence:** user-confirmed `tests\\torch_native` suite 241/241 OK (5.982 s) and `py_compile` successful for the P2.3 source/test modules before this read-only full-data audit.
+
+---
+
 ## Открытые вопросы и следующий шаг
 
 - **Факты, которые уже можно считать установленными:** PT-004D counts/accounting; фактический порядок фаз purge → analyte → air, `cycle=1`, 3 phase groups во всех 6 021 файлах; 11 полностью пустых R-каналов; 5 551 файл с out-of-ADC warning; quantities duplicate Timestamp и их конфликтные характеристики — по отдельному audit-отчёту. Новый grouped numeric/annotation contract реализован, покрыт 16 synthetic tests и **полным 6 021-файловым validation 19.12.2026** (0 file errors, все expected counts, 10/10 guards, numeric checks, phase order всех файлов); config guard добавлен; raw numeric preservation audit — 0 mismatches на всех 13 855 216 группах. Ограниченный smoke 8 файлов — исторический промежуточный шаг. Per-sensor A/B accepted/missing denominators отсутствуют в предыдущих aggregate reports: их labeled/unlabeled totals — фактические результаты, shared-агрегаты совпали. **Phase segmentation integration (19.12.2026):** `segment_timestamp_groups` реализован, 10 synthetic tests, torch-native suite 229/229 OK; full-data segmentation audit выполнен в P1; see P1 closeout.
