@@ -26,6 +26,7 @@ if str(REPO_ROOT) not in sys.path:
 
 from src.torch_native.preprocessing.normalization import (  # noqa: E402
     AnnotationStatus,
+    OBSERVED_PHASE_ORDER,
     TimestampGroup,
     normalize_timestamp_groups_csv,
 )
@@ -180,6 +181,8 @@ def summarize_group_sequence(groups: Iterable[TimestampGroup]) -> SequenceSummar
         phase, cycle = annotation.phase, annotation.cycle
         if phase is None or cycle is None:
             raise ValueError("LABELED annotation has no normalized phase/Cycle.")
+        if phase not in OBSERVED_PHASE_ORDER:
+            raise ValueError(f"Unknown nonempty phase label in LABELED annotation: {phase!r}.")
         key = (phase, str(cycle))
         result.labeled_groups_by_phase[phase] += 1
 
