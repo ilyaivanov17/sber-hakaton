@@ -34,7 +34,7 @@ class TestPhaseTimestampGapAudit(unittest.TestCase):
         summary = summarize_group_sequence(grouped.groups)
 
         self.assertEqual(summary.group_count, 9)
-        self.assertEqual(summary.annotation_counts["LABELED"], 8)
+        self.assertEqual(summary.annotation_counts["LABELED"], 7)
         self.assertEqual(summary.annotation_counts["UNLABELED"], 1)
         self.assertEqual(summary.annotation_counts["AMBIGUOUS"], 1)
 
