@@ -6,7 +6,7 @@
 
 ## Цель и метод
 
-После синхронизации P2.3 phase/sweep contract выполнен повторный bounded differential audit на всех accepted raw CSV. Использован `scripts/audit_feature_ready_gap_policies.py`; для каждого файла результат `PhaseSegmentationResult.feature_ready` взят непосредственно из проектной реализации, не пере реализован в audit script.
+После синхронизации P2.3 phase/sweep contract выполнен повторный bounded differential audit на всех accepted raw CSV. Использован `scripts/audit_feature_ready_gap_policies.py`; для каждого файла результат `PhaseSegmentationResult.feature_ready` взят непосредственно из проектной реализации, не переопределён в audit script.
 
 Сравнивались:
 - baseline без практического Timestamp gap cutoff (все остальные границы — phase, Cycle, AMBIGUOUS/UNLABELED — сохраняются);
