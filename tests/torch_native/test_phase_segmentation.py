@@ -416,6 +416,7 @@ class TestPhaseSegmentation(unittest.TestCase):
             0.0, 1.0, 2.0, 3.0, 4.0,
             3.0, 2.0, 1.0, 0.0,
             1.0, 2.0, 3.0, 4.0,
+            3.0, 2.0, 1.0, 0.0,
         ]
         grouped = self._normalize(
             _phase_rows(1000, "purge", "1", temperatures)
@@ -453,7 +454,7 @@ class TestPhaseSegmentation(unittest.TestCase):
         )
         self.assertEqual(
             latest.segments[0].cooling_sweep,
-            SweepBounds("cooling", 4, 9),
+            SweepBounds("cooling", 12, 17),
         )
         self.assertEqual(earliest.sweep_tie_break_policy, "earliest")
         self.assertEqual(latest.sweep_tie_break_policy, "latest")
