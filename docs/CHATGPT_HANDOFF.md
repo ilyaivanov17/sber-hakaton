@@ -1,6 +1,6 @@
 # ChatGPT handoff — Sber hackathon MOX
 
-**Последнее обновление P2.1 (19.12.2026):** organizer answers № 1–9 already captured; Q10 about BME688_H/T/P and environmental inputs is unanswered. Until explicit organizer response, keep the primary model input MOX R1–R17 plus chip-temperature profile only; treat this as a conservative project policy, not an organizer prohibition. Draft follow-up questions № 11–15 are in [ORGANIZER_FOLLOWUP_QUESTIONS_2026-12-19.md](ORGANIZER_FOLLOWUP_QUESTIONS_2026-12-19.md). P2.1 docs-only reconciliation completed; no preprocessing code, cache, or training changed.
+**Последнее обновление P2.2 (19.12.2026):** validity semantics are specified in [PT004_FEATURE_VALIDITY_SPEC_2026-12-19.md](PT004_FEATURE_VALIDITY_SPEC_2026-12-19.md): raw observed mask, ADC in-range mask, shared temperature-support mask and per-channel feature-usable sidecar `[2,17,100]`. `X [36,100]` remains unchanged; the sidecar must accompany it in a mask-aware model path. Missing/invalid fill, out-of-range clip/reject and model/cache integration are still unresolved. Empty channels must not drop a measurement or shift R1–R17 ordering. P2.1 organizer Q10 remains unanswered; see follow-up questions. Documentation-only; no preprocessing code/cache/training changed.
 
 
 **Актуальность:** 19.12.2026 — P1 grouped phase segmentation and full-data gap validation closed; see [P1 closeout](P1_PHASE_SEGMENTATION_CLOSEOUT_2026-12-19.md).

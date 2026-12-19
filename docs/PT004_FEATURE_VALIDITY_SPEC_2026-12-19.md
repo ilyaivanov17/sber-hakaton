@@ -1,0 +1,162 @@
+# PT-004 — спецификация validity masks и пустых MOX-каналов
+
+**Дата:** 19.12.2026  
+**Этап:** P2.2 — feature-level missing/validity contract  
+**Статус:** семантика масок зафиксирована как проектный контракт; реализация, правила fill/clip и model-side mask consumption ещё не готовы.  
+**Связанные документы:** [decision register](PT004_PREPROCESSING_DECISION_REGISTER.md), [organizer clarifications](ORGANIZER_CLARIFICATIONS_2026-12-18.md), [competition mission](COMPETITION_MISSION.md).
+
+## 1. Зачем разделяются маски
+
+Одна булева маска не может одновременно отвечать на три разных вопроса:
+
+1. Было ли для канала прочитано конечное числовое сопротивление?
+2. Попало ли это сопротивление в допустимый ADC-диапазон?
+3. Можно ли использовать конкретное значение канала на конкретной точке конечной температурной сетки после segmentation, interpolation и compensation?
+
+В документах и коде эти понятия ранее назывались общим словом «validity». Ниже каждому уровню назначена собственная семантика. Маски не являются target labels и не должны зависеть от класса измерения.
+
+## 2. Канонический порядок и размерности
+
+- Канонический набор сенсорных каналов: `R1, R2, …, R17`.
+- Порядок channel index неизменен во всех stages и одинаков для sensor A и sensor B.
+- Число температурных grid points: 100.
+- Направления sweep: cooling и heating.
+- В текущем feature tensor сохраняется документированный layout `X: float32 [36, 100]`: 17 signal rows + одна общая temperature-support mask row для cooling, затем 17 signal rows + одна такая же mask row для heating.
+- Отдельная поканальная маска конечных признаков имеет размер `M_feature: bool [2, 17, 100]`, где оси — (cooling/heating, R-channel, temperature grid).
+- Маски на raw timestamp-level имеют размер `[N, 17]`, где N — число unique Timestamp groups конкретного measurement.
+
+## 3. Уровень raw resistance: три независимых понятия
+
+### 3.1. Observed numeric mask
+
+`M_observed[n,c]` истинна тогда и только тогда, когда parser получил конечное числовое значение сопротивления для timestamp n и канала c.
+
+- Включает конечные числовые значения как внутри, так и вне ADC-диапазона.
+- Не включает отсутствующее поле/пустой token и значения, которые не удалось разобрать в конечное число.
+- Не заменяет `ResistanceStatus`: состояния MISSING и INVALID должны оставаться различимыми.
+- В текущем `NumericTimestampRecord` отдельного поля observed mask нет; оно может быть выведено из `resistance_ohm is not None` или статуса VALID/BELOW_ADC_MIN/ABOVE_ADC_MAX.
+
+### 3.2. ADC in-range mask
+
+`M_adc[n,c]` истинна только при конечном числовом сопротивлении в закрытом диапазоне:
+
+`1.0 Ω ≤ R[n,c] ≤ 10,400,000.0 Ω`.
+
+Это ровно семантика текущего `resistance_valid_mask`: она означает **ADC in-range**, а не общую пригодность признака. Значения на обеих границах диапазона считаются in-range.
+
+### 3.3. Out-of-range diagnostic mask и status
+
+`M_out_of_range = M_observed AND NOT M_adc`.
+
+Маска помечает конечные значения ниже ADC minimum или выше ADC maximum. Исходное числовое значение сохраняется до применения явно выбранной feature policy.
+
+`ResistanceStatus` остаётся источником различения:
+- `VALID` — конечное значение внутри диапазона;
+- `MISSING` — отсутствует значение или используется один из зарегистрированных missing tokens;
+- `INVALID` — непарсящееся или не конечное числовое значение;
+- `BELOW_ADC_MIN` — конечное значение ниже нижней границы;
+- `ABOVE_ADC_MAX` — конечное значение выше верхней границы.
+
+Observed mask не следует определять как «CSV cell не пустая»: текстовый мусор не является числовым наблюдением. Статус INVALID сохраняет причину, по которой непустая ячейка не стала observed numeric value.
+
+## 4. Уровень температурной сетки: общая и поканальная маски
+
+### 4.1. Shared temperature-support mask
+
+`M_temperature[d,j]` — общая маска покрытия температурной сетки для направления sweep d и grid index j.
+
+- Размер: `[2, 100]`.
+- В текущем `[36,100]` tensor это строки 17 и 35 (с нулевой индексацией: 17 и 35).
+- Для compensated block она формируется пересечением температурного покрытия всех трёх фазовых curves, участвующих в компенсации.
+- Она зависит от температурной поддержки сегментов, а не от наличия конкретного R-канала.
+- Её нельзя трактовать как утверждение, что все 17 сопротивлений валидны в данной точке.
+
+Это уточняет уже реализованный смысл `features.py`: маска `CompensatedBlock.mask` — общая маска пересечения переданных phase/sweep masks.
+
+### 4.2. Per-channel feature-usable mask
+
+`M_feature[d,c,j]` отвечает на отдельный вопрос: пригоден ли компенсированный сигнал канала c для направления d на температурной точке j.
+
+Маска истинна только если одновременно выполнены условия:
+
+1. Точка входит в общую `M_temperature[d,j]`.
+2. Для каждого из трёх phase inputs, участвующих в compensation, канал имеет достаточную поддержку из принятых числовых измерений.
+3. После применения явно выбранных ADC, missing/invalid и monotonicity policies для каждой phase curve остаётся не менее `interpolation_min_points` разных температурных точек; текущая документированная величина — 4.
+4. Целевая температура находится внутри фактически поддержанного интервала данной channel/phase curve; экстраполяция за границу не считается usable.
+5. Интерполяция и итоговая компенсация дают конечное числовое значение.
+
+Иными словами, для каждого канала и grid point итоговая поканальная маска — пересечение поддержки канала во всех фазовых кривых, участвующих в компенсации, и общей temperature-support mask.
+
+Missing/invalid запись в одной точке не делает автоматически непригодным всё измерение или весь канал: оставшиеся точки могут обеспечить достаточную поддержку. Если поддержки недостаточно, соответствующие grid points получают `false`. Полностью отсутствующий канал имеет `false` по всей своей поканальной маске.
+
+**Зависимость от открытых policies:** конкретное решение о том, допустимо ли клиповать out-of-range значение перед использованием или исключать его, остаётся отдельной политикой пункта 9 decision register. `M_feature` вычисляется по фактически принятому и fingerprinted правилу; маска не должна скрывать, было ли значение clipped. Правило interpolation domain и monotonicity также должно быть заполнено до генерации production mask.
+
+## 5. Пустые каналы и сохранение измерения
+
+Организаторы подтвердили, что пустые каналы нормальны, если чувствительное вещество нанесено не на все дорожки. Следствия проекта:
+
+- Отсутствие одного или нескольких R-каналов само по себе **не является причиной отбросить measurement**.
+- Полностью пустой канал сохраняет свою позицию в каноническом порядке R1–R17; его `M_observed`, `M_adc` и `M_feature` будут all-false для соответствующего набора данных.
+- Частично пустой канал обрабатывается поканально; валидность других каналов не меняет.
+- Нельзя заполнять отсутствующие каналы нулевым сопротивлением, копировать соседний канал или восстанавливать значения из другого сенсора.
+- Нельзя автоматически сдвигать номера каналов, чтобы уплотнить список активных дорожек.
+- Любой будущий Pack-specific subset должен быть заранее задан в versioned config, содержать одинаковые channel IDs и порядок для A/B и быть закреплён до evaluation. Нельзя выбирать разные каналы для A и B или подбирать список по target TEST performance/statistics.
+
+### Наблюдения из dataset audit
+
+В полном аудите:
+- 11 каналов `R3–R10` и `R13–R15` полностью пусты во всех принятых CSV;
+- активность каналов различается по Pack; ранее зафиксированные кандидаты по наблюдаемым данным: Pack_1 — R1, R2, R11, R12, R16, R17; Pack_2/3 — R1, R2, R11, R12; Pack_4 — R1, R2;
+- все 13,855,216 numeric timestamp groups имеют хотя бы один missing R-cell; всего missing R-cells — 200,027,089;
+- 3,279,804 groups имеют хотя бы один out-of-range value; out-of-range R-cells — 4,869,891.
+
+Эти списки — описание наблюдаемой доступности в текущем dataset audit, **не** утверждённая карта активных каналов отдельно для каждого сенсора и не готовый channel-selection config. Перед выбором subset требуется подтвердить channel identity/availability A↔B без подбора по target measurements.
+
+## 6. Как маски должны сопровождать feature tensor
+
+Проект сохраняет два различных представления:
+
+**Совместимый signal tensor**
+- `X: float32 [36,100]` остаётся в существующем порядке и с двумя shared temperature-support rows.
+- Shared mask rows 17 и 35 не переопределяются как per-channel validity.
+
+**Поканальная mask sidecar**
+- `M_feature: bool [2,17,100]` хранится рядом с X в feature record/cache.
+- Эта маска обязательна для audit и должна быть доступна model input path; текущий model/training API пока не принимает её.
+- Если `M_feature[d,c,j] = false`, signal value в соответствующей позиции X должен иметь детерминированный finite sentinel (предлагаемый форматный sentinel — 0.0), а истинное значение sentinel определяется только вместе с маской. Ноль не считается измерением нулевого сопротивления или нулевой проводимости.
+- Модель должна получать маску отдельно от X либо использовать эквивалентный mask-aware input operation. Нельзя считать, что одна shared row в X сообщает поканальные пропуски.
+
+**Важно:** это проектное предложение интерфейса feature record, не уже реализованный cache contract. Оно требует отдельного обновления `PreprocessingSpec`, feature assembler, tensor contracts, cache schema и PyTorch model/training API. До реализации и тестирования этой пары `(X, M_feature)` feature cache не создавать.
+
+## 7. Что остаётся UNKNOWN
+
+Эта спецификация не выбирает за организаторов/первичный pipeline:
+- fill/imputation policy для MISSING и INVALID;
+- clip vs reject/exclude policy для finite out-of-range resistance;
+- interpolation domain (resistance или conductance) и monotonicity policy;
+- exact handling of a channel that has fewer than four valid points;
+- окончательное правило выбора Pack-specific channel subset и подтверждение одинаковой физической карты A/B;
+- способ потребления `M_feature` конкретной моделью и финальную совместимость с конкурсным input contract.
+
+Пока эти значения не зафиксированы в versioned `PreprocessingSpec` и cache identity, production preprocessing остаётся non-executable. Нельзя создавать feature cache или запускать 7-class training на основе неявного fill.
+
+## 8. Required tests before implementation acceptance
+
+1. Полностью пустой канал: три raw masks all-false, feature mask all-false; measurement остаётся в numeric inventory.
+2. Частично пропущенный канал: missing points не сдвигают channel index; другие каналы не затрагиваются.
+3. INVALID token и MISSING token имеют разные statuses, но оба не являются observed finite numeric values.
+4. Finite values ниже/выше ADC limits: observed=true, ADC-in-range=false, out-of-range=true; raw numbers не теряются.
+5. Значения ровно 1.0 Ω и 10,400,000.0 Ω считаются in-range.
+6. Точка за пределом temperature support: shared mask=false и feature mask=false, без extrapolation.
+7. Не менее четырёх допустимых distinct-temperature points: interpolation eligibility проверяется; меньше четырёх — false/error согласно отдельно выбранной short-support policy.
+8. Channel with support in only one/two of three compensation phase curves: compensated feature mask false для этого канала.
+9. Один общий temperature mask и разные channel masks: проверить, что форма X остаётся [36,100], sidecar имеет [2,17,100] и маски не подменяют друг друга.
+10. A/B channel order equality, no target-statistic-based channel selection, no cross-sensor imputation.
+11. Все emitted numeric values finite; masked-out placeholders детерминированы и согласованы с sidecar.
+12. Feature fingerprint меняется при изменении любой mask/fill/channel-selection policy.
+
+## 9. Граница готовности P2.2
+
+**Документационная часть P2.2:** зафиксированы определения observed, ADC in-range, out-of-range, shared temperature-support и per-channel feature-usable masks; определено поведение пустых каналов и требование к одинаковому A/B channel order.
+
+**Инженерная часть P2.2 ещё не завершена:** остаются fill/clip decisions, model-side consumption и соответствующие реализации/тесты. Эта спецификация сама по себе не разрешает создание cache и не подтверждает official preprocessing parity.

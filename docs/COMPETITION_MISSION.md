@@ -123,6 +123,18 @@ AI agent обязан различать:
 
 ## 5. Grouped normalization и annotation status
 
+### 5.1. Validity masks и пустые каналы (P2.2)
+
+Маски имеют разные уровни и не взаимозаменяемы:
+- raw `observed` — конечное numeric R присутствует, включая finite out-of-range;
+- raw `ADC in-range` — R попадает в закрытый диапазон [1, 10 400 000] Ω;
+- `temperature-support` — общая температурная поддержка sweep/phase и две mask rows в `[36,100]`;
+- `feature-usable` — поканальная пригодность каждой grid point, отдельный sidecar `bool[2,17,100]`.
+
+Пустой канал не отбрасывает measurement и не сдвигает canonical R1–R17 order. Shared temperature mask не подменяет per-channel feature mask. Sidecar должна сопровождать `[36,100]` tensor и быть доступна mask-aware model path. Формальная спецификация: [PT004_FEATURE_VALIDITY_SPEC_2026-12-19.md](PT004_FEATURE_VALIDITY_SPEC_2026-12-19.md). Missing/invalid fill, out-of-range clip/reject и model-side integration остаются blockers; cache не создавать до их решения.
+
+## 5. Grouped normalization и annotation status
+
 Numeric records и phase annotations хранятся раздельно. Разрешённые статусы:
 - `LABELED` — признанная phase и корректный cycle;
 - `UNLABELED` — phase label отсутствует;

@@ -8,6 +8,7 @@
 
 - **UNKNOWN** — решение не принято; в production/default путь такой параметр не допускается (fail-closed).
 - **PROVISIONAL** — есть реализованная реконструкция или временный выбор, но organizer parity и/или формальное решение проекта отсутствуют.
+- **PARTIALLY DECIDED** — семантические различия и контракт масок зафиксированы, но feature-value handling, model interface или реализация остаются открытыми.
 - **DECIDED** — решение проекта зафиксировано в коде/документе и подкреплено проверкой; **это не означает** подтверждение организаторами, если нет отдельного письменного основания.
 
 Фактические наблюдения PT-004D могут иметь статус **DECIDED как факт данных** (например, наблюдаемый порядок фаз). Это не то же самое, что утверждённый organizer contract.
@@ -39,13 +40,13 @@
 | 5 | Filter edge policy | **UNKNOWN** | steady-state/zero-state/reflect_pad |
 | 6 | Short-series policy | **UNKNOWN** | reject vs skip |
 | 7 | Sampling frequency / resampling | **UNKNOWN** | fs=40 в описании; фактический cadence требует решения |
-| 8 | Missing R channels | **UNKNOWN** | grouped numeric layer сохраняет None/status; full run: 13 855 216/13 855 216 групп имеют ≥1 missing R; feature-fill policy не решён |
-| 9 | ADC out-of-range values | **PROVISIONAL** | grouped numeric layer сохраняет raw value + diagnostic mask; full run: 3 279 804 группы с ≥1 out-of-range; clip policy не решён |
-| 10 | Per-channel validity masks | **UNKNOWN** | full run: 0 mask mismatches; observed / ADC in-range / feature-usable разграничены; feature-level policy не решена |
+| 8 | Missing R channels / feature fill | **UNKNOWN** | raw missing/invalid states preserved; no fill/imputation policy selected |
+| 9 | ADC out-of-range values | **PROVISIONAL** | raw value + out-of-range diagnostic preserved; clip vs reject/exclude policy unresolved |
+| 10 | Validity masks | **PARTIALLY DECIDED** | observed, ADC in-range, shared temperature-support and per-channel feature-usable semantics documented; feature fill/model consumption not implemented |
 | 11 | Duplicate Timestamp policy | **DECIDED (project contract)** | numeric один record на unique Timestamp + LABELED/UNLABELED/AMBIGUOUS; AMBIGUOUS без phase; legacy API сохранён; full 6 021 validation passed |
 | 12 | UserLabel repair | **UNKNOWN** | strict_known_repairs не реализован; automatic label repair не выполняется |
 | 13 | Phase order | **DECIDED (project, observed data + config guard)** | purge→analyte→air, cycle=1; runtime guard implemented in `segment_timestamp_groups`; full 6 021 order guard passed; config исправлен; organizer semantics не подтверждена |
-| 14 | Channel-to-feature mapping | **PROVISIONAL** | 17 каналов × 2 блока + shared masks; empty-channel semantics открыты |
+| 14 | Channel-to-feature mapping | **PROVISIONAL** | fixed R1–R17 order and [36,100] + [2,17,100] mask sidecar documented; Pack subset and model integration not implemented |
 | 15 | Unknown nonempty UserLabel | **UNKNOWN/PROVISIONAL** | в 6 021 файлах unknown labels = 0; normalization fallback сохраняет raw string; segmentation fail-closed (`PhaseSegmentationError`) на unknown phase в LABELED; policy на normalization boundary не утверждена |
 | 16 | Process phase vs seven-class target | **DECIDED (project clarification)** | phase labels — роли сегментации; 7-class target — manifest `run_type` (Pack-scoped air + Analyte_1…6); маппинга phase→class нет |
 | 17 | Phase segmentation integration | **DECIDED (project + full-data diagnostic validation)** | continuous LABELED blocks, gap boundaries, phase/Cycle guards, cooling/heating sweeps and numeric-record retention; full-data segmentation audited on 6 021 accepted CSV |
@@ -252,30 +253,30 @@ Default отсутствует; `PreprocessingSpec.interpolation_domain = None` 
 
 ---
 
-## 10. Per-channel validity masks
+## 10. Validity masks и пустые R-каналы
 
-**Текущая реализация.** Feature contract [contracts.py](../src/torch_native/contracts.py) — 34 signal rows и 2 mask rows (17 и 35); [features.py](../src/torch_native/preprocessing/features.py) создаёт одну общую temperature mask на блок через пересечение трёх сегментов. `PreprocessingSpec.channel_validity_policy` допускает только `shared_temperature_mask` и по умолчанию `None`. Legacy использует общие masks и ADC_MAX fill для missing.
+**Текущая реализация.** `NumericTimestampRecord` хранит 17 сопротивлений, `ResistanceStatus`, `resistance_valid_mask` и `resistance_out_of_range_mask`. Отдельного observed mask нет, но он выводим из value/status. `features.py` формирует одну общую маску по температурному покрытию трёх фаз и использует её как mask row в каждой из двух feature blocks. Текущий `PreprocessingSpec.channel_validity_policy` допускает только `shared_temperature_mask`; поканальный feature mask и его model consumption ещё не реализованы.
 
-**Ответ organizers.** Пустые каналы допустимы; [ORGANIZER_CLARIFICATIONS_2026-12-18.md](ORGANIZER_CLARIFICATIONS_2026-12-18.md) требует сохранять validity masks и не отбрасывать measurement только из-за пустого канала. Точная семантика не подтверждена.
+**Ответ организаторов.** Пустые каналы допустимы, если чувствительное вещество не нанесено на все дорожки. Команда может выбрать каналы, но одинаковые IDs должны использоваться на первом и втором чипе. Это не означает, что можно автоматически отбрасывать measurement или подменять отсутствующий канал другим.
 
-**Известные данные.** PT-004D: R3–R10 и R13–R15 полностью пусты во всех 6 021 файлах; активность по Pack различается (Pack_1: R1, R2, R11, R12, R16, R17; Pack_2/3: R1, R2, R11, R12; Pack_4: R1, R2). Активные каналы частично заполнены.
+**Данные.** В полном аудите 11 каналов R3–R10 и R13–R15 полностью пусты во всех принятых CSV. Наблюдаемые кандидаты активных каналов различаются по Pack: Pack_1 — R1/R2/R11/R12/R16/R17; Pack_2/3 — R1/R2/R11/R12; Pack_4 — R1/R2. Это не является подтверждённой sensor-specific A/B map. Все 13 855 216 groups имеют как минимум один missing R; всего 200 027 089 missing cells. 3 279 804 groups содержат out-of-range value; таких cells — 4 869 891.
 
-**Новый numeric contract (19.12.2026).** Для каждого R-канала доступны value, status, `resistance_valid_mask` и `resistance_out_of_range_mask`. Это сохраняет информацию для будущих per-channel masks, но feature-level mask policy не решена.
+**Зафиксированная семантика масок (P2.2).**
+- `M_observed[N,17]`: true для конечного распарсенного numeric R, включая finite out-of-range; false для MISSING/INVALID. Сейчас выводится из `resistance_ohm is not None`; отдельное поле не хранится.
+- `M_adc[N,17]`: true только для finite R в закрытом диапазоне [1, 10 400 000] Ω. Это текущий `resistance_valid_mask`; имя не следует трактовать как generic feature-valid.
+- `M_out_of_range = M_observed AND NOT M_adc`; текущий `resistance_out_of_range_mask` сохраняет эту диагностику.
+- `M_temperature[2,100]`: общая temperature-support mask, записывается в rows 17 и 35 существующего `[36,100]` tensor. Она отражает пересечение температурного покрытия трёх curves в compensation, не валидность 17 каналов.
+- `M_feature[2,17,100]`: отдельная поканальная маска; true только при достаточной channel/phase support, температуре внутри интервала без extrapolation и конечном результате всех операций, после явных ADC/missing/monotonicity policies. Документированный минимум cubic support — четыре distinct-temperature points. Для compensation пересекается поканальная поддержка всех трёх phase inputs.
 
-**Mask semantics (уточнение 19.12.2026 после full-data validation).**
-- **Observed/parsed numeric:** доступность наблюдения — `resistance_ohm is not None`; это эквивалентно статусам `VALID`, `BELOW_ADC_MIN`, `ABOVE_ADC_MAX`. `MISSING`/`INVALID` дают `None`. Отдельной сохранённой observed-маски нет; она производна от value/status.
-- **ADC in-range:** `resistance_valid_mask[i]` истинна только для `VALID`, то есть finite numeric value внутри `[1, 10 400 000]` Ом. Это **ADC in-range mask**, а не итоговая feature-usable маска.
-- **Out-of-range diagnostic:** `resistance_out_of_range_mask[i]` истинна для `BELOW_ADC_MIN`/`ABOVE_ADC_MAX`; исходное numeric value сохраняется.
-- **Feature-usable:** **не определено**. ADC in-range mask нельзя подменять feature-usable mask; будущая policy должна явно описать объединение temperature/phase validity, missing/invalid/out-of-range, absent/empty каналов и per-channel решения. Feature-fill policy также не решён.
-- Full run: 0 mask mismatches на 235 538 672 R-ячейках.
+**Пустые каналы.** Measurement сохраняется; channel index не сдвигается; all-empty channel имеет all-false masks. Частичные missing values влияют только на соответствующий channel support. Никаких cross-sensor fills и копирования соседних каналов. Canonical order R1–R17 сохраняется. Возможный Pack-specific subset должен быть static/versioned и одинаковым по channel IDs/order для A/B; нельзя подбирать его по target TEST статистикам.
 
-**Возможные решения.** (a) shared temperature mask + ADC_MAX fill (legacy); (b) per-channel validity masks; (c) per-Pack active-channel mapping; (d) mask в loss без изменения shape; (e) комбинация temperature mask и channel mask.
+**Feature record.** Сохранить `X float32[36,100]` и две общие mask rows без изменения layout. Отдельно хранить `M_feature bool[2,17,100]` как sidecar и передавать её в mask-aware model path. Для false cells предусмотрен конечный zero sentinel в X, но только вместе с false mask; он не трактуется как реальное измерение. Реализация sidecar/model interface ещё не добавлена. До согласования ADC fill/clip policy и model-side mask consumption cache не создавать.
 
-**Научные последствия.** Per-channel masks меняют смысл входа модели (36×100) и требуют изменения нормализации/модели; shared mask сохраняет layout, но пустые каналы превращаются в near-constant сигнал. Ответ организаторов про пустые каналы должен учитываться явно.
+Подробная формальная спецификация, размерности, edge cases и test matrix: [PT004 feature validity specification](PT004_FEATURE_VALIDITY_SPEC_2026-12-19.md).
 
-**Необходимый тест.** Synthetic пустые/частичные каналы; проверить сериализацию, masks, нормализацию и отсутствие отбрасывания всего measurement; отдельный тест per-Pack mapping.
+**Остаётся UNKNOWN:** fill/imputation для MISSING/INVALID; clip vs reject для out-of-range; конкретная Pack-specific channel list и подтверждение A/B physical mapping; модельное использование sidecar и необходимые versioned `PreprocessingSpec` поля. Это проектное описание, не organizer-confirmed preprocessing parity.
 
-**Статус:** **UNKNOWN**.
+**Статус:** **PARTIALLY DECIDED (project semantic contract; implementation pending)**.
 
 ---
 
@@ -359,11 +360,11 @@ UserLabel: identical **5 270 403** (15 572 all-blank + 5 254 831 same nonblank);
 
 ## 14. Channel-to-feature mapping
 
-**Текущая реализация.** [contracts.py](../src/torch_native/contracts.py): вход `[36, 100]`; cooling rows 0–16 (+ mask 17), heating rows 18–34 (+ mask 35); flatten to 3600 в [model.py](../src/torch_native/model.py). [features.py](../src/torch_native/preprocessing/features.py) собирает через `CompensatedBlock` и shared masks. Per-channel mapping в новом orchestration не реализован.
+**Текущая реализация.** [contracts.py](../src/torch_native/contracts.py): `X [36,100]`; cooling rows 0–16 (+ shared temperature mask 17), heating rows 18–34 (+ shared temperature mask 35); flatten to 3600 в [model.py](../src/torch_native/model.py). `features.py` собирает shared temperature masks. По P2.2 отдельно специфицирована `M_feature [2,17,100]` sidecar; cache/model integration пока отсутствует. Подробности — [validity spec](PT004_FEATURE_VALIDITY_SPEC_2026-12-19.md).
 
 **Письменное описание.** 17 каналов R1–R17, две группы cooling/heating, общие mask rows, форма `(36, 100)`.
 
-**Противоречия.** Описание layout согласуется с legacy, но `empty channel` semantics и per-channel validity не определены; organizer говорит, что пустые каналы допустимы. Legacy заполняет отсутствующие R через ADC_MAX и сохраняет 17-канальный layout; torch-native примитивы требуют явного выбора.
+**Уточнение P2.2.** Empty channel не означает drop measurement. Маска в rows 17/35 — только общая temperature support; per-channel feature usability должна храниться отдельно как `[2,17,100]`. Значения для masked cells и способ передачи sidecar в модель должны быть согласованы до cache.
 
 **Известные данные.** PT-004D: 11 полностью пустых R-каналов (R3–R10, R13–R15); активные каналы по Pack различаются: Pack_1 — R1, R2, R11, R12, R16, R17; Pack_2/3 — R1, R2, R11, R12; Pack_4 — R1, R2. Частично заполненные активные каналы тоже имеют missing. Feature cache нового pipeline не строился.
 
@@ -373,7 +374,7 @@ UserLabel: identical **5 270 403** (15 572 all-blank + 5 254 831 same nonblank);
 
 **Необходимый тест.** Synthetic R values в известных позициях; проверить mapping rows/blocks/flatten; empty/partial channels; per-Pack masks; сохранить отсутствие NaN; сравнить с legacy как diagnostic.
 
-**Статус:** **PROVISIONAL** — layout реализован по описанию и legacy, но empty-channel/per-channel semantics и organizer parity не утверждены.
+**Статус:** **PROVISIONAL** — базовая форма `[36,100]` и canonical 17-channel order сохранены; per-channel sidecar задана документально, но Pack mapping/model/cache integration и organizer parity ещё не готовы.
 
 ---
 
@@ -450,6 +451,6 @@ UserLabel: identical **5 270 403** (15 572 all-blank + 5 254 831 same nonblank);
 ## Открытые вопросы и следующий шаг
 
 - **Факты, которые уже можно считать установленными:** PT-004D counts/accounting; фактический порядок фаз purge → analyte → air, `cycle=1`, 3 phase groups во всех 6 021 файлах; 11 полностью пустых R-каналов; 5 551 файл с out-of-ADC warning; quantities duplicate Timestamp и их конфликтные характеристики — по отдельному audit-отчёту. Новый grouped numeric/annotation contract реализован, покрыт 16 synthetic tests и **полным 6 021-файловым validation 19.12.2026** (0 file errors, все expected counts, 10/10 guards, numeric checks, phase order всех файлов); config guard добавлен; raw numeric preservation audit — 0 mismatches на всех 13 855 216 группах. Ограниченный smoke 8 файлов — исторический промежуточный шаг. Per-sensor A/B accepted/missing denominators отсутствуют в предыдущих aggregate reports: их labeled/unlabeled totals — фактические результаты, shared-агрегаты совпали. **Phase segmentation integration (19.12.2026):** `segment_timestamp_groups` реализован, 10 synthetic tests, torch-native suite 229/229 OK; full-data segmentation audit выполнен в P1; see P1 closeout.
-- **Нельзя закрыть без решения/данных:** compensation direction; interpolation domain; monotonicity; filter application/edge/short-series; sampling frequency/resampling; missing-R/ADC feature handling; per-channel validity feature policy; UserLabel repair; unknown nonempty UserLabel fail-closed policy на normalization boundary (segmentation сейчас fail closed); `sweep_tie_break_policy`; семантика split-phase/нескольких cycle и downstream использование неполных sweep-групп; channel-to-feature mapping; использование auxiliary/environmental fields (BME688_H/T/P и др., Q10 — ответ отсутствует). Organizer parity семантики фаз и preprocessing не подтверждена.
+- **Нельзя закрыть без решения/данных:** compensation direction; interpolation domain; monotonicity; filter application/edge/short-series; sampling frequency/resampling; missing-R/ADC feature fill policy and model consumption of per-channel validity sidecar; UserLabel repair; unknown nonempty UserLabel fail-closed policy на normalization boundary (segmentation сейчас fail closed); fill/clip behavior and sidecar model API; `sweep_tie_break_policy`; семантика split-phase/нескольких cycle и downstream использование неполных sweep-групп; channel-to-feature mapping; использование auxiliary/environmental fields (BME688_H/T/P и др., Q10 — ответ отсутствует). Organizer parity семантики фаз и preprocessing не подтверждена.
 - **Рекомендуемый порядок работы:** (1) full-data validation grouped API завершён; дальнейшие общие normalization audits не требуются; (2) phase segmentation на grouped contract реализована и покрыта synthetic tests; (3) следующий шаг — интегрировать полученные sweep bounds в filtering/interpolation/compensation только после фиксации их unresolved policies; (4) до расширения датасета закрыть unknown-label fail-closed policy на normalization boundary и unresolved feature policies; (5) версионированный feature cache и 7-class paired baseline — после этих решений.
 - Legacy [src/preprocessing.py](../src/preprocessing.py), EXP-001–013, старые NPZ/cache и отчёты не изменяются этим реестром.
