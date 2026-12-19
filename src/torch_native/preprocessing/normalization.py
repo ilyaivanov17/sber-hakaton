@@ -547,7 +547,7 @@ def _annotation_for_rows(
         )
 
     cycle_values = {cycles[index] for index in nonblank_indices}
-    if len(cycle_values) != 1:
+    if len(cycle_values) != 1 or None in cycle_values:
         return TimestampAnnotation(
             status=AnnotationStatus.AMBIGUOUS,
             phase=None,
