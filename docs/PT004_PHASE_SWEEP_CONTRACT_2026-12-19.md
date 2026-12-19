@@ -2,7 +2,7 @@
 
 **Дата:** 19.12.2026  
 **Этап:** P2.3 — phase/sweep selection contract  
-**Статус:** проектная семантика синхронизирована с normalizer/segmentation/`PreprocessingSpec` и regression tests в code revision; локальное выполнение тестов и bounded differential readiness audit на исходных CSV ещё ожидают подтверждения. Organizer parity не заявляется.  
+**Статус:** проектная семантика синхронизирована с normalizer/segmentation/`PreprocessingSpec` и regression tests; пользователь подтвердил полный `tests\\torch_native` suite 241/241 OK и `py_compile` изменённых source/test modules passed (20.12.2026). Bounded differential readiness audit на исходных CSV ещё ожидает выполнения. Organizer parity не заявляется.  
 **Связанные документы:** [decision register](PT004_PREPROCESSING_DECISION_REGISTER.md), [validity masks specification](PT004_FEATURE_VALIDITY_SPEC_2026-12-19.md), [organizer follow-up questions](ORGANIZER_FOLLOWUP_QUESTIONS_2026-12-19.md), [P1 closeout](P1_PHASE_SEGMENTATION_CLOSEOUT_2026-12-19.md).
 
 ## 1. Основание и фактические границы
@@ -153,4 +153,4 @@
 
 **Документационная часть P2.3:** определены canonical phase aliases, fail-closed policy для unknown labels, непрерывные block boundaries, primary tie-break `earliest`, минимум 4 distinct temperature samples для cubic eligibility, handling missing/short sweeps и однократная трёхфазная/одноцикловая readiness condition.
 
-**Инженерная синхронизация P2.3 опубликована:** unknown→AMBIGUOUS, spec v2 с `earliest`, per-direction short-sweep diagnostics, min-four gate и exact-three-block measurement gate реализованы; добавлены regression tests. Локальные `py_compile`/unit tests пока не подтверждены этим GitHub-only review. Bounded differential impact check старых P1 readiness counts на локальных исходных CSV остаётся обязательным; до его проверки, остальных unresolved preprocessing policies и утверждения feature contract cache/training не разблокируются.
+**Инженерная синхронизация P2.3 опубликована:** unknown→AMBIGUOUS, spec v2 с `earliest`, per-direction short-sweep diagnostics, min-four gate и exact-three-block measurement gate реализованы; добавлены regression tests. Локальные `py_compile`/unit tests подтверждены пользователем: 241/241 tests OK и compile passed (20.12.2026). Bounded differential impact check старых P1 readiness counts на локальных исходных CSV остаётся обязательным; до его проверки, остальных unresolved preprocessing policies и утверждения feature contract cache/training не разблокируются.
