@@ -13,8 +13,15 @@ from datetime import datetime, timezone
 import json
 import math
 from pathlib import Path
+import sys
 import tempfile
 from typing import Any, Mapping, Sequence
+
+# Direct execution sets sys.path[0] to the scripts/ directory, not the repo root.
+# Add the project root so both `scripts.*` and `src.*` imports work from any CWD.
+REPO_ROOT = Path(__file__).resolve().parents[1]
+if str(REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(REPO_ROOT))
 
 from scripts.audit_feature_ready_gap_policies import (
     canonical_relative_path,
