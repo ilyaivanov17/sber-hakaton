@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import tempfile
 import unittest
+from dataclasses import replace
 from pathlib import Path
 
 from src.torch_native.preprocessing import (
@@ -46,6 +47,7 @@ class TestPhaseSegmentation(unittest.TestCase):
         return segment_timestamp_groups(
             self._normalize(rows),
             tie_break_policy=tie,
+            max_timestamp_gap_ms=1000.0,
         )
 
     def _three_phase_rows(
@@ -67,6 +69,7 @@ class TestPhaseSegmentation(unittest.TestCase):
         result = segment_timestamp_groups(
             grouped,
             tie_break_policy="earliest",
+            max_timestamp_gap_ms=1000.0,
         )
 
         self.assertEqual(result.segment_count, 3)
@@ -229,6 +232,37 @@ class TestPhaseSegmentation(unittest.TestCase):
         self.assertFalse(result.phase_order_valid)
         self.assertFalse(result.feature_ready)
 
+    def test_timestamp_gap_breaks_same_phase_cycle_block(self) -> None:
+        rows = _phase_rows(1000, "purge", "1", BOTH_SWEEPS_TEMPS)
+        rows += _phase_rows(100000, "purge", "1", BOTH_SWEEPS_TEMPS)
+        rows += _phase_rows(110000, "analyte", "1", BOTH_SWEEPS_TEMPS)
+        rows += _phase_rows(120000, "air", "1", BOTH_SWEEPS_TEMPS)
+
+        result = self._segment(rows)
+        self.assertEqual(
+            result.phase_sequence,
+            ("purge", "purge", "analyte", "air"),
+        )
+        self.assertEqual(result.segment_count, 4)
+        self.assertTrue(result.phase_order_valid)
+        self.assertFalse(result.feature_ready)
+        self.assertEqual(result.max_timestamp_gap_ms, 1000.0)
+        self.assertLess(
+            result.segments[0].timestamp_ms[-1],
+            result.segments[1].timestamp_ms[0],
+        )
+
+    def test_feature_ready_requires_one_cycle_across_all_three_phases(self) -> None:
+        rows = _phase_rows(1000, "purge", "1", BOTH_SWEEPS_TEMPS)
+        rows += _phase_rows(10000, "analyte", "2", BOTH_SWEEPS_TEMPS)
+        rows += _phase_rows(20000, "air", "2", BOTH_SWEEPS_TEMPS)
+
+        result = self._segment(rows)
+        self.assertTrue(result.phase_order_valid)
+        self.assertEqual(result.cycle_sequence, ("1", "2", "2"))
+        self.assertFalse(result.cycle_consistent)
+        self.assertFalse(result.feature_ready)
+
     def test_cycle_change_starts_a_new_segment_and_cycle_is_preserved(self) -> None:
         rows = _phase_rows(1000, "purge", "1", BOTH_SWEEPS_TEMPS)
         rows += _phase_rows(10000, "purge", "2", BOTH_SWEEPS_TEMPS)
@@ -262,21 +296,41 @@ class TestPhaseSegmentation(unittest.TestCase):
         ):
             segment_timestamp_groups(grouped, tie_break_policy="earliest")
 
-    def test_labeled_without_cycle_fails_closed(self) -> None:
+    def test_labeled_without_cycle_becomes_ambiguous_at_normalization_boundary(self) -> None:
         rows = [
             (1000 + index * 1000, "purge", temperature)
             for index, temperature in enumerate(BOTH_SWEEPS_TEMPS)
         ]
         grouped = self._normalize(rows)
-        self.assertEqual(
-            grouped.groups[0].annotation.status,
-            AnnotationStatus.LABELED,
+        group = grouped.groups[0]
+        self.assertEqual(group.annotation.status, AnnotationStatus.AMBIGUOUS)
+        self.assertIsNone(group.annotation.phase)
+        self.assertIsNone(group.annotation.cycle)
+
+        result = segment_timestamp_groups(
+            grouped,
+            tie_break_policy="earliest",
+            max_timestamp_gap_ms=1000.0,
         )
-        with self.assertRaisesRegex(
-            PhaseSegmentationError,
-            "no normalized cycle",
-        ):
-            segment_timestamp_groups(grouped, tie_break_policy="earliest")
+        self.assertEqual(result.segment_count, 0)
+        self.assertEqual(result.group_count, grouped.group_count)
+        self.assertEqual(result.numeric_records, grouped.numeric_records)
+
+        # The segmentation boundary also rejects malformed external grouped results.
+        invalid_annotation = replace(
+            group.annotation,
+            status=AnnotationStatus.LABELED,
+            phase="purge",
+            cycle=None,
+        )
+        invalid_group = replace(group, annotation=invalid_annotation)
+        invalid_grouped = replace(grouped, groups=(invalid_group,))
+        with self.assertRaisesRegex(PhaseSegmentationError, "no normalized cycle"):
+            segment_timestamp_groups(
+                invalid_grouped,
+                tie_break_policy="earliest",
+                max_timestamp_gap_ms=1000.0,
+            )
 
     def test_tie_break_policy_is_explicit_and_applied_to_equal_runs(self) -> None:
         temperatures = [
@@ -293,10 +347,12 @@ class TestPhaseSegmentation(unittest.TestCase):
         earliest = segment_timestamp_groups(
             grouped,
             tie_break_policy="earliest",
+            max_timestamp_gap_ms=1000.0,
         )
         latest = segment_timestamp_groups(
             grouped,
             tie_break_policy="latest",
+            max_timestamp_gap_ms=1000.0,
         )
         for result in (earliest, latest):
             self.assertEqual(result.segment_count, 1)
