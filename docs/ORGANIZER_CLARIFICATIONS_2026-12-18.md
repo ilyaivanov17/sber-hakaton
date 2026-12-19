@@ -15,7 +15,7 @@
 | 7 | Непарные записи | Непарные измерения можно использовать при обучении классификатора на одном сенсоре; для тестирования переносимости их использовать не следует из-за различий фоновых шумов. | Unpaired source records допустимы в source-only training. Unpaired target records исключить из primary paired transfer TEST. Для первого baseline можно использовать paired-only train/test, затем отдельно оценить добавление unpaired source-only TRAIN. |
 | 8 | Пустые каналы | Некоторые сенсоры могут иметь активное вещество не на всех дорожках; пустые каналы — нормальная ситуация. | Не требовать непустые R1–R17 для каждого Pack. Сохранять channel validity masks и проверять их корректно; не считать пустой канал ошибкой сам по себе. |
 | 9 | Split | Каждая команда самостоятельно выбирает разбиение. | Не заявлять, что команда использует единый официальный split. Протокол и seed должны быть задокументированы и воспроизводимы. |
-| 10 | Дополнительные входные признаки | **Ответ не получен.** Вопрос о BME688_H, BME688_T, BME688_P и других environmental parameters остался без ответа. | До явного ответа не включать auxiliary/environmental fields в primary feature contract, feature cache или fit/inference; основной кандидат остаётся на MOX R1–R17 и температурном профиле чипа. Это консервативное решение проекта, а не утверждение о запрете организаторов. |
+| 10 | Дополнительные входные признаки | **Да, допускается использовать** BME688_H, BME688_T, BME688_P и другие дополнительные environmental parameters (ответ в сводной таблице пользователя от 18.12.2026; отдельный комментарий/носитель ответа не указан). | Использование auxiliary/environmental fields разрешено. Это снимает organizer-level запрет, но не означает, что поля уже включены в preprocessing/model contract: отдельно проверить наличие, числовое качество, единицы/семантику и доступность на каждом сенсоре в deployment; определить обработку duplicate Timestamp и не использовать pairing/target information. |
 
 ## Технические решения команды
 
@@ -28,7 +28,7 @@
 
 ## Remaining uncertainties requiring follow-up
 
-- **Вопрос № 10 — без ответа:** допустимы ли BME688_H/T/P и иные environmental features, и гарантированы ли эти поля на обоих сенсорах во время реального inference? Точная формулировка и связанные вопросы: [follow-up questions](ORGANIZER_FOLLOWUP_QUESTIONS_2026-12-19.md).
+- **Q10 — permission resolved:** организаторы разрешают дополнительные environmental inputs, включая BME688_H/T/P. Остаётся инженерная проверка их покрытия, единиц/семантики и наличия на обоих сенсорах в deployment; это не является открытым вопросом о допустимости.
 
 - Exact definition of the “four experiments” and the final aggregation formula for Balanced Accuracy.
 - Explicit approval of the current candidate exp-pair map for each Pack; the conference answer confirms synchronised test data in principle, not the concrete mapping exp150/151, exp161/165, exp167/168, exp171/172.
@@ -43,4 +43,6 @@ This clarification set changes the new PyTorch-native runtime from six to seven 
 
 ## Статус вопроса № 10
 
-Вопрос об использовании дополнительных измерений окружающей среды не был отвечен на конференции 18.12.2026. До ответа primary model input ограничен предусмотренными MOX-сопротивлениями R1–R17 и температурным профилем чипа. BME688_H, BME688_T, BME688_P и иные auxiliary/environmental fields не добавляются в основной baseline, feature cache или preprocessing fingerprint. Возврат к этому решению возможен только после явного ответа организаторов и отдельной проверки того, что такие сигналы доступны на обоих сенсорах в целевом deployment-сценарии.
+**Ответ получен в переданной пользователем сводной таблице:** «Да допускается использовать». Использование BME688_H/T/P и других environmental parameters в качестве model inputs разрешено организаторами. Комментарий к Q10 в таблице пуст, поэтому отдельный формат/канал подтверждения не приписывается.
+
+Разрешение не означает автоматическое включение всех дополнительных колонок. Перед реализацией проверить field coverage и числовое качество по Pack/sensor/class, единицы и семантику, наличие на обоих сенсорах в deployment и поведение при duplicate Timestamp. Dataset-wide duplicate audit ранее обнаружил отличия BME688 в 2 650 653 duplicate groups; текущий grouped numeric contract намеренно сосредоточен на MOX R1–R17 и chip temperatures и не задаёт aggregation policy для BME. До такого аудита BME остаётся разрешённым, но ещё не интегрированным candidate input; MOX/chip-temperature path сохраняется как проверенная основа. Strict zero-shot сохраняется: никакой target-side fit/calibration или cross-sensor joint feature construction.
