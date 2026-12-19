@@ -261,8 +261,8 @@ class TestTimestampGroupNormalization(unittest.TestCase):
 
     def test_17_unknown_nonempty_phase_is_ambiguous_with_reason(self) -> None:
         result = self._normalize(
-            '1000,"mystery_phase, cycle 1",200,202,10,20\\n'
-            '1000,"mystery_phase, cycle 1",200,202,11,21\\n'
+            '1000,"mystery_phase, cycle 1",200,202,10,20\n'
+            '1000,"mystery_phase, cycle 1",200,202,11,21\n'
         )
         group = result.groups[0]
         self.assertEqual(group.annotation.status, AnnotationStatus.AMBIGUOUS)
