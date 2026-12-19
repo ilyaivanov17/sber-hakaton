@@ -162,7 +162,7 @@ Numeric records и phase annotations хранятся раздельно. Раз
 
 ## 7. План выполнения до сдачи — строгий порядок
 
-### P1 — закончить grouped phase segmentation (текущий ближайший этап)
+### P1 — grouped phase segmentation (DONE 19.12.2026)
 - интегрировать grouped normalization result с существующей segmentation;
 - сохранить связь numeric records и annotations по Timestamp;
 - сформировать contiguous LABELED blocks;
@@ -172,7 +172,7 @@ Numeric records и phase annotations хранятся раздельно. Раз
 - выбирать longest cooling/heating sweep с порогом 0.2 °C и явным tie-break;
 - сохранить все numeric records и причины feature-ineligible groups.
 
-**Готово, когда:** synthetic tests проверяют нормальный phase order, ambiguous/unlabeled interruption, отсутствие склейки через gap, cycle transitions, unknown labels, tie-break и numeric preservation; relevant tests проходят.
+**Готово, когда:** synthetic tests проверяют нормальный phase order, ambiguous/unlabeled interruption, отсутствие склейки через gap, cycle transitions, unknown labels, tie-break и numeric preservation; relevant tests проходят. Дополнительная P1 full-data проверка 19.12.2026 завершена на всех 6 021 accepted CSV: timestamp-gap distributions и candidate policies audited; segmentation readiness проверена на полном датасете при явно записанном 10× diagnostic cutoff; см. [P1 closeout](P1_PHASE_SEGMENTATION_CLOSEOUT_2026-12-19.md).
 
 ### P2 — закончить end-to-end raw-to-feature pipeline
 Собрать:
