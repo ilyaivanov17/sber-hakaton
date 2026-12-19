@@ -125,10 +125,10 @@
 - `segmentation.py`: для cooling/heating добавлены отдельные `READY / TOO_SHORT / MISSING` статусы; bounds коротких runs остаются в диагностике, но не допускаются к interpolation eligibility при длине менее `interpolation_min_points=4`.
 - Measurement `feature_ready` требует ровно три блока в порядке purge→analyte→air, единый Cycle и два READY sweeps в каждом блоке.
 - `PreprocessingSpec` default tie-break установлен в `earliest`; schema/identifier обновлены до v2, tie-break входит в fingerprint. Explicit `max_timestamp_gap_ms` без default сохранён; latest остаётся только explicit diagnostic option.
-- Обновлены synthetic regression tests для unknown labels, 2/3/4 sample sweeps, sweep statuses, preservation и exact block gate. GitHub source review выполнен; локальный запуск тестов/py_compile ещё не подтверждён.
+- Обновлены synthetic regression tests для unknown labels, 2/3/4 sample sweeps, sweep statuses, preservation и exact block gate. Пользователь подтвердил полный `tests\\torch_native` прогон: **241/241 tests OK (5.982 s)** после синхронизации ветки до `8fcae1c`. Отдельный `py_compile` после финального source sync не подтверждён.
 - **Открытая проверка:** bounded differential audit P1 readiness на локальных CSV с новым min-four predicate. Старые P1 counts нельзя переиспользовать как итог нового gate.
 
-**Статус P2.3:** code/document synchronization опубликована; acceptance остаётся pending до локальных tests/py_compile и bounded differential readiness audit. Feature cache и training запрещены до закрытия P2 preprocessing blockers.
+**Статус P2.3:** code/document synchronization опубликована; полный локальный `tests\\torch_native` suite **241/241 OK** (пользовательский лог, 20.12.2026). Отдельный `py_compile` после финального source sync и bounded full-data readiness differential audit ещё pending. Старые P1 readiness counts не считать актуальными для min-four/exact-three gate. Feature cache и training запрещены до закрытия P2 preprocessing blockers.
 
 ### Источники, проверенные в текущем ходе
 
