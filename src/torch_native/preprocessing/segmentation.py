@@ -112,6 +112,7 @@ class PhaseSegmentationResult:
     segments: tuple[PhaseSegment, ...]
     direction_threshold_c: float
     sweep_tie_break_policy: TieBreakPolicy
+    max_timestamp_gap_ms: float
 
     @property
     def group_count(self) -> int:
@@ -170,11 +171,19 @@ class PhaseSegmentationResult:
         )
 
     @property
+    def cycle_consistent(self) -> bool:
+        """True only when the three phase blocks belong to one Cycle."""
+        return (
+            len(self.segments) == len(OBSERVED_PHASE_ORDER)
+            and len({segment.cycle for segment in self.segments}) == 1
+        )
+
+    @property
     def feature_ready(self) -> bool:
-        """True only for exactly one ready continuous block per phase."""
+        """True only for one ordered, sweep-complete phase set from one Cycle."""
         return (
             self.phase_order_valid
-            and len(self.segments) == len(OBSERVED_PHASE_ORDER)
+            and self.cycle_consistent
             and all(segment.feature_ready for segment in self.segments)
         )
 
@@ -351,6 +360,7 @@ def segment_timestamp_groups(
     grouped: TimestampGroupNormalizationResult,
     *,
     tie_break_policy: Literal["earliest", "latest"],
+    max_timestamp_gap_ms: float,
     threshold_c: float = 0.2,
 ) -> PhaseSegmentationResult:
     """Segment grouped Timestamp records into continuous LABELED phase blocks.
@@ -373,6 +383,12 @@ def segment_timestamp_groups(
         raise ValueError("tie_break_policy must be 'earliest' or 'latest'.")
     if not math.isfinite(float(threshold_c)) or threshold_c <= 0:
         raise ValueError("threshold_c must be a finite positive number.")
+    if (
+        not isinstance(max_timestamp_gap_ms, (int, float))
+        or not math.isfinite(float(max_timestamp_gap_ms))
+        or max_timestamp_gap_ms <= 0
+    ):
+        raise ValueError("max_timestamp_gap_ms must be a finite positive number.")
 
     blocks: list[tuple[str, str, list[TimestampGroup]]] = []
     current_phase: str | None = None
@@ -391,6 +407,18 @@ def segment_timestamp_groups(
     for group in grouped.groups:
         if group.annotation.status is AnnotationStatus.LABELED:
             phase, cycle = _validate_labeled_annotation(group)
+            if current_groups:
+                timestamp_gap_ms = (
+                    group.numeric.timestamp_ms
+                    - current_groups[-1].numeric.timestamp_ms
+                )
+                if not math.isfinite(timestamp_gap_ms) or timestamp_gap_ms <= 0:
+                    raise PhaseSegmentationError(
+                        "LABELED Timestamp groups must be strictly increasing."
+                    )
+                if timestamp_gap_ms > max_timestamp_gap_ms:
+                    flush_current()
+
             if current_groups and current_phase == phase and current_cycle == cycle:
                 current_groups.append(group)
             else:
@@ -418,6 +446,7 @@ def segment_timestamp_groups(
         segments=segments,
         direction_threshold_c=float(threshold_c),
         sweep_tie_break_policy=tie_break_policy,
+        max_timestamp_gap_ms=float(max_timestamp_gap_ms),
     )
 
 
