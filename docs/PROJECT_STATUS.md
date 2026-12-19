@@ -14,7 +14,7 @@
 - Cooling/heating имеют раздельные статусы `READY / TOO_SHORT / MISSING`; короткие 2–3 sample bounds остаются для диагностики и не считаются interpolation-ready. Eligibility threshold связан с `interpolation_min_points=4`.
 - Measurement gate требует ровно `purge → analyte → air`, один normalized Cycle, оба READY sweeps в каждом из трёх blocks.
 - `PreprocessingSpec` обновлён до schema v2, default tie-break `earliest` входит в fingerprint. Production gap cutoff остаётся явным параметром без default.
-- Regression tests добавлены/обновлены; пользователь подтвердил полный `tests\\torch_native` прогон **241/241 OK (5.982 s)** после синхронизации ветки до `8fcae1c` (20.12.2026). Отдельный `py_compile` после финального source sync пока не подтверждён. Bounded full-data readiness differential audit ещё не выполнен; прежние P1 counts не относятся к новому gate.
+- Regression tests добавлены/обновлены; пользователь подтвердил полный `tests\\torch_native` прогон **241/241 OK (5.982 s)** после синхронизации ветки до `8fcae1c` (20.12.2026). Пользователь также подтвердил успешный `py_compile` изменённых preprocessing source modules и P2.3 test modules (20.12.2026). Bounded full-data readiness differential audit ещё не выполнен; прежние P1 counts не относятся к новому gate.
 - No feature cache, training or inference. Остальные blockers P2.2/P2.4 и official preprocessing parity остаются open.
 
 ## Инженерное обновление PyTorch-only preprocessing (19.12.2026)
