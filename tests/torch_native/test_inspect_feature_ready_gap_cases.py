@@ -1,6 +1,8 @@
 from __future__ import annotations
 
 import csv
+import subprocess
+import sys
 import tempfile
 import unittest
 from pathlib import Path
@@ -45,6 +47,20 @@ def _write_groups(path: Path, *, include_unlabeled_gap: bool = False) -> None:
 
 
 class TestInspectFeatureReadyGapCases(unittest.TestCase):
+    def test_direct_cli_entrypoint_imports_from_outside_repository(self) -> None:
+        repo_root = Path(__file__).resolve().parents[2]
+        script_path = repo_root / "scripts" / "inspect_feature_ready_gap_cases.py"
+        with tempfile.TemporaryDirectory() as working_directory:
+            result = subprocess.run(
+                [sys.executable, str(script_path), "--help"],
+                cwd=working_directory,
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+        self.assertEqual(result.returncode, 0, msg=result.stderr)
+        self.assertIn("Inspect exact Timestamp gaps", result.stdout)
+
     def test_extracts_strict_same_phase_gap_and_reports_thresholds(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "measurement.csv"
