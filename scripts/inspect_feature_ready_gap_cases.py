@@ -257,7 +257,7 @@ def inspect_gap_cases(
                 recomputed: Counter[str] = Counter(
                     event["phase"]
                     for event in events
-                    if event["gap_ms"] > threshold
+                    if event["thresholds_exceeded"][policy_name]
                 )
                 audit_added = metadata["policies"].get(policy_name, {}).get(
                     "added_segments_by_phase", {}
@@ -301,7 +301,7 @@ def inspect_gap_cases(
         "coverage": {
             "affected_files_expected": len(affected),
             "affected_files_inspected": len(files),
-            "gap_events": sum(event_counts.values()),
+            "gap_events": sum(len(item["gap_events"]) for item in files),
             "gap_event_counts_by_policy": dict(sorted(event_counts.items())),
             "consistency_mismatches": mismatches,
             "file_errors": len(errors),
