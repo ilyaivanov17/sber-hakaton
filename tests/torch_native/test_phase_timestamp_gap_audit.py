@@ -77,5 +77,21 @@ class TestPhaseTimestampGapAudit(unittest.TestCase):
         self.assertEqual(purge["candidate_threshold_impact"]["200"]["segments_after_threshold"], 1)
 
 
+    def test_unknown_nonempty_phase_fails_closed(self) -> None:
+        csv_text = (
+            "Timestamp,UserLabel,T_mean\n"
+            '1000,"unknown_phase, cycle 1",200\n'
+            '1100,"unknown_phase, cycle 1",201\n'
+        )
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "measurement.csv"
+            path.write_text(csv_text, encoding="utf-8")
+            grouped = normalize_timestamp_groups_csv(path)
+
+        with self.assertRaisesRegex(ValueError, "Unknown nonempty phase"):
+            summarize_group_sequence(grouped.groups)
+
+
+
 if __name__ == "__main__":
     unittest.main()
