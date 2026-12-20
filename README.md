@@ -16,7 +16,7 @@
 - **Модель:** MLP — provisional default по source CV (mean BA 0.4318 против CNN 0.4023), но target transfer остаётся слабым (primary target mean BA около 0.2581); финальный победитель не объявлен.
 - **Локально не коммитятся:** raw CSV/датасеты, feature caches, virtual environments, checkpoints и sample-level prediction CSV. В Git опубликованы code, tests, configs и агрегированные отчёты.
 - **P6 продолжается:** ждём письменные уточнения по BA aggregation, A/B physical mapping и held-out/deferred protocol; timebase/gap и physical phase mapping также остаются инженерными вопросами.
-- **Среда:** локальная разработка и проверки выполняются только в Windows. Организаторы ожидают Linux (вероятно Ubuntu 24/26), Python >=3.10; фактический Linux runtime не проверялся.
+- **Среда:** локальная разработка и проверки выполняются только в Windows. Официальное Положение: Windows 10–11 или Ubuntu 22.04+, Python >=3.11, x64, RAM до 32 GB; обучение и проверка локальные, внешние сервисы запрещены. Фактические проверки проекта пока выполнены только в Windows 11; Ubuntu не тестировалась.
 
 ## Точка входа для нового чата или разработчика
 
@@ -98,7 +98,7 @@ py -m unittest discover -s tests -v
 
 ## 7-class competition pipeline (20.12.2026)
 
-Актуальный воспроизводимый путь для 7 классов и strict zero-shot transfer A→B / B→A. Требуется Python >= 3.10; финальный pipeline использует только PyTorch, NumPy и стандартную библиотеку, без CUDA-зависимости (CPU-only запуск проверен). Проверено на Windows 11 в чистых venv: Python 3.12.1 + torch 2.16.0+cpu + numpy 2.5.5 и Python 3.10.20 + torch 2.14.1+cpu + numpy 2.2.6; P4 reference env: Python 3.12.1 + torch 2.16.0+cu135 + numpy 2.5.5. Linux фактически не тестировался.
+Актуальный воспроизводимый путь для 7 классов и strict zero-shot transfer A→B / B→A. Требуется Python >= 3.11 по официальному Положению; финальный pipeline использует только PyTorch, NumPy и стандартную библиотеку, без CUDA-зависимости (CPU-only запуск проверен). Проверено на Windows 11 в чистых venv: Python 3.12.1 + torch 2.16.0+cpu + numpy 2.5.5 и Python 3.10.20 + torch 2.14.1+cpu + numpy 2.2.6; P4 reference env: Python 3.12.1 + torch 2.16.0+cu135 + numpy 2.5.5. Linux фактически не тестировался.
 
 Установка минимальных зависимостей:
 
@@ -147,12 +147,12 @@ one fixed seed. Агрегированные P4/P5 артефакты опубл
 
 ### Windows clean-venv проверка и Linux-статус (P5, 20.12.2026)
 
-По уточнению организаторов Q17 ожидаемая среда проверки — Linux (вероятно Ubuntu 24/26), Python >=3.10; достаточно указать версии зависимостей, а обучение должно занимать минуты-десятки минут, не сутки. Все фактические локальные проверки проекта выполнены в Windows; Linux runtime не проверялся.
+Официальное Положение хакатона (PDF в корне репозитория) задаёт Windows 10–11 или Ubuntu 22.04+, Python >=3.11, x64, RAM до 32 GB; обучение/проверка локальные, внешние сервисы запрещены. Это требование имеет приоритет над более ранним ответом Q17 (Ubuntu 24/26, Python >=3.10). Все фактические локальные проверки проекта выполнены в Windows; Linux runtime не проверялся.
 
 - Windows 11 10.0.22631, 20 logical CPUs; все P5-проверки — CPU, GPU не использовался. Чистые venv вне репозитория: Python 3.12.1 + torch 2.16.0+cpu + numpy 2.5.5 (cuda_available=False) и Python 3.10.20 + torch 2.14.1+cpu + numpy 2.2.6 (cuda_available=False).
 - Tests: clean 3.12 CPU — 276 discovered, 266 executed (10 CUDA-only skipped), 21.279 s, OK; clean 3.10 CPU — 276 total, 10 skipped, 19.087 s, OK; P4 reference env — 276/276, 47.451 s. Ошибок 0; пропущены только `@skipUnless(torch.cuda.is_available())` тесты.
 - Clean full evaluation из `%TEMP%` с абсолютными путями: 48 CV + 32 transfer runs, 0 errors; все метрики/confusion matrices/prediction outputs совпали с P4 (SHA-256 идентичны). Pack_4 diagnosis: 12 записей, 0 различий с P4. Fresh cache smoke из raw: fingerprint `41179fae…`, gap cutoffs 1000/500. Подробности — `reports\p5_windows_clean_venv_verification_20261220.json` и `reports\p5_eval_clean_venv_20261220\`.
-- **Linux фактически не тестировался.** Статический аудит: pathlib/PurePosixPath, explicit UTF-8, нет OS-specific вызовов и абсолютных путей, CUDA не требуется. Непроверенные риски: Linux runtime/wheels, default pip torch может установить CUDA-wheel, Windows-oriented команды README, case sensitivity, UTF-8 BOM/CRLF; Python 3.10 проверен только на Windows. Подробный P5/P6 отчёт — в [PROJECT_STATUS.md](docs/PROJECT_STATUS.md).
+- **Linux фактически не тестировался.** Статический аудит: pathlib/PurePosixPath, explicit UTF-8, нет OS-specific вызовов и абсолютных путей, CUDA не требуется. Непроверенные риски: Linux runtime/wheels, default pip torch может установить CUDA-wheel, Windows-oriented команды README, case sensitivity, UTF-8 BOM/CRLF; Python 3.10 проверен только на Windows, но не соответствует минимальному конкурсному требованию Python >=3.11. Подробный P5/P6 отчёт — в [PROJECT_STATUS.md](docs/PROJECT_STATUS.md).
 
 ### P6 — открытые вопросы и выбор модели
 
