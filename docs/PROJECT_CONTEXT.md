@@ -1,37 +1,43 @@
 # Контекст проекта MOX Gas Sensor Transfer
 
-**Назначение:** этот документ предназначен для быстрого восстановления контекста в новом чате. Он описывает не только то, что уже сделано, но и ограничения, из-за которых результаты пока нельзя считать окончательным решением.
-
-**Последняя сверка:** 18.12.2026; EXP-012/013 остаются завершёнными историческими исследованиями, текущая инженерная работа идёт в PyTorch-only ветке. PT-004A/B/C подтверждены пользовательскими логами: 124/124, 139/139 и 158/158 tests; для PT-004C также подтверждён py_compile. PT-004D Standard Library raw CSV reader реализован, локальная проверка pending. Актуальный шаг — metadata-only inventory реальных CSV, затем сквозной raw→feature путь; см. WORK_PLAN_PYTORCH_ONLY.md.
+**Последняя сверка:** 20.12.2026  
 **Репозиторий:** https://github.com/ilyaivanov17/sber-hakaton  
-**Основная ветка:** main
+**Рабочая ветка:** exp011-model-development  
+**HEAD:** 539accb56fc8f307be5d3ec599839358eafa6099
 
-Сначала читать также:
-- [AI-инструкции](../AGENTS.md)
-- [Текущий статус экспериментов](PROJECT_STATUS.md)
-- [Поэтапный план PyTorch-only миграции и журнал текущих задач](WORK_PLAN_PYTORCH_ONLY.md)
-- [Подробный промт и handoff для нового чата](CHATGPT_HANDOFF.md)
+Этот документ хранит устойчивый технический контекст. Для текущей задачи и очередности действий приоритетен [WORK_PLAN_PYTORCH_ONLY.md](WORK_PLAN_PYTORCH_ONLY.md); оперативный перенос контекста — [CHATGPT_HANDOFF.md](CHATGPT_HANDOFF.md); актуальные проверки и результаты — [PROJECT_STATUS.md](PROJECT_STATUS.md).
 
----
+## Актуальное состояние PT-004 на 20.12.2026
 
-## Актуальные решения после вводной конференции (18.12.2026)
+- **PT-004H source-only workflow integration реализована** на указанном HEAD. SourceTrainPlan строится из полного measurement manifest / original fold assignments (full, LODO, fold-derived); source sensor loader поддерживает eligible unpaired source records; target TEST остаётся строго paired; target features/masks загружаются только после source fit; fold inference требует точного совпадения target dates с source test date. Source eligibility, Pack/date-level sparse exclusions и fail-closed metadata checks реализованы.
+- **Пользователь подтвердил локальные проверки текущего HEAD:** py_compile завершился успешно; test_source_only_workflow — 6/6; полный tests/torch_native — 272/272 OK. Это результаты присланного пользователем Windows CMD лога, не независимый запуск ассистента.
+- **Raw→feature pipeline и cache builder реализованы** как provisional implementation; mask-aware X/M_feature path подключён к loaders, normalizer, model, training/inference and checkpoint. Bounded real-data cache smoke ранее выполнен на 4 manifest pairs / 8 sensor files: 8/8 technical feature-ready, 3 eligible pairs, 1 no_feature_support pair (Pack_4 A). Full cache не строился.
+- **Не выполнено:** full cache, training/inference и BA новой реализации. Успешные unit tests и bounded cache smoke не являются измерением качества модели.
+- Preprocessing remains **PROVISIONAL**: configs/pt004_provisional_pipeline.json содержит временные choices; official preprocessing parity не подтверждена. В частности, compensation direction, interpolation domain, sampling frequency/resampling, production Timestamp-gap cutoff, experiment→sensor A/B mapping и итоговая scoring aggregation остаются открытыми.
+- Full cache/training заблокированы до ответов/решений по обязательным preprocessing/evaluation ambiguities. Ближайший шаг — получить ответы организаторов на шесть пунктов в [organizer follow-up](ORGANIZER_FOLLOWUP_QUESTIONS_2026-12-19.md), занести решения в [decision register](PT004_PREPROCESSING_DECISION_REGISTER.md), затем подготовить новую versioned config и выполнить ограниченный real-data smoke.
+- Read-only BME/environmental audit остаётся отдельной последующей задачей. Q10 о допустимости BME688_H/T/P и других environmental inputs уже закрыт положительным ответом; повторно его не задавать.
 
-Эта секция и документ [ORGANIZER_CLARIFICATIONS_2026-12-18.md](ORGANIZER_CLARIFICATIONS_2026-12-18.md) supersede конфликтующие старые формулировки ниже. Старые EXP-001–013 и их метрики остаются историческими и шестиклассовыми.
+## Открытые вопросы организаторам
 
-- Air — полноценный **7-й supervised class** (отсутствие целевого аналита); current canonical Pack order: air, Analyte_1, …, Analyte_6.
-- Главный конкурсный сценарий — strict zero-shot. При fit не использовать target TRAIN, target labels, paired target features, unsupervised alignment/calibration или adaptation.
-- Target TEST содержит синхронные с source TRAIN измерения. Для одной физической measurement пары один sample_id используется как source TRAIN на одном сенсоре и target TEST на другом. Это две независимые sensor-specific feature files; один sensor at a time для model.
-- Pair IDs используются только для alignment/evaluator. Target sensor features открываются после source fit; inference API не принимает target labels. Для оценки можно после фиксации predictions использовать химическую метку той же синхронной физической measurement.
-- Непарные записи разрешены для source-only training в отдельном эксперименте, но исключаются из primary paired target TEST. Первый baseline — paired-only.
-- Проверять A→B и B→A раздельно в каждом Pack/domain. Организаторы пока не уточнили точное определение четырёх экспериментов и aggregation rule; не вычислять единый итоговый score до уточнения.
-- Команды выбирают собственный split и обязаны документировать его. Source-side date LODO остаётся inner-validation/diagnostic protocol, а не конкурсным paired TEST split.
-- Конкретная карта exp150/151, exp161/165, exp167/168, exp171/172 остаётся provisional; организаторы подтвердили синхронную постановку, но не эту конкретную карту.
-- Organizers do not plan to share example_run.ipynb/transform code. Reconstruct PyTorch preprocessing from the written description. Compensation sign/order conflict remains unresolved; do not guess or claim parity.
-- VM/Kaggle/Colab могут использоваться для вычислений, но итоговый pipeline должен запускаться локально без интернета.
-- Отсутствующие каналы sensor tracks — нормальная ситуация; сохранять validity masks, не отбрасывать sample только из-за пустых каналов.
-- Текущий код PT-006 (7-классовый контракт и paired zero-shot runner) опубликован в exp011-model-development, но ожидает локального py_compile/unit test. Он ещё не обрабатывает реальные MOX данные. Предыдущий подтверждённый локальный suite PT-005D: 89/89, включая 6 CUDA tests.
+1. Sampling frequency и допустимые Timestamp gaps (старый Q17).
+2. Compensation formula/sign и соответствие a/b/c фазам (старый Q14).
+3. Interpolation domain: resistance или conductance (новый отдельный вопрос).
+4. Конкретная карта пар и соответствие experiment → sensor A/B (старый Q12).
+5. Какие четыре эксперимента входят в оценку и как агрегируется Balanced Accuracy (старый Q11).
+6. Повторные фазы и несколько Cycle в одном measurement (старый Q16).
 
-## 1. Задача
+Q13 о базовой семантике air ранее разъяснён пользователем: фоновые примеси без целевого аналита остаются air; смесь с целевым аналитом относится к классу этого аналита. Дата и письменный источник не зафиксированы. Q15 о дополнительных target-adaptation режимах — необязательный отдельный вопрос; strict zero-shot остаётся baseline.
+
+## Неизменные правила оценки
+
+- Competition task uses seven Pack-scoped classes in fixed order: air, Analyte_1…Analyte_6. Historical EXP-001–013 and six-class metrics/configs remain unchanged.
+- Primary baseline is strict zero-shot: fit on source sensor only; no target TRAIN, target labels, paired target features, calibration or target adaptation during fit.
+- A→B and B→A remain separate transfer tasks. A→A/B→B are diagnostic same-sensor controls.
+- Measurement/sample is the unit of observation. Do not randomly split individual timestamp rows.
+- Source-side LODO is inner-validation/diagnostic only; paired cross-sensor TEST is built from strict matched sensor-specific records.
+- Target features are loaded only after source fit; labels are used only by the evaluator after predictions.
+
+## 1. Задача## 1. Задача
 
 Проект выполняется для хакатона Сколтех × Сбер. Цель — разработать воспроизводимый preprocessing и/или ML-метод, который обучается на одном экземпляре MOX-газового сенсора и переносится на парный аналогичный сенсор с минимальной потерей качества.
 
@@ -566,7 +572,7 @@ EXP-012 на тех же folds:
 
 Следовательно, top-2 не улучшил cross-sensor transfer. В 24 final source-model runs селектор всегда выбрал cooling R1/R2 и heating R1/R2. Pack_2 (4 model runs) использовал fallback из-за недостатка acquisition dates для inner CV. Pack_4 (4 runs, outer dates 2026-10-20 и 2026-10-21) использовал fallback_inner_channel_selection_failed:ValueError; точная первопричина не записана, потому что runner сохраняет только тип исключения.
 
-**Текущее решение:** EXP-013 оставить как отрицательный/нейтральный research result; не заменять им EXP-012 и не расширять широкий hyperparameter sweep. Следующий приоритет — получить оригинальный preprocessing notebook/transform code и официальные ответы по split/scoring, class mapping, target-data policy и inference scenario. До этого не менять src/preprocessing.py, baseline feature cache или применять target adaptation.
+**Историческая запись после EXP-013 (до реализации PT-004F/G/H; не текущая задача):** EXP-013 оставлен как отрицательный/нейтральный research result; его не следует заменять на EXP-012. Актуальный следующий шаг после PT-004H — получить ответы на шесть вопросов в organizer follow-up, записать решения в decision register и только затем подготовить новую versioned config и bounded smoke.
 
 Подробнее:
 - reports/exp013_pytorch_source_top2/report.md;
