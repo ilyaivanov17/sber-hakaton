@@ -20,7 +20,10 @@ _INTERPOLATION_BOUNDARY_CONDITIONS = {"not_a_knot"}
 _MONOTONICITY_POLICIES = {"reject", "drop_non_increasing"}
 _COMPENSATION_DIRECTIONS = {"air_minus_cycle2", "cycle2_minus_air"}
 _CSV_REPAIR_POLICIES = {"strict_known_repairs", "reject_malformed"}
-_CHANNEL_VALIDITY_POLICIES = {"shared_temperature_mask"}
+_CHANNEL_VALIDITY_POLICIES = {
+    "shared_temperature_mask",
+    "per_channel_feature_mask",
+}
 
 
 @dataclass(frozen=True)

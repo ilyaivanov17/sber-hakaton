@@ -6,6 +6,7 @@ import csv
 import hashlib
 import os
 import tempfile
+import time
 from collections.abc import Mapping, Sequence
 from datetime import date
 from pathlib import Path, PurePosixPath, PureWindowsPath
@@ -13,11 +14,26 @@ from typing import Any
 
 import torch
 
-from src.torch_native.contracts import validate_feature_sample
+from src.torch_native.contracts import validate_feature_mask, validate_feature_sample
 
 
 CACHE_SCHEMA_VERSION = 1
+FEATURE_MASK_SCHEMA_VERSION = 1
 SENSORS = ("A", "B")
+FEATURE_MASK_PAYLOAD_FIELDS = {
+    "schema_version",
+    "sample_id",
+    "sensor",
+    "preprocessing_version",
+    "feature_mask",
+}
+FEATURE_MASK_MANIFEST_FIELDS = (
+    "sample_id",
+    "sensor",
+    "feature_file",
+    "feature_mask_file",
+    "preprocessing_version",
+)
 MANIFEST_FIELDS = (
     "sample_id",
     "pack",
@@ -44,6 +60,14 @@ def sensor_feature_relative_path(sample_id: str, sensor: str) -> str:
     _validate_sensor(sensor)
     digest = hashlib.sha256(sample_id.encode("utf-8")).hexdigest()
     return PurePosixPath("cache", f"{digest}__{sensor}.pt").as_posix()
+
+
+def feature_mask_relative_path(sample_id: str, sensor: str) -> str:
+    """Return a deterministic, path-safe relative path for one mask sidecar."""
+    sample_id = _require_non_empty_string(sample_id, "sample_id")
+    _validate_sensor(sensor)
+    digest = hashlib.sha256(sample_id.encode("utf-8")).hexdigest()
+    return PurePosixPath("cache_masks", f"{digest}__{sensor}_mask.pt").as_posix()
 
 
 def _require_non_empty_string(value: Any, name: str) -> str:
@@ -218,6 +242,117 @@ def write_feature_manifest(
     return manifest_path
 
 
+def write_feature_mask_manifest(
+    path: str | Path,
+    rows: Sequence[Mapping[str, Any]],
+    overwrite: bool = False,
+) -> Path:
+    """Atomically write the mask-sidecar manifest for cached sensors."""
+    if not rows:
+        raise ValueError("Feature mask manifest must contain at least one row.")
+    validated: list[dict[str, str]] = []
+    seen: set[tuple[str, str]] = set()
+    for index, source in enumerate(rows, start=2):
+        missing = set(FEATURE_MASK_MANIFEST_FIELDS) - set(source)
+        if missing:
+            raise ValueError(
+                f"Feature mask manifest row {index} is missing fields: {sorted(missing)}."
+            )
+        row = {
+            field: _require_non_empty_string(
+                source[field], f"mask row {index} field {field}"
+            )
+            for field in FEATURE_MASK_MANIFEST_FIELDS
+        }
+        sensor = _validate_sensor(row["sensor"])
+        row["sensor"] = sensor
+        key = (row["sample_id"], sensor)
+        if key in seen:
+            raise ValueError(f"Duplicate feature mask manifest entry: {key!r}.")
+        seen.add(key)
+        for field in ("feature_file", "feature_mask_file"):
+            row[field] = _validate_relative_cache_path(row[field], field).as_posix()
+        if row["feature_file"] == row["feature_mask_file"]:
+            raise ValueError("feature_file and feature_mask_file must be distinct.")
+        validated.append(row)
+
+    manifest_path = Path(path)
+
+    def write_temporary(temporary_path: Path) -> None:
+        with temporary_path.open("w", encoding="utf-8-sig", newline="") as stream:
+            writer = csv.DictWriter(
+                stream,
+                fieldnames=FEATURE_MASK_MANIFEST_FIELDS,
+                extrasaction="raise",
+            )
+            writer.writeheader()
+            writer.writerows(validated)
+
+    _atomic_replace_text(manifest_path, write_temporary, overwrite)
+    return manifest_path
+
+
+def _replace_with_retry(
+    source: Path,
+    destination: Path,
+    *,
+    attempts: int = 50,
+    delay_seconds: float = 0.05,
+) -> None:
+    """Replace a file, retrying brief Windows sharing locks (e.g. indexers)."""
+    for attempt in range(1, attempts + 1):
+        try:
+            os.replace(source, destination)
+            return
+        except PermissionError:
+            if attempt == attempts:
+                raise
+            time.sleep(delay_seconds)
+
+
+def _atomic_torch_save(
+    destination: Path,
+    payload: Mapping[str, Any],
+    *,
+    overwrite: bool,
+    artifact_name: str,
+) -> Path:
+    """Atomically save a PyTorch payload with a deterministic archive root name.
+
+    torch.save embeds the archive basename in the zip member names. Saving
+    inside a temporary directory under the final basename keeps repeated
+    builds byte-identical as well as tensor-identical.
+    """
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    if destination.exists() and not overwrite:
+        raise FileExistsError(
+            f"Refusing to overwrite existing {artifact_name} file: {destination}"
+        )
+    temporary_directory = Path(
+        tempfile.mkdtemp(
+            prefix=f".{destination.name}.",
+            dir=destination.parent,
+        )
+    )
+    temporary_path = temporary_directory / destination.name
+    try:
+        torch.save(payload, temporary_path)
+        if destination.exists() and not overwrite:
+            raise FileExistsError(
+                f"Refusing to overwrite existing {artifact_name} file: {destination}"
+            )
+        _replace_with_retry(temporary_path, destination)
+    except Exception:
+        temporary_path.unlink(missing_ok=True)
+        raise
+    finally:
+        try:
+            temporary_directory.rmdir()
+        except OSError:
+            pass
+    return destination
+
+
 def save_sensor_tensor(
     path: str | Path,
     *,
@@ -237,10 +372,6 @@ def save_sensor_tensor(
     validate_feature_sample(features, sample_id=sample_id, sensor=sensor)
 
     destination = Path(path)
-    destination.parent.mkdir(parents=True, exist_ok=True)
-    if destination.exists() and not overwrite:
-        raise FileExistsError(f"Refusing to overwrite existing tensor file: {destination}")
-
     payload = {
         "schema_version": CACHE_SCHEMA_VERSION,
         "sample_id": sample_id,
@@ -248,25 +379,122 @@ def save_sensor_tensor(
         "preprocessing_version": preprocessing_version,
         "features": features.detach().to(device="cpu").contiguous(),
     }
-
-    fd, temporary_name = tempfile.mkstemp(
-        prefix=f".{destination.name}.",
-        suffix=".tmp",
-        dir=destination.parent,
+    return _atomic_torch_save(
+        destination,
+        payload,
+        overwrite=overwrite,
+        artifact_name="tensor",
     )
-    os.close(fd)
-    temporary_path = Path(temporary_name)
+
+
+def save_feature_mask(
+    path: str | Path,
+    *,
+    sample_id: str,
+    sensor: str,
+    preprocessing_version: str,
+    feature_mask: torch.Tensor,
+    overwrite: bool = False,
+) -> Path:
+    """Atomically save exactly one CPU [2,17,100] bool mask for one sensor."""
+    sample_id = _require_non_empty_string(sample_id, "sample_id")
+    sensor = _validate_sensor(sensor)
+    preprocessing_version = _require_non_empty_string(
+        preprocessing_version,
+        "preprocessing_version",
+    )
+    validate_feature_mask(feature_mask, sample_id=sample_id, sensor=sensor)
+
+    destination = Path(path)
+    payload = {
+        "schema_version": FEATURE_MASK_SCHEMA_VERSION,
+        "sample_id": sample_id,
+        "sensor": sensor,
+        "preprocessing_version": preprocessing_version,
+        "feature_mask": feature_mask.detach().to(device="cpu").contiguous(),
+    }
+    return _atomic_torch_save(
+        destination,
+        payload,
+        overwrite=overwrite,
+        artifact_name="mask",
+    )
+
+
+def load_feature_mask(
+    path: str | Path,
+    *,
+    expected_sample_id: str,
+    expected_sensor: str,
+    expected_preprocessing_version: str | None = None,
+    features: torch.Tensor | None = None,
+) -> torch.Tensor:
+    """Load and validate one [2,17,100] feature mask sidecar safely on CPU."""
+    mask_path = Path(path)
+    if not mask_path.is_file():
+        raise FileNotFoundError(f"Feature mask tensor not found: {mask_path}")
+
+    expected_sample_id = _require_non_empty_string(
+        expected_sample_id,
+        "expected_sample_id",
+    )
+    expected_sensor = _validate_sensor(expected_sensor)
+    if expected_preprocessing_version is not None:
+        expected_preprocessing_version = _require_non_empty_string(
+            expected_preprocessing_version,
+            "expected_preprocessing_version",
+        )
+
     try:
-        torch.save(payload, temporary_path)
-        if destination.exists() and not overwrite:
-            raise FileExistsError(
-                f"Refusing to overwrite existing tensor file: {destination}"
-            )
-        os.replace(temporary_path, destination)
-    except Exception:
-        temporary_path.unlink(missing_ok=True)
-        raise
-    return destination
+        payload = torch.load(mask_path, map_location="cpu", weights_only=True)
+    except Exception as exc:
+        raise ValueError(
+            f"Could not safely load mask payload from {mask_path}: {exc}"
+        ) from exc
+
+    if not isinstance(payload, dict) or set(payload) != FEATURE_MASK_PAYLOAD_FIELDS:
+        raise ValueError(
+            f"{mask_path}: payload keys must be exactly "
+            f"{sorted(FEATURE_MASK_PAYLOAD_FIELDS)}."
+        )
+    if type(payload["schema_version"]) is not int:
+        raise ValueError(f"{mask_path}: schema_version must be an integer.")
+    if payload["schema_version"] != FEATURE_MASK_SCHEMA_VERSION:
+        raise ValueError(
+            f"{mask_path}: unsupported schema_version {payload['schema_version']}."
+        )
+    if payload["sample_id"] != expected_sample_id:
+        raise ValueError(
+            f"{mask_path}: sample_id mismatch; expected {expected_sample_id!r}, "
+            f"got {payload['sample_id']!r}."
+        )
+    if payload["sensor"] != expected_sensor:
+        raise ValueError(
+            f"{mask_path}: sensor mismatch; expected {expected_sensor!r}, "
+            f"got {payload['sensor']!r}."
+        )
+    if not isinstance(payload["preprocessing_version"], str) or not payload["preprocessing_version"]:
+        raise ValueError(f"{mask_path}: invalid preprocessing_version.")
+    if (
+        expected_preprocessing_version is not None
+        and payload["preprocessing_version"] != expected_preprocessing_version
+    ):
+        raise ValueError(
+            f"{mask_path}: preprocessing version mismatch; expected "
+            f"{expected_preprocessing_version!r}, got {payload['preprocessing_version']!r}."
+        )
+    feature_mask = payload["feature_mask"]
+    if not isinstance(feature_mask, torch.Tensor):
+        raise ValueError(f"{mask_path}: feature_mask payload is not a torch.Tensor.")
+    if feature_mask.device.type != "cpu":
+        raise ValueError(f"{mask_path}: cached feature_mask must reside on CPU.")
+    validate_feature_mask(
+        feature_mask,
+        features=features,
+        sample_id=expected_sample_id,
+        sensor=expected_sensor,
+    )
+    return feature_mask
 
 
 def load_sensor_tensor(
@@ -383,3 +611,34 @@ def load_sensor_from_manifest(
         expected_sensor=sensor,
         expected_preprocessing_version=validated_row["preprocessing_version"],
     )
+
+
+def load_sensor_feature_record(
+    feature_root: str | Path,
+    manifest_row: Mapping[str, Any],
+    sensor: str,
+) -> tuple[torch.Tensor, torch.Tensor]:
+    """Load only one sensor's (X, M_feature) pair; the opposite sensor is untouched."""
+    sensor = _validate_sensor(sensor)
+    validated_row = validate_feature_manifest_rows([manifest_row])[0]
+    features = load_sensor_by_reference(
+        feature_root,
+        expected_sample_id=validated_row["sample_id"],
+        relative_path=validated_row[f"feature_file_{sensor}"],
+        expected_sensor=sensor,
+        expected_preprocessing_version=validated_row["preprocessing_version"],
+    )
+    mask_relative = feature_mask_relative_path(validated_row["sample_id"], sensor)
+    mask_path = _resolve_under_root(
+        Path(feature_root),
+        mask_relative,
+        f"feature_mask_file_{sensor}",
+    )
+    feature_mask = load_feature_mask(
+        mask_path,
+        expected_sample_id=validated_row["sample_id"],
+        expected_sensor=sensor,
+        expected_preprocessing_version=validated_row["preprocessing_version"],
+        features=features,
+    )
+    return features, feature_mask

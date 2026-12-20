@@ -10,9 +10,13 @@ import torch
 CLASS_NAMES = ("air", "Analyte_1", "Analyte_2", "Analyte_3", "Analyte_4", "Analyte_5", "Analyte_6")
 CLASS_COUNT = len(CLASS_NAMES)
 INPUT_SHAPE = (36, 100)
+FEATURE_MASK_SHAPE = (2, 17, 100)
 MASK_ROWS = (17, 35)
 SIGNAL_ROWS = tuple(range(17)) + tuple(range(18, 35))
+COOLING_SIGNAL_ROWS = tuple(range(17))
+HEATING_SIGNAL_ROWS = tuple(range(18, 35))
 MASK_ATOL = 1e-6
+FEATURE_MASK_SENTINEL = 0.0
 
 
 def _context(sample_id: str | None, sensor: str | None) -> str:
@@ -52,6 +56,54 @@ def validate_feature_sample(
             raise ValueError(f"{prefix}validity mask row {mask_row} must contain only 0/1.")
 
     return features
+
+
+def validate_feature_mask(
+    feature_mask: torch.Tensor,
+    features: torch.Tensor | None = None,
+    sample_id: str | None = None,
+    sensor: str | None = None,
+) -> torch.Tensor:
+    """Validate the per-channel feature-usable mask and its pairing with X.
+
+    The mask is bool[2,17,100] in (cooling, heating) x R1..R17 x grid order.
+    When X is supplied, mask-true positions must be inside the corresponding
+    shared temperature-support row, and mask-false signal positions must hold
+    the deterministic zero sentinel. The shared mask rows remain temperature
+    support only and are not reinterpreted as per-channel usability.
+    """
+    _require_tensor(feature_mask, "feature_mask")
+    prefix = _context(sample_id, sensor)
+    if feature_mask.dtype != torch.bool:
+        raise TypeError(f"{prefix}feature_mask must have dtype torch.bool.")
+    if tuple(feature_mask.shape) != FEATURE_MASK_SHAPE:
+        raise ValueError(
+            f"{prefix}expected feature_mask shape {FEATURE_MASK_SHAPE}, "
+            f"got {tuple(feature_mask.shape)}."
+        )
+    if features is None:
+        return feature_mask
+
+    validate_feature_sample(features, sample_id=sample_id, sensor=sensor)
+    if feature_mask.device != features.device:
+        raise ValueError(f"{prefix}feature_mask and features must share a device.")
+    for direction, (mask_row, signal_rows) in enumerate(
+        ((MASK_ROWS[0], COOLING_SIGNAL_ROWS), (MASK_ROWS[1], HEATING_SIGNAL_ROWS))
+    ):
+        direction_mask = feature_mask[direction]
+        shared_support = features[mask_row] > 0.5
+        if bool((direction_mask.any(dim=0) & ~shared_support).any().item()):
+            raise ValueError(
+                f"{prefix}feature_mask[{direction}] is true outside the shared "
+                "temperature-support mask."
+            )
+        invalid = ~direction_mask
+        if bool((features[list(signal_rows)][invalid].abs() > MASK_ATOL).any().item()):
+            raise ValueError(
+                f"{prefix}feature_mask[{direction}] is false at a non-sentinel "
+                "signal value."
+            )
+    return feature_mask
 
 
 def validate_feature_batch(

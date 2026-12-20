@@ -56,6 +56,19 @@ from src.torch_native.preprocessing.segmentation import (
     segment_timestamp_groups,
     select_sweep,
 )
+from src.torch_native.preprocessing.pipeline import (
+    FeatureBuildResult,
+    FeatureBuildStatus,
+    FeaturePipelineConfig,
+    FeaturePipelineConfigError,
+    build_feature_sample,
+    build_feature_sample_from_csv,
+    load_feature_pipeline_config,
+)
+from src.torch_native.preprocessing.cache_builder import (
+    FeatureCacheBuildError,
+    build_feature_cache,
+)
 from src.torch_native.preprocessing.spec import (
     DEFAULT_PREPROCESSING_SPEC,
     PreprocessingSpec,
@@ -79,6 +92,15 @@ __all__ = [
     "PreprocessingSpec",
     "PreprocessingSpecError",
     "CHANNEL_NAMES",
+    "FeatureBuildResult",
+    "FeatureBuildStatus",
+    "FeaturePipelineConfig",
+    "FeaturePipelineConfigError",
+    "FeatureCacheBuildError",
+    "build_feature_cache",
+    "build_feature_sample",
+    "build_feature_sample_from_csv",
+    "load_feature_pipeline_config",
     "RawMeasurementRecord",
     "RawRowIssue",
     "RawRowNormalizationError",

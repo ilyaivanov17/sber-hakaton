@@ -2,7 +2,7 @@
 
 **Дата:** 19.12.2026  
 **Этап:** P2.2 — feature-level missing/validity contract  
-**Статус:** семантика масок зафиксирована как проектный контракт; реализация, правила fill/clip и model-side mask consumption ещё не готовы.  
+**Статус:** семантика масок зафиксирована как проектный контракт; 20.12.2026 реализованы явно конфигурируемые fill/clip variants, sidecar cache и mask-aware loader; model-side consumption, official policies и full cache/training остаются открытыми.
 **Связанные документы:** [decision register](PT004_PREPROCESSING_DECISION_REGISTER.md), [organizer clarifications](ORGANIZER_CLARIFICATIONS_2026-12-18.md), [competition mission](COMPETITION_MISSION.md).
 
 ## 1. Зачем разделяются маски
@@ -126,7 +126,7 @@ Missing/invalid запись в одной точке не делает авто
 - Если `M_feature[d,c,j] = false`, signal value в соответствующей позиции X должен иметь детерминированный finite sentinel (предлагаемый форматный sentinel — 0.0), а истинное значение sentinel определяется только вместе с маской. Ноль не считается измерением нулевого сопротивления или нулевой проводимости.
 - Модель должна получать маску отдельно от X либо использовать эквивалентный mask-aware input operation. Нельзя считать, что одна shared row в X сообщает поканальные пропуски.
 
-**Важно:** это проектное предложение интерфейса feature record, не уже реализованный cache contract. Оно требует отдельного обновления `PreprocessingSpec`, feature assembler, tensor contracts, cache schema и PyTorch model/training API. До реализации и тестирования этой пары `(X, M_feature)` feature cache не создавать.
+**Важно:** это проектное предложение интерфейса feature record. 20.12.2026 оно реализовано как local cache contract: `X` остаётся в прежнем schema/format, `M_feature` пишется отдельным `cache_masks/..._mask.pt` sidecar, а `load_sensor_feature_record` возвращает пару `(X, M_feature)`. Existing model/training API пока принимает только `X`; mask-aware model consumption остаётся отдельной задачей. Full cache/training на этих артефактах не запускались.
 
 ## 7. Что остаётся UNKNOWN
 
@@ -138,7 +138,7 @@ Missing/invalid запись в одной точке не делает авто
 - окончательное правило выбора Pack-specific channel subset и подтверждение одинаковой физической карты A/B;
 - способ потребления `M_feature` конкретной моделью и финальную совместимость с конкурсным input contract.
 
-Пока эти значения не зафиксированы в versioned `PreprocessingSpec` и cache identity, production preprocessing остаётся non-executable. Нельзя создавать feature cache или запускать 7-class training на основе неявного fill.
+Пока эти значения не подтверждены организатором/первоисточником, production preprocessing и official parity остаются незакрытыми. 20.12.2026 добавлены явно именованные configurable variants и provisional config; они входят в pipeline fingerprint и cache identity, но не объявляются official. Нельзя запускать full cache или 7-class training, пока provisional policies не reviewed; smoke-прогон и повторяемость описаны в разделе 10 и в work plan.
 
 ## 8. Required tests before implementation acceptance
 
@@ -159,4 +159,13 @@ Missing/invalid запись в одной точке не делает авто
 
 **Документационная часть P2.2:** зафиксированы определения observed, ADC in-range, out-of-range, shared temperature-support и per-channel feature-usable masks; определено поведение пустых каналов и требование к одинаковому A/B channel order.
 
-**Инженерная часть P2.2 ещё не завершена:** остаются fill/clip decisions, model-side consumption и соответствующие реализации/тесты. Эта спецификация сама по себе не разрешает создание cache и не подтверждает official preprocessing parity.
+**Инженерная часть P2.2 (обновление 20.12.2026):** реализованы shared/per-channel masks, configurable missing/out-of-range policies, mask sidecar cache, deterministic zero sentinel и mask-aware loader; synthetic regression tests и bounded real-data smoke выполнены. Остаются: официальное подтверждение fill/clip/production policies, model-side потребление `M_feature`, full cache/training и official preprocessing parity.
+
+## 10. Implementation update — 20.12.2026 (provisional)
+
+- **Код:** `pipeline.py` (raw-grouped→feature), `cache_builder.py` (paired manifest→cache), `scripts/build_torch_cache.py` (CLI), `configs/pt004_provisional_pipeline.json`, `io.py` (mask sidecar save/load + mask-aware record loader), `contracts.py` (`M_feature` contract).
+- **Реализованные policy variants:** `missing_resistance_policy ∈ {exclude_points, fill_adc_max}`, `out_of_range_policy ∈ {exclude_points, clip}`; `filter_application`, `filter_edge_policy`, `short_filter_policy`, `filter_min_samples`, `interpolation_domain`, `monotonicity_policy`, `compensation_direction`, `csv_repair_policy`, `sweep_tie_break_policy` остаются явными полями `PreprocessingSpec`; `max_timestamp_gap_ms` обязателен на уровне pipeline config.
+- **Provisional config (не official):** `reject_malformed`; `zero_phase_filtfilt`/`steady_state`/`skip`/`min=6`; фильтр применяется к выбранному directional sweep в исходном Timestamp порядке; grid 168–395 °C/100; `resistance` + not-a-knot; `drop_non_increasing`; `air_minus_cycle2`; `missing=exclude_points`; `out_of_range=clip`; gap `1000 ms`; sentinel `0.0`. Все значения входят в SHA-256 pipeline fingerprint; полный fingerprint пишется в `cache_metadata.json`, короткий identity — в `preprocessing_version` manifest.
+- **Семантика `M_feature` в реализации:** true только при shared temperature support, поддержке канала во всех трёх phase curves, ≥4 принятых точках на channel/phase, целевом grid point внутри accepted support interval каждой phase и конечных interpolation/compensation значениях; иначе X-значение равно `0.0`. Полностью пустой канал остаётся all-false и не сдвигает R1–R17. `fill_adc_max` считает synthetic fills принятыми только для частично наблюдаемого канала; полностью пустой канал всё равно false. `clip` считает clipped out-of-range значения принятыми в support. Это явно записанные provisional variants, не официальные правила.
+- **Cache contract:** `X float32 [36,100]` в прежнем feature schema; `M_feature bool [2,17,100]` в `cache_masks/`; `feature_manifest.csv` совместим с existing training loader; `feature_mask_manifest.csv` и `cache_metadata.json` несут mask paths, policy config, fingerprint и counts. `load_sensor_feature_record` не открывает артефакты противоположного сенсора. Labels используются только как manifest metadata; target statistics для preprocessing/feature selection не применяются.
+- **Проверки:** `py_compile` новых/изменённых файлов; focused `test_feature_pipeline.py` (7 tests); полный `tests\\torch_native`; bounded real smoke на 4 Pack × A/B (8 файлов). Точные результаты и ограничения — в [WORK_PLAN_PYTORCH_ONLY.md](WORK_PLAN_PYTORCH_ONLY.md) и [PROJECT_STATUS.md](PROJECT_STATUS.md). Full cache/training не запускались; official parity не заявлена.
