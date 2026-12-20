@@ -106,7 +106,7 @@
 СЛЕДУЮЩИЙ ПРИОРИТЕТ:
 1. Получить ответы на четыре актуальных вопроса из [ORGANIZER_FOLLOWUP_QUESTIONS_2026-12-19.md](ORGANIZER_FOLLOWUP_QUESTIONS_2026-12-19.md); письмо пока только draft и не отправлено.
 2. После ответов занести каждое решение/неопределённость в [PT004_PREPROCESSING_DECISION_REGISTER.md](PT004_PREPROCESSING_DECISION_REGISTER.md).
-3. Затем создать новую versioned preprocessing config, не перезаписывая текущий provisional file до фиксации решений.
+3. После фиксации решений проверить, какие поля preprocessing действительно меняются; создать новую versioned config только при необходимости, не перезаписывая текущий provisional file.
 4. Провести ограниченный real-data smoke и проверить diagnostics/eligibility/reproducibility.
 5. Не запускать full cache и training до закрытия необходимых organizer decisions и успешного bounded smoke.
 6. Read-only BME/environmental field audit — отдельная более поздняя задача, не текущий приоритет.

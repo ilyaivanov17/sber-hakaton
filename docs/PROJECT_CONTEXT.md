@@ -561,7 +561,7 @@ EXP-012 на тех же folds:
 
 Следовательно, top-2 не улучшил cross-sensor transfer. В 24 final source-model runs селектор всегда выбрал cooling R1/R2 и heating R1/R2. Pack_2 (4 model runs) использовал fallback из-за недостатка acquisition dates для inner CV. Pack_4 (4 runs, outer dates 2026-10-20 и 2026-10-21) использовал fallback_inner_channel_selection_failed:ValueError; точная первопричина не записана, потому что runner сохраняет только тип исключения.
 
-**Историческая запись после EXP-013 (до реализации PT-004F/G/H; не текущая задача):** EXP-013 оставлен как отрицательный/нейтральный research result; его не следует заменять на EXP-012. Актуальный следующий шаг после PT-004H — получить ответы на шесть вопросов в organizer follow-up, записать решения в decision register и только затем подготовить новую versioned config и bounded smoke.
+**Историческая запись после EXP-013 (до реализации PT-004F/G/H; не текущая задача):** EXP-013 оставлен как отрицательный/нейтральный research result; его не следует заменять на EXP-012. На момент этого исторического snapshot следующим шагом считалось получение шести ответов. Этот план superseded актуальным четырёхпунктным follow-up от 20.12.2026 (см. [текущий follow-up](ORGANIZER_FOLLOWUP_QUESTIONS_2026-12-19.md)); compensation sign и interpolation domain больше не входят в вопросы организаторам.
 
 Подробнее:
 - reports/exp013_pytorch_source_top2/report.md;
