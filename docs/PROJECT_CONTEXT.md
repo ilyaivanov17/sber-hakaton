@@ -1,13 +1,26 @@
 # Контекст проекта MOX Gas Sensor Transfer
 
-**Последняя сверка:** 20.12.2026
+**Последняя сверка:** 21.12.2026
 **Репозиторий:** https://github.com/ilyaivanov17/sber-hakaton
 **Рабочая ветка:** exp011-model-development
-**Последний проверенный HEAD до этой documentation refresh:** 3b6c7e09ff9c395f2bf0375122848cb833ee1a79
+**Текущий опубликованный HEAD:** 5115a4c7362842fde614ac8893245caf5f125610 (P4/P5 branch); historical code checkpoints remain in the log below.
 
 Этот документ хранит устойчивый технический контекст. Для текущей задачи и очередности действий приоритетен [WORK_PLAN_PYTORCH_ONLY.md](WORK_PLAN_PYTORCH_ONLY.md); оперативный перенос контекста — [CHATGPT_HANDOFF.md](CHATGPT_HANDOFF.md); актуальные проверки и результаты — [PROJECT_STATUS.md](PROJECT_STATUS.md).
 
-## Актуальное состояние PT-004 на 20.12.2026
+## Актуальный snapshot — 21.12.2026
+
+Последний опубликованный branch HEAD: 5115a4c7362842fde614ac8893245caf5f125610; последний code commit 333829e; P4/P5 reports/docs commit 5115a4c. PR #1 в main открыт как Draft; main не изменялась.
+
+- P4: full seven-class cache, 48 source-CV runs и 32 strict zero-shot transfer runs, 0 errors; агрегированные отчёты, confusion matrices и Pack_4 diagnosis опубликованы.
+- P5: Windows 11 clean CPU-only venvs Python 3.12.1 и 3.10.20; full P4/P5 evaluation воспроизведён полностью, включая prediction/summary SHA-256.
+- Pack_4 no-support подтверждён пустым общим температурным окном purge/analyte/air; preprocessing остаётся без изменений.
+- MLP — provisional source-CV candidate (mean BA 0.4318 vs CNN 0.4023); cross-sensor target BA остаётся слабым (primary diagnostic mean около 0.2581); окончательный победитель не объявлен.
+- Raw CSV, local feature caches, venv, checkpoints и sample-level predictions намеренно не коммитятся.
+- Подтверждённые пары Pack: Pack_1 exp150↔exp151, Pack_2 exp161↔exp165, Pack_3 exp167↔exp168, Pack_4 exp171↔exp172. Физическое соответствие experiment→sensor A/B остаётся открытым.
+- Q11/Q15 (score aggregation и held-out/deferred/hidden protocol) без ответа; Q12 задаёт предпочтение strict zero-shot, но не полную formal adaptation policy; Q13 разъясняет историческое значение Cycle=1; Q16 разрешает сдачу без ready weights при полном retraining; Q17 ожидает Linux/Ubuntu 24/26 и Python >=3.10.
+- Локальная работа пользователя ведётся только в Windows. Linux runtime не проверялся.
+
+## Исторический инженерный checkpoint PT-004 от 20.12.2026
 
 - **PT-004H source-only workflow integration реализована** на code HEAD 539accb56fc8f307be5d3ec599839358eafa6099. SourceTrainPlan строится из полного measurement manifest / original fold assignments; eligible unpaired source records допустимы в source TRAIN; target TEST остаётся строго paired; target features загружаются только после source fit; fold inference требует точного совпадения target dates с source test date.
 - **Пользователь подтвердил локальные проверки code HEAD:** py_compile завершился успешно; test_source_only_workflow — 6/6; полный tests/torch_native — 272/272 OK. Это результаты присланного пользователем Windows CMD лога, не независимый запуск ассистентом.
@@ -17,7 +30,7 @@
 - **Остаются четыре follow-up вопроса:** exact experiment-pair and sensor A/B mapping; scoring aggregation across four experiments and A→B/B→A; relation between stated fs=40 and observed Timestamp cadence/resampling/gap cutoff; mapping UserLabel phases `purge/analyte/air` to physical `p1/p2/p3` and repeated/multi-Cycle behavior.
 - Read-only BME/environmental audit — последующая отдельная задача. Q10 о разрешении BME688_H/T/P и других environmental fields уже закрыт положительным ответом.
 
-## Неизменные правила оценки## Неизменные правила оценки
+## Неизменные правила оценки
 
 - Competition task uses seven Pack-scoped classes in fixed order: air, Analyte_1…Analyte_6. Historical EXP-001–013 and six-class metrics/configs remain unchanged.
 - Primary baseline is strict zero-shot: fit on source sensor only; no target TRAIN, target labels, paired target features, calibration or target adaptation during fit.

@@ -4,6 +4,20 @@
 
 > **Главный приоритет разработки:** [docs/COMPETITION_MISSION.md](docs/COMPETITION_MISSION.md). Каждый разработчик и AI coding agent обязан прочитать его до начала работы. Документ фиксирует цель хакатона, семь классов, strict zero-shot protocol, ограничения, этапы P1–P6 и критерии готовности.
 
+## Актуальный статус проекта — 21.12.2026
+
+**Последний опубликованный HEAD:** exp011-model-development → 5115a4c7362842fde614ac8893245caf5f125610.  
+**Последний code commit:** 333829e (P4 runtime/scripts/tests); **последний documentation/report commit:** 5115a4c.  
+**PR #1:** открыт как Draft из exp011-model-development в main; main пока не обновлялась.
+
+- **P4 завершён:** полный 7-class source-domain CV (48 runs) и strict zero-shot transfer evaluation (32 runs), 0 errors. Агрегированные отчёты, метрики, confusion matrices и Pack_4 diagnosis опубликованы в Git.
+- **P5 завершён:** чистые Windows CPU-only venv проверены на Python 3.12.1 и 3.10.20; полный тестовый suite прошёл; clean evaluation и P4 совпали по метрикам и SHA-256 prediction/summary outputs.
+- **Pack_4:** пять проверенных no-support records теряют общий температурный support на пересечении трёх фаз. Это подтверждённая особенность данных при no-extrapolation policy; preprocessing не ослаблялся.
+- **Модель:** MLP — provisional default по source CV (mean BA 0.4318 против CNN 0.4023), но target transfer остаётся слабым (primary target mean BA около 0.2581); финальный победитель не объявлен.
+- **Локально не коммитятся:** raw CSV/датасеты, feature caches, virtual environments, checkpoints и sample-level prediction CSV. В Git опубликованы code, tests, configs и агрегированные отчёты.
+- **P6 продолжается:** ждём письменные уточнения по BA aggregation, A/B physical mapping и held-out/deferred protocol; timebase/gap и physical phase mapping также остаются инженерными вопросами.
+- **Среда:** локальная разработка и проверки выполняются только в Windows. Организаторы ожидают Linux (вероятно Ubuntu 24/26), Python >=3.10; фактический Linux runtime не проверялся.
+
 ## Точка входа для нового чата или разработчика
 
 Перед продолжением работы прочитайте:
@@ -20,7 +34,7 @@
 
 Разработать воспроизводимый метод предобработки и/или ML-модель, обученную на данных одного сенсора и применимую к парному аналогичному сенсору с минимальной потерей качества.
 
-## Текущий статус — 18.12.2026
+## Исторический обзор исследований до 18.12.2026
 
 ### Выполнено
 - [x] Data inventory, strict A/B timestamp synchronization, metadata manifest и 12 date-blocked folds.
@@ -112,7 +126,7 @@ py scripts\run_7class_transfer_eval.py --cache-root data\processed\pt004_7class_
 py scripts\run_7class_transfer_eval.py --cache-root "data\processed\pt004_7class_{pack}_20261220" --out reports\competition_transfer_7class_eval_20261220 --mode both --models mlp cnn
 ~~~
 
-Основные артефакты прогона: `reports\competition_transfer_7class_eval_20261220\report.md` (метрики, per-class recall, confusion matrices), `transfer_metrics.csv/json`, `source_cv_metrics.csv/json`, `run_config.json`, `cohort_counts.json`. Диагностика Pack_4: `scripts\diagnose_pack4_support.py`, отчёт `reports\pt004h_pack4_support_diagnosis_20261220.json`. Кэши, prediction CSV и тяжёлые артефакты остаются локальными и не коммитятся.
+Основные P4/P5 отчёты и метрики опубликованы в Git; локальными остаются feature caches, raw data, virtual environments, checkpoints и sample-level prediction CSV.
 
 ### Результаты (20.12.2026)
 
@@ -128,10 +142,12 @@ py scripts\run_7class_transfer_eval.py --cache-root "data\processed\pt004_7class
 | Pack_4 | 0.1877 | 0.1805 | 0.2250 | 0.1751 |
 
 - **Выбор модели:** MLP выбран predeclared кандидатом по source-domain CV; CNN сравнение и все per-class recall/confusion matrices — в `report.md`. CNN дал более высокий BA в Pack_1 A→B (0.378) и Pack_4 A→B (0.234), но был менее стабилен (Pack_3 A→B source-only 0.145 при том же source-only протоколе) и ниже по source CV. MLP primary_paired — основной строгий результат; source-only MLP — отдельно маркированный вариант с небольшим улучшением Pack_3/Pack_4 A→B и без изменения Pack_1–2. Официальная агрегация по четырём Pack не выполнялась.
-- **Ограничения:** cross-sensor transfer остаётся трудным (BA около 0.14–0.38); per-class recall сильно смещён (в Pack_2 B→A модель предсказывает `air` для 414/415 записей); target adaptation, target calibration и pseudo-labeling не использовались. Preprocessing остаётся provisional, parity с organizer transform не подтверждена, агрегация BA₁/BA₂ и часть organizer-вопросов открыты. Полный cache/transfer прогон: ~17 мин CPU-расчёта; one fixed seed; артефакты локальные и не закоммичены.
+one fixed seed. Агрегированные P4/P5 артефакты опубликованы; локальные cache и sample-level prediction CSV не коммитятся.
 - **Проверки:** `py_compile` изменённых source/script/test файлов — exit 0; полный `tests\torch_native` — **276/276 OK (47.451 s)**; evaluation 80 runs (48 CV + 32 transfer) — 0 errors.
 
 ### Windows clean-venv проверка и Linux-статус (P5, 20.12.2026)
+
+По уточнению организаторов Q17 ожидаемая среда проверки — Linux (вероятно Ubuntu 24/26), Python >=3.10; достаточно указать версии зависимостей, а обучение должно занимать минуты-десятки минут, не сутки. Все фактические локальные проверки проекта выполнены в Windows; Linux runtime не проверялся.
 
 - Windows 11 10.0.22631, 20 logical CPUs; все P5-проверки — CPU, GPU не использовался. Чистые venv вне репозитория: Python 3.12.1 + torch 2.16.0+cpu + numpy 2.5.5 (cuda_available=False) и Python 3.10.20 + torch 2.14.1+cpu + numpy 2.2.6 (cuda_available=False).
 - Tests: clean 3.12 CPU — 276 discovered, 266 executed (10 CUDA-only skipped), 21.279 s, OK; clean 3.10 CPU — 276 total, 10 skipped, 19.087 s, OK; P4 reference env — 276/276, 47.451 s. Ошибок 0; пропущены только `@skipUnless(torch.cuda.is_available())` тесты.
@@ -142,14 +158,14 @@ py scripts\run_7class_transfer_eval.py --cache-root "data\processed\pt004_7class
 
 MLP остаётся **predeclared provisional default** по source-domain CV (mean BA 0.432 vs CNN 0.402; 6/8 контекстов), но **не объявляется окончательным победителем**: target-сравнение смешанное (диагностический mean 0.2581 vs 0.2541; MLP лучше в 5/8 primary contexts; CNN ниже MAD, но нестабилен в source-only Pack_3 A→B = 0.145). Выбор по target был бы test-set selection; target adaptation/calibration/pseudo-labeling не использовались. Новых экспериментов в P5/P6 не запускалось.
 
-**Открыто/не подтверждено:** формула агрегации BA₁/BA₂ и вес четырёх сценариев; явное правило A/B mapping и pairing measurement files; допустимость использования неразмеченных/размеченных target-данных и optional adaptation; правила отложенных/held-out данных и официальный hidden-test protocol; production timestamp cadence/gap boundary и UserLabel→p1/p2/p3/multi-Cycle mapping. До ответов результаты не объединяются в официальный score, target-side fit/calibration не включается.
+**Открыто/не подтверждено:** формула агрегации BA₁/BA₂ и веса сценариев (Q11/Q15 без ответа); явное соответствие experiment IDs физическим сенсорам A/B; детали формирования source held-out/deferred/hidden test (Q15 без ответа); production Timestamp cadence/gap boundary; mapping UserLabel→physical p1/p2/p3 и repeated/multi-Cycle. По target adaptation организаторы обозначили приоритет strict zero-shot, но не дали исчерпывающий формальный список разрешённых методов. До уточнений официальный aggregate score не рассчитывается, target-side fit/calibration не используется.
 
 ## Важные ограничения
 
 1. Не загружать исходные CSV и локальные NPZ-файлы в GitHub.
 2. Использовать 7 Pack-scoped классов в новом конкурсном pipeline: air, Analyte_1…Analyte_6; исторические EXP-001–013 остаются шестиклассовыми.
-3. Считать пары exp150/151, exp161/165, exp167/168, exp171/172 предварительными до явного подтверждения конкретной карты.
-4. Не считать torch-native preprocessing официально валидированным без parity audit; организаторы не предоставляют notebook, а compensation sign/order всё ещё неоднозначен.
+3. Считать подтверждёнными пары Pack_1 exp150/151, Pack_2 exp161/165, Pack_3 exp167/168, Pack_4 exp171/172 (ответ организаторов Q14). Отдельное соответствие каждого experiment физическому обозначению sensor A/B остаётся не подтверждено.
+4. Не считать torch-native preprocessing официально численно эквивалентным закрытой реализации: notebook/transform code не предоставляются. Baseline compensation air−p2 и interpolation cubic R(T) → G=1/R подтверждены письменным описанием; открыты exact implementation parity, timebase/gap и phase-to-physical-p mapping.
 5. Основной benchmark — strict zero-shot без target data при fit. Target TEST содержит синхронные пары с source TRAIN, но target sensor features открываются только после обучения. Unpaired target не входят в primary TEST.
 
 Официальные PDF находятся в корне репозитория; ссылки собраны в [docs/official/README.md](docs/official/README.md).

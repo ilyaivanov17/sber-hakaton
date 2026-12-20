@@ -41,7 +41,7 @@
 - **Q10 — permission resolved:** организаторы разрешают дополнительные environmental inputs, включая BME688_H/T/P. Остаётся инженерная проверка их покрытия, единиц/семантики и наличия на обоих сенсорах в deployment; это не является открытым вопросом о допустимости.
 
 - Exact definition of the “four experiments” and the final aggregation formula for Balanced Accuracy.
-- Explicit approval of the current candidate exp-pair map for each Pack; the conference answer confirms synchronised test data in principle, not the concrete mapping exp150/151, exp161/165, exp167/168, exp171/172.
+The Pack-pair mapping was confirmed by Q14 on 20.12.2026; explicit experiment-to-physical-sensor A/B mapping remains open.
 - Exact label convention and physical interpretation for air measurements containing background impurities.
 - Mapping of observed UserLabel phases `purge/analyte/air` to physical `p1/p2/p3`, including treatment of repeated phase blocks and multiple Cycle values.
 - Whether target sensor calibration/adaptation methods below the zero-shot priority are allowed in a separate optional track; not relevant to the zero-shot baseline.
@@ -56,3 +56,18 @@ This clarification set changes the new PyTorch-native runtime from six to seven 
 **Ответ получен в переданной пользователем сводной таблице:** «Да допускается использовать». Использование BME688_H/T/P и других environmental parameters в качестве model inputs разрешено организаторами. Комментарий к Q10 в таблице пуст, поэтому отдельный формат/канал подтверждения не приписывается.
 
 Разрешение не означает автоматическое включение всех дополнительных колонок. Перед реализацией проверить field coverage и числовое качество по Pack/sensor/class, единицы и семантику, наличие на обоих сенсорах в deployment и поведение при duplicate Timestamp. Dataset-wide duplicate audit ранее обнаружил отличия BME688 в 2 650 653 duplicate groups; текущий grouped numeric contract намеренно сосредоточен на MOX R1–R17 и chip temperatures и не задаёт aggregation policy для BME. До такого аудита BME остаётся разрешённым, но ещё не интегрированным candidate input; MOX/chip-temperature path сохраняется как проверенная основа. Strict zero-shot сохраняется: никакой target-side fit/calibration или cross-sensor joint feature construction.
+
+
+## Дополнение: ответы организаторов от 20.12.2026 (вопросы №11–17)
+
+| № | Тема | Ответ / статус | Следствие для проекта |
+|---:|---|---|---|
+| 11 | Агрегация BA₁/BA₂ | **Ответ не получен.** Поле ответа пустое. | Не вычислять официальный итоговый score; публиковать BA отдельно по Pack и направлению. |
+| 12 | Target data / adaptation | Организаторы предпочитают перенос без показа синхронных пар. Далее по возрастанию эксплуатационной сложности: примеры одного аналита, нескольких аналитов, синхронные пары для всех аналитов. | Это ранжирование практической ценности, а не исчерпывающий формальный список разрешённых/запрещённых процедур. Primary остаётся strict zero-shot; target calibration/adaptation не включать без отдельного прямого подтверждения. |
+| 13 | Cycle=1 и три фазы | Cycle=1 исторически сложилось и в этих экспериментах не имеет отдельного смыслового значения. Фазы задаются UserLabel: продувка, аналит, воздух; иногда аналитом выступает воздух. | Не трактовать Cycle=1 как номер одного из трёх физических циклов. Сохранять UserLabel как отдельную ось; mapping на физические p1/p2/p3 требует отдельной интерпретации. |
+| 14 | Пары экспериментов Pack | Подтверждены: Pack_1 — exp150/exp151; Pack_2 — exp161/exp165; Pack_3 — exp167/exp168; Pack_4 — exp171/exp172. Синхронные эксперименты имеют одинаковые временные метки. В обозначении curiosity-1v17.150: curiosity-1 — стенд, 17 — номер чипа. | Считать перечисленные пары Pack подтверждёнными. Это само по себе не задаёт явное соответствие каждого experiment физическим обозначениям sensor A/B в нашем коде; его следует документировать отдельно. Для синхронности подтверждены одинаковые timestamps. |
+| 15 | Отложенная выборка и объединение результатов | **Ответ не получен.** Поле ответа пустое. | Не считать текущую трактовку source held-out / paired target TEST и aggregation официальной; запросить точный hidden/deferred test protocol и формулу объединения. |
+| 16 | Сдача без готовых весов | Организаторы ответили «да» на возможность сдать решение без готовых весов при условии полного переобучения из исходных данных. | Можно не передавать заранее обученные weights, если submitted code обеспечивает полное локальное переобучение из исходных данных. |
+| 17 | Среда и время обучения | Ожидается Linux (вероятно Ubuntu 24/26), Python >=3.10. Достаточно указать точные версии Python и зависимостей; установочные пакеты прикладывать не нужно. Минуты-десятки минут обучения допустимы; сутки — нет. | Фактический train/inference environment ориентирован на Linux. Наша локальная разработка и проверки остаются Windows-only по решению пользователя; Linux runtime не проверялся и это нужно явно обозначать. |
+
+**Статус после ответов 20.12.2026:** Q11 и Q15 без ответа; Q12 разъясняет предпочтительный порядок, но не является полной нормативной policy; Q13 и Q14 закрыты в пределах приведённого ответа; Q16 и Q17 отвечены. Пары Pack подтверждены, явное соответствие experiment→sensor A/B остаётся отдельным вопросом.

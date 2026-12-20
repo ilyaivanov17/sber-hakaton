@@ -1,45 +1,42 @@
 # ChatGPT handoff — Sber hackathon MOX
 
-**Актуальность:** 20.12.2026
-**Репозиторий:** ilyaivanov17/sber-hakaton
-**Рабочая ветка:** exp011-model-development
-**Code HEAD, на котором проверен runtime (до docs-only commits):** 539accb56fc8f307be5d3ec599839358eafa6099
+**Актуальность:** 21.12.2026  
+**Репозиторий:** ilyaivanov17/sber-hakaton  
+**Рабочая ветка:** exp011-model-development  
+**Опубликованный HEAD:** 5115a4c7362842fde614ac8893245caf5f125610  
+**Последний code commit:** 333829e; **reports/docs commit:** 5115a4c  
+**PR #1:** открыт в Draft из exp011-model-development в main; merge не выполнялся.
 
-## Текущая точка восстановления контекста
+## Актуальная точка восстановления контекста — 21.12.2026
 
-**PT-004H source-only workflow integration завершена.** Source TRAIN plans строятся из полного measurement manifest/original fold assignments (full, LODO, fold-derived); sensor-level source loader поддерживает eligible unpaired source records; target TEST остаётся строго paired; target features загружаются только после source fit; fold inference требует точного соответствия target dates и source test date. Eligibility, sparse Pack/date exclusion и fail-closed проверки включены.
+**P4/P5 завершены и опубликованы.**
+- P4: full 7-class source-domain LODO CV — 48 runs; strict zero-shot transfer — 32 runs; 0 errors. Published reports include per-Pack metrics, per-class metrics/confusion matrices, source CV, transfer summaries and Pack_4 diagnosis.
+- P5: Windows 11 clean CPU-only venvs passed for Python 3.12.1 (torch 2.16.0+cpu, numpy 2.5.5) and Python 3.10.20 (torch 2.14.1+cpu, numpy 2.2.6). 266 CPU tests executed and 10 CUDA-only tests skipped; 0 errors. Full P4/P5 evaluation metrics and prediction/summary hashes match.
+- Latest publication verification: py_compile exit 0, full tests/torch_native 276/276 OK (14.995 s), JSON validation and git diff --check exit 0 (user-reported DeepSeek run).
+- Pack_4 support loss occurs at empty common temperature intersection across purge/analyte/air for five audited records. This is a data/no-extrapolation limitation, not a preprocessing defect. No masks or interpolation rules were weakened.
+- MLP is a provisional candidate chosen by source CV (mean BA 0.4318 vs CNN 0.4023); target transfer remains weak (MLP primary mean around 0.2581). No definitive winner or official score is declared.
+- Local-only files: raw CSV/datasets, feature caches, venvs, checkpoints, sample-level prediction CSVs. Aggregated reports and source/test/scripts are committed.
 
-**Проверки PT-004H — пользовательские результаты на code HEAD 539accb56fc8f307be5d3ec599839358eafa6099:**
-- py_compile успешен;
-- focused source-only workflow: **6/6 OK**;
-- полный tests/torch_native: **272/272 OK**.
-Это результаты Windows CMD лога пользователя; полный suite не перезапускался после последующих P3-only изменений.
+**Organizer clarifications received 20.12.2026:**
+- Q11: aggregation of BA₁/BA₂ — no answer.
+- Q12: strict zero-shot is most preferred; calibration with one analyte, multiple analytes, then synchronized pairs is progressively less desirable. This is a deployment priority, not a complete formal permission list.
+- Q13: Cycle=1 is historical and not meaningful as an individual physical cycle in these experiments; UserLabel defines the three observed phases. Mapping purge/analyte/air onto physical p1/p2/p3 remains open.
+- Q14: Pack pairs confirmed: 150/151, 161/165, 167/168, 171/172; synchronous experiments have identical timestamps. Exact physical experiment→sensor A/B mapping remains open.
+- Q15: source held-out/deferred/hidden test construction and result aggregation — no answer.
+- Q16: submission without ready weights is allowed if full retraining from original data is provided.
+- Q17: expected test environment Linux (likely Ubuntu 24/26), Python >=3.10; listing dependency versions is sufficient; minutes/tens of minutes training is reasonable.
 
-**P3 seven-class manifest/source-fold preflight — DONE на HEAD 910ebdb10618f097101f9afd129bd7639a8e9dd9:**
-- отдельный локальный output reports/competition_transfer_7class/ сгенерирован из strict-sync metadata; старый baseline manifest не перезаписан;
-- 2 876 candidate pairs; 2 868 primary-CV rows; 429 supervised air; 8 исключений по sparse date Pack_4 / 2026-10-22; 197 retained quality warnings; 12 date folds;
-- все 12 folds содержат 7 классов в TRAIN и TEST;
-- локальный read_source_train_plans() построил 12 SourceTrainPlan из новых measurement/fold CSV; каждый содержит 7 Pack-scoped классов и исключает held-out date из TRAIN; train sizes Pack_1: 624/426/536, Pack_2: 228/187, Pack_3: 933/662/675/805, Pack_4: 560/332/378;
-- py_compile для manifest builder/test прошёл; test_manifest_protocol.py: **3/3 OK**;
-- generator report newline bug исправлен и покрыт regression test.
-Эти проверки подтверждают metadata/fold contracts, но не реальный feature cache, paired inference или model quality.
+**Local environment policy:** user works only on Windows. Do not install/use Linux, WSL, VM or Docker. Linux runtime is therefore untested; report that limitation honestly.
 
-**Bounded real-data cache smoke ранее выполнен в PT-004F/G:** 4 manifest pairs / 8 sensor files (Pack_1–Pack_4 × A/B), 8/8 technical feature-ready, 3 eligible pairs в основном manifest и 1 no_feature_support pair (Pack_4 A) в ineligible manifest. Full cache не строился.
+## Текущий приоритет — P6
 
-**Не выполнено:** full cache build, новая paired training/inference и BA новой реализации. Preprocessing и configs/pt004_provisional_pipeline.json остаются provisional; full numerical parity с закрытыми transform-классами не подтверждена. Базовые compensation sign и interpolation domain/order определены исходными документами.
+1. Get written clarification for Q11/Q15: exact definitions and aggregation of BA₁/BA₂, four evaluation scenarios, source-held-out/deferred/hidden-test construction.
+2. Resolve physical experiment→sensor A/B mapping. The four Pack pairs themselves are confirmed.
+3. Keep primary benchmark strict zero-shot. Do not add target calibration/adaptation/pseudo-labeling until explicit protocol approval.
+4. Close engineering uncertainties: Timestamp cadence vs fs=40 Hz/gap boundary; UserLabel to physical p1/p2/p3 mapping and repeated/multi-Cycle treatment.
+5. Once protocol is fixed, perform a narrowly scoped final pre-submission review. No broad model sweep and no test-set-driven tuning.
 
-## Текущий приоритет
-
-1. Получить ответы организаторов на четыре вопроса в [organizer follow-up](ORGANIZER_FOLLOWUP_QUESTIONS_2026-12-19.md): exact experiment A/B map and pairing; BA aggregation across four experiments and both directions; Timestamp resampling/gap semantics with documented fs=40 Hz; phase annotation mapping to physical p1/p2/p3 plus repeated/multiple Cycle policy. Draft подготовлен, но не отправлен.
-2. Не спрашивать повторно baseline parameters: compensation = air−p2 по конкурсному заданию стр. 3 и pipeline description §5; interpolation = cubic по R с последующим G=1/R по pipeline description §4. Q14 и отдельный вопрос про interpolation domain сняты.
-3. После ответов внести решения/оставшиеся неопределённости в [PT-004 decision register](PT004_PREPROCESSING_DECISION_REGISTER.md). Новую versioned config создавать только при реальном изменении выбранных полей; текущий config уже отражает compensation/interpolation baseline choices.
-4. Full cache и обучение остаются заблокированы до закрытия необходимых preprocessing/evaluation decisions и успешного bounded smoke на согласованной конфигурации.
-5. Read-only BME/environmental audit сохранить как отдельную последующую задачу.
-
-**Уже закрыто:** Q10 — организаторы разрешили BME688_H/T/P и другие environmental inputs. Q13 — по ранее сообщённой пользователем информации, фоновые примеси без целевого аналита остаются air, смесь с целевым аналитом относится к этому аналиту; дата/письменный источник ответа не зафиксированы. Q15 о дополнительных режимах target adaptation — необязательный отдельный вопрос и не блокирует strict zero-shot baseline.
-
-**Email draft** подготовлен, но не отправлен; актуальный текст находится в [organizer follow-up](ORGANIZER_FOLLOWUP_QUESTIONS_2026-12-19.md).
-
+Следующие секции с более ранними handoff/prompts являются историческими checkpoints и не должны переопределять текущий статус выше.
 ## 1. Готовый промт для нового чата
 
 Скопируй этот блок целиком в новый чат, подключённый к репозиторию, и попроси продолжить работу.
@@ -98,8 +95,7 @@
 - Давать команды для CMD, а не PowerShell. Каждую команду или логическую последовательность помещать в отдельный code block.
 - Не просить пользователя повторно передавать логи уже подтверждённых compile/tests/smoke/full runs.
 
-ТЕКУЩЕЕ СОСТОЯНИЕ:
-- Рабочая ветка: exp011-model-development; последний известный HEAD: 539accb56fc8f307be5d3ec599839358eafa6099.
+ИСТОРИЧЕСКИЙ HANDOFF: содержимое следующих legacy prompt sections описывает состояние до завершения P4/P5 20.12.2026. Не использовать как текущий статус. Актуальное состояние, branch HEAD 5115a4c, P4/P5 результаты и P6 приоритет приведены выше. Текущую работу продолжать по PROJECT_STATUS.md и WORK_PLAN_PYTORCH_ONLY.md.
 - PT-004H source-only workflow integration завершена на текущем HEAD: full/LODO/fold SourceTrainPlan builders, strict paired target TEST, sensor-level source loader, target load only after source fit, exact fold test-date/target-date validation, sparse Pack/date exclusions and fail-closed eligibility.
 - Пользователь сообщил в Windows CMD: py_compile success; focused test_source_only_workflow 6/6 OK; полный tests/torch_native 272/272 OK. Это пользовательские результаты, не независимый запуск ассистента.
 - Bounded real-data cache smoke ранее выполнен в PT-004F/G: 4 manifest pairs / 8 files, 8/8 technical feature-ready, 3 eligible pairs и 1 no_feature_support pair (Pack_4 A). Full cache build не выполнялся.

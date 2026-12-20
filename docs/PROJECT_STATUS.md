@@ -1,6 +1,22 @@
 # Текущий статус проекта
 
-## Актуальный инженерный статус на 20.12.2026
+## Актуальный статус проекта — 21.12.2026
+
+**Последний опубликованный HEAD:** exp011-model-development → 5115a4c7362842fde614ac8893245caf5f125610.  
+**Последний code commit:** 333829e (P4 runtime/scripts/tests); **последний documentation/report commit:** 5115a4c.  
+**PR #1:** открыт как Draft из exp011-model-development в main; main пока не обновлялась.
+
+- **P4 завершён:** полный 7-class source-domain CV (48 runs) и strict zero-shot transfer evaluation (32 runs), 0 errors. Агрегированные отчёты, метрики, confusion matrices и Pack_4 diagnosis опубликованы в Git.
+- **P5 завершён:** чистые Windows CPU-only venv проверены на Python 3.12.1 и 3.10.20; полный тестовый suite прошёл; clean evaluation и P4 совпали по метрикам и SHA-256 prediction/summary outputs.
+- **Pack_4:** пять проверенных no-support records теряют общий температурный support на пересечении трёх фаз. Это подтверждённая особенность данных при no-extrapolation policy; preprocessing не ослаблялся.
+- **Модель:** MLP — provisional default по source CV (mean BA 0.4318 против CNN 0.4023), но target transfer остаётся слабым (primary target mean BA около 0.2581); финальный победитель не объявлен.
+- **Локально не коммитятся:** raw CSV/датасеты, feature caches, virtual environments, checkpoints и sample-level prediction CSV. В Git опубликованы code, tests, configs и агрегированные отчёты.
+- **P6 продолжается:** ждём письменные уточнения по BA aggregation, A/B physical mapping и held-out/deferred protocol; timebase/gap и physical phase mapping также остаются инженерными вопросами.
+- **Среда:** локальная разработка и проверки выполняются только в Windows. Организаторы ожидают Linux (вероятно Ubuntu 24/26), Python >=3.10; фактический Linux runtime не проверялся.
+
+## Исторические инженерные checkpoints — 20.12.2026
+
+> Ниже сохранён журнал на момент соответствующих локальных checkpoints. Любые старые формулировки «локально/не закоммичено» и прежние следующие шаги superseded актуальным snapshot выше; история экспериментов не переписывается.
 
 **Ветка:** exp011-model-development  
 **Последний локально проверенный P3 code HEAD:** 910ebdb10618f097101f9afd129bd7639a8e9dd9
@@ -12,10 +28,10 @@
 - Candidate exp mapping из manifest: Pack_1 exp150↔exp151 (793), Pack_2 exp161↔exp165 (415), Pack_3 exp167↔exp168 (1 025), Pack_4 exp171↔exp172 (643). Это кандидат по текущим metadata, не organizer approval и не подтверждённое направление sensor A/B.
 - Исправлен bug вывода manifest_report.md: генератор пишет реальные переводы строк; regression test проверяет многострочный Markdown и source-plan compatibility.
 - Папка reports/competition_transfer_7class/ — локальный untracked output пользователя. Не удалять, не перезаписывать и не включать в Git без отдельного решения пользователя.
-- **P3 подтверждал metadata/fold planning; 20.12.2026 этот этап расширен:** построены local-kэши по четырём Pack из `reports\competition_transfer_7class\measurement_manifest.csv` и выполнен полный 7-class evaluation (48 source-CV run + 32 strict-transfer run, 0 errors). Результаты, выбор MLP и ограничения — в разделах «7-class full cache и source-domain CV» и «7-class zero-shot transfer results» ниже; артефакты в `reports\competition_transfer_7class_eval_20261220\` (локально, не закоммичены).
+- **Историческая запись P3/P4:** 20.12.2026 были построены local-кэши по четырём Pack и выполнен полный 7-class evaluation (48 source-CV + 32 strict-transfer runs, 0 errors). На момент первоначальной записи агрегированные отчёты ещё были локальными; они опубликованы коммитом 5115a4c в exp011-model-development. Raw/cache outputs остаются локальными.
 - **Bounded real-data cache smoke (PT-004F/G) и full cache (20.12.2026):** smoke 4 pairs / 8 files: 8/8 technical feature-ready, 3 eligible pairs and 1 no_feature_support pair (Pack_4 A). Full primary cache: Pack_1 793, Pack_2 415, Pack_3 1 024, Pack_4 485 eligible pairs (Pack_4 149 no-support pairs); full cache/transfer выполнены, не «не запускались».
 - Preprocessing и configs/pt004_provisional_pipeline.json остаются **PROVISIONAL**; полная numerical parity с закрытым organizer transform code не заявлена. Compensation air−p2 и interpolation R cubic → G=1/R определены официальным baseline.
-- **Следующий приоритет:** получить ответы на четыре вопроса в [organizer follow-up](ORGANIZER_FOLLOWUP_QUESTIONS_2026-12-19.md): experiment pairs/A-B and measurement pairing; scoring aggregation; Timestamp resampling/gap semantics; UserLabel-to-physical-phase mapping and multi-Cycle behavior. Draft не отправлен.
+- **Текущий P6 приоритет:** получить ответы на открытые вопросы Q11 и Q15 (BA aggregation и held-out/deferred test), уточнить физическое соответствие experiment A/B, а также закрыть engineering questions по Timestamp cadence/gap и UserLabel→p1/p2/p3. Pack pairs уже подтверждены Q14. Актуальные вопросы и draft письма — в organizer follow-up; письмо ещё не отправлено.
 - Timestamp gap cutoffs 1 000/500 ms остаются provisional/diagnostic-only; Q10 BME/environment permission уже закрыт. Full cache/training выполнены на CPU в пределах минут; официальная агрегация BA₁/BA₂ не выполнялась.
 - Read-only BME/environmental audit остаётся отдельной последующей задачей.
 
@@ -60,7 +76,7 @@
 - Причина однозначно одна: support теряется на этапе **common temperature mask** — пересечение температурных интервалов `purge ∩ analyte ∩ air` пусто в обоих направлениях (`loss_stage=three_phase_temperature_intersection_empty`). Это не segmentation, не выбор sweep, не Butterworth, не monotonicity, не интерполяция и не R1/R2.
 - Подтверждения по всем пяти: `feature_ready=true`, 3 сегмента и phase order `purge, analyte, air`; в каждом phase/direction есть валидный cooling/heating sweep, `kept_n == raw_group_count` (monotonicity ничего не удалила), per-phase temperature support 11–45 grid points; raw R1/R2 — 100% valid, 0 missing/out-of-range/ADC; max gap внутри sweep ≤ 100 ms при cutoff 500 ms; `Chip_T0_C` и `Chip_T1_C` по отдельности дают ту же несовместимость; config fingerprint совпадает с `cache_metadata` smoke (`41179fae…`), независимый пересчёт из raw воспроизводит `shared=[0,0]`/`feature_mask=0`. Контрольные успешные Pack_4 и Pack_1 дают ненулевое общее температурное окно.
 - Вывод: это реальная особенность температурных программ Pack_4 в этих измерениях при текущей provisional no-extrapolation политике, а не ошибка реализации. Preprocessing/config/кэш не менялись; записи остаются `no_feature_support` и не попадают в paired target TEST.
-- Добавлен regression test `test_disjoint_phase_temperature_windows_yield_no_feature_support`: при валидных sweeps/R1-R2, но непересекающихся окнах purge/air и analyte, ожидаются `FEATURE_READY`, `no_feature_support` и нулевые temperature/feature masks. `py_compile` — exit 0; полный `tests\torch_native` — **273/273 OK (37.941 s)**. Оба новых файла (`scripts\diagnose_pack4_support.py`, тестовый diff) и JSON-отчёт не закоммичены.
+- Добавлен regression test test_disjoint_phase_temperature_windows_yield_no_feature_support; на момент диагностического checkpoint скрипт/JSON ещё не были опубликованы. Впоследствии scripts/diagnose_pack4_support.py, regression test и JSON вошли в P4 публикацию коммитами 333829e и 5115a4c.
 
 ## 7-class full cache and source-domain CV (20.12.2026, provisional)
 
@@ -95,7 +111,7 @@
 
 - **Model selection:** MLP выбран по source-domain CV (mean BA 0.432 vs CNN 0.402; выше в 6/8 Pack×sensor контекстах); CNN target comparison: Pack_1 A→B 0.378, B→A 0.282; Pack_2 A→B 0.314, B→A 0.189; Pack_3 A→B 0.243, B→A 0.221; Pack_4 A→B 0.234, B→A 0.171; source-only CNN Pack_3 A→B 0.145 (нестабильно). CNN не выбран. Source-only MLP — отдельно маркированный вариант (небольшой прирост Pack_3/Pack_4 A→B, без изменения Pack_1–2); основной строгий результат — `primary_paired`. Официальная агрегация по Pack не выполнялась.
 - **Error analysis:** per-class recall сильно смещён; в Pack_2 B→A MLP предсказывает `air` для 414/415 записей; air recall высок в большинстве primary-прогонов, часть Analyte-классов близка к нулю. Это ограничение domain shift + текущей модели, не target leakage; target adaptation/calibration/pseudo-labeling не применялись.
-- **Проверки:** `py_compile` изменённых source/script/test файлов — exit 0; полный `tests\torch_native` — **276/276 OK (47.451 s)**. Артефакты: `reports\competition_transfer_7class_eval_20261220\report.md`, `transfer_metrics.csv/json`, `source_cv_metrics.csv/json`, `cohort_counts.json`, `run_config.json` (versions: Python 3.12.1, torch 2.16.0+cu135, numpy 2.5.5); всё локальное и не закоммичено. Ограничения: provisional preprocessing, нет official parity, открыты вопросы агрегации BA₁/BA₂ и organizer-вопросы; full cache/training заняли минуты, не дни.
+агрегированные отчёты опубликованы в commit 5115a4c, sample-level prediction CSV и caches остаются локальными.
 
 ## P5 — Windows reproducibility verification (20.12.2026, provisional)
 
