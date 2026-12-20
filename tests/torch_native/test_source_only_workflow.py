@@ -461,6 +461,27 @@ class TestSourceOnlyTrainingWorkflow(unittest.TestCase):
         self.assertEqual(int(metrics.confusion_matrix.sum().item()), len(target_plan.sample_ids))
         self.assertTrue(bool(torch.isfinite(metrics.balanced_accuracy).item()))
 
+    def test_fold_plan_rejects_missing_supervised_assignment_on_test_date(self) -> None:
+        missing_test_sample_id = self.ids_by_role["paired_test"][0]
+        test_fold_id = f"{PACK}_leave_date_{TEST_DATE}"
+        incomplete_fold_rows = [
+            row
+            for row in self.fold_rows
+            if not (
+                row["fold_id"] == test_fold_id
+                and row["sample_id"] == missing_test_sample_id
+            )
+        ]
+        with self.assertRaisesRegex(
+            SourcePlanError,
+            "primary-eligible supervised sample .* is absent from fold assignments",
+        ):
+            build_source_train_plans_from_fold_assignments(
+                self.measurement_rows,
+                incomplete_fold_rows,
+                pack=PACK,
+            )
+
     def test_source_plan_fails_closed_on_ambiguous_exclusion_metadata(self) -> None:
         unknown_reason_rows = [dict(row) for row in self.measurement_rows]
         unknown_reason_rows[0]["primary_cv_eligible"] = "false"

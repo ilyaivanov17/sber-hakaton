@@ -455,13 +455,14 @@ def build_source_train_plans_from_fold_assignments(
                     or record.sample_id in assigned_ids
                     or not record.eligible_for_source
                     or record.measurement_date in excluded
-                    or record.measurement_date == group["test_date"]
                 ):
                     continue
                 if record.is_air_control:
                     # Historical six-class folds omitted air controls. Add only
-                    # the explicitly eligible air cohort, never arbitrary rows.
-                    train_pairs.append((record.sample_id, record.class_label))
+                    # eligible controls outside the held-out date to source TRAIN.
+                    if record.measurement_date != group["test_date"]:
+                        train_pairs.append((record.sample_id, record.class_label))
+                    continue
                 else:
                     # Every primary-eligible supervised sample must already be
                     # represented in the source fold assignments. Missing IDs
