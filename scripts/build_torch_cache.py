@@ -118,8 +118,11 @@ def main() -> int:
         "PT-004 cache: "
         f"selected={metadata['selected_rows']}, cached_pairs={counts['pairs_cached']}, "
         f"eligible={counts['pairs_cached_eligible']}, "
-        f"no_feature_support={counts['pairs_no_feature_support']}, "
-        f"skipped_pairs={counts['pairs_skipped']}, sensor_attempts={counts['sensor_attempts']}"
+        f"no_feature_support_pairs={counts['pairs_no_feature_support']}, "
+        f"skipped_pairs={counts['pairs_skipped']}, "
+        f"sensor_records={counts['sensor_feature_records']}, "
+        f"eligible_sensor_records={counts['sensor_feature_records_eligible']}, "
+        f"sensor_attempts={counts['sensor_attempts']}"
     )
     print(f"preprocessing_version: {metadata['preprocessing_version']}")
     print(f"fingerprint: {metadata['preprocessing_fingerprint']}")
@@ -127,10 +130,14 @@ def main() -> int:
         print(f"gap_cutoffs_ms: {metadata['resolved_gap_cutoffs_ms']}")
     print(f"cache_metadata: {Path(args.out) / 'cache_metadata.json'}")
     print(f"feature_manifest: {Path(args.out) / 'feature_manifest.csv'}")
+    if metadata.get("sensor_feature_manifest_path"):
+        print(f"sensor_feature_manifest: {metadata['sensor_feature_manifest_path']}")
     if metadata.get("feature_ineligible_manifest_path"):
         print(f"ineligible_manifest: {metadata['feature_ineligible_manifest_path']}")
     print(f"diagnostics: {Path(args.out) / 'build_diagnostics.jsonl'}")
-    return 0 if counts["pairs_cached_eligible"] > 0 else 1
+    has_eligible_pairs = counts["pairs_cached_eligible"] > 0
+    has_eligible_sensor_records = counts["sensor_feature_records_eligible"] > 0
+    return 0 if has_eligible_pairs or has_eligible_sensor_records else 1
 
 
 if __name__ == "__main__":

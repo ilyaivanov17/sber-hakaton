@@ -570,6 +570,9 @@ def build_feature_cache(
     metadata["manifest_rows"] = total_manifest_rows
     metadata["diagnostics_path"] = str(diagnostics_path)
     metadata["feature_manifest_path"] = str(feature_manifest_path) if feature_rows else None
+    metadata["sensor_feature_manifest_path"] = (
+        str(sensor_manifest_path) if sensor_rows else None
+    )
     metadata["feature_ineligible_manifest_path"] = (
         str(feature_ineligible_manifest_path) if ineligible_rows else None
     )
