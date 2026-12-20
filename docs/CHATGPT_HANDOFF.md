@@ -25,9 +25,9 @@
 - Q14: Pack pairs confirmed: 150/151, 161/165, 167/168, 171/172; synchronous experiments have identical timestamps. Exact physical experiment→sensor A/B mapping remains open.
 - Q15: source held-out/deferred/hidden test construction and result aggregation — no answer.
 - Q16: submission without ready weights is allowed if full retraining from original data is provided.
-- Q17: expected test environment Linux (likely Ubuntu 24/26), Python >=3.10; listing dependency versions is sufficient; minutes/tens of minutes training is reasonable.
+- Official hackathon Regulation PDF supersedes earlier Q17: Windows 10–11 or Ubuntu 22.04+, Python >=3.11, x64, RAM <=32 GB; local training/evaluation only, no external services; reproducible retraining with seeds/configs/library versions. Earlier Q17 (Ubuntu 24/26, Python >=3.10) is historical, not current.
 
-**Local environment policy:** user works only on Windows. Do not install/use Linux, WSL, VM or Docker. Linux runtime is therefore untested; report that limitation honestly.
+**Local environment policy:** user works only on Windows. Do not install/use Linux, WSL, VM or Docker. Ubuntu runtime is therefore untested; report that limitation honestly. Python 3.10 checks are below the official minimum and are diagnostic only.
 
 ## Текущий приоритет — P6
 
