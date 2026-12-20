@@ -1,30 +1,32 @@
 # PT-004 — реестр решений по preprocessing
 
-## Актуальный статус решений и блокировок (20.12.2026; code HEAD 539accb56fc8f307be5d3ec599839358eafa6099, до docs-only commits)
+## Актуальный статус решений и блокировок (20.12.2026; branch HEAD 3b6c7e09ff9c395f2bf0375122848cb833ee1a79)
 
-**PT-004H source-only workflow integration:** DONE. Пользователь сообщил py_compile success, focused source-only workflow **6/6 OK** и полный tests/torch_native **272/272 OK** на текущем HEAD. Это пользовательские Windows CMD результаты, не независимое исполнение ассистентом.
+**PT-004H source-only workflow integration:** DONE. Пользователь сообщил py_compile success, focused source-only workflow **6/6 OK** и полный tests/torch_native **272/272 OK** на code HEAD 539accb56fc8f307be5d3ec599839358eafa6099. Это пользовательские Windows CMD результаты, не независимое исполнение ассистентом.
 
-**Шесть вопросов, ожидающих ответа организаторов** (письмо пока draft, не отправлено):
-1. Sampling frequency/resampling и допустимые Timestamp gaps (старый Q17).
-2. Compensation formula/sign и соответствие a/b/c фазам (старый Q14).
-3. Interpolation domain: resistance или conductance (новый отдельный вопрос).
-4. Конкретная карта пар и experiment → sensor A/B mapping (старый Q12).
-5. Какие четыре эксперимента входят в итоговую оценку и формула Balanced Accuracy aggregation (старый Q11).
-6. Повторные фазы и несколько Cycle (старый Q16).
+**Два параметра baseline определены официальными материалами и больше не являются вопросами организаторам:**
+1. **Compensation direction:** конкурсное задание, стр. 3, и pipeline description §5 задают `(p1 + p3)/2 - p2`, то есть `air - p2` для cooling и heating. Технический слайд показывает физическую разность `p2 - p2_air`, но его примечание направляет за точным знаком baseline к pipeline description. Q14 снимается с follow-up.
+2. **Interpolation domain:** pipeline description §4 требует cubic interpolation сопротивления `R(T)`, затем `G(T)=1/R(T)`. Baseline domain — `resistance`. Legacy conductance-first implementation не меняет документированную спецификацию. Отдельный вопрос про domain снимается; boundary conditions и parity implementation остаются инженерными ограничениями.
 
-**Оставить открытыми до ответа/формального решения:** compensation direction and phase-role mapping; interpolation domain; sampling frequency/resampling; production Timestamp-gap cutoff; concrete experiment-pair and sensor A/B mapping; final scoring aggregation for the four experiments; repeated-phase / multi-Cycle semantics.
+**Четыре вопроса, ожидающих ответа организаторов** (письмо draft, не отправлено):
+1. Конкретная карта пар и experiment → sensor A/B mapping, включая per-measurement pairing (Q12).
+2. Агрегация BA по четырём экспериментам и направлениям; формула `T=100×(BA₁+BA₂)` уже задана (Q11).
+3. Связь явно заданного `fs=40 Hz` с наблюдаемой Timestamp cadence, необходимость resampling и production gap boundary (уточнение Q17).
+4. Mapping phase annotations `purge/analyte/air` на физические `p1/p2/p3`, повторные фазы и multi-Cycle semantics (уточнение Q16).
 
-**Timestamp-gap policy:** статус **PROVISIONAL / diagnostic-only**. Текущая config содержит Pack_1–Pack_3 = 1 000 ms и Pack_4 = 500 ms как provisional diagnostic mapping. Это не official cutoff и не подтверждение допустимости пауз; не повышать статус до ответа организаторов.
+**Оставить открытыми:** filter time-base/resampling; production Timestamp-gap cutoff; concrete experiment-pair and sensor A/B mapping; final scoring aggregation; UserLabel-to-physical-phase mapping; repeated-phase/multi-Cycle semantics; remaining filter/interpolation implementation details; CSV repair; missing/invalid resistance handling and channel validity.
 
-**Versioned config:** configs/pt004_provisional_pipeline.json содержит provisional choices и до ответов организаторов/записи решений не меняется. Никакой production/default parity не заявляется.
+**Timestamp-gap policy:** статус **PROVISIONAL / diagnostic-only**. Текущая config содержит Pack_1–Pack_3 = 1 000 ms и Pack_4 = 500 ms как provisional diagnostic mapping. Это не official cutoff и не подтверждение допустимости пауз.
+
+**Versioned config:** `configs/pt004_provisional_pipeline.json` уже содержит baseline-aligned `compensation_direction=air_minus_cycle2` и `interpolation_domain=resistance`. Не менять текущую config только ради повторного отражения этих же значений. Остальные параметры остаются provisional; новую versioned config готовить после фиксации решений, которые действительно меняют preprocessing contract.
 
 **Другие статусы:** Q10 о допустимости BME688_H/T/P и других environmental inputs закрыт положительным ответом; Q13 о базовой семантике air отмечен как отвеченный по ранее сообщённой пользователем информации (background impurities without target analyte → air; mixture with target analyte → that analyte; дата/письменный источник не зафиксированы). Q15 target-adaptation остаётся отдельным необязательным вопросом, не блокирующим strict zero-shot baseline.
 
-**Следующий gate:** получить ответы → внести решения в этот register → подготовить новую versioned preprocessing config → выполнить bounded real-data smoke. Full cache/training остаются заблокированы до прохождения этих gate. Read-only BME/environmental audit — отдельная последующая задача, не ближайший шаг.
+**Следующий gate:** получить ответы на четыре актуальных вопроса → внести только подтверждённые решения/неопределённости в этот register → проверить, какие поля новой versioned config реально должны измениться → bounded real-data smoke. Full cache/training остаются заблокированы до прохождения preprocessing/evaluation gates. Read-only BME/environmental audit — отдельная последующая задача, не ближайший шаг.
 
 **Дата актуализации:** 20.12.2026
 **Ветка:** exp011-model-development
-**Статус:** реестр открыт; organizer parity не подтверждена. Пункты #11 (grouped numeric/annotation contract), #13 (наблюдаемый phase order + config guard), #16 (phase vs seven-class target clarification) и #17 (phase segmentation integration) переведены в **DECIDED как проектные решения**. 19.12.2026 фактически выполнен full-data integration validation grouped API по 6 021/6 021 accepted CSV: expected accounting и per-Pack/per-sensor shared aggregates совпали, 10/10 semantic guards прошли, 0 file errors/rejections; numeric checks по missing/out-of-range/masks выполнены; raw numeric preservation audit — **0 mismatches** на 13 855 216 группах (235 538 672 R-ячеек, 27 710 432 temperature values). 19.12.2026 реализована phase segmentation integration (`segment_timestamp_groups`): runtime guard порядка фаз и fail-closed для unknown phase в LABELED; 10 synthetic tests, torch-native suite 229/229 OK; full-data timestamp-gap and segmentation audit выполнен по 6 021/6 021 accepted CSV; P1 закрыт (см. [P1 closeout](P1_PHASE_SEGMENTATION_CLOSEOUT_2026-12-19.md)). Порог 10× nominal cadence остаётся PROVISIONAL diagnostic policy, не production default. Остальные спорные policies (feature fill/clip, filtering/interpolation, compensation, gap cutoff, sidecar model integration) остаются UNKNOWN/PROVISIONAL; P2.3 phase/sweep code/test synchronization опубликована; пользователь подтвердил 245/245 torch-native tests OK и `py_compile` passed; bounded full-data readiness differential и exact-gap case review выполнены 20.12.2026. 20.12.2026 реализованы raw→feature orchestrator и cache builder с явными configurable variants и provisional config; partial coverage/formal results — [work plan](WORK_PLAN_PYTORCH_ONLY.md), [project status](PROJECT_STATUS.md); full cache/training не запускались, policies остаются UNKNOWN/PROVISIONAL. **PT-004G (20.12.2026):** M_feature подключена к loaders/normalizer/mask-aware model/training/inference/checkpoint; введены eligibility `no_feature_support` (main manifest eligible-only + `feature_ineligible_manifest.csv`, loaders/training reject no-support) и Pack-specific gap map (Pack_1–3 1000 ms, Pack_4 500 ms; provisional diagnostic); full suite 263/263 OK; full cache/training not run.
+**Статус:** реестр открыт; organizer parity не подтверждена. Пункты #11 (grouped numeric/annotation contract), #13 (наблюдаемый phase order + config guard), #16 (phase vs seven-class target clarification) и #17 (phase segmentation integration) переведены в **DECIDED как проектные решения**. 19.12.2026 фактически выполнен full-data integration validation grouped API по 6 021/6 021 accepted CSV: expected accounting и per-Pack/per-sensor shared aggregates совпали, 10/10 semantic guards прошли, 0 file errors/rejections; numeric checks по missing/out-of-range/masks выполнены; raw numeric preservation audit — **0 mismatches** на 13 855 216 группах (235 538 672 R-ячеек, 27 710 432 temperature values). 19.12.2026 реализована phase segmentation integration (`segment_timestamp_groups`): runtime guard порядка фаз и fail-closed для unknown phase в LABELED; 10 synthetic tests, torch-native suite 229/229 OK; full-data timestamp-gap and segmentation audit выполнен по 6 021/6 021 accepted CSV; P1 закрыт (см. [P1 closeout](P1_PHASE_SEGMENTATION_CLOSEOUT_2026-12-19.md)). Порог 10× nominal cadence остаётся PROVISIONAL diagnostic policy, не production default. Остальные спорные policies (feature fill/clip, filter implementation/edge/short-series, interpolation boundary details, gap cutoff, sidecar model integration) остаются UNKNOWN/PROVISIONAL; compensation direction и interpolation domain уже определены официальным baseline; P2.3 phase/sweep code/test synchronization опубликована; пользователь подтвердил 245/245 torch-native tests OK и `py_compile` passed; bounded full-data readiness differential и exact-gap case review выполнены 20.12.2026. 20.12.2026 реализованы raw→feature orchestrator и cache builder с явными configurable variants и provisional config; partial coverage/formal results — [work plan](WORK_PLAN_PYTORCH_ONLY.md), [project status](PROJECT_STATUS.md); full cache/training не запускались, policies остаются UNKNOWN/PROVISIONAL. **PT-004G (20.12.2026):** M_feature подключена к loaders/normalizer/mask-aware model/training/inference/checkpoint; введены eligibility `no_feature_support` (main manifest eligible-only + `feature_ineligible_manifest.csv`, loaders/training reject no-support) и Pack-specific gap map (Pack_1–3 1000 ms, Pack_4 500 ms; provisional diagnostic); full suite 263/263 OK; full cache/training not run.
 
 **PT-004H follow-up (20.12.2026):** source-only integration and review fixes are committed through HEAD 539accb56fc8f307be5d3ec599839358eafa6099. Пользователь сообщил Windows CMD py_compile success, focused source-only workflow **6/6 OK** и полный tests/torch_native **272/272 OK**. Базовый пользовательский прогон на 933e0ba был 270/270 с четырьмя test methods; последующие изменения закрыли Pack_4 sparse Pack/date exclusion (including air on that date), unknown/empty eligibility fail-closed, missing supervised TEST assignment and exact source-fold/target-date matching. Эти результаты — пользовательский лог, не independent test run by assistant. No preprocessing config changes; full cache/training not run. См. [WORK_PLAN_PYTORCH_ONLY.md](WORK_PLAN_PYTORCH_ONLY.md) и [validity spec](PT004_FEATURE_VALIDITY_SPEC_2026-12-19.md) §13.
 
@@ -57,19 +59,19 @@
 
 | № | Пункт | Статус | Краткое состояние |
 |---:|---|---|---|
-| 1 | Compensation direction | **UNKNOWN** | Текст vs технический слайд; sign не утверждён |
-| 2 | Interpolation domain | **UNKNOWN** | text resistance→reciprocal vs legacy conductance-first |
+| 1 | Compensation direction | **DECIDED (official baseline specification)** | `(p1+p3)/2-p2`, sign `air-p2`; implementation parity отдельно не подтверждена |
+| 2 | Interpolation domain | **DECIDED (official baseline specification)** | Cubic interpolation по R, затем reciprocal `G=1/R`; spline boundary details остаются reconstruction-specific |
 | 3 | Monotonicity policy | **UNKNOWN** | reject vs drop_non_increasing |
 | 4 | Filter application | **UNKNOWN** | causal vs forward-backward |
 | 5 | Filter edge policy | **UNKNOWN** | steady-state/zero-state/reflect_pad |
 | 6 | Short-series policy | **UNKNOWN** | reject vs skip |
-| 7 | Sampling frequency / resampling | **UNKNOWN** | fs=40 в описании; фактический cadence требует решения |
+| 7 | Filter fs / resampling | **PARTIALLY DECIDED** | `fs=40 Hz`, `fc=1 Hz` заданы baseline; resampling/time-base при cadence 100/50 ms не определён |
 | 8 | Missing R channels / feature fill | **PROVISIONAL / variants implemented** | explicit `exclude_points` / `fill_adc_max` variants in `FeaturePipelineConfig`; primary provisional config uses `exclude_points`; official fill policy unresolved; fully empty channel stays all-false |
 | 9 | ADC out-of-range values | **PROVISIONAL / variants implemented** | raw value + out-of-range diagnostic preserved; explicit `clip` / `exclude_points` variants implemented; primary provisional config uses `clip`; official policy unresolved; chosen variant is fingerprinted |
 | 10 | Validity masks | **DECIDED (project contract; mask-aware ML path implemented 20.12.2026)** | observed, ADC in-range, shared/per-channel semantics documented; shared rows in X, sidecar cache, normalizer/model/training/inference consumption and eligibility `no_feature_support` implemented; official fill/clip policies pending |
 | 11 | Duplicate Timestamp policy | **DECIDED (project contract)** | numeric один record на unique Timestamp + LABELED/UNLABELED/AMBIGUOUS; AMBIGUOUS без phase; legacy API сохранён; full 6 021 validation passed |
 | 12 | UserLabel repair | **UNKNOWN** | strict_known_repairs не реализован; automatic label repair не выполняется |
-| 13 | Phase order | **DECIDED (project, observed data + config guard)** | purge→analyte→air, cycle=1; runtime guard implemented in `segment_timestamp_groups`; full 6 021 order guard passed; config исправлен; organizer semantics не подтверждена |
+| 13 | Phase order | **DECIDED (project, observed data + config guard)** | Наблюдаемый order `purge→analyte→air`, cycle=1; runtime guard реализован; соответствие физических p1/p2/p3 UserLabel annotations остаётся open |
 | 14 | Channel-to-feature mapping | **PROVISIONAL** | fixed R1–R17 order; [36,100] X + [2,17,100] M_feature sidecar and mask-aware normalizer/model/training/inference implemented; Pack-specific subset / organizer input contract still not selected |
 | 15 | Unknown nonempty UserLabel | **DECIDED (project implementation)** | unknown nonempty phase → AMBIGUOUS/no phase/Cycle + raw diagnostic; implemented at normalization boundary and covered by P2.3 tests |
 | 16 | Process phase vs seven-class target | **DECIDED (project clarification)** | phase labels — роли сегментации; 7-class target — manifest `run_type` (Pack-scoped air + Analyte_1…6); маппинга phase→class нет |
@@ -77,57 +79,41 @@
 | 18 | Timestamp gap cutoff | **PROVISIONAL (diagnostic; Pack-specific config implemented 20.12.2026)** | 10× observed median cadence: 1 000 ms Pack_1–3, 500 ms Pack_4, 510 ms UNMAPPED; 6 020/6 021 files and 2 875/2 876 pairs ready; one severe Pack_4 A Analyte_6 record flagged; provisional pipeline config now uses explicit Pack map (Pack_1–3 1 000 ms, Pack_4 500 ms), not a production default |
 | 19 | Auxiliary/environmental model inputs | **PARTIALLY DECIDED** | Q10 разрешает BME688_H/T/P и другие environmental inputs; до интеграции нужны coverage/semantics/deployment audit и duplicate-Timestamp policy (BME688 differ в 2 650 653 duplicate groups) |
 | 20 | Phase/sweep selection contract | **DECIDED (project implementation)** | earliest tie-break in PreprocessingSpec v2 fingerprint; strict 0.2 °C; ≥4 samples; exact purge→analyte→air one-Cycle gate; unknown phase fail-closed; full suite 245/245 user-confirmed |
-| 21 | PT-004 raw→feature pipeline / cache builder / PT-004G ML path / PT-004H source-only workflow | **IMPLEMENTED PROVISIONAL (project)** | explicit versioned config + SHA-256 fingerprint; filter/interpolation/compensation/missing/out-of-range variants; shared+per-channel masks; mask-aware loaders/normalizer/model/training/inference/checkpoint; eligible main manifest + `feature_ineligible_manifest.csv` for `no_feature_support`; loaders/training reject no-support; Pack-keyed gap map resolved fail-closed; source TRAIN plans from full measurements/folds (unpaired eligible source records, label-free sensor manifest), strict paired target TEST, source-only runner; bounded smoke/tests only; full cache/training and official parity remain blocked |
+| 21 | PT-004 raw→feature pipeline / cache builder / PT-004G ML path / PT-004H source-only workflow | **IMPLEMENTED PROVISIONAL (project)** | explicit versioned config + SHA-256 fingerprint; baseline-aligned compensation/interpolation choices; filter/missing/out-of-range variants; shared+per-channel masks; mask-aware loaders/normalizer/model/training/inference/checkpoint; eligible main manifest + `feature_ineligible_manifest.csv`; source-only runner; bounded smoke/tests only; full cache/training and numeric parity with unavailable organizer code remain unverified |
+| 22 | UserLabel → physical p1/p2/p3 mapping | **UNKNOWN** | Observed annotation order `purge→analyte→air`; technical diagram names physical cycles `air→air+analyte→air`; mapping and repeat/multi-Cycle behavior not confirmed |
 
 ---
 
 ## 1. Compensation direction
 
-**Текущая реализация.** `compensate_three_segments(...)` требует явный `direction` (`air_minus_cycle2` или `cycle2_minus_air`); [features.py](../src/torch_native/preprocessing/features.py) реализует обе формулы. `PreprocessingSpec.compensation_direction` по умолчанию `None`; [spec.py](../src/torch_native/preprocessing/spec.py) требует явного выбора. Legacy [src/preprocessing.py](../src/preprocessing.py) использует `(first + third) / 2 - second` без явного flag.
+**Официальная спецификация baseline.** [Конкурсное задание](../official/Challenge_final_%D0%97%D0%B0%D0%B4%D0%B0%D0%BD%D0%B8%D0%B5.txt), стр. 3, прямо задаёт:
+- cooling: `(p1c + p3c) / 2 - p2c`;
+- heating: `(p1h + p3h) / 2 - p2h`;
+- sign: `air - p2`.
 
-**Письменное описание.** [pipeline description](<../2026.07.14 - data_preprocessing_pipeline.md>) задаёт формулу `(y_a + y_c) / 2 - y_b` и отдельно отмечает, что знак в текущей реализации равен `air − p2`. Технический слайд, по зафиксированным ответам и [PT004 audit](PT004_PREPROCESSING_RECONSTRUCTION_AUDIT.md), указывает противоположный знак; [ORGANIZER_CLARIFICATIONS_2026-12-18.md](ORGANIZER_CLARIFICATIONS_2026-12-18.md) фиксирует это как открытый конфликт.
+[Pipeline description от 14.07.2026](<../2026.07.14 - data_preprocessing_pipeline.md>), §5, приводит ту же формулу через `(y_a + y_c)/2 - y_b` и поясняет, что фактический знак baseline — `air - p2`.
 
-**Противоречия.**
-- Письменное описание: air-estimate minus cycle 2.
-- Технический слайд: обратная разность.
-- Терминология «cycle 2» в описании не совпадает с фактическими тремя фазами одного `cycle=1` (см. пункт 13).
-- Официальная семантика не подтверждена; organizer code/notebook не предоставлен.
+**Как читать технический слайд.** В [Technical description](../official/Technical_description_design_Описание_принципа_действи_системы.txt), стр. 6, показана схема `p2 - p2_air`. Однако примечание прямо говорит, что параметры и знак разности в предоставляемом baseline описаны отдельно в `data_preprocessing_pipeline.md`. Поэтому для воспроизведения именно baseline приоритетна его явная спецификация в конкурсном задании и подробном pipeline description. Слайд иллюстрирует физическую differential quantity с обратной ориентацией, а не переопределяет знак baseline.
 
-**Известные данные.** PT-004D: все 6 021/6 021 файлов имеют 3 группы фаз с первым появлением **purge → analyte → air**, `cycle=1`; позиционно средняя группа — analyte. При текущем позиционном использовании формула даёт `(purge + air)/2 − analyte`. Это совместимо с air-estimate-minus-analyte, но только при неизменном порядке; отдельного guard нет.
+**Текущее состояние кода.** `compensate_three_segments(...)` поддерживает оба направления (`air_minus_cycle2` и `cycle2_minus_air`); `PreprocessingSpec` требует явного выбора; текущая provisional config содержит `air_minus_cycle2`. Это соответствует документированному baseline. Само совпадение настройки не доказывает numerical parity всей reconstructed pipeline.
 
-**Возможные решения.** (a) `air_minus_cycle2` по письменному описанию/legacy; (b) `cycle2_minus_air` по техническому слайду; (c) определять роли по `UserLabel` (air/analyte/purge), а не по позиции; (d) отказать файлу при неоднозначном порядке/ролях. Ни один вариант не выбран.
+**Отдельная unresolved семантика.** Формула и знак baseline определены, но нельзя автоматически приравнять UserLabel annotations `purge/analyte/air` к физическим `p1/p2/p3`. Полный dataset audit показал порядок annotation groups `purge → analyte → air`, Cycle=1; техническая диаграмма показывает physical sequence `air → air+analyte → air`. Их точное соответствие запрошено отдельно (пункт 22). Не выводить смысл букв `a,b,c` из одних только phase-label names.
 
-**Научные последствия.** Изменение знака инвертирует признаки и влияет на нормализацию, веса и перенос; это не безопасно «в среднем». Ошибочна также привязка к средней позиции при изменении порядка фаз.
-
-**Необходимый тест.** Synthetic-тест с известными значениями conductance: сравнить оба direction, проверить рассчитанный знак и пересечение масок; отдельно тест порядка/ролей фаз с fail-closed при неоднозначности. Для parity нужен organizer reference.
-
-**Статус:** **UNKNOWN** — направление sign/order не утверждено; production default отсутствует.
+**Статус:** **DECIDED — official baseline formula/sign**. **Не означает:** подтверждение organizer code parity или закрытие phase-label-to-physical-cycle mapping.
 
 ---
 
 ## 2. Interpolation domain: resistance или conductance
 
-**Текущая реализация.** `interpolate_resistance_segment(...)` требует `spec.interpolation_domain`; [interpolation.py](../src/torch_native/preprocessing/interpolation.py) поддерживает:
-- `resistance`: cubic по R, затем reciprocal → conductance;
-- `conductance`: reciprocal → cubic по conductance.
-Default отсутствует; `PreprocessingSpec.interpolation_domain = None` до явного выбора. Legacy [src/preprocessing.py](../src/preprocessing.py) вычисляет conductance до interpolation.
+**Официальная спецификация baseline.** [Pipeline description от 14.07.2026](<../2026.07.14 - data_preprocessing_pipeline.md>), §4, сначала задаёт кубическую интерполяцию значений сопротивления на температурную сетку, затем вычисление `G(T)=1/R(T)`. Следовательно, baseline interpolation domain — **resistance**.
 
-**Письменное описание.** Сначала указана cubic-интерполяция сопротивления, затем `G=1/R`; отдельно указаны clip resistance и cap conductance. Это соответствует режиму `resistance`, но legacy реализует `conductance`.
+**Расхождение с legacy reconstruction.** В legacy `src/preprocessing.py` conductance вычисляется до interpolation, то есть используется conductance-first порядок. Это различие реализации относительно письменного baseline, а не неопределённость в формулировке организаторов. Для baseline ориентироваться на resistance-first.
 
-**Противоречия.**
-- Текст: resistance → cubic → reciprocal.
-- Legacy: reciprocal → conductance → interpolation.
-- Операции не коммутируют; граничные условия spline (`not_a_knot`) тоже не подтверждены organizer code.
+**Текущее состояние кода.** Torch-native `interpolate_resistance_segment(...)` поддерживает два явных варианта; `PreprocessingSpec` требует domain без неявного default; текущая provisional config задаёт `interpolation_domain=resistance`. Это отражает документированный baseline.
 
-**Известные данные.** PT-004D: 6 021/6 021 файлов имеют единый header; 11 полностью пустых R-каналов; большие объёмы missing R; 5 551 файл с out-of-ADC warning. Реальный torch-native feature cache не строился, поэтому сравнить режимы на данных пока нельзя.
+**Что не определено полностью.** Документы указывают тип interpolation как cubic, но не раскрывают точный spline boundary condition и все numerical details закрытого transform-класса. Выбранный в проекте `not_a_knot` остаётся reconstruction-specific параметром. Реализация должна быть явно версионирована; отсутствие исходного transform-кода не позволяет заявлять полную parity.
 
-**Возможные решения.** (a) `resistance` строго по тексту; (b) `conductance` как в legacy; (c) отдельный experiment с обоими режимами и одинаковым splits/evaluation; для production нужен один явный выбор. Default не задавать до решения.
-
-**Научные последствия.** Non-commuting операции дают разные значения и masks; это влияет на нормализацию, transfer и выводы. Один и тот же «cubic» с разными domain/edge conditions — разные алгоритмы.
-
-**Необходимый тест.** Аналитическая кривая, где resistance-first и conductance-first дают различимые значения; проверка expected values; тест reciprocal+clip; golden vectors из organizer implementation или parity run (сейчас отсутствуют).
-
-**Статус:** **UNKNOWN** — ни тексту, ни legacy нельзя молча отдать production default.
+**Статус:** **DECIDED — official baseline interpolation domain/order**. Boundary behavior и exact numerical parity остаются отдельными инженерными ограничениями.
 
 ---
 

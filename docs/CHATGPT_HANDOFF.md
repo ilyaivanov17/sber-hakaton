@@ -18,23 +18,19 @@
 
 **Bounded real-data cache smoke ранее выполнен в PT-004F/G:** 4 manifest pairs / 8 sensor files (Pack_1–Pack_4 × A/B), 8/8 technical feature-ready, 3 eligible pairs в основном manifest и 1 no_feature_support pair (Pack_4 A) в ineligible manifest. Full cache не строился. Этот результат не является smoke-тестом новой модели и не измеряет Balanced Accuracy.
 
-**Не выполнено:** full cache build, model training/inference и BA новой реализации. Preprocessing и configs/pt004_provisional_pipeline.json остаются provisional; official preprocessing parity не подтверждена.
+**Не выполнено:** full cache build, model training/inference и BA новой реализации. Preprocessing и configs/pt004_provisional_pipeline.json остаются provisional; полная numerical parity с закрытыми transform-классами не подтверждена. Базовые compensation sign и interpolation domain, однако, определены исходными документами.
 
 ## Текущий приоритет
 
-1. Получить ответы организаторов на шесть вопросов в [organizer follow-up](ORGANIZER_FOLLOWUP_QUESTIONS_2026-12-19.md).
-2. После получения ответов внести решения и оставшиеся неопределённости в [PT-004 decision register](PT004_PREPROCESSING_DECISION_REGISTER.md).
-3. Затем подготовить новую versioned preprocessing config и выполнить ограниченный real-data smoke.
-4. Full cache и обучение остаются заблокированы до фиксации требуемых решений и успешной оценки ограниченного smoke.
-5. Read-only BME/environmental audit сохранить как отдельную последующую задачу; он не является ближайшим шагом.
-
-Шесть вопросов: (1) sampling frequency и допустимые Timestamp gaps (старый Q17); (2) compensation formula/sign и роли фаз a/b/c (Q14); (3) interpolation domain resistance vs conductance (новый отдельный вопрос); (4) точная карта пар и experiment→sensor A/B mapping (Q12); (5) состав четырёх экспериментов и Balanced Accuracy aggregation (Q11); (6) repeated phases и multi-Cycle semantics (Q16).
+1. Получить ответы организаторов на четыре вопроса в [organizer follow-up](ORGANIZER_FOLLOWUP_QUESTIONS_2026-12-19.md): exact experiment A/B map and pairing; BA aggregation across four experiments and both directions; Timestamp resampling/gap semantics with the documented fs=40 Hz; phase annotation mapping to physical p1/p2/p3 plus repeated/multiple Cycle policy.
+2. Не спрашивать повторно уже заданные baseline параметры: compensation = `air−p2` по конкурсному заданию стр. 3 и pipeline description §5; interpolation = cubic по R с последующим `G=1/R` по pipeline description §4. Q14 и отдельный вопрос про interpolation domain сняты.
+3. После ответов внести решения/оставшиеся неопределённости в [PT-004 decision register](PT004_PREPROCESSING_DECISION_REGISTER.md). Новую versioned config создавать только при реальном изменении выбранных полей; текущий config уже отражает compensation/interpolation baseline choices.
+4. Full cache и обучение остаются заблокированы до закрытия необходимых preprocessing/evaluation decisions и успешного bounded smoke.
+5. Read-only BME/environmental audit сохранить как отдельную последующую задачу.
 
 **Уже закрыто:** Q10 — организаторы разрешили BME688_H/T/P и другие environmental inputs. Q13 — по ранее сообщённой пользователем информации, фоновые примеси без целевого аналита остаются air, смесь с целевым аналитом относится к этому аналиту; дата/письменный источник ответа не зафиксированы. Q15 о дополнительных режимах target adaptation — необязательный отдельный вопрос и не блокирует strict zero-shot baseline.
 
-**Email draft** подготовлен, но не отправлен; он находится в [organizer follow-up](ORGANIZER_FOLLOWUP_QUESTIONS_2026-12-19.md).
-
-Активный подробный план: [WORK_PLAN_PYTORCH_ONLY.md](WORK_PLAN_PYTORCH_ONLY.md). Исторические EXP-001–013, их метрики, старые cache/NPZ и six-class artifacts не переписывать.
+**Email draft** подготовлен, но не отправлен; актуальный текст находится в [organizer follow-up](ORGANIZER_FOLLOWUP_QUESTIONS_2026-12-19.md).
 
 ## 1. Готовый промт для нового чата
 
@@ -73,7 +69,7 @@
 - Primary benchmark is strict zero-shot: no target TRAIN, target labels, paired target features, calibration, pseudo-labeling, CORAL, DANN or other target adaptation during fit. The organizers explicitly ranked zero-shot as the most valuable operational scenario. Unpaired source records may be tested in a separate source-only training variant; unpaired target records are excluded from paired TEST.
 - Не использовать joint A/B preprocessing, если при inference доступен только один сенсор.
 - Основной конкурсный train/inference путь — PyTorch. sklearn SVC/ExtraTrees/LinearSVC из прошлых экспериментов — исторические исследовательские reference, не основная финальная модель без письменного исключения.
-- Organizers say they do not plan to share example_run.ipynb/transform code; reconstruct torch-native preprocessing from the written description. Do not guess the compensation sign/order: it remains ambiguous and parity is not established.
+- Organizers say they do not plan to share example_run.ipynb/transform code; reconstruct torch-native preprocessing from the written description. Follow the documented baseline choices: compensation=(p1+p3)/2−p2 (air−p2), and interpolate R before reciprocal G=1/R. Do not claim full numerical parity with the unavailable transform code. Keep the mapping from observed UserLabel phases to physical p1/p2/p3 as a separate open question.
 
 ИНЖЕНЕРНЫЕ И GIT-ОГРАНИЧЕНИЯ:
 - Не изменять main; все эксперименты вести в exp011-model-development.

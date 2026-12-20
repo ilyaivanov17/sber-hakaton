@@ -3,32 +3,21 @@
 **Последняя сверка:** 20.12.2026
 **Репозиторий:** https://github.com/ilyaivanov17/sber-hakaton
 **Рабочая ветка:** exp011-model-development
-**Последний проверенный code HEAD (до docs-only commits):** 539accb56fc8f307be5d3ec599839358eafa6099
+**Последний проверенный HEAD до этой documentation refresh:** 3b6c7e09ff9c395f2bf0375122848cb833ee1a79
 
 Этот документ хранит устойчивый технический контекст. Для текущей задачи и очередности действий приоритетен [WORK_PLAN_PYTORCH_ONLY.md](WORK_PLAN_PYTORCH_ONLY.md); оперативный перенос контекста — [CHATGPT_HANDOFF.md](CHATGPT_HANDOFF.md); актуальные проверки и результаты — [PROJECT_STATUS.md](PROJECT_STATUS.md).
 
 ## Актуальное состояние PT-004 на 20.12.2026
 
-- **PT-004H source-only workflow integration реализована** на указанном HEAD. SourceTrainPlan строится из полного measurement manifest / original fold assignments (full, LODO, fold-derived); source sensor loader поддерживает eligible unpaired source records; target TEST остаётся строго paired; target features/masks загружаются только после source fit; fold inference требует точного совпадения target dates с source test date. Source eligibility, Pack/date-level sparse exclusions и fail-closed metadata checks реализованы.
-- **Пользователь подтвердил локальные проверки текущего HEAD:** py_compile завершился успешно; test_source_only_workflow — 6/6; полный tests/torch_native — 272/272 OK. Это результаты присланного пользователем Windows CMD лога, не независимый запуск ассистента.
-- **Raw→feature pipeline и cache builder реализованы** как provisional implementation; mask-aware X/M_feature path подключён к loaders, normalizer, model, training/inference and checkpoint. Bounded real-data cache smoke ранее выполнен на 4 manifest pairs / 8 sensor files: 8/8 technical feature-ready, 3 eligible pairs, 1 no_feature_support pair (Pack_4 A). Full cache не строился.
-- **Не выполнено:** full cache, training/inference и BA новой реализации. Успешные unit tests и bounded cache smoke не являются измерением качества модели.
-- Preprocessing remains **PROVISIONAL**: configs/pt004_provisional_pipeline.json содержит временные choices; official preprocessing parity не подтверждена. В частности, compensation direction, interpolation domain, sampling frequency/resampling, production Timestamp-gap cutoff, experiment→sensor A/B mapping и итоговая scoring aggregation остаются открытыми.
-- Full cache/training заблокированы до ответов/решений по обязательным preprocessing/evaluation ambiguities. Ближайший шаг — получить ответы организаторов на шесть пунктов в [organizer follow-up](ORGANIZER_FOLLOWUP_QUESTIONS_2026-12-19.md), занести решения в [decision register](PT004_PREPROCESSING_DECISION_REGISTER.md), затем подготовить новую versioned config и выполнить ограниченный real-data smoke.
-- Read-only BME/environmental audit остаётся отдельной последующей задачей. Q10 о допустимости BME688_H/T/P и других environmental inputs уже закрыт положительным ответом; повторно его не задавать.
+- **PT-004H source-only workflow integration реализована** на code HEAD 539accb56fc8f307be5d3ec599839358eafa6099. SourceTrainPlan строится из полного measurement manifest / original fold assignments; eligible unpaired source records допустимы в source TRAIN; target TEST остаётся строго paired; target features загружаются только после source fit; fold inference требует точного совпадения target dates с source test date.
+- **Пользователь подтвердил локальные проверки code HEAD:** py_compile завершился успешно; test_source_only_workflow — 6/6; полный tests/torch_native — 272/272 OK. Это результаты присланного пользователем Windows CMD лога, не независимый запуск ассистентом.
+- **Raw→feature pipeline/cache builder и mask-aware ML path реализованы provisional.** Bounded smoke PT-004F/G: 4 manifest pairs / 8 sensor files, 8/8 technical feature-ready, 3 eligible pairs + 1 no_feature_support pair. Full cache не строился; training/inference и BA новой реализации не измерялись.
+- **Официальные baseline choices сверены с исходниками:** compensation `(p1+p3)/2−p2` (`air−p2`); interpolation — cubic по сопротивлению R, затем reciprocal `G=1/R`; Butterworth fs=40 Hz, fc=1 Hz. См. конкурсное задание стр. 3 и [pipeline description](<../2026.07.14 - data_preprocessing_pipeline.md>) §§4–5.
+- Технический слайд стр. 6 показывает `p2−p2_air`, но примечание отсылает за знаком baseline к pipeline description. Поэтому знак baseline уже не является открытым вопросом. При этом parity нашей реконструкции с закрытым example_run/transform code всё ещё не доказана.
+- **Остаются четыре follow-up вопроса:** exact experiment-pair and sensor A/B mapping; scoring aggregation across four experiments and A→B/B→A; relation between stated fs=40 and observed Timestamp cadence/resampling/gap cutoff; mapping UserLabel phases `purge/analyte/air` to physical `p1/p2/p3` and repeated/multi-Cycle behavior.
+- Read-only BME/environmental audit — последующая отдельная задача. Q10 о разрешении BME688_H/T/P и других environmental fields уже закрыт положительным ответом.
 
-## Открытые вопросы организаторам
-
-1. Sampling frequency и допустимые Timestamp gaps (старый Q17).
-2. Compensation formula/sign и соответствие a/b/c фазам (старый Q14).
-3. Interpolation domain: resistance или conductance (новый отдельный вопрос).
-4. Конкретная карта пар и соответствие experiment → sensor A/B (старый Q12).
-5. Какие четыре эксперимента входят в оценку и как агрегируется Balanced Accuracy (старый Q11).
-6. Повторные фазы и несколько Cycle в одном measurement (старый Q16).
-
-Q13 о базовой семантике air ранее разъяснён пользователем: фоновые примеси без целевого аналита остаются air; смесь с целевым аналитом относится к классу этого аналита. Дата и письменный источник не зафиксированы. Q15 о дополнительных target-adaptation режимах — необязательный отдельный вопрос; strict zero-shot остаётся baseline.
-
-## Неизменные правила оценки
+## Неизменные правила оценки## Неизменные правила оценки
 
 - Competition task uses seven Pack-scoped classes in fixed order: air, Analyte_1…Analyte_6. Historical EXP-001–013 and six-class metrics/configs remain unchanged.
 - Primary baseline is strict zero-shot: fit on source sensor only; no target TRAIN, target labels, paired target features, calibration or target adaptation during fit.
@@ -58,7 +47,7 @@ Q13 о базовой семантике air ранее разъяснён по�
 
 Также в корне лежит текстовое описание preprocessing: 2026.07.14 - data_preprocessing_pipeline.md.
 
-**Критический пробел:** организаторы подтвердили 18.12.2026, что example_run.ipynb и transform-классы являются внутренними артефактами и предоставляться не планируются. src/preprocessing.py — самостоятельная реконструкция tracked Markdown-описания. Поэтому нужно написать отдельный torch-native port; его parity не установлена, а знак/порядок compensation остаётся неоднозначным.
+**Критический пробел:** организаторы подтвердили 18.12.2026, что example_run.ipynb и transform-классы предоставлять не планируют. src/preprocessing.py и torch-native modules являются реконструкциями письменной спецификации; полная numerical parity с закрытой реализацией не установлена. Знак baseline compensation и interpolation domain при этом однозначно указаны в доступных документах: air−p2 и resistance→cubic→reciprocal. Неопределённым остаётся mapping UserLabel phases на физические p1/p2/p3.
 
 Пары экспериментов также предварительные:
 - Pack_1: exp150 ↔ exp151;

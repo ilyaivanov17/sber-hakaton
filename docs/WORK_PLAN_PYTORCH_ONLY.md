@@ -6,7 +6,7 @@
 **Рабочая ветка:** exp011-model-development
 **Последний проверенный code HEAD (до docs-only commits):** 539accb56fc8f307be5d3ec599839358eafa6099
 
-**Статус этапов:** PT-001–PT-003, PT-005A–PT-005D и PT-006 локально проверены. PT-004 включает реализованные raw CSV reader/normalization, phase/sweep segmentation, raw→feature orchestrator/cache builder, M_feature sidecar path, mask-aware ML integration и PT-004H source-only workflow. Конфигурация configs/pt004_provisional_pipeline.json содержит provisional choices и не является organizer-approved preprocessing. Текущая задача — получить ответы на шесть вопросов организаторам, записать решения в decision register, затем подготовить новую versioned config и выполнить ограниченный real-data smoke. Full cache/training остаются заблокированы до решений; read-only BME/environment audit — последующая отдельная задача.
+**Статус этапов:** PT-001–PT-003, PT-005A–PT-005D и PT-006 локально проверены. PT-004 включает реализованные raw CSV reader/normalization, phase/sweep segmentation, raw→feature orchestrator/cache builder, M_feature sidecar path, mask-aware ML integration и PT-004H source-only workflow. Конфигурация configs/pt004_provisional_pipeline.json остаётся provisional и не является доказательством полной organizer parity. Официальный baseline уже определяет compensation как air−p2 и interpolation как resistance→cubic→reciprocal; текущая config содержит эти два выбора. Текущая задача — получить ответы на четыре оставшихся вопроса организаторам, записать их в decision register и затем решить, какие provisional config fields действительно требуют новой версии. Full cache/training остаются заблокированы до закрытия необходимых preprocessing/evaluation gates; read-only BME/environment audit — отдельная последующая задача.
 
 > **Этот файл — единственная точка правды о текущем этапе инженерной миграции.**
 > docs/PROJECT_STATUS.md остаётся источником фактов о завершённых исследованиях и метриках. Этот файл отвечает на вопросы: что делаем сейчас, что уже завершили, что заблокировано, что делать следующим и какие правила нельзя нарушать.
@@ -54,7 +54,7 @@
 2. Исторические EXP-001–013 не переписывать. В частности, EXP-012 и EXP-013 остаются архивными PyTorch/NumPy research runs и не объявляются полностью PyTorch-only.
 3. Не менять `src/preprocessing.py`, существующий baseline NPZ cache и результаты старых экспериментов до отдельного parity-протокола и решения о миграции.
 4. Организаторы 18.12.2026 подтвердили, что example_run.ipynb и код transform-классов не планируется предоставлять. Нужно самостоятельно воспроизвести processing по письменному описанию. Текущая реконструкция не считается официальной; parity требует проверки.
-5. Не угадывать знак/порядок компенсации: в материалах есть противоречие между air - analyte и обратной записью на техническом слайде. До однозначного разрешения не фиксировать preprocessing parity и не запускать конкурсную оценку.
+5. Следовать явной спецификации baseline: compensation=(p1+p3)/2−p2 (air−p2), interpolation=cubic по R с последующим G=1/R. Технический слайд содержит обратную физическую differential-ориентацию, но его примечание отсылает за знаком baseline к подробному pipeline description. Не заявлять полную numerical parity с закрытыми transform-классами. Отдельно выяснить mapping UserLabel phases purge/analyte/air к физическим p1/p2/p3.
 6. Основной конкурсный baseline — strict zero-shot: не использовать target TRAIN/labels, paired target features, калибровку, pseudo-labeling, CORAL, DANN или другую target adaptation при fit. Организаторы обозначили zero-shot как наиболее ценный эксплуатационный сценарий; менее предпочтительные варианты калибровки не включать в основной score.
 7. Единица наблюдения — measurement/sample. В source-side date validation обе стороны pair остаются одной measurement unit. Для paired transfer evaluation один и тот же sample_id намеренно играет две роли: source sensor TRAIN и синхронный target sensor TEST; старый disjoint FoldPlan для этого сценария не использовать.
 8. Source-side validation/diagnostics: leave-one-acquisition-date-out внутри Pack, с семью классами. Основная transfer evaluation: paired cross-sensor zero-shot на синхронных A/B измерениях, раздельно A→B и B→A, внутри каждого Pack/domain. Непарные записи разрешены для source-only training в отдельном варианте, но исключаются из paired TEST. Не публиковать общий aggregate score до уточнения организаторами четырёх экспериментов и формулы агрегации.
@@ -87,21 +87,24 @@
 - Ранее завершён bounded real-data cache smoke PT-004F/G: 4 pairs / 8 files, 8/8 technical feature-ready, 3 eligible pairs и 1 no_feature_support pair (Pack_4 A). Full cache/training не запускались; BA новой реализации не измерялась.
 - Preprocessing остаётся **PROVISIONAL**. Текущий configs/pt004_provisional_pipeline.json не менять до ответов организаторов и решения о новой versioned config. Official parity не заявлять.
 
-**Текущая задача:** получить ответы организаторов на следующие шесть вопросов; письмо подготовлено как draft в [organizer follow-up](ORGANIZER_FOLLOWUP_QUESTIONS_2026-12-19.md), но не отправлено:
+**Текущая задача:** получить ответы организаторов на четыре оставшихся вопроса; письмо подготовлено как draft в [organizer follow-up](ORGANIZER_FOLLOWUP_QUESTIONS_2026-12-19.md), но не отправлено:
 
-1. Sampling frequency и допустимые Timestamp gaps (старый Q17).
-2. Compensation formula/sign и соответствие a/b/c фазам (старый Q14).
-3. Interpolation domain: resistance или conductance (новый отдельный вопрос).
-4. Конкретная карта пар и experiment → sensor A/B mapping (старый Q12).
-5. Какие четыре эксперимента входят в итоговую оценку и как агрегируется Balanced Accuracy (старый Q11).
-6. Повторные фазы и несколько Cycle в одном measurement (старый Q16).
+1. Конкретная карта paired experiments и experiment → sensor A/B mapping, включая per-measurement matching (Q12).
+2. Правило агрегации BA по четырём экспериментам и направлениям A→B/B→A. Базовая формула `T = 100 × (BA₁ + BA₂)` и смысл BA₁/BA₂ уже заданы конкурсным заданием и п. 9.3 Положения (Q11).
+3. Связь заданного в baseline `fs=40 Hz, fc=1 Hz` с observed Timestamp cadence, необходимость resampling и production Timestamp-gap boundary (уточнение Q17).
+4. Mapping фазовых annotations `purge/analyte/air` на физические `p1/p2/p3`, повторные блоки и multi-Cycle handling (уточнение Q16).
 
-**После получения ответов:** занести каждое решение/неопределённость в [PT-004 decision register](PT004_PREPROCESSING_DECISION_REGISTER.md), затем обновить versioned preprocessing config и выполнить ограниченный real-data smoke. Только после успешного bounded smoke и закрытия необходимых decisions переходить к full cache/training.
+**Уже определено исходными материалами организаторов, не спрашивать повторно:**
+- Compensation: cooling `(p1c+p3c)/2−p2c`, heating `(p1h+p3h)/2−p2h`, знак `air−p2` (конкурсное задание, стр. 3; pipeline description §5). Q14 снят.
+- Interpolation domain: сначала cubic interpolation сопротивления R(T), затем `G=1/R` (pipeline description §4). Отдельный вопрос о resistance vs conductance снят.
+- Фильтр baseline: Butterworth first order, `fs=40`, `fc=1`; открытым остаётся resampling/time-base и gap semantics.
+- Q10 о разрешении BME/environmental inputs закрыт; Q13 о базовой семантике air отвечен по ранее сообщённой пользователем информации.
 
-**Отдельная последующая задача:** read-only BME/environmental field coverage/semantics/duplicate-Timestamp audit. Q10 о допустимости BME inputs уже закрыт положительным ответом; этот audit не является текущим следующим шагом.
+**После получения оставшихся ответов:** занести каждое решение/неопределённость в [PT-004 decision register](PT004_PREPROCESSING_DECISION_REGISTER.md), затем определить, требуется ли новая versioned config (не создавать её без реального изменения полей) и выполнить ограниченный real-data smoke. Только после успешного bounded smoke и закрытия необходимых decisions переходить к full cache/training.
 
-**Блокировки:** full cache и обучение не запускать до решений по compensation, interpolation domain, sampling/resampling, production gap semantics и связанных preprocessing/evaluation rules. Не объявлять 1 000/500 ms official: эти значения остаются provisional/diagnostic-only.
+**Отдельная последующая задача:** read-only BME/environmental field coverage/semantics/duplicate-Timestamp audit. Это не текущий следующий шаг.
 
+**Блокировки:** full cache и обучение не запускать до решений по resampling/time-base, production gap semantics, UserLabel-to-p1/p2/p3 mapping, experiment pairing/scoring aggregation и оставшимся feature/filter validity policies. Значения 1 000/500 ms остаются provisional/diagnostic-only.
 ---
 
 ## 6. Историческая запись PT-004 preprocessing reconstruction

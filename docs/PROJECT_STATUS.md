@@ -9,8 +9,8 @@
 - **Пользовательские Windows CMD проверки текущего HEAD:** py_compile успешен; focused source-only workflow — **6/6 OK**; полный tests/torch_native — **272/272 OK**. Это результаты лога, присланного пользователем; они не запускались ассистентом независимо.
 - **Bounded real-data cache smoke ранее выполнен** в PT-004F/G: 4 pairs / 8 files, 8/8 technical feature-ready, 3 eligible pairs и 1 no_feature_support pair (Pack_4 A). Это ограниченный smoke существующего preprocessing/cache path, а не full cache или model-quality run.
 - **Full cache и обучение не запускались.** Balanced Accuracy новой реализации не измерялась.
-- Preprocessing и configs/pt004_provisional_pipeline.json остаются **PROVISIONAL**; official preprocessing parity не заявлена. Текущая конфигурация не меняется до ответов организаторов.
-- **Следующий шаг:** получить ответы на шесть вопросов из [organizer follow-up](ORGANIZER_FOLLOWUP_QUESTIONS_2026-12-19.md), зафиксировать решения в [decision register](PT004_PREPROCESSING_DECISION_REGISTER.md), затем подготовить новую versioned config и ограниченный real-data smoke. Full cache/training заблокированы до этих решений.
+- Preprocessing и configs/pt004_provisional_pipeline.json остаются **PROVISIONAL**; полная numerical parity с закрытым organizer transform code не заявлена. При этом compensation `air−p2` и interpolation `R cubic → G=1/R` уже заданы в официальном baseline и отражены в текущей config.
+- **Следующий шаг:** получить ответы на четыре оставшихся вопроса из [organizer follow-up](ORGANIZER_FOLLOWUP_QUESTIONS_2026-12-19.md): exact A/B pair mapping, scoring aggregation, Timestamp resampling/gap semantics и UserLabel-to-physical-cycle mapping. Зафиксировать ответы в [decision register](PT004_PREPROCESSING_DECISION_REGISTER.md); новую versioned config делать только если решения реально меняют параметры. Full cache/training остаются заблокированы до закрытия необходимых gates.
 - Read-only BME/environmental audit остаётся отдельной последующей задачей; Q10 о допустимости таких полей уже закрыт.
 
 ## P1 grouped phase segmentation — завершён 19.12.2026
