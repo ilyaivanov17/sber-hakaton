@@ -1,0 +1,151 @@
+{
+  "p5_date": "2026-12-20",
+  "host": {
+    "os": "Windows-11-10.0.22631-SP0",
+    "logical_cpus": 20,
+    "gpu_present": "NVIDIA GeForce RTX 3060 Laptop GPU",
+    "p5_device_used": "cpu",
+    "p5_cuda_used": false
+  },
+  "reference_p4_environment": {
+    "venv": "%LOCALAPPDATA%\\sber-hakaton-pytorch-venv",
+    "python": "3.12.1",
+    "torch": "2.16.0+cu135",
+    "numpy": "2.5.5",
+    "cuda_available": true,
+    "tests": {"ran": 276, "skipped": 0, "seconds": 47.451, "ok": true}
+  },
+  "clean_venv_py312": {
+    "venv": "%LOCALAPPDATA%\\sber-hakaton-p5-clean-20261220",
+    "created_from": "py -3.12 -m venv",
+    "pip_initial": "23.2.1",
+    "install_command": "python -m pip install -r requirements-competition.txt",
+    "python": "3.12.1",
+    "torch": "2.16.0+cpu",
+    "numpy": "2.5.5",
+    "cuda_available": false,
+    "cuda_version": null,
+    "key_packages": ["torch==2.16.0", "numpy==2.5.5", "filelock==4.7.0", "fsspec==2026.9.0", "Jinja2==3.1.6", "MarkupSafe==3.0.4", "mpmath==1.3.0", "networkx==3.7", "setuptools==84.2.1", "sympy==1.14.0", "typing_extensions==4.16.0"],
+    "tests": {"discovered": 276, "ran": 266, "executed": 266, "skipped": 10, "seconds": 21.279, "ok": true, "error_count": 0, "note": "10 skipped are @skipUnless(torch.cuda.is_available()); Python 3.12 unittest reports executed-only count."}
+  },
+  "clean_venv_py310": {
+    "venv": "%LOCALAPPDATA%\\sber-hakaton-p5-py310-20261220",
+    "python_runtime": "uv-installed Windows CPython 3.10.20",
+    "install_command": "python -m pip install -r requirements-competition.txt",
+    "python": "3.10.20",
+    "torch": "2.14.1+cpu",
+    "numpy": "2.2.6",
+    "cuda_available": false,
+    "key_packages": ["torch==2.14.1", "numpy==2.2.6", "filelock==4.1.0", "fsspec==2026.9.0", "Jinja2==3.1.6", "MarkupSafe==3.0.4", "mpmath==1.3.0", "networkx==3.4.2", "packaging==26.4", "sympy==1.14.0", "typing_extensions==4.16.0"],
+    "tests": {"discovered": 276, "ran": 276, "executed": 266, "skipped": 10, "seconds": 19.087, "ok": true, "error_count": 0, "note": "10 skipped are @skipUnless(torch.cuda.is_available()); Python 3.10 unittest reports ran including skipped."},
+    "additional_checks": {
+      "transfer_smoke": {"mode": "transfer", "pack": "Pack_1", "variants": ["primary_paired"], "models": ["mlp"], "max_epochs": 1, "runs": 2, "errors": 0, "exit_code": 0},
+      "diagnose_smoke": {"record": "Pack_4__Analyte_1__20261019_191139:A", "status": "feature_ready", "shared_support": [0, 0], "feature_mask_true": 0, "loss_stage_cooling": "three_phase_temperature_intersection_empty", "loss_stage_heating": "three_phase_temperature_intersection_empty"}
+    }
+  },
+  "pack4_diagnosis_reproducibility": {
+    "records": 12,
+    "common_field_differences_vs_p4": 0,
+    "config_fingerprint": "41179faef66aae98cf3b6d6034b6d9d69193210896fbfca99c976075f187f76d",
+    "run_from_cwd": "%TEMP%",
+    "p5_json_extra_fields": "sweep run-length and raw mean temperature range diagnostics added to the script after P4 report",
+    "conclusion_unchanged": "five problem Pack_4 records lose support at common temperature mask; not segmentation/sweep/filter/monotonicity/interpolation/R1-R2"
+  },
+  "clean_eval_comparison": {
+    "command_cwd": "%TEMP%",
+    "published_run_config_note": "P5 was executed from %TEMP% with absolute repo/data paths; the committed P5 run_config.json arguments were normalized to repo-relative paths for portability. Metrics/artifacts were produced by the original run and are unchanged.",
+    "cache_root": "absolute Windows path to per-Pack caches; same P4 caches, not rebuilt",
+    "mode": "both",
+    "models": ["mlp", "cnn"],
+    "variants": ["primary_paired", "source_only"],
+    "packs": ["Pack_1", "Pack_2", "Pack_3", "Pack_4"],
+    "runs": 80,
+    "transfer_runs": 32,
+    "source_cv_runs": 48,
+    "errors": 0,
+    "exit_code": 0,
+    "fit_seconds_sum": 540.8,
+    "wall_start_local": "2026-12-20 23:50:47",
+    "wall_end_local": "2026-12-20 23:59:50",
+    "transfer_metrics": {"p4_rows": 32, "p5_rows": 32, "field_mismatches": 0},
+    "source_cv_metrics": {"p4_rows": 48, "p5_rows": 48, "field_mismatches": 0},
+    "confusion_matrices_equal": true,
+    "per_class_recall_equal": true,
+    "prediction_hash_equal": {
+      "transfer_predictions.csv": "956e23ddbbc01b0c19283d23d88dc2071eba8a2a70d2cda7e7fd376191fe0f9b",
+      "source_cv_predictions.csv": "368c1bed1c1938a0505a60c1378db6ae85cb449d8dd8abeac8fe6b2e9c66a05b",
+      "transfer_summary.csv": "408cca088e83df4df15ea611ecf994fe85b27cefdf11cf4a0f7d1cfc8dca56da",
+      "source_cv_summary.csv": "6859951352e9735db32c064454d283353a9eb266ad6c5a2fb81c23eac1b8fba1"
+    },
+    "cohort_counts": {
+      "p4_vs_p5_equal": true,
+      "finding_and_fix": "P5 auto-generation exposed that the P4 manual auxiliary cohort_counts.json used unscoped class keys and had Pack_3 sensor_no_support=0 instead of 1. The P4 auxiliary file was corrected from the P5 auto-generated authoritative counts; P4 metrics/report/predictions were not changed. After correction P4 and P5 cohort_counts are equal and match cache metadata/manifests.",
+      "eligibility_counts_from_cache_metadata": {
+        "Pack_1": {"sensor_records": 1586, "eligible_sensors": 1586, "no_support_sensors": 0, "eligible_pairs": 793},
+        "Pack_2": {"sensor_records": 830, "eligible_sensors": 830, "no_support_sensors": 0, "eligible_pairs": 415},
+        "Pack_3": {"sensor_records": 2050, "eligible_sensors": 2049, "no_support_sensors": 1, "eligible_pairs": 1024},
+        "Pack_4": {"sensor_records": 1269, "eligible_sensors": 1114, "no_support_sensors": 155, "eligible_pairs": 485}
+      }
+    },
+    "run_config_differences": {
+      "expected_and_explained": ["P5 executed from %TEMP% with absolute paths; committed P5 run_config arguments were normalized to repo-relative paths", "new --out path (P4 vs P5 artifact directory)", "torch 2.16.0+cu135 (P4) vs 2.16.0+cpu (P5)", "python 3.12.1, numpy 2.5.5, device cpu, threads 8, models, packs, epochs, batch size, lr, weight decay, dropout, seed are identical"]
+    },
+    "conclusion": "Exact numeric reproducibility of all transfer/source-CV metrics, confusion matrices, per-class recall/precision, target/source counts and prediction outputs; only environment/path metadata and the auxiliary P4 cohort_counts artifact differ."
+  },
+  "fresh_cache_smoke": {
+    "venv": "clean_venv_py312",
+    "samples": 2,
+    "selected": 2,
+    "cached_pairs": 2,
+    "sensor_records": 4,
+    "fingerprint": "41179faef66aae98cf3b6d6034b6d9d69193210896fbfca99c976075f187f76d",
+    "gap_cutoffs_ms": {"Pack_1": 1000.0, "Pack_4": 500.0},
+    "run_from_cwd": "%TEMP% with absolute paths; also repo root with relative manifest/config",
+    "old_cache_used_for_build": false
+  },
+  "location_and_encoding": {
+    "repo_path_contains_cyrillic_and_spaces": true,
+    "data_root_contains_cyrillic_and_spaces": true,
+    "scripts_run_from_other_cwd": "%TEMP%",
+    "hardcoded_absolute_repo_paths_in_new_scripts": false,
+    "project_root_resolution": "PROJECT_ROOT = Path(__file__).resolve().parents[1] for sys.path",
+    "explicit_encodings": ["utf-8", "utf-8-sig"],
+    "output_dirs_created": true,
+    "tests_run_from": "repo root",
+    "outside_repo_requires": "absolute paths for manifest/config/protocol/cache-root/out (or run from repo root)"
+  },
+  "python_compatibility": {
+    "tested_runtimes": ["Windows Python 3.12.1 (project/reference)", "Windows Python 3.10.20 (clean)"],
+    "py310_syntax_check": {"method": "ast.parse(feature_version=(3,10)) on 11 new/modified files", "errors": 0},
+    "py310_runtime_checks": ["full tests/torch_native", "Pack_1 1-epoch transfer smoke", "Pack_4 diagnosis smoke"],
+    "py310_dependency_resolution": {"torch": "2.14.1+cpu", "numpy": "2.2.6", "note": "current torch 2.16.0/numpy 2.5.5 require Python >=3.11/>=3.12; lower-bound requirements let pip resolve compatible versions for 3.10"},
+    "python311_tested": false,
+    "python310_linux_tested": false
+  },
+  "linux_portability_audit": {
+    "linux_tested": false,
+    "code_findings": [
+      "new scripts use pathlib/Path; no hardcoded absolute paths; no OS-specific APIs/subprocess/chmod",
+      "diagnose script converts manifest backslash paths to forward-slash relative paths",
+      "cache builder uses PurePosixPath for relative artifact paths; cached .pt names are lowercase hashes",
+      "CSV/JSON/Markdown writes use explicit UTF-8 encodings; raw readers support utf-8-sig",
+      "pipeline requires only torch+numpy+stdlib; CPU-only torch works; CUDA not required",
+      "scripts derive project root from __file__; cwd-independent when path arguments are absolute"
+    ],
+    "unverified_risks": [
+      "actual Linux runtime, filesystem case sensitivity and organizer Linux wheel/package installation were not tested",
+      "README and requirements commands are Windows-oriented (py, backslashes); Linux needs python3/forward slashes",
+      "default pip torch on Linux may resolve a CUDA-enabled wheel; CPU-only Linux install may need the PyTorch CPU index",
+      "CSV manifests use UTF-8 BOM (utf-8-sig) and Windows CRLF; Python readers handle them, other tools may not",
+      "Python 3.10 was tested on Windows only; Python 3.10 Linux dependency resolution is unverified",
+      "no Linux CI/container was created by policy"
+    ]
+  },
+  "code_changes_in_p5": [
+    "requirements-competition.txt comments updated with clean-venv tested versions; no dependency bounds changed",
+    "README/docs updated with P5/P6 verification and open questions",
+    "P4 auxiliary reports/competition_transfer_7class_eval_20261220/cohort_counts.json corrected from authoritative P5 auto-generated counts (Pack_3 sensor_no_support 0->1, Pack-scoped class keys); P4 metrics/report/predictions untouched"
+  ],
+  "preprocessing_or_config_changes": false,
+  "committed": false
+}

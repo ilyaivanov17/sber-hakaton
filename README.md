@@ -82,6 +82,68 @@ py -m unittest discover -s tests -v
 
 Команды экспериментов и ограничения см. в [docs/PROJECT_CONTEXT.md](docs/PROJECT_CONTEXT.md) и [scripts/README.md](scripts/README.md).
 
+## 7-class competition pipeline (20.12.2026)
+
+Актуальный воспроизводимый путь для 7 классов и strict zero-shot transfer A→B / B→A. Требуется Python >= 3.10; финальный pipeline использует только PyTorch, NumPy и стандартную библиотеку, без CUDA-зависимости (CPU-only запуск проверен). Проверено на Windows 11 в чистых venv: Python 3.12.1 + torch 2.16.0+cpu + numpy 2.5.5 и Python 3.10.20 + torch 2.14.1+cpu + numpy 2.2.6; P4 reference env: Python 3.12.1 + torch 2.16.0+cu135 + numpy 2.5.5. Linux фактически не тестировался.
+
+Установка минимальных зависимостей:
+
+~~~bat
+py -m pip install -r requirements-competition.txt
+~~~
+
+Подготовка локального feature cache из исходных CSV (кэш исключён из Git; подставить свой `--data-root`):
+
+~~~bat
+py scripts\build_torch_cache.py --data-root "<DATASET_ROOT>" --manifest reports\competition_transfer_7class\measurement_manifest.csv --config configs\pt004_provisional_pipeline.json --out data\processed\pt004_7class_primary_20261220 --eligible-only
+~~~
+
+Оценка: source-domain date-blocked CV + strict zero-shot target TEST для MLP и compact 1D CNN, отдельно по каждому Pack и направлению:
+
+~~~bat
+py scripts\run_7class_transfer_eval.py --cache-root data\processed\pt004_7class_primary_20261220 --out reports\competition_transfer_7class_eval_20261220 --mode both --models mlp cnn
+~~~
+
+Существующий непустой `--out` не перезаписывается; для повторного запуска выберите новый путь.
+
+В текущем локальном прогоне cache собирался четырьмя параллельными per-Pack запусками из тех же строк manifest (`--eligible-only`, тот же config); эквивалентная команда оценки по per-Pack кэшам:
+
+~~~bat
+py scripts\run_7class_transfer_eval.py --cache-root "data\processed\pt004_7class_{pack}_20261220" --out reports\competition_transfer_7class_eval_20261220 --mode both --models mlp cnn
+~~~
+
+Основные артефакты прогона: `reports\competition_transfer_7class_eval_20261220\report.md` (метрики, per-class recall, confusion matrices), `transfer_metrics.csv/json`, `source_cv_metrics.csv/json`, `run_config.json`, `cohort_counts.json`. Диагностика Pack_4: `scripts\diagnose_pack4_support.py`, отчёт `reports\pt004h_pack4_support_diagnosis_20261220.json`. Кэши, prediction CSV и тяжёлые артефакты остаются локальными и не коммитятся.
+
+### Результаты (20.12.2026)
+
+- **Cohort:** 2 717 paired target rows (Pack_1 793, Pack_2 415, Pack_3 1 024, Pack_4 485), все 7 классов в каждом Pack; counts — в `cohort_counts.json`. Pack_4: 149 paired записей `no_feature_support`; source-only вариант может использовать 497 A и 617 B eligible source-записей.
+- **Source-domain LODO CV (48 runs, 0 errors):** MLP mean BA **0.432** vs CNN **0.402** по 8 Pack×sensor контекстам; MLP выше в 6/8. Pack_4 coverage ниже (A test 50/75, B 68/75); в Pack_4 source CV CNN немного выше.
+- **Strict zero-shot target TEST (32 runs, 0 errors; без target adaptation):**
+
+| Pack | A→B MLP primary | B→A MLP primary | A→B MLP source-only | B→A MLP source-only |
+|---|---:|---:|---:|---:|
+| Pack_1 | 0.2947 | 0.3323 | 0.2947 | 0.3323 |
+| Pack_2 | 0.3177 | 0.1429 | 0.3177 | 0.1429 |
+| Pack_3 | 0.2738 | 0.3355 | 0.3131 | 0.3355 |
+| Pack_4 | 0.1877 | 0.1805 | 0.2250 | 0.1751 |
+
+- **Выбор модели:** MLP выбран predeclared кандидатом по source-domain CV; CNN сравнение и все per-class recall/confusion matrices — в `report.md`. CNN дал более высокий BA в Pack_1 A→B (0.378) и Pack_4 A→B (0.234), но был менее стабилен (Pack_3 A→B source-only 0.145 при том же source-only протоколе) и ниже по source CV. MLP primary_paired — основной строгий результат; source-only MLP — отдельно маркированный вариант с небольшим улучшением Pack_3/Pack_4 A→B и без изменения Pack_1–2. Официальная агрегация по четырём Pack не выполнялась.
+- **Ограничения:** cross-sensor transfer остаётся трудным (BA около 0.14–0.38); per-class recall сильно смещён (в Pack_2 B→A модель предсказывает `air` для 414/415 записей); target adaptation, target calibration и pseudo-labeling не использовались. Preprocessing остаётся provisional, parity с organizer transform не подтверждена, агрегация BA₁/BA₂ и часть organizer-вопросов открыты. Полный cache/transfer прогон: ~17 мин CPU-расчёта; one fixed seed; артефакты локальные и не закоммичены.
+- **Проверки:** `py_compile` изменённых source/script/test файлов — exit 0; полный `tests\torch_native` — **276/276 OK (47.451 s)**; evaluation 80 runs (48 CV + 32 transfer) — 0 errors.
+
+### Windows clean-venv проверка и Linux-статус (P5, 20.12.2026)
+
+- Windows 11 10.0.22631, 20 logical CPUs; все P5-проверки — CPU, GPU не использовался. Чистые venv вне репозитория: Python 3.12.1 + torch 2.16.0+cpu + numpy 2.5.5 (cuda_available=False) и Python 3.10.20 + torch 2.14.1+cpu + numpy 2.2.6 (cuda_available=False).
+- Tests: clean 3.12 CPU — 276 discovered, 266 executed (10 CUDA-only skipped), 21.279 s, OK; clean 3.10 CPU — 276 total, 10 skipped, 19.087 s, OK; P4 reference env — 276/276, 47.451 s. Ошибок 0; пропущены только `@skipUnless(torch.cuda.is_available())` тесты.
+- Clean full evaluation из `%TEMP%` с абсолютными путями: 48 CV + 32 transfer runs, 0 errors; все метрики/confusion matrices/prediction outputs совпали с P4 (SHA-256 идентичны). Pack_4 diagnosis: 12 записей, 0 различий с P4. Fresh cache smoke из raw: fingerprint `41179fae…`, gap cutoffs 1000/500. Подробности — `reports\p5_windows_clean_venv_verification_20261220.json` и `reports\p5_eval_clean_venv_20261220\`.
+- **Linux фактически не тестировался.** Статический аудит: pathlib/PurePosixPath, explicit UTF-8, нет OS-specific вызовов и абсолютных путей, CUDA не требуется. Непроверенные риски: Linux runtime/wheels, default pip torch может установить CUDA-wheel, Windows-oriented команды README, case sensitivity, UTF-8 BOM/CRLF; Python 3.10 проверен только на Windows. Подробный P5/P6 отчёт — в [PROJECT_STATUS.md](docs/PROJECT_STATUS.md).
+
+### P6 — открытые вопросы и выбор модели
+
+MLP остаётся **predeclared provisional default** по source-domain CV (mean BA 0.432 vs CNN 0.402; 6/8 контекстов), но **не объявляется окончательным победителем**: target-сравнение смешанное (диагностический mean 0.2581 vs 0.2541; MLP лучше в 5/8 primary contexts; CNN ниже MAD, но нестабилен в source-only Pack_3 A→B = 0.145). Выбор по target был бы test-set selection; target adaptation/calibration/pseudo-labeling не использовались. Новых экспериментов в P5/P6 не запускалось.
+
+**Открыто/не подтверждено:** формула агрегации BA₁/BA₂ и вес четырёх сценариев; явное правило A/B mapping и pairing measurement files; допустимость использования неразмеченных/размеченных target-данных и optional adaptation; правила отложенных/held-out данных и официальный hidden-test protocol; production timestamp cadence/gap boundary и UserLabel→p1/p2/p3/multi-Cycle mapping. До ответов результаты не объединяются в официальный score, target-side fit/calibration не включается.
+
 ## Важные ограничения
 
 1. Не загружать исходные CSV и локальные NPZ-файлы в GitHub.

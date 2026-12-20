@@ -16,6 +16,15 @@
 
 Текущие диагностические скрипты запускаются локально на датасете; сами CSV в репозиторий не добавляются.
 
+## 7-class competition entrypoints (20.12.2026)
+
+- `diagnose_pack4_support.py` — read-only stage audit для Pack_4 `no_feature_support`: sweep bounds, raw/filtered/monotonic temperature ranges, per-phase grid support, R1/R2 status/support, pairwise intersections и loss stage. Пример:
+  ```bat
+  py scripts\diagnose_pack4_support.py --data-root "<DATASET_ROOT>" --record Pack_4__Analyte_1__20261019_191139:A --record Pack_4__Analyte_1__20261019_191139:B
+  ```
+- `run_7class_transfer_eval.py` — source-domain date-blocked CV и strict zero-shot target evaluation для MLP и compact 1D CNN; target features загружаются только после source fit. Полный запуск и артефакты описаны в корневом [README.md](../README.md#7-class-competition-pipeline-20122026).
+- `build_torch_cache.py` — локальный raw CSV → `.pt` feature cache с `M_feature`, manifests и metadata; `--eligible-only` ограничивает primary CV cohort.
+
 
 ## Полная строгая проверка
 

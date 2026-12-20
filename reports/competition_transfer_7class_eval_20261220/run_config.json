@@ -1,0 +1,60 @@
+{
+  "created_at_utc": "2026-12-20T19:28:08.271835+00:00",
+  "args": {
+    "cache_root": "data\\processed\\pt004_7class_{pack}_20261220",
+    "manifest": "reports/competition_transfer_7class/measurement_manifest.csv",
+    "fold_assignments": "reports/competition_transfer_7class/fold_assignments.csv",
+    "protocol": "configs/competition_transfer_protocol.json",
+    "out": "reports\\competition_transfer_7class_eval_20261220",
+    "mode": "both",
+    "variants": "all",
+    "models": [
+      "mlp",
+      "cnn"
+    ],
+    "packs": [
+      "Pack_1",
+      "Pack_2",
+      "Pack_3",
+      "Pack_4"
+    ],
+    "max_epochs": 30,
+    "batch_size": 128,
+    "learning_rate": 0.001,
+    "weight_decay": 0.0001,
+    "dropout": 0.2,
+    "seed": 42,
+    "threads": 8,
+    "device": "cpu"
+  },
+  "device": "cpu",
+  "threads": 8,
+  "python": "3.12.1 (tags/v3.12.1:2305ca5, Dec  7 2023, 22:03:25) [MSC v.1937 64 bit (AMD64)]",
+  "platform": "Windows-11-10.0.22631-SP0",
+  "torch": "2.16.0+cu135",
+  "numpy": "2.5.5",
+  "packs": [
+    "Pack_1",
+    "Pack_2",
+    "Pack_3",
+    "Pack_4"
+  ],
+  "directions": [
+    [
+      "A",
+      "B"
+    ],
+    [
+      "B",
+      "A"
+    ]
+  ],
+  "variants": [
+    "primary_paired",
+    "source_only"
+  ],
+  "models": {
+    "mlp": "mask_aware_mlp_7000_128_64_7_gelu",
+    "cnn": "cnn1d_70_32_16_7_gelu"
+  }
+}

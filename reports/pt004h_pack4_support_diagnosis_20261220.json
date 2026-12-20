@@ -1,0 +1,6407 @@
+{
+  "config_fingerprint": "41179faef66aae98cf3b6d6034b6d9d69193210896fbfca99c976075f187f76d",
+  "cache_metadata_checks": [
+    {
+      "path": "reports\\exp011_model_development_smoke_7class_28_provisional_20261220\\cache_metadata.json",
+      "fingerprint": "41179faef66aae98cf3b6d6034b6d9d69193210896fbfca99c976075f187f76d"
+    }
+  ],
+  "records": [
+    {
+      "sample_id": "Pack_4__Analyte_1__20261019_191139",
+      "sensor": "A",
+      "pack": "Pack_4",
+      "source_file": "Pack_4\\exp171_Analyte_1_2026-10-19_19-11-39.csv",
+      "config_fingerprint": "394fc1d76feeed7642001100572c3aed46397f3e2cb38eb3f38337e753413240",
+      "gap_cutoff_ms": 500.0,
+      "segmentation": {
+        "phase_sequence": [
+          "purge",
+          "analyte",
+          "air"
+        ],
+        "cycle_sequence": [
+          "1",
+          "1",
+          "1"
+        ],
+        "feature_ready": true,
+        "segment_count": 3,
+        "segments": [
+          {
+            "phase": "purge",
+            "cycle": "1",
+            "group_count": 1215,
+            "cooling_status": "ready",
+            "heating_status": "ready",
+            "diagnostic_status": "feature_ready",
+            "cooling_bounds": [
+              471,
+              541
+            ],
+            "heating_bounds": [
+              297,
+              381
+            ]
+          },
+          {
+            "phase": "analyte",
+            "cycle": "1",
+            "group_count": 1213,
+            "cooling_status": "ready",
+            "heating_status": "ready",
+            "diagnostic_status": "feature_ready",
+            "cooling_bounds": [
+              548,
+              640
+            ],
+            "heating_bounds": [
+              917,
+              1022
+            ]
+          },
+          {
+            "phase": "air",
+            "cycle": "1",
+            "group_count": 1216,
+            "cooling_status": "ready",
+            "heating_status": "ready",
+            "diagnostic_status": "feature_ready",
+            "cooling_bounds": [
+              0,
+              74
+            ],
+            "heating_bounds": [
+              923,
+              1007
+            ]
+          }
+        ]
+      },
+      "result_status": "feature_ready",
+      "classification_eligible": false,
+      "result_shared_support_true_counts": [
+        0,
+        0
+      ],
+      "result_feature_mask_true_count": 0,
+      "directions": {
+        "cooling": {
+          "phases": {
+            "purge": {
+              "direction": "cooling",
+              "sweep_bounds": [
+                471,
+                541
+              ],
+              "raw_group_count": 70,
+              "max_gap_ms": 51.0,
+              "raw_mean_temperature_range": [
+                294.865,
+                352.298
+              ],
+              "raw_chip_t0_range": [
+                295.354,
+                353.992
+              ],
+              "raw_chip_t1_range": [
+                294.377,
+                350.605
+              ],
+              "filtered_oriented_range": [
+                300.135,
+                349.618
+              ],
+              "kept_count": 70,
+              "kept_range": [
+                300.135,
+                349.618
+              ],
+              "temperature_grid_support_count": 22,
+              "temperature_grid_support_range": [
+                300.99,
+                349.141
+              ],
+              "channels": {
+                "R1": {
+                  "raw_status_counts": {
+                    "valid": 70,
+                    "missing": 0,
+                    "invalid": 0,
+                    "below_adc_min": 0,
+                    "above_adc_max": 0
+                  },
+                  "accepted_count": 70,
+                  "accepted_temperature_range": [
+                    300.135,
+                    349.618
+                  ],
+                  "grid_support_count": 22
+                },
+                "R2": {
+                  "raw_status_counts": {
+                    "valid": 70,
+                    "missing": 0,
+                    "invalid": 0,
+                    "below_adc_min": 0,
+                    "above_adc_max": 0
+                  },
+                  "accepted_count": 70,
+                  "accepted_temperature_range": [
+                    300.135,
+                    349.618
+                  ],
+                  "grid_support_count": 22
+                }
+              }
+            },
+            "analyte": {
+              "direction": "cooling",
+              "sweep_bounds": [
+                548,
+                640
+              ],
+              "raw_group_count": 92,
+              "max_gap_ms": 51.0,
+              "raw_mean_temperature_range": [
+                209.071,
+                275.278
+              ],
+              "raw_chip_t0_range": [
+                210.146,
+                276.613
+              ],
+              "raw_chip_t1_range": [
+                207.996,
+                273.942
+              ],
+              "filtered_oriented_range": [
+                213.007,
+                272.799
+              ],
+              "kept_count": 92,
+              "kept_range": [
+                213.007,
+                272.799
+              ],
+              "temperature_grid_support_count": 26,
+              "temperature_grid_support_range": [
+                213.859,
+                271.182
+              ],
+              "channels": {
+                "R1": {
+                  "raw_status_counts": {
+                    "valid": 92,
+                    "missing": 0,
+                    "invalid": 0,
+                    "below_adc_min": 0,
+                    "above_adc_max": 0
+                  },
+                  "accepted_count": 92,
+                  "accepted_temperature_range": [
+                    213.007,
+                    272.799
+                  ],
+                  "grid_support_count": 26
+                },
+                "R2": {
+                  "raw_status_counts": {
+                    "valid": 92,
+                    "missing": 0,
+                    "invalid": 0,
+                    "below_adc_min": 0,
+                    "above_adc_max": 0
+                  },
+                  "accepted_count": 92,
+                  "accepted_temperature_range": [
+                    213.007,
+                    272.799
+                  ],
+                  "grid_support_count": 26
+                }
+              }
+            },
+            "air": {
+              "direction": "cooling",
+              "sweep_bounds": [
+                0,
+                74
+              ],
+              "raw_group_count": 74,
+              "max_gap_ms": 51.0,
+              "raw_mean_temperature_range": [
+                301.402,
+                375.918
+              ],
+              "raw_chip_t0_range": [
+                302.904,
+                376.965
+              ],
+              "raw_chip_t1_range": [
+                299.9,
+                374.87
+              ],
+              "filtered_oriented_range": [
+                306.476,
+                372.942
+              ],
+              "kept_count": 74,
+              "kept_range": [
+                306.476,
+                372.942
+              ],
+              "temperature_grid_support_count": 29,
+              "temperature_grid_support_range": [
+                307.869,
+                372.071
+              ],
+              "channels": {
+                "R1": {
+                  "raw_status_counts": {
+                    "valid": 74,
+                    "missing": 0,
+                    "invalid": 0,
+                    "below_adc_min": 0,
+                    "above_adc_max": 0
+                  },
+                  "accepted_count": 74,
+                  "accepted_temperature_range": [
+                    306.476,
+                    372.942
+                  ],
+                  "grid_support_count": 29
+                },
+                "R2": {
+                  "raw_status_counts": {
+                    "valid": 74,
+                    "missing": 0,
+                    "invalid": 0,
+                    "below_adc_min": 0,
+                    "above_adc_max": 0
+                  },
+                  "accepted_count": 74,
+                  "accepted_temperature_range": [
+                    306.476,
+                    372.942
+                  ],
+                  "grid_support_count": 29
+                }
+              }
+            }
+          },
+          "summary": {
+            "direction": "cooling",
+            "phase_temperature_support_counts": {
+              "purge": 22,
+              "analyte": 26,
+              "air": 29
+            },
+            "pairwise_temperature_intersections": {
+              "purge_analyte": 0,
+              "purge_air": 19,
+              "analyte_air": 0
+            },
+            "common_temperature_support_count": 0,
+            "R1_feature_support_count": 0,
+            "R2_feature_support_count": 0,
+            "independent_shared_support_count": 0,
+            "independent_feature_mask_count": 0,
+            "result_shared_support_count": 0,
+            "result_feature_mask_count": 0,
+            "loss_stage": "three_phase_temperature_intersection_empty"
+          }
+        },
+        "heating": {
+          "phases": {
+            "purge": {
+              "direction": "heating",
+              "sweep_bounds": [
+                297,
+                381
+              ],
+              "raw_group_count": 84,
+              "max_gap_ms": 51.0,
+              "raw_mean_temperature_range": [
+                301.323,
+                373.771
+              ],
+              "raw_chip_t0_range": [
+                302.746,
+                375.096
+              ],
+              "raw_chip_t1_range": [
+                299.9,
+                372.446
+              ],
+              "filtered_oriented_range": [
+                303.294,
+                369.622
+              ],
+              "kept_count": 84,
+              "kept_range": [
+                303.294,
+                369.622
+              ],
+              "temperature_grid_support_count": 28,
+              "temperature_grid_support_range": [
+                305.576,
+                367.485
+              ],
+              "channels": {
+                "R1": {
+                  "raw_status_counts": {
+                    "valid": 84,
+                    "missing": 0,
+                    "invalid": 0,
+                    "below_adc_min": 0,
+                    "above_adc_max": 0
+                  },
+                  "accepted_count": 84,
+                  "accepted_temperature_range": [
+                    303.294,
+                    369.622
+                  ],
+                  "grid_support_count": 28
+                },
+                "R2": {
+                  "raw_status_counts": {
+                    "valid": 84,
+                    "missing": 0,
+                    "invalid": 0,
+                    "below_adc_min": 0,
+                    "above_adc_max": 0
+                  },
+                  "accepted_count": 84,
+                  "accepted_temperature_range": [
+                    303.294,
+                    369.622
+                  ],
+                  "grid_support_count": 28
+                }
+              }
+            },
+            "analyte": {
+              "direction": "heating",
+              "sweep_bounds": [
+                917,
+                1022
+              ],
+              "raw_group_count": 105,
+              "max_gap_ms": 50.0,
+              "raw_mean_temperature_range": [
+                200.475,
+                282.539
+              ],
+              "raw_chip_t0_range": [
+                201.227,
+                283.676
+              ],
+              "raw_chip_t1_range": [
+                199.723,
+                281.402
+              ],
+              "filtered_oriented_range": [
+                202.929,
+                277.749
+              ],
+              "kept_count": 105,
+              "kept_range": [
+                202.929,
+                277.749
+              ],
+              "temperature_grid_support_count": 32,
+              "temperature_grid_support_range": [
+                204.687,
+                275.768
+              ],
+              "channels": {
+                "R1": {
+                  "raw_status_counts": {
+                    "valid": 105,
+                    "missing": 0,
+                    "invalid": 0,
+                    "below_adc_min": 0,
+                    "above_adc_max": 0
+                  },
+                  "accepted_count": 105,
+                  "accepted_temperature_range": [
+                    202.929,
+                    277.749
+                  ],
+                  "grid_support_count": 32
+                },
+                "R2": {
+                  "raw_status_counts": {
+                    "valid": 105,
+                    "missing": 0,
+                    "invalid": 0,
+                    "below_adc_min": 0,
+                    "above_adc_max": 0
+                  },
+                  "accepted_count": 105,
+                  "accepted_temperature_range": [
+                    202.929,
+                    277.749
+                  ],
+                  "grid_support_count": 32
+                }
+              }
+            },
+            "air": {
+              "direction": "heating",
+              "sweep_bounds": [
+                923,
+                1007
+              ],
+              "raw_group_count": 84,
+              "max_gap_ms": 51.0,
+              "raw_mean_temperature_range": [
+                216.957,
+                282.642
+              ],
+              "raw_chip_t0_range": [
+                218.127,
+                283.676
+              ],
+              "raw_chip_t1_range": [
+                215.786,
+                281.608
+              ],
+              "filtered_oriented_range": [
+                219.722,
+                277.558
+              ],
+              "kept_count": 84,
+              "kept_range": [
+                219.722,
+                277.558
+              ],
+              "temperature_grid_support_count": 25,
+              "temperature_grid_support_range": [
+                220.737,
+                275.768
+              ],
+              "channels": {
+                "R1": {
+                  "raw_status_counts": {
+                    "valid": 84,
+                    "missing": 0,
+                    "invalid": 0,
+                    "below_adc_min": 0,
+                    "above_adc_max": 0
+                  },
+                  "accepted_count": 84,
+                  "accepted_temperature_range": [
+                    219.722,
+                    277.558
+                  ],
+                  "grid_support_count": 25
+                },
+                "R2": {
+                  "raw_status_counts": {
+                    "valid": 84,
+                    "missing": 0,
+                    "invalid": 0,
+                    "below_adc_min": 0,
+                    "above_adc_max": 0
+                  },
+                  "accepted_count": 84,
+                  "accepted_temperature_range": [
+                    219.722,
+                    277.558
+                  ],
+                  "grid_support_count": 25
+                }
+              }
+            }
+          },
+          "summary": {
+            "direction": "heating",
+            "phase_temperature_support_counts": {
+              "purge": 28,
+              "analyte": 32,
+              "air": 25
+            },
+            "pairwise_temperature_intersections": {
+              "purge_analyte": 0,
+              "purge_air": 0,
+              "analyte_air": 25
+            },
+            "common_temperature_support_count": 0,
+            "R1_feature_support_count": 0,
+            "R2_feature_support_count": 0,
+            "independent_shared_support_count": 0,
+            "independent_feature_mask_count": 0,
+            "result_shared_support_count": 0,
+            "result_feature_mask_count": 0,
+            "loss_stage": "three_phase_temperature_intersection_empty"
+          }
+        }
+      }
+    },
+    {
+      "sample_id": "Pack_4__Analyte_1__20261019_191139",
+      "sensor": "B",
+      "pack": "Pack_4",
+      "source_file": "Pack_4\\exp172_Analyte_1_2026-10-19_19-11-39.csv",
+      "config_fingerprint": "394fc1d76feeed7642001100572c3aed46397f3e2cb38eb3f38337e753413240",
+      "gap_cutoff_ms": 500.0,
+      "segmentation": {
+        "phase_sequence": [
+          "purge",
+          "analyte",
+          "air"
+        ],
+        "cycle_sequence": [
+          "1",
+          "1",
+          "1"
+        ],
+        "feature_ready": true,
+        "segment_count": 3,
+        "segments": [
+          {
+            "phase": "purge",
+            "cycle": "1",
+            "group_count": 1212,
+            "cooling_status": "ready",
+            "heating_status": "ready",
+            "diagnostic_status": "feature_ready",
+            "cooling_bounds": [
+              472,
+              542
+            ],
+            "heating_bounds": [
+              1032,
+              1109
+            ]
+          },
+          {
+            "phase": "analyte",
+            "cycle": "1",
+            "group_count": 1208,
+            "cooling_status": "ready",
+            "heating_status": "ready",
+            "diagnostic_status": "feature_ready",
+            "cooling_bounds": [
+              0,
+              88
+            ],
+            "heating_bounds": [
+              1012,
+              1088
+            ]
+          },
+          {
+            "phase": "air",
+            "cycle": "1",
+            "group_count": 1213,
+            "cooling_status": "ready",
+            "heating_status": "ready",
+            "diagnostic_status": "feature_ready",
+            "cooling_bounds": [
+              427,
+              506
+            ],
+            "heating_bounds": [
+              1009,
+              1076
+            ]
+          }
+        ]
+      },
+      "result_status": "feature_ready",
+      "classification_eligible": true,
+      "result_shared_support_true_counts": [
+        17,
+        18
+      ],
+      "result_feature_mask_true_count": 70,
+      "directions": {
+        "cooling": {
+          "phases": {
+            "purge": {
+              "direction": "cooling",
+              "sweep_bounds": [
+                472,
+                542
+              ],
+              "raw_group_count": 70,
+              "max_gap_ms": 60.0,
+              "raw_mean_temperature_range": [
+                285.842,
+                343.785
+              ],
+              "raw_chip_t0_range": [
+                286.43,
+                345.068
+              ],
+              "raw_chip_t1_range": [
+                284.728,
+                342.503
+              ],
+              "filtered_oriented_range": [
+                290.729,
+                340.831
+              ],
+              "kept_count": 70,
+              "kept_range": [
+                290.729,
+                340.831
+              ],
+              "temperature_grid_support_count": 22,
+              "temperature_grid_support_range": [
+                291.818,
+                339.97
+              ],
+              "channels": {
+                "R1": {
+                  "raw_status_counts": {
+                    "valid": 70,
+                    "missing": 0,
+                    "invalid": 0,
+                    "below_adc_min": 0,
+                    "above_adc_max": 0
+                  },
+                  "accepted_count": 70,
+                  "accepted_temperature_range": [
+                    290.729,
+                    340.831
+                  ],
+                  "grid_support_count": 22
+                },
+                "R2": {
+                  "raw_status_counts": {
+                    "valid": 70,
+                    "missing": 0,
+                    "invalid": 0,
+                    "below_adc_min": 0,
+                    "above_adc_max": 0
+                  },
+                  "accepted_count": 70,
+                  "accepted_temperature_range": [
+                    290.729,
+                    340.831
+                  ],
+                  "grid_support_count": 22
+                }
+              }
+            },
+            "analyte": {
+              "direction": "cooling",
+              "sweep_bounds": [
+                0,
+                88
+              ],
+              "raw_group_count": 88,
+              "max_gap_ms": 60.0,
+              "raw_mean_temperature_range": [
+                297.813,
+                381.417
+              ],
+              "raw_chip_t0_range": [
+                298.823,
+                383.104
+              ],
+              "raw_chip_t1_range": [
+                296.804,
+                379.73
+              ],
+              "filtered_oriented_range": [
+                301.803,
+                378.7
+              ],
+              "kept_count": 88,
+              "kept_range": [
+                301.803,
+                378.7
+              ],
+              "temperature_grid_support_count": 33,
+              "temperature_grid_support_range": [
+                303.283,
+                376.657
+              ],
+              "channels": {
+                "R1": {
+                  "raw_status_counts": {
+                    "valid": 88,
+                    "missing": 0,
+                    "invalid": 0,
+                    "below_adc_min": 0,
+                    "above_adc_max": 0
+                  },
+                  "accepted_count": 88,
+                  "accepted_temperature_range": [
+                    301.803,
+                    378.7
+                  ],
+                  "grid_support_count": 33
+                },
+                "R2": {
+                  "raw_status_counts": {
+                    "valid": 88,
+                    "missing": 0,
+                    "invalid": 0,
+                    "below_adc_min": 0,
+                    "above_adc_max": 0
+                  },
+                  "accepted_count": 88,
+                  "accepted_temperature_range": [
+                    301.803,
+                    378.7
+                  ],
+                  "grid_support_count": 33
+                }
+              }
+            },
+            "air": {
+              "direction": "cooling",
+              "sweep_bounds": [
+                427,
+                506
+              ],
+              "raw_group_count": 79,
+              "max_gap_ms": 60.0,
+              "raw_mean_temperature_range": [
+                286.038,
+                352.435
+              ],
+              "raw_chip_t0_range": [
+                287.357,
+                354.06
+              ],
+              "raw_chip_t1_range": [
+                284.719,
+                350.81
+              ],
+              "filtered_oriented_range": [
+                291.741,
+                349.58
+              ],
+              "kept_count": 79,
+              "kept_range": [
+                291.741,
+                349.58
+              ],
+              "temperature_grid_support_count": 26,
+              "temperature_grid_support_range": [
+                291.818,
+                349.141
+              ],
+              "channels": {
+                "R1": {
+                  "raw_status_counts": {
+                    "valid": 79,
+                    "missing": 0,
+                    "invalid": 0,
+                    "below_adc_min": 0,
+                    "above_adc_max": 0
+                  },
+                  "accepted_count": 79,
+                  "accepted_temperature_range": [
+                    291.741,
+                    349.58
+                  ],
+                  "grid_support_count": 26
+                },
+                "R2": {
+                  "raw_status_counts": {
+                    "valid": 79,
+                    "missing": 0,
+                    "invalid": 0,
+                    "below_adc_min": 0,
+                    "above_adc_max": 0
+                  },
+                  "accepted_count": 79,
+                  "accepted_temperature_range": [
+                    291.741,
+                    349.58
+                  ],
+                  "grid_support_count": 26
+                }
+              }
+            }
+          },
+          "summary": {
+            "direction": "cooling",
+            "phase_temperature_support_counts": {
+              "purge": 22,
+              "analyte": 33,
+              "air": 26
+            },
+            "pairwise_temperature_intersections": {
+              "purge_analyte": 17,
+              "purge_air": 22,
+              "analyte_air": 21
+            },
+            "common_temperature_support_count": 17,
+            "R1_feature_support_count": 17,
+            "R2_feature_support_count": 17,
+            "independent_shared_support_count": 17,
+            "independent_feature_mask_count": 34,
+            "result_shared_support_count": 17,
+            "result_feature_mask_count": 34,
+            "loss_stage": "none"
+          }
+        },
+        "heating": {
+          "phases": {
+            "purge": {
+              "direction": "heating",
+              "sweep_bounds": [
+                1032,
+                1109
+              ],
+              "raw_group_count": 77,
+              "max_gap_ms": 59.0,
+              "raw_mean_temperature_range": [
+                285.901,
+                343.733
+              ],
+              "raw_chip_t0_range": [
+                286.557,
+                345.068
+              ],
+              "raw_chip_t1_range": [
+                284.831,
+                342.398
+              ],
+              "filtered_oriented_range": [
+                288.41,
+                339.022
+              ],
+              "kept_count": 77,
+              "kept_range": [
+                288.41,
+                339.022
+              ],
+              "temperature_grid_support_count": 22,
+              "temperature_grid_support_range": [
+                289.525,
+                337.677
+              ],
+              "channels": {
+                "R1": {
+                  "raw_status_counts": {
+                    "valid": 77,
+                    "missing": 0,
+                    "invalid": 0,
+                    "below_adc_min": 0,
+                    "above_adc_max": 0
+                  },
+                  "accepted_count": 77,
+                  "accepted_temperature_range": [
+                    288.41,
+                    339.022
+                  ],
+                  "grid_support_count": 22
+                },
+                "R2": {
+                  "raw_status_counts": {
+                    "valid": 77,
+                    "missing": 0,
+                    "invalid": 0,
+                    "below_adc_min": 0,
+                    "above_adc_max": 0
+                  },
+                  "accepted_count": 77,
+                  "accepted_temperature_range": [
+                    288.41,
+                    339.022
+                  ],
+                  "grid_support_count": 22
+                }
+              }
+            },
+            "analyte": {
+              "direction": "heating",
+              "sweep_bounds": [
+                1012,
+                1088
+              ],
+              "raw_group_count": 76,
+              "max_gap_ms": 100.0,
+              "raw_mean_temperature_range": [
+                285.9,
+                343.684
+              ],
+              "raw_chip_t0_range": [
+                286.614,
+                345.068
+              ],
+              "raw_chip_t1_range": [
+                284.941,
+                342.3
+              ],
+              "filtered_oriented_range": [
+                288.462,
+                338.963
+              ],
+              "kept_count": 76,
+              "kept_range": [
+                288.462,
+                338.963
+              ],
+              "temperature_grid_support_count": 22,
+              "temperature_grid_support_range": [
+                289.525,
+                337.677
+              ],
+              "channels": {
+                "R1": {
+                  "raw_status_counts": {
+                    "valid": 76,
+                    "missing": 0,
+                    "invalid": 0,
+                    "below_adc_min": 0,
+                    "above_adc_max": 0
+                  },
+                  "accepted_count": 76,
+                  "accepted_temperature_range": [
+                    288.462,
+                    338.963
+                  ],
+                  "grid_support_count": 22
+                },
+                "R2": {
+                  "raw_status_counts": {
+                    "valid": 76,
+                    "missing": 0,
+                    "invalid": 0,
+                    "below_adc_min": 0,
+                    "above_adc_max": 0
+                  },
+                  "accepted_count": 76,
+                  "accepted_temperature_range": [
+                    288.462,
+                    338.963
+                  ],
+                  "grid_support_count": 22
+                }
+              }
+            },
+            "air": {
+              "direction": "heating",
+              "sweep_bounds": [
+                1009,
+                1076
+              ],
+              "raw_group_count": 67,
+              "max_gap_ms": 60.0,
+              "raw_mean_temperature_range": [
+                294.276,
+                343.786
+              ],
+              "raw_chip_t0_range": [
+                295.475,
+                345.068
+              ],
+              "raw_chip_t1_range": [
+                293.076,
+                342.504
+              ],
+              "filtered_oriented_range": [
+                296.66,
+                339.051
+              ],
+              "kept_count": 67,
+              "kept_range": [
+                296.66,
+                339.051
+              ],
+              "temperature_grid_support_count": 18,
+              "temperature_grid_support_range": [
+                298.697,
+                337.677
+              ],
+              "channels": {
+                "R1": {
+                  "raw_status_counts": {
+                    "valid": 67,
+                    "missing": 0,
+                    "invalid": 0,
+                    "below_adc_min": 0,
+                    "above_adc_max": 0
+                  },
+                  "accepted_count": 67,
+                  "accepted_temperature_range": [
+                    296.66,
+                    339.051
+                  ],
+                  "grid_support_count": 18
+                },
+                "R2": {
+                  "raw_status_counts": {
+                    "valid": 67,
+                    "missing": 0,
+                    "invalid": 0,
+                    "below_adc_min": 0,
+                    "above_adc_max": 0
+                  },
+                  "accepted_count": 67,
+                  "accepted_temperature_range": [
+                    296.66,
+                    339.051
+                  ],
+                  "grid_support_count": 18
+                }
+              }
+            }
+          },
+          "summary": {
+            "direction": "heating",
+            "phase_temperature_support_counts": {
+              "purge": 22,
+              "analyte": 22,
+              "air": 18
+            },
+            "pairwise_temperature_intersections": {
+              "purge_analyte": 22,
+              "purge_air": 18,
+              "analyte_air": 18
+            },
+            "common_temperature_support_count": 18,
+            "R1_feature_support_count": 18,
+            "R2_feature_support_count": 18,
+            "independent_shared_support_count": 18,
+            "independent_feature_mask_count": 36,
+            "result_shared_support_count": 18,
+            "result_feature_mask_count": 36,
+            "loss_stage": "none"
+          }
+        }
+      }
+    },
+    {
+      "sample_id": "Pack_4__Analyte_3__20261019_192217",
+      "sensor": "A",
+      "pack": "Pack_4",
+      "source_file": "Pack_4\\exp171_Analyte_3_2026-10-19_19-22-17.csv",
+      "config_fingerprint": "394fc1d76feeed7642001100572c3aed46397f3e2cb38eb3f38337e753413240",
+      "gap_cutoff_ms": 500.0,
+      "segmentation": {
+        "phase_sequence": [
+          "purge",
+          "analyte",
+          "air"
+        ],
+        "cycle_sequence": [
+          "1",
+          "1",
+          "1"
+        ],
+        "feature_ready": true,
+        "segment_count": 3,
+        "segments": [
+          {
+            "phase": "purge",
+            "cycle": "1",
+            "group_count": 1219,
+            "cooling_status": "ready",
+            "heating_status": "ready",
+            "diagnostic_status": "feature_ready",
+            "cooling_bounds": [
+              544,
+              641
+            ],
+            "heating_bounds": [
+              957,
+              1054
+            ]
+          },
+          {
+            "phase": "analyte",
+            "cycle": "1",
+            "group_count": 1212,
+            "cooling_status": "ready",
+            "heating_status": "ready",
+            "diagnostic_status": "feature_ready",
+            "cooling_bounds": [
+              524,
+              601
+            ],
+            "heating_bounds": [
+              277,
+              358
+            ]
+          },
+          {
+            "phase": "air",
+            "cycle": "1",
+            "group_count": 1216,
+            "cooling_status": "ready",
+            "heating_status": "ready",
+            "diagnostic_status": "feature_ready",
+            "cooling_bounds": [
+              0,
+              64
+            ],
+            "heating_bounds": [
+              899,
+              1004
+            ]
+          }
+        ]
+      },
+      "result_status": "feature_ready",
+      "classification_eligible": false,
+      "result_shared_support_true_counts": [
+        0,
+        0
+      ],
+      "result_feature_mask_true_count": 0,
+      "directions": {
+        "cooling": {
+          "phases": {
+            "purge": {
+              "direction": "cooling",
+              "sweep_bounds": [
+                544,
+                641
+              ],
+              "raw_group_count": 97,
+              "max_gap_ms": 50.0,
+              "raw_mean_temperature_range": [
+                219.835,
+                293.035
+              ],
+              "raw_chip_t0_range": [
+                219.851,
+                294.459
+              ],
+              "raw_chip_t1_range": [
+                219.819,
+                291.611
+              ],
+              "filtered_oriented_range": [
+                224.746,
+                290.382
+              ],
+              "kept_count": 97,
+              "kept_range": [
+                224.746,
+                290.382
+              ],
+              "temperature_grid_support_count": 29,
+              "temperature_grid_support_range": [
+                225.323,
+                289.525
+              ],
+              "channels": {
+                "R1": {
+                  "raw_status_counts": {
+                    "valid": 97,
+                    "missing": 0,
+                    "invalid": 0,
+                    "below_adc_min": 0,
+                    "above_adc_max": 0
+                  },
+                  "accepted_count": 97,
+                  "accepted_temperature_range": [
+                    224.746,
+                    290.382
+                  ],
+                  "grid_support_count": 29
+                },
+                "R2": {
+                  "raw_status_counts": {
+                    "valid": 97,
+                    "missing": 0,
+                    "invalid": 0,
+                    "below_adc_min": 0,
+                    "above_adc_max": 0
+                  },
+                  "accepted_count": 97,
+                  "accepted_temperature_range": [
+                    224.746,
+                    290.382
+                  ],
+                  "grid_support_count": 29
+                }
+              }
+            },
+            "analyte": {
+              "direction": "cooling",
+              "sweep_bounds": [
+                524,
+                601
+              ],
+              "raw_group_count": 77,
+              "max_gap_ms": 50.0,
+              "raw_mean_temperature_range": [
+                232.961,
+                292.043
+              ],
+              "raw_chip_t0_range": [
+                233.606,
+                293.355
+              ],
+              "raw_chip_t1_range": [
+                232.316,
+                290.73
+              ],
+              "filtered_oriented_range": [
+                237.682,
+                289.132
+              ],
+              "kept_count": 77,
+              "kept_range": [
+                237.682,
+                289.132
+              ],
+              "temperature_grid_support_count": 22,
+              "temperature_grid_support_range": [
+                239.081,
+                287.232
+              ],
+              "channels": {
+                "R1": {
+                  "raw_status_counts": {
+                    "valid": 77,
+                    "missing": 0,
+                    "invalid": 0,
+                    "below_adc_min": 0,
+                    "above_adc_max": 0
+                  },
+                  "accepted_count": 77,
+                  "accepted_temperature_range": [
+                    237.682,
+                    289.132
+                  ],
+                  "grid_support_count": 22
+                },
+                "R2": {
+                  "raw_status_counts": {
+                    "valid": 77,
+                    "missing": 0,
+                    "invalid": 0,
+                    "below_adc_min": 0,
+                    "above_adc_max": 0
+                  },
+                  "accepted_count": 77,
+                  "accepted_temperature_range": [
+                    237.682,
+                    289.132
+                  ],
+                  "grid_support_count": 22
+                }
+              }
+            },
+            "air": {
+              "direction": "cooling",
+              "sweep_bounds": [
+                0,
+                64
+              ],
+              "raw_group_count": 64,
+              "max_gap_ms": 51.0,
+              "raw_mean_temperature_range": [
+                307.176,
+                373.771
+              ],
+              "raw_chip_t0_range": [
+                308.508,
+                375.096
+              ],
+              "raw_chip_t1_range": [
+                305.844,
+                372.446
+              ],
+              "filtered_oriented_range": [
+                313.317,
+                370.899
+              ],
+              "kept_count": 64,
+              "kept_range": [
+                313.317,
+                370.899
+              ],
+              "temperature_grid_support_count": 25,
+              "temperature_grid_support_range": [
+                314.747,
+                369.778
+              ],
+              "channels": {
+                "R1": {
+                  "raw_status_counts": {
+                    "valid": 64,
+                    "missing": 0,
+                    "invalid": 0,
+                    "below_adc_min": 0,
+                    "above_adc_max": 0
+                  },
+                  "accepted_count": 64,
+                  "accepted_temperature_range": [
+                    313.317,
+                    370.899
+                  ],
+                  "grid_support_count": 25
+                },
+                "R2": {
+                  "raw_status_counts": {
+                    "valid": 64,
+                    "missing": 0,
+                    "invalid": 0,
+                    "below_adc_min": 0,
+                    "above_adc_max": 0
+                  },
+                  "accepted_count": 64,
+                  "accepted_temperature_range": [
+                    313.317,
+                    370.899
+                  ],
+                  "grid_support_count": 25
+                }
+              }
+            }
+          },
+          "summary": {
+            "direction": "cooling",
+            "phase_temperature_support_counts": {
+              "purge": 29,
+              "analyte": 22,
+              "air": 25
+            },
+            "pairwise_temperature_intersections": {
+              "purge_analyte": 22,
+              "purge_air": 0,
+              "analyte_air": 0
+            },
+            "common_temperature_support_count": 0,
+            "R1_feature_support_count": 0,
+            "R2_feature_support_count": 0,
+            "independent_shared_support_count": 0,
+            "independent_feature_mask_count": 0,
+            "result_shared_support_count": 0,
+            "result_feature_mask_count": 0,
+            "loss_stage": "three_phase_temperature_intersection_empty"
+          }
+        },
+        "heating": {
+          "phases": {
+            "purge": {
+              "direction": "heating",
+              "sweep_bounds": [
+                957,
+                1054
+              ],
+              "raw_group_count": 97,
+              "max_gap_ms": 50.0,
+              "raw_mean_temperature_range": [
+                216.879,
+                292.964
+              ],
+              "raw_chip_t0_range": [
+                217.971,
+                294.276
+              ],
+              "raw_chip_t1_range": [
+                215.786,
+                291.651
+              ],
+              "filtered_oriented_range": [
+                219.666,
+                287.756
+              ],
+              "kept_count": 97,
+              "kept_range": [
+                219.666,
+                287.756
+              ],
+              "temperature_grid_support_count": 30,
+              "temperature_grid_support_range": [
+                220.737,
+                287.232
+              ],
+              "channels": {
+                "R1": {
+                  "raw_status_counts": {
+                    "valid": 97,
+                    "missing": 0,
+                    "invalid": 0,
+                    "below_adc_min": 0,
+                    "above_adc_max": 0
+                  },
+                  "accepted_count": 97,
+                  "accepted_temperature_range": [
+                    219.666,
+                    287.756
+                  ],
+                  "grid_support_count": 30
+                },
+                "R2": {
+                  "raw_status_counts": {
+                    "valid": 97,
+                    "missing": 0,
+                    "invalid": 0,
+                    "below_adc_min": 0,
+                    "above_adc_max": 0
+                  },
+                  "accepted_count": 97,
+                  "accepted_temperature_range": [
+                    219.666,
+                    287.756
+                  ],
+                  "grid_support_count": 30
+                }
+              }
+            },
+            "analyte": {
+              "direction": "heating",
+              "sweep_bounds": [
+                277,
+                358
+              ],
+              "raw_group_count": 81,
+              "max_gap_ms": 51.0,
+              "raw_mean_temperature_range": [
+                301.236,
+                372.349
+              ],
+              "raw_chip_t0_range": [
+                302.571,
+                373.674
+              ],
+              "raw_chip_t1_range": [
+                299.9,
+                371.023
+              ],
+              "filtered_oriented_range": [
+                303.223,
+                367.456
+              ],
+              "kept_count": 81,
+              "kept_range": [
+                303.223,
+                367.456
+              ],
+              "temperature_grid_support_count": 28,
+              "temperature_grid_support_range": [
+                303.283,
+                365.192
+              ],
+              "channels": {
+                "R1": {
+                  "raw_status_counts": {
+                    "valid": 81,
+                    "missing": 0,
+                    "invalid": 0,
+                    "below_adc_min": 0,
+                    "above_adc_max": 0
+                  },
+                  "accepted_count": 81,
+                  "accepted_temperature_range": [
+                    303.223,
+                    367.456
+                  ],
+                  "grid_support_count": 28
+                },
+                "R2": {
+                  "raw_status_counts": {
+                    "valid": 81,
+                    "missing": 0,
+                    "invalid": 0,
+                    "below_adc_min": 0,
+                    "above_adc_max": 0
+                  },
+                  "accepted_count": 81,
+                  "accepted_temperature_range": [
+                    303.223,
+                    367.456
+                  ],
+                  "grid_support_count": 28
+                }
+              }
+            },
+            "air": {
+              "direction": "heating",
+              "sweep_bounds": [
+                899,
+                1004
+              ],
+              "raw_group_count": 105,
+              "max_gap_ms": 51.0,
+              "raw_mean_temperature_range": [
+                200.475,
+                282.517
+              ],
+              "raw_chip_t0_range": [
+                201.227,
+                283.676
+              ],
+              "raw_chip_t1_range": [
+                199.723,
+                281.358
+              ],
+              "filtered_oriented_range": [
+                202.973,
+                277.622
+              ],
+              "kept_count": 105,
+              "kept_range": [
+                202.973,
+                277.622
+              ],
+              "temperature_grid_support_count": 32,
+              "temperature_grid_support_range": [
+                204.687,
+                275.768
+              ],
+              "channels": {
+                "R1": {
+                  "raw_status_counts": {
+                    "valid": 105,
+                    "missing": 0,
+                    "invalid": 0,
+                    "below_adc_min": 0,
+                    "above_adc_max": 0
+                  },
+                  "accepted_count": 105,
+                  "accepted_temperature_range": [
+                    202.973,
+                    277.622
+                  ],
+                  "grid_support_count": 32
+                },
+                "R2": {
+                  "raw_status_counts": {
+                    "valid": 105,
+                    "missing": 0,
+                    "invalid": 0,
+                    "below_adc_min": 0,
+                    "above_adc_max": 0
+                  },
+                  "accepted_count": 105,
+                  "accepted_temperature_range": [
+                    202.973,
+                    277.622
+                  ],
+                  "grid_support_count": 32
+                }
+              }
+            }
+          },
+          "summary": {
+            "direction": "heating",
+            "phase_temperature_support_counts": {
+              "purge": 30,
+              "analyte": 28,
+              "air": 32
+            },
+            "pairwise_temperature_intersections": {
+              "purge_analyte": 0,
+              "purge_air": 25,
+              "analyte_air": 0
+            },
+            "common_temperature_support_count": 0,
+            "R1_feature_support_count": 0,
+            "R2_feature_support_count": 0,
+            "independent_shared_support_count": 0,
+            "independent_feature_mask_count": 0,
+            "result_shared_support_count": 0,
+            "result_feature_mask_count": 0,
+            "loss_stage": "three_phase_temperature_intersection_empty"
+          }
+        }
+      }
+    },
+    {
+      "sample_id": "Pack_4__Analyte_4__20261019_210321",
+      "sensor": "A",
+      "pack": "Pack_4",
+      "source_file": "Pack_4\\exp171_Analyte_4_2026-10-19_21-03-21.csv",
+      "config_fingerprint": "394fc1d76feeed7642001100572c3aed46397f3e2cb38eb3f38337e753413240",
+      "gap_cutoff_ms": 500.0,
+      "segmentation": {
+        "phase_sequence": [
+          "purge",
+          "analyte",
+          "air"
+        ],
+        "cycle_sequence": [
+          "1",
+          "1",
+          "1"
+        ],
+        "feature_ready": true,
+        "segment_count": 3,
+        "segments": [
+          {
+            "phase": "purge",
+            "cycle": "1",
+            "group_count": 1215,
+            "cooling_status": "ready",
+            "heating_status": "ready",
+            "diagnostic_status": "feature_ready",
+            "cooling_bounds": [
+              555,
+              645
+            ],
+            "heating_bounds": [
+              911,
+              1033
+            ]
+          },
+          {
+            "phase": "analyte",
+            "cycle": "1",
+            "group_count": 1216,
+            "cooling_status": "ready",
+            "heating_status": "ready",
+            "diagnostic_status": "feature_ready",
+            "cooling_bounds": [
+              454,
+              544
+            ],
+            "heating_bounds": [
+              917,
+              1015
+            ]
+          },
+          {
+            "phase": "air",
+            "cycle": "1",
+            "group_count": 1215,
+            "cooling_status": "ready",
+            "heating_status": "ready",
+            "diagnostic_status": "feature_ready",
+            "cooling_bounds": [
+              455,
+              526
+            ],
+            "heating_bounds": [
+              261,
+              342
+            ]
+          }
+        ]
+      },
+      "result_status": "feature_ready",
+      "classification_eligible": false,
+      "result_shared_support_true_counts": [
+        0,
+        0
+      ],
+      "result_feature_mask_true_count": 0,
+      "directions": {
+        "cooling": {
+          "phases": {
+            "purge": {
+              "direction": "cooling",
+              "sweep_bounds": [
+                555,
+                645
+              ],
+              "raw_group_count": 90,
+              "max_gap_ms": 50.0,
+              "raw_mean_temperature_range": [
+                217.024,
+                282.664
+              ],
+              "raw_chip_t0_range": [
+                218.187,
+                283.676
+              ],
+              "raw_chip_t1_range": [
+                215.86,
+                281.652
+              ],
+              "filtered_oriented_range": [
+                221.511,
+                280.371
+              ],
+              "kept_count": 90,
+              "kept_range": [
+                221.511,
+                280.371
+              ],
+              "temperature_grid_support_count": 26,
+              "temperature_grid_support_range": [
+                223.03,
+                280.354
+              ],
+              "channels": {
+                "R1": {
+                  "raw_status_counts": {
+                    "valid": 90,
+                    "missing": 0,
+                    "invalid": 0,
+                    "below_adc_min": 0,
+                    "above_adc_max": 0
+                  },
+                  "accepted_count": 90,
+                  "accepted_temperature_range": [
+                    221.511,
+                    280.371
+                  ],
+                  "grid_support_count": 26
+                },
+                "R2": {
+                  "raw_status_counts": {
+                    "valid": 90,
+                    "missing": 0,
+                    "invalid": 0,
+                    "below_adc_min": 0,
+                    "above_adc_max": 0
+                  },
+                  "accepted_count": 90,
+                  "accepted_temperature_range": [
+                    221.511,
+                    280.371
+                  ],
+                  "grid_support_count": 26
+                }
+              }
+            },
+            "analyte": {
+              "direction": "cooling",
+              "sweep_bounds": [
+                454,
+                544
+              ],
+              "raw_group_count": 90,
+              "max_gap_ms": 100.0,
+              "raw_mean_temperature_range": [
+                277.199,
+                352.22
+              ],
+              "raw_chip_t0_range": [
+                277.893,
+                353.992
+              ],
+              "raw_chip_t1_range": [
+                276.505,
+                350.447
+              ],
+              "filtered_oriented_range": [
+                282.595,
+                349.482
+              ],
+              "kept_count": 90,
+              "kept_range": [
+                282.595,
+                349.482
+              ],
+              "temperature_grid_support_count": 30,
+              "temperature_grid_support_range": [
+                282.646,
+                349.141
+              ],
+              "channels": {
+                "R1": {
+                  "raw_status_counts": {
+                    "valid": 90,
+                    "missing": 0,
+                    "invalid": 0,
+                    "below_adc_min": 0,
+                    "above_adc_max": 0
+                  },
+                  "accepted_count": 90,
+                  "accepted_temperature_range": [
+                    282.595,
+                    349.482
+                  ],
+                  "grid_support_count": 30
+                },
+                "R2": {
+                  "raw_status_counts": {
+                    "valid": 90,
+                    "missing": 0,
+                    "invalid": 0,
+                    "below_adc_min": 0,
+                    "above_adc_max": 0
+                  },
+                  "accepted_count": 90,
+                  "accepted_temperature_range": [
+                    282.595,
+                    349.482
+                  ],
+                  "grid_support_count": 30
+                }
+              }
+            },
+            "air": {
+              "direction": "cooling",
+              "sweep_bounds": [
+                455,
+                526
+              ],
+              "raw_group_count": 71,
+              "max_gap_ms": 50.0,
+              "raw_mean_temperature_range": [
+                277.339,
+                335.337
+              ],
+              "raw_chip_t0_range": [
+                278.172,
+                336.575
+              ],
+              "raw_chip_t1_range": [
+                276.505,
+                334.1
+              ],
+              "filtered_oriented_range": [
+                282.675,
+                332.491
+              ],
+              "kept_count": 71,
+              "kept_range": [
+                282.675,
+                332.491
+              ],
+              "temperature_grid_support_count": 21,
+              "temperature_grid_support_range": [
+                284.939,
+                330.798
+              ],
+              "channels": {
+                "R1": {
+                  "raw_status_counts": {
+                    "valid": 71,
+                    "missing": 0,
+                    "invalid": 0,
+                    "below_adc_min": 0,
+                    "above_adc_max": 0
+                  },
+                  "accepted_count": 71,
+                  "accepted_temperature_range": [
+                    282.675,
+                    332.491
+                  ],
+                  "grid_support_count": 21
+                },
+                "R2": {
+                  "raw_status_counts": {
+                    "valid": 71,
+                    "missing": 0,
+                    "invalid": 0,
+                    "below_adc_min": 0,
+                    "above_adc_max": 0
+                  },
+                  "accepted_count": 71,
+                  "accepted_temperature_range": [
+                    282.675,
+                    332.491
+                  ],
+                  "grid_support_count": 21
+                }
+              }
+            }
+          },
+          "summary": {
+            "direction": "cooling",
+            "phase_temperature_support_counts": {
+              "purge": 26,
+              "analyte": 30,
+              "air": 21
+            },
+            "pairwise_temperature_intersections": {
+              "purge_analyte": 0,
+              "purge_air": 0,
+              "analyte_air": 21
+            },
+            "common_temperature_support_count": 0,
+            "R1_feature_support_count": 0,
+            "R2_feature_support_count": 0,
+            "independent_shared_support_count": 0,
+            "independent_feature_mask_count": 0,
+            "result_shared_support_count": 0,
+            "result_feature_mask_count": 0,
+            "loss_stage": "three_phase_temperature_intersection_empty"
+          }
+        },
+        "heating": {
+          "phases": {
+            "purge": {
+              "direction": "heating",
+              "sweep_bounds": [
+                911,
+                1033
+              ],
+              "raw_group_count": 122,
+              "max_gap_ms": 51.0,
+              "raw_mean_temperature_range": [
+                182.159,
+                277.199
+              ],
+              "raw_chip_t0_range": [
+                182.637,
+                277.893
+              ],
+              "raw_chip_t1_range": [
+                181.681,
+                276.505
+              ],
+              "filtered_oriented_range": [
+                184.507,
+                272.54
+              ],
+              "kept_count": 122,
+              "kept_range": [
+                184.507,
+                272.54
+              ],
+              "temperature_grid_support_count": 38,
+              "temperature_grid_support_range": [
+                186.343,
+                271.182
+              ],
+              "channels": {
+                "R1": {
+                  "raw_status_counts": {
+                    "valid": 122,
+                    "missing": 0,
+                    "invalid": 0,
+                    "below_adc_min": 0,
+                    "above_adc_max": 0
+                  },
+                  "accepted_count": 122,
+                  "accepted_temperature_range": [
+                    184.507,
+                    272.54
+                  ],
+                  "grid_support_count": 38
+                },
+                "R2": {
+                  "raw_status_counts": {
+                    "valid": 122,
+                    "missing": 0,
+                    "invalid": 0,
+                    "below_adc_min": 0,
+                    "above_adc_max": 0
+                  },
+                  "accepted_count": 122,
+                  "accepted_temperature_range": [
+                    184.507,
+                    272.54
+                  ],
+                  "grid_support_count": 38
+                }
+              }
+            },
+            "analyte": {
+              "direction": "heating",
+              "sweep_bounds": [
+                917,
+                1015
+              ],
+              "raw_group_count": 98,
+              "max_gap_ms": 51.0,
+              "raw_mean_temperature_range": [
+                200.475,
+                277.07
+              ],
+              "raw_chip_t0_range": [
+                201.227,
+                277.635
+              ],
+              "raw_chip_t1_range": [
+                199.723,
+                276.505
+              ],
+              "filtered_oriented_range": [
+                202.944,
+                272.42
+              ],
+              "kept_count": 98,
+              "kept_range": [
+                202.944,
+                272.42
+              ],
+              "temperature_grid_support_count": 30,
+              "temperature_grid_support_range": [
+                204.687,
+                271.182
+              ],
+              "channels": {
+                "R1": {
+                  "raw_status_counts": {
+                    "valid": 98,
+                    "missing": 0,
+                    "invalid": 0,
+                    "below_adc_min": 0,
+                    "above_adc_max": 0
+                  },
+                  "accepted_count": 98,
+                  "accepted_temperature_range": [
+                    202.944,
+                    272.42
+                  ],
+                  "grid_support_count": 30
+                },
+                "R2": {
+                  "raw_status_counts": {
+                    "valid": 98,
+                    "missing": 0,
+                    "invalid": 0,
+                    "below_adc_min": 0,
+                    "above_adc_max": 0
+                  },
+                  "accepted_count": 98,
+                  "accepted_temperature_range": [
+                    202.944,
+                    272.42
+                  ],
+                  "grid_support_count": 30
+                }
+              }
+            },
+            "air": {
+              "direction": "heating",
+              "sweep_bounds": [
+                261,
+                342
+              ],
+              "raw_group_count": 81,
+              "max_gap_ms": 53.0,
+              "raw_mean_temperature_range": [
+                301.233,
+                372.349
+              ],
+              "raw_chip_t0_range": [
+                302.566,
+                373.674
+              ],
+              "raw_chip_t1_range": [
+                299.9,
+                371.023
+              ],
+              "filtered_oriented_range": [
+                303.138,
+                367.469
+              ],
+              "kept_count": 81,
+              "kept_range": [
+                303.138,
+                367.469
+              ],
+              "temperature_grid_support_count": 28,
+              "temperature_grid_support_range": [
+                303.283,
+                365.192
+              ],
+              "channels": {
+                "R1": {
+                  "raw_status_counts": {
+                    "valid": 81,
+                    "missing": 0,
+                    "invalid": 0,
+                    "below_adc_min": 0,
+                    "above_adc_max": 0
+                  },
+                  "accepted_count": 81,
+                  "accepted_temperature_range": [
+                    303.138,
+                    367.469
+                  ],
+                  "grid_support_count": 28
+                },
+                "R2": {
+                  "raw_status_counts": {
+                    "valid": 81,
+                    "missing": 0,
+                    "invalid": 0,
+                    "below_adc_min": 0,
+                    "above_adc_max": 0
+                  },
+                  "accepted_count": 81,
+                  "accepted_temperature_range": [
+                    303.138,
+                    367.469
+                  ],
+                  "grid_support_count": 28
+                }
+              }
+            }
+          },
+          "summary": {
+            "direction": "heating",
+            "phase_temperature_support_counts": {
+              "purge": 38,
+              "analyte": 30,
+              "air": 28
+            },
+            "pairwise_temperature_intersections": {
+              "purge_analyte": 30,
+              "purge_air": 0,
+              "analyte_air": 0
+            },
+            "common_temperature_support_count": 0,
+            "R1_feature_support_count": 0,
+            "R2_feature_support_count": 0,
+            "independent_shared_support_count": 0,
+            "independent_feature_mask_count": 0,
+            "result_shared_support_count": 0,
+            "result_feature_mask_count": 0,
+            "loss_stage": "three_phase_temperature_intersection_empty"
+          }
+        }
+      }
+    },
+    {
+      "sample_id": "Pack_4__Analyte_4__20261019_210321",
+      "sensor": "B",
+      "pack": "Pack_4",
+      "source_file": "Pack_4\\exp172_Analyte_4_2026-10-19_21-03-21.csv",
+      "config_fingerprint": "394fc1d76feeed7642001100572c3aed46397f3e2cb38eb3f38337e753413240",
+      "gap_cutoff_ms": 500.0,
+      "segmentation": {
+        "phase_sequence": [
+          "purge",
+          "analyte",
+          "air"
+        ],
+        "cycle_sequence": [
+          "1",
+          "1",
+          "1"
+        ],
+        "feature_ready": true,
+        "segment_count": 3,
+        "segments": [
+          {
+            "phase": "purge",
+            "cycle": "1",
+            "group_count": 1211,
+            "cooling_status": "ready",
+            "heating_status": "ready",
+            "diagnostic_status": "feature_ready",
+            "cooling_bounds": [
+              473,
+              541
+            ],
+            "heating_bounds": [
+              924,
+              964
+            ]
+          },
+          {
+            "phase": "analyte",
+            "cycle": "1",
+            "group_count": 1216,
+            "cooling_status": "ready",
+            "heating_status": "ready",
+            "diagnostic_status": "feature_ready",
+            "cooling_bounds": [
+              0,
+              40
+            ],
+            "heating_bounds": [
+              270,
+              312
+            ]
+          },
+          {
+            "phase": "air",
+            "cycle": "1",
+            "group_count": 1211,
+            "cooling_status": "ready",
+            "heating_status": "ready",
+            "diagnostic_status": "feature_ready",
+            "cooling_bounds": [
+              386,
+              485
+            ],
+            "heating_bounds": [
+              996,
+              1039
+            ]
+          }
+        ]
+      },
+      "result_status": "feature_ready",
+      "classification_eligible": false,
+      "result_shared_support_true_counts": [
+        0,
+        0
+      ],
+      "result_feature_mask_true_count": 0,
+      "directions": {
+        "cooling": {
+          "phases": {
+            "purge": {
+              "direction": "cooling",
+              "sweep_bounds": [
+                473,
+                541
+              ],
+              "raw_group_count": 68,
+              "max_gap_ms": 99.0,
+              "raw_mean_temperature_range": [
+                285.834,
+                343.663
+              ],
+              "raw_chip_t0_range": [
+                286.413,
+                345.068
+              ],
+              "raw_chip_t1_range": [
+                284.66,
+                342.259
+              ],
+              "filtered_oriented_range": [
+                290.727,
+                340.681
+              ],
+              "kept_count": 68,
+              "kept_range": [
+                290.727,
+                340.681
+              ],
+              "temperature_grid_support_count": 22,
+              "temperature_grid_support_range": [
+                291.818,
+                339.97
+              ],
+              "channels": {
+                "R1": {
+                  "raw_status_counts": {
+                    "valid": 68,
+                    "missing": 0,
+                    "invalid": 0,
+                    "below_adc_min": 0,
+                    "above_adc_max": 0
+                  },
+                  "accepted_count": 68,
+                  "accepted_temperature_range": [
+                    290.727,
+                    340.681
+                  ],
+                  "grid_support_count": 22
+                },
+                "R2": {
+                  "raw_status_counts": {
+                    "valid": 68,
+                    "missing": 0,
+                    "invalid": 0,
+                    "below_adc_min": 0,
+                    "above_adc_max": 0
+                  },
+                  "accepted_count": 68,
+                  "accepted_temperature_range": [
+                    290.727,
+                    340.681
+                  ],
+                  "grid_support_count": 22
+                }
+              }
+            },
+            "analyte": {
+              "direction": "cooling",
+              "sweep_bounds": [
+                0,
+                40
+              ],
+              "raw_group_count": 40,
+              "max_gap_ms": 50.0,
+              "raw_mean_temperature_range": [
+                343.902,
+                382.796
+              ],
+              "raw_chip_t0_range": [
+                345.068,
+                384.431
+              ],
+              "raw_chip_t1_range": [
+                342.736,
+                381.161
+              ],
+              "filtered_oriented_range": [
+                350.797,
+                380.287
+              ],
+              "kept_count": 40,
+              "kept_range": [
+                350.797,
+                380.287
+              ],
+              "temperature_grid_support_count": 13,
+              "temperature_grid_support_range": [
+                351.434,
+                378.949
+              ],
+              "channels": {
+                "R1": {
+                  "raw_status_counts": {
+                    "valid": 40,
+                    "missing": 0,
+                    "invalid": 0,
+                    "below_adc_min": 0,
+                    "above_adc_max": 0
+                  },
+                  "accepted_count": 40,
+                  "accepted_temperature_range": [
+                    350.797,
+                    380.287
+                  ],
+                  "grid_support_count": 13
+                },
+                "R2": {
+                  "raw_status_counts": {
+                    "valid": 40,
+                    "missing": 0,
+                    "invalid": 0,
+                    "below_adc_min": 0,
+                    "above_adc_max": 0
+                  },
+                  "accepted_count": 40,
+                  "accepted_temperature_range": [
+                    350.797,
+                    380.287
+                  ],
+                  "grid_support_count": 13
+                }
+              }
+            },
+            "air": {
+              "direction": "cooling",
+              "sweep_bounds": [
+                386,
+                485
+              ],
+              "raw_group_count": 99,
+              "max_gap_ms": 61.0,
+              "raw_mean_temperature_range": [
+                301.911,
+                381.183
+              ],
+              "raw_chip_t0_range": [
+                302.931,
+                382.996
+              ],
+              "raw_chip_t1_range": [
+                300.892,
+                379.369
+              ],
+              "filtered_oriented_range": [
+                307.251,
+                378.917
+              ],
+              "kept_count": 99,
+              "kept_range": [
+                307.251,
+                378.917
+              ],
+              "temperature_grid_support_count": 31,
+              "temperature_grid_support_range": [
+                307.869,
+                376.657
+              ],
+              "channels": {
+                "R1": {
+                  "raw_status_counts": {
+                    "valid": 99,
+                    "missing": 0,
+                    "invalid": 0,
+                    "below_adc_min": 0,
+                    "above_adc_max": 0
+                  },
+                  "accepted_count": 99,
+                  "accepted_temperature_range": [
+                    307.251,
+                    378.917
+                  ],
+                  "grid_support_count": 31
+                },
+                "R2": {
+                  "raw_status_counts": {
+                    "valid": 99,
+                    "missing": 0,
+                    "invalid": 0,
+                    "below_adc_min": 0,
+                    "above_adc_max": 0
+                  },
+                  "accepted_count": 99,
+                  "accepted_temperature_range": [
+                    307.251,
+                    378.917
+                  ],
+                  "grid_support_count": 31
+                }
+              }
+            }
+          },
+          "summary": {
+            "direction": "cooling",
+            "phase_temperature_support_counts": {
+              "purge": 22,
+              "analyte": 13,
+              "air": 31
+            },
+            "pairwise_temperature_intersections": {
+              "purge_analyte": 0,
+              "purge_air": 15,
+              "analyte_air": 12
+            },
+            "common_temperature_support_count": 0,
+            "R1_feature_support_count": 0,
+            "R2_feature_support_count": 0,
+            "independent_shared_support_count": 0,
+            "independent_feature_mask_count": 0,
+            "result_shared_support_count": 0,
+            "result_feature_mask_count": 0,
+            "loss_stage": "three_phase_temperature_intersection_empty"
+          }
+        },
+        "heating": {
+          "phases": {
+            "purge": {
+              "direction": "heating",
+              "sweep_bounds": [
+                924,
+                964
+              ],
+              "raw_group_count": 40,
+              "max_gap_ms": 50.0,
+              "raw_mean_temperature_range": [
+                200.567,
+                235.21
+              ],
+              "raw_chip_t0_range": [
+                201.432,
+                236.148
+              ],
+              "raw_chip_t1_range": [
+                199.703,
+                234.273
+              ],
+              "filtered_oriented_range": [
+                203.181,
+                229.189
+              ],
+              "kept_count": 40,
+              "kept_range": [
+                203.181,
+                229.189
+              ],
+              "temperature_grid_support_count": 11,
+              "temperature_grid_support_range": [
+                204.687,
+                227.616
+              ],
+              "channels": {
+                "R1": {
+                  "raw_status_counts": {
+                    "valid": 40,
+                    "missing": 0,
+                    "invalid": 0,
+                    "below_adc_min": 0,
+                    "above_adc_max": 0
+                  },
+                  "accepted_count": 40,
+                  "accepted_temperature_range": [
+                    203.181,
+                    229.189
+                  ],
+                  "grid_support_count": 11
+                },
+                "R2": {
+                  "raw_status_counts": {
+                    "valid": 40,
+                    "missing": 0,
+                    "invalid": 0,
+                    "below_adc_min": 0,
+                    "above_adc_max": 0
+                  },
+                  "accepted_count": 40,
+                  "accepted_temperature_range": [
+                    203.181,
+                    229.189
+                  ],
+                  "grid_support_count": 11
+                }
+              }
+            },
+            "analyte": {
+              "direction": "heating",
+              "sweep_bounds": [
+                270,
+                312
+              ],
+              "raw_group_count": 42,
+              "max_gap_ms": 60.0,
+              "raw_mean_temperature_range": [
+                301.236,
+                336.339
+              ],
+              "raw_chip_t0_range": [
+                302.68,
+                338.209
+              ],
+              "raw_chip_t1_range": [
+                299.793,
+                334.468
+              ],
+              "filtered_oriented_range": [
+                302.947,
+                328.366
+              ],
+              "kept_count": 42,
+              "kept_range": [
+                302.947,
+                328.366
+              ],
+              "temperature_grid_support_count": 11,
+              "temperature_grid_support_range": [
+                303.283,
+                326.212
+              ],
+              "channels": {
+                "R1": {
+                  "raw_status_counts": {
+                    "valid": 42,
+                    "missing": 0,
+                    "invalid": 0,
+                    "below_adc_min": 0,
+                    "above_adc_max": 0
+                  },
+                  "accepted_count": 42,
+                  "accepted_temperature_range": [
+                    302.947,
+                    328.366
+                  ],
+                  "grid_support_count": 11
+                },
+                "R2": {
+                  "raw_status_counts": {
+                    "valid": 42,
+                    "missing": 0,
+                    "invalid": 0,
+                    "below_adc_min": 0,
+                    "above_adc_max": 0
+                  },
+                  "accepted_count": 42,
+                  "accepted_temperature_range": [
+                    302.947,
+                    328.366
+                  ],
+                  "grid_support_count": 11
+                }
+              }
+            },
+            "air": {
+              "direction": "heating",
+              "sweep_bounds": [
+                996,
+                1039
+              ],
+              "raw_group_count": 43,
+              "max_gap_ms": 61.0,
+              "raw_mean_temperature_range": [
+                285.868,
+                317.781
+              ],
+              "raw_chip_t0_range": [
+                286.565,
+                319.43
+              ],
+              "raw_chip_t1_range": [
+                284.875,
+                316.133
+              ],
+              "filtered_oriented_range": [
+                288.381,
+                313.26
+              ],
+              "kept_count": 43,
+              "kept_range": [
+                288.381,
+                313.26
+              ],
+              "temperature_grid_support_count": 11,
+              "temperature_grid_support_range": [
+                289.525,
+                312.455
+              ],
+              "channels": {
+                "R1": {
+                  "raw_status_counts": {
+                    "valid": 43,
+                    "missing": 0,
+                    "invalid": 0,
+                    "below_adc_min": 0,
+                    "above_adc_max": 0
+                  },
+                  "accepted_count": 43,
+                  "accepted_temperature_range": [
+                    288.381,
+                    313.26
+                  ],
+                  "grid_support_count": 11
+                },
+                "R2": {
+                  "raw_status_counts": {
+                    "valid": 43,
+                    "missing": 0,
+                    "invalid": 0,
+                    "below_adc_min": 0,
+                    "above_adc_max": 0
+                  },
+                  "accepted_count": 43,
+                  "accepted_temperature_range": [
+                    288.381,
+                    313.26
+                  ],
+                  "grid_support_count": 11
+                }
+              }
+            }
+          },
+          "summary": {
+            "direction": "heating",
+            "phase_temperature_support_counts": {
+              "purge": 11,
+              "analyte": 11,
+              "air": 11
+            },
+            "pairwise_temperature_intersections": {
+              "purge_analyte": 0,
+              "purge_air": 0,
+              "analyte_air": 5
+            },
+            "common_temperature_support_count": 0,
+            "R1_feature_support_count": 0,
+            "R2_feature_support_count": 0,
+            "independent_shared_support_count": 0,
+            "independent_feature_mask_count": 0,
+            "result_shared_support_count": 0,
+            "result_feature_mask_count": 0,
+            "loss_stage": "three_phase_temperature_intersection_empty"
+          }
+        }
+      }
+    },
+    {
+      "sample_id": "Pack_4__Analyte_5__20261019_190824",
+      "sensor": "A",
+      "pack": "Pack_4",
+      "source_file": "Pack_4\\exp171_Analyte_5_2026-10-19_19-08-24.csv",
+      "config_fingerprint": "394fc1d76feeed7642001100572c3aed46397f3e2cb38eb3f38337e753413240",
+      "gap_cutoff_ms": 500.0,
+      "segmentation": {
+        "phase_sequence": [
+          "purge",
+          "analyte",
+          "air"
+        ],
+        "cycle_sequence": [
+          "1",
+          "1",
+          "1"
+        ],
+        "feature_ready": true,
+        "segment_count": 3,
+        "segments": [
+          {
+            "phase": "purge",
+            "cycle": "1",
+            "group_count": 1213,
+            "cooling_status": "ready",
+            "heating_status": "ready",
+            "diagnostic_status": "feature_ready",
+            "cooling_bounds": [
+              460,
+              546
+            ],
+            "heating_bounds": [
+              298,
+              378
+            ]
+          },
+          {
+            "phase": "analyte",
+            "cycle": "1",
+            "group_count": 1214,
+            "cooling_status": "ready",
+            "heating_status": "ready",
+            "diagnostic_status": "feature_ready",
+            "cooling_bounds": [
+              530,
+              629
+            ],
+            "heating_bounds": [
+              942,
+              1026
+            ]
+          },
+          {
+            "phase": "air",
+            "cycle": "1",
+            "group_count": 1210,
+            "cooling_status": "ready",
+            "heating_status": "ready",
+            "diagnostic_status": "feature_ready",
+            "cooling_bounds": [
+              440,
+              524
+            ],
+            "heating_bounds": [
+              878,
+              1020
+            ]
+          }
+        ]
+      },
+      "result_status": "feature_ready",
+      "classification_eligible": false,
+      "result_shared_support_true_counts": [
+        0,
+        0
+      ],
+      "result_feature_mask_true_count": 0,
+      "directions": {
+        "cooling": {
+          "phases": {
+            "purge": {
+              "direction": "cooling",
+              "sweep_bounds": [
+                460,
+                546
+              ],
+              "raw_group_count": 86,
+              "max_gap_ms": 51.0,
+              "raw_mean_temperature_range": [
+                291.961,
+                363.853
+              ],
+              "raw_chip_t0_range": [
+                292.792,
+                365.17
+              ],
+              "raw_chip_t1_range": [
+                291.129,
+                362.536
+              ],
+              "filtered_oriented_range": [
+                296.962,
+                360.463
+              ],
+              "kept_count": 86,
+              "kept_range": [
+                296.962,
+                360.463
+              ],
+              "temperature_grid_support_count": 27,
+              "temperature_grid_support_range": [
+                298.697,
+                358.313
+              ],
+              "channels": {
+                "R1": {
+                  "raw_status_counts": {
+                    "valid": 86,
+                    "missing": 0,
+                    "invalid": 0,
+                    "below_adc_min": 0,
+                    "above_adc_max": 0
+                  },
+                  "accepted_count": 86,
+                  "accepted_temperature_range": [
+                    296.962,
+                    360.463
+                  ],
+                  "grid_support_count": 27
+                },
+                "R2": {
+                  "raw_status_counts": {
+                    "valid": 86,
+                    "missing": 0,
+                    "invalid": 0,
+                    "below_adc_min": 0,
+                    "above_adc_max": 0
+                  },
+                  "accepted_count": 86,
+                  "accepted_temperature_range": [
+                    296.962,
+                    360.463
+                  ],
+                  "grid_support_count": 27
+                }
+              }
+            },
+            "analyte": {
+              "direction": "cooling",
+              "sweep_bounds": [
+                530,
+                629
+              ],
+              "raw_group_count": 99,
+              "max_gap_ms": 50.0,
+              "raw_mean_temperature_range": [
+                217.141,
+                292.005
+              ],
+              "raw_chip_t0_range": [
+                218.333,
+                293.28
+              ],
+              "raw_chip_t1_range": [
+                215.948,
+                290.73
+              ],
+              "filtered_oriented_range": [
+                221.856,
+                288.95
+              ],
+              "kept_count": 99,
+              "kept_range": [
+                221.856,
+                288.95
+              ],
+              "temperature_grid_support_count": 29,
+              "temperature_grid_support_range": [
+                223.03,
+                287.232
+              ],
+              "channels": {
+                "R1": {
+                  "raw_status_counts": {
+                    "valid": 99,
+                    "missing": 0,
+                    "invalid": 0,
+                    "below_adc_min": 0,
+                    "above_adc_max": 0
+                  },
+                  "accepted_count": 99,
+                  "accepted_temperature_range": [
+                    221.856,
+                    288.95
+                  ],
+                  "grid_support_count": 29
+                },
+                "R2": {
+                  "raw_status_counts": {
+                    "valid": 99,
+                    "missing": 0,
+                    "invalid": 0,
+                    "below_adc_min": 0,
+                    "above_adc_max": 0
+                  },
+                  "accepted_count": 99,
+                  "accepted_temperature_range": [
+                    221.856,
+                    288.95
+                  ],
+                  "grid_support_count": 29
+                }
+              }
+            },
+            "air": {
+              "direction": "cooling",
+              "sweep_bounds": [
+                440,
+                524
+              ],
+              "raw_group_count": 84,
+              "max_gap_ms": 51.0,
+              "raw_mean_temperature_range": [
+                282.84,
+                352.303
+              ],
+              "raw_chip_t0_range": [
+                283.8,
+                353.992
+              ],
+              "raw_chip_t1_range": [
+                281.879,
+                350.614
+              ],
+              "filtered_oriented_range": [
+                288.529,
+                349.585
+              ],
+              "kept_count": 84,
+              "kept_range": [
+                288.529,
+                349.585
+              ],
+              "temperature_grid_support_count": 27,
+              "temperature_grid_support_range": [
+                289.525,
+                349.141
+              ],
+              "channels": {
+                "R1": {
+                  "raw_status_counts": {
+                    "valid": 84,
+                    "missing": 0,
+                    "invalid": 0,
+                    "below_adc_min": 0,
+                    "above_adc_max": 0
+                  },
+                  "accepted_count": 84,
+                  "accepted_temperature_range": [
+                    288.529,
+                    349.585
+                  ],
+                  "grid_support_count": 27
+                },
+                "R2": {
+                  "raw_status_counts": {
+                    "valid": 84,
+                    "missing": 0,
+                    "invalid": 0,
+                    "below_adc_min": 0,
+                    "above_adc_max": 0
+                  },
+                  "accepted_count": 84,
+                  "accepted_temperature_range": [
+                    288.529,
+                    349.585
+                  ],
+                  "grid_support_count": 27
+                }
+              }
+            }
+          },
+          "summary": {
+            "direction": "cooling",
+            "phase_temperature_support_counts": {
+              "purge": 27,
+              "analyte": 29,
+              "air": 27
+            },
+            "pairwise_temperature_intersections": {
+              "purge_analyte": 0,
+              "purge_air": 23,
+              "analyte_air": 0
+            },
+            "common_temperature_support_count": 0,
+            "R1_feature_support_count": 0,
+            "R2_feature_support_count": 0,
+            "independent_shared_support_count": 0,
+            "independent_feature_mask_count": 0,
+            "result_shared_support_count": 0,
+            "result_feature_mask_count": 0,
+            "loss_stage": "three_phase_temperature_intersection_empty"
+          }
+        },
+        "heating": {
+          "phases": {
+            "purge": {
+              "direction": "heating",
+              "sweep_bounds": [
+                298,
+                378
+              ],
+              "raw_group_count": 80,
+              "max_gap_ms": 53.0,
+              "raw_mean_temperature_range": [
+                301.284,
+                372.27
+              ],
+              "raw_chip_t0_range": [
+                302.659,
+                373.674
+              ],
+              "raw_chip_t1_range": [
+                299.909,
+                370.866
+              ],
+              "filtered_oriented_range": [
+                303.293,
+                367.101
+              ],
+              "kept_count": 80,
+              "kept_range": [
+                303.293,
+                367.101
+              ],
+              "temperature_grid_support_count": 27,
+              "temperature_grid_support_range": [
+                305.576,
+                365.192
+              ],
+              "channels": {
+                "R1": {
+                  "raw_status_counts": {
+                    "valid": 80,
+                    "missing": 0,
+                    "invalid": 0,
+                    "below_adc_min": 0,
+                    "above_adc_max": 0
+                  },
+                  "accepted_count": 80,
+                  "accepted_temperature_range": [
+                    303.293,
+                    367.101
+                  ],
+                  "grid_support_count": 27
+                },
+                "R2": {
+                  "raw_status_counts": {
+                    "valid": 80,
+                    "missing": 0,
+                    "invalid": 0,
+                    "below_adc_min": 0,
+                    "above_adc_max": 0
+                  },
+                  "accepted_count": 80,
+                  "accepted_temperature_range": [
+                    303.293,
+                    367.101
+                  ],
+                  "grid_support_count": 27
+                }
+              }
+            },
+            "analyte": {
+              "direction": "heating",
+              "sweep_bounds": [
+                942,
+                1026
+              ],
+              "raw_group_count": 84,
+              "max_gap_ms": 50.0,
+              "raw_mean_temperature_range": [
+                216.945,
+                282.62
+              ],
+              "raw_chip_t0_range": [
+                218.074,
+                283.676
+              ],
+              "raw_chip_t1_range": [
+                215.816,
+                281.564
+              ],
+              "filtered_oriented_range": [
+                219.666,
+                277.64
+              ],
+              "kept_count": 84,
+              "kept_range": [
+                219.666,
+                277.64
+              ],
+              "temperature_grid_support_count": 25,
+              "temperature_grid_support_range": [
+                220.737,
+                275.768
+              ],
+              "channels": {
+                "R1": {
+                  "raw_status_counts": {
+                    "valid": 84,
+                    "missing": 0,
+                    "invalid": 0,
+                    "below_adc_min": 0,
+                    "above_adc_max": 0
+                  },
+                  "accepted_count": 84,
+                  "accepted_temperature_range": [
+                    219.666,
+                    277.64
+                  ],
+                  "grid_support_count": 25
+                },
+                "R2": {
+                  "raw_status_counts": {
+                    "valid": 84,
+                    "missing": 0,
+                    "invalid": 0,
+                    "below_adc_min": 0,
+                    "above_adc_max": 0
+                  },
+                  "accepted_count": 84,
+                  "accepted_temperature_range": [
+                    219.666,
+                    277.64
+                  ],
+                  "grid_support_count": 25
+                }
+              }
+            },
+            "air": {
+              "direction": "heating",
+              "sweep_bounds": [
+                878,
+                1020
+              ],
+              "raw_group_count": 142,
+              "max_gap_ms": 51.0,
+              "raw_mean_temperature_range": [
+                182.159,
+                292.865
+              ],
+              "raw_chip_t0_range": [
+                182.637,
+                293.938
+              ],
+              "raw_chip_t1_range": [
+                181.681,
+                291.792
+              ],
+              "filtered_oriented_range": [
+                184.513,
+                287.893
+              ],
+              "kept_count": 142,
+              "kept_range": [
+                184.513,
+                287.893
+              ],
+              "temperature_grid_support_count": 45,
+              "temperature_grid_support_range": [
+                186.343,
+                287.232
+              ],
+              "channels": {
+                "R1": {
+                  "raw_status_counts": {
+                    "valid": 142,
+                    "missing": 0,
+                    "invalid": 0,
+                    "below_adc_min": 0,
+                    "above_adc_max": 0
+                  },
+                  "accepted_count": 142,
+                  "accepted_temperature_range": [
+                    184.513,
+                    287.893
+                  ],
+                  "grid_support_count": 45
+                },
+                "R2": {
+                  "raw_status_counts": {
+                    "valid": 142,
+                    "missing": 0,
+                    "invalid": 0,
+                    "below_adc_min": 0,
+                    "above_adc_max": 0
+                  },
+                  "accepted_count": 142,
+                  "accepted_temperature_range": [
+                    184.513,
+                    287.893
+                  ],
+                  "grid_support_count": 45
+                }
+              }
+            }
+          },
+          "summary": {
+            "direction": "heating",
+            "phase_temperature_support_counts": {
+              "purge": 27,
+              "analyte": 25,
+              "air": 45
+            },
+            "pairwise_temperature_intersections": {
+              "purge_analyte": 0,
+              "purge_air": 0,
+              "analyte_air": 25
+            },
+            "common_temperature_support_count": 0,
+            "R1_feature_support_count": 0,
+            "R2_feature_support_count": 0,
+            "independent_shared_support_count": 0,
+            "independent_feature_mask_count": 0,
+            "result_shared_support_count": 0,
+            "result_feature_mask_count": 0,
+            "loss_stage": "three_phase_temperature_intersection_empty"
+          }
+        }
+      }
+    },
+    {
+      "sample_id": "Pack_4__Analyte_2__20261019_202032",
+      "sensor": "A",
+      "pack": "Pack_4",
+      "source_file": "Pack_4\\exp171_Analyte_2_2026-10-19_20-20-32.csv",
+      "config_fingerprint": "394fc1d76feeed7642001100572c3aed46397f3e2cb38eb3f38337e753413240",
+      "gap_cutoff_ms": 500.0,
+      "segmentation": {
+        "phase_sequence": [
+          "purge",
+          "analyte",
+          "air"
+        ],
+        "cycle_sequence": [
+          "1",
+          "1",
+          "1"
+        ],
+        "feature_ready": true,
+        "segment_count": 3,
+        "segments": [
+          {
+            "phase": "purge",
+            "cycle": "1",
+            "group_count": 1216,
+            "cooling_status": "ready",
+            "heating_status": "ready",
+            "diagnostic_status": "feature_ready",
+            "cooling_bounds": [
+              557,
+              624
+            ],
+            "heating_bounds": [
+              300,
+              380
+            ]
+          },
+          {
+            "phase": "analyte",
+            "cycle": "1",
+            "group_count": 1212,
+            "cooling_status": "ready",
+            "heating_status": "ready",
+            "diagnostic_status": "feature_ready",
+            "cooling_bounds": [
+              529,
+              629
+            ],
+            "heating_bounds": [
+              919,
+              1017
+            ]
+          },
+          {
+            "phase": "air",
+            "cycle": "1",
+            "group_count": 1215,
+            "cooling_status": "ready",
+            "heating_status": "ready",
+            "diagnostic_status": "feature_ready",
+            "cooling_bounds": [
+              515,
+              601
+            ],
+            "heating_bounds": [
+              925,
+              1002
+            ]
+          }
+        ]
+      },
+      "result_status": "feature_ready",
+      "classification_eligible": true,
+      "result_shared_support_true_counts": [
+        18,
+        0
+      ],
+      "result_feature_mask_true_count": 36,
+      "directions": {
+        "cooling": {
+          "phases": {
+            "purge": {
+              "direction": "cooling",
+              "sweep_bounds": [
+                557,
+                624
+              ],
+              "raw_group_count": 67,
+              "max_gap_ms": 50.0,
+              "raw_mean_temperature_range": [
+                232.96,
+                282.564
+              ],
+              "raw_chip_t0_range": [
+                233.606,
+                283.676
+              ],
+              "raw_chip_t1_range": [
+                232.315,
+                281.453
+              ],
+              "filtered_oriented_range": [
+                237.68,
+                280.314
+              ],
+              "kept_count": 67,
+              "kept_range": [
+                237.68,
+                280.314
+              ],
+              "temperature_grid_support_count": 18,
+              "temperature_grid_support_range": [
+                239.081,
+                278.061
+              ],
+              "channels": {
+                "R1": {
+                  "raw_status_counts": {
+                    "valid": 67,
+                    "missing": 0,
+                    "invalid": 0,
+                    "below_adc_min": 0,
+                    "above_adc_max": 0
+                  },
+                  "accepted_count": 67,
+                  "accepted_temperature_range": [
+                    237.68,
+                    280.314
+                  ],
+                  "grid_support_count": 18
+                },
+                "R2": {
+                  "raw_status_counts": {
+                    "valid": 67,
+                    "missing": 0,
+                    "invalid": 0,
+                    "below_adc_min": 0,
+                    "above_adc_max": 0
+                  },
+                  "accepted_count": 67,
+                  "accepted_temperature_range": [
+                    237.68,
+                    280.314
+                  ],
+                  "grid_support_count": 18
+                }
+              }
+            },
+            "analyte": {
+              "direction": "cooling",
+              "sweep_bounds": [
+                529,
+                629
+              ],
+              "raw_group_count": 100,
+              "max_gap_ms": 51.0,
+              "raw_mean_temperature_range": [
+                216.953,
+                291.945
+              ],
+              "raw_chip_t0_range": [
+                218.112,
+                293.194
+              ],
+              "raw_chip_t1_range": [
+                215.795,
+                290.696
+              ],
+              "filtered_oriented_range": [
+                221.508,
+                288.953
+              ],
+              "kept_count": 100,
+              "kept_range": [
+                221.508,
+                288.953
+              ],
+              "temperature_grid_support_count": 29,
+              "temperature_grid_support_range": [
+                223.03,
+                287.232
+              ],
+              "channels": {
+                "R1": {
+                  "raw_status_counts": {
+                    "valid": 100,
+                    "missing": 0,
+                    "invalid": 0,
+                    "below_adc_min": 0,
+                    "above_adc_max": 0
+                  },
+                  "accepted_count": 100,
+                  "accepted_temperature_range": [
+                    221.508,
+                    288.953
+                  ],
+                  "grid_support_count": 29
+                },
+                "R2": {
+                  "raw_status_counts": {
+                    "valid": 100,
+                    "missing": 0,
+                    "invalid": 0,
+                    "below_adc_min": 0,
+                    "above_adc_max": 0
+                  },
+                  "accepted_count": 100,
+                  "accepted_temperature_range": [
+                    221.508,
+                    288.953
+                  ],
+                  "grid_support_count": 29
+                }
+              }
+            },
+            "air": {
+              "direction": "cooling",
+              "sweep_bounds": [
+                515,
+                601
+              ],
+              "raw_group_count": 86,
+              "max_gap_ms": 51.0,
+              "raw_mean_temperature_range": [
+                226.549,
+                292.049
+              ],
+              "raw_chip_t0_range": [
+                227.104,
+                293.368
+              ],
+              "raw_chip_t1_range": [
+                225.994,
+                290.73
+              ],
+              "filtered_oriented_range": [
+                231.357,
+                288.992
+              ],
+              "kept_count": 86,
+              "kept_range": [
+                231.357,
+                288.992
+              ],
+              "temperature_grid_support_count": 25,
+              "temperature_grid_support_range": [
+                232.202,
+                287.232
+              ],
+              "channels": {
+                "R1": {
+                  "raw_status_counts": {
+                    "valid": 86,
+                    "missing": 0,
+                    "invalid": 0,
+                    "below_adc_min": 0,
+                    "above_adc_max": 0
+                  },
+                  "accepted_count": 86,
+                  "accepted_temperature_range": [
+                    231.357,
+                    288.992
+                  ],
+                  "grid_support_count": 25
+                },
+                "R2": {
+                  "raw_status_counts": {
+                    "valid": 86,
+                    "missing": 0,
+                    "invalid": 0,
+                    "below_adc_min": 0,
+                    "above_adc_max": 0
+                  },
+                  "accepted_count": 86,
+                  "accepted_temperature_range": [
+                    231.357,
+                    288.992
+                  ],
+                  "grid_support_count": 25
+                }
+              }
+            }
+          },
+          "summary": {
+            "direction": "cooling",
+            "phase_temperature_support_counts": {
+              "purge": 18,
+              "analyte": 29,
+              "air": 25
+            },
+            "pairwise_temperature_intersections": {
+              "purge_analyte": 18,
+              "purge_air": 18,
+              "analyte_air": 25
+            },
+            "common_temperature_support_count": 18,
+            "R1_feature_support_count": 18,
+            "R2_feature_support_count": 18,
+            "independent_shared_support_count": 18,
+            "independent_feature_mask_count": 36,
+            "result_shared_support_count": 18,
+            "result_feature_mask_count": 36,
+            "loss_stage": "none"
+          }
+        },
+        "heating": {
+          "phases": {
+            "purge": {
+              "direction": "heating",
+              "sweep_bounds": [
+                300,
+                380
+              ],
+              "raw_group_count": 80,
+              "max_gap_ms": 51.0,
+              "raw_mean_temperature_range": [
+                301.249,
+                372.29
+              ],
+              "raw_chip_t0_range": [
+                302.598,
+                373.674
+              ],
+              "raw_chip_t1_range": [
+                299.9,
+                370.906
+              ],
+              "filtered_oriented_range": [
+                303.204,
+                367.189
+              ],
+              "kept_count": 80,
+              "kept_range": [
+                303.204,
+                367.189
+              ],
+              "temperature_grid_support_count": 28,
+              "temperature_grid_support_range": [
+                303.283,
+                365.192
+              ],
+              "channels": {
+                "R1": {
+                  "raw_status_counts": {
+                    "valid": 80,
+                    "missing": 0,
+                    "invalid": 0,
+                    "below_adc_min": 0,
+                    "above_adc_max": 0
+                  },
+                  "accepted_count": 80,
+                  "accepted_temperature_range": [
+                    303.204,
+                    367.189
+                  ],
+                  "grid_support_count": 28
+                },
+                "R2": {
+                  "raw_status_counts": {
+                    "valid": 80,
+                    "missing": 0,
+                    "invalid": 0,
+                    "below_adc_min": 0,
+                    "above_adc_max": 0
+                  },
+                  "accepted_count": 80,
+                  "accepted_temperature_range": [
+                    303.204,
+                    367.189
+                  ],
+                  "grid_support_count": 28
+                }
+              }
+            },
+            "analyte": {
+              "direction": "heating",
+              "sweep_bounds": [
+                919,
+                1017
+              ],
+              "raw_group_count": 98,
+              "max_gap_ms": 51.0,
+              "raw_mean_temperature_range": [
+                200.531,
+                277.188
+              ],
+              "raw_chip_t0_range": [
+                201.227,
+                277.871
+              ],
+              "raw_chip_t1_range": [
+                199.835,
+                276.505
+              ],
+              "filtered_oriented_range": [
+                203.079,
+                272.452
+              ],
+              "kept_count": 98,
+              "kept_range": [
+                203.079,
+                272.452
+              ],
+              "temperature_grid_support_count": 30,
+              "temperature_grid_support_range": [
+                204.687,
+                271.182
+              ],
+              "channels": {
+                "R1": {
+                  "raw_status_counts": {
+                    "valid": 98,
+                    "missing": 0,
+                    "invalid": 0,
+                    "below_adc_min": 0,
+                    "above_adc_max": 0
+                  },
+                  "accepted_count": 98,
+                  "accepted_temperature_range": [
+                    203.079,
+                    272.452
+                  ],
+                  "grid_support_count": 30
+                },
+                "R2": {
+                  "raw_status_counts": {
+                    "valid": 98,
+                    "missing": 0,
+                    "invalid": 0,
+                    "below_adc_min": 0,
+                    "above_adc_max": 0
+                  },
+                  "accepted_count": 98,
+                  "accepted_temperature_range": [
+                    203.079,
+                    272.452
+                  ],
+                  "grid_support_count": 30
+                }
+              }
+            },
+            "air": {
+              "direction": "heating",
+              "sweep_bounds": [
+                925,
+                1002
+              ],
+              "raw_group_count": 77,
+              "max_gap_ms": 50.0,
+              "raw_mean_temperature_range": [
+                216.971,
+                277.194
+              ],
+              "raw_chip_t0_range": [
+                218.115,
+                277.883
+              ],
+              "raw_chip_t1_range": [
+                215.828,
+                276.505
+              ],
+              "filtered_oriented_range": [
+                219.683,
+                272.304
+              ],
+              "kept_count": 77,
+              "kept_range": [
+                219.683,
+                272.304
+              ],
+              "temperature_grid_support_count": 23,
+              "temperature_grid_support_range": [
+                220.737,
+                271.182
+              ],
+              "channels": {
+                "R1": {
+                  "raw_status_counts": {
+                    "valid": 77,
+                    "missing": 0,
+                    "invalid": 0,
+                    "below_adc_min": 0,
+                    "above_adc_max": 0
+                  },
+                  "accepted_count": 77,
+                  "accepted_temperature_range": [
+                    219.683,
+                    272.304
+                  ],
+                  "grid_support_count": 23
+                },
+                "R2": {
+                  "raw_status_counts": {
+                    "valid": 77,
+                    "missing": 0,
+                    "invalid": 0,
+                    "below_adc_min": 0,
+                    "above_adc_max": 0
+                  },
+                  "accepted_count": 77,
+                  "accepted_temperature_range": [
+                    219.683,
+                    272.304
+                  ],
+                  "grid_support_count": 23
+                }
+              }
+            }
+          },
+          "summary": {
+            "direction": "heating",
+            "phase_temperature_support_counts": {
+              "purge": 28,
+              "analyte": 30,
+              "air": 23
+            },
+            "pairwise_temperature_intersections": {
+              "purge_analyte": 0,
+              "purge_air": 0,
+              "analyte_air": 23
+            },
+            "common_temperature_support_count": 0,
+            "R1_feature_support_count": 0,
+            "R2_feature_support_count": 0,
+            "independent_shared_support_count": 0,
+            "independent_feature_mask_count": 0,
+            "result_shared_support_count": 0,
+            "result_feature_mask_count": 0,
+            "loss_stage": "three_phase_temperature_intersection_empty"
+          }
+        }
+      }
+    },
+    {
+      "sample_id": "Pack_4__Analyte_2__20261019_202032",
+      "sensor": "B",
+      "pack": "Pack_4",
+      "source_file": "Pack_4\\exp172_Analyte_2_2026-10-19_20-20-32.csv",
+      "config_fingerprint": "394fc1d76feeed7642001100572c3aed46397f3e2cb38eb3f38337e753413240",
+      "gap_cutoff_ms": 500.0,
+      "segmentation": {
+        "phase_sequence": [
+          "purge",
+          "analyte",
+          "air"
+        ],
+        "cycle_sequence": [
+          "1",
+          "1",
+          "1"
+        ],
+        "feature_ready": true,
+        "segment_count": 3,
+        "segments": [
+          {
+            "phase": "purge",
+            "cycle": "1",
+            "group_count": 1215,
+            "cooling_status": "ready",
+            "heating_status": "ready",
+            "diagnostic_status": "feature_ready",
+            "cooling_bounds": [
+              476,
+              546
+            ],
+            "heating_bounds": [
+              1037,
+              1114
+            ]
+          },
+          {
+            "phase": "analyte",
+            "cycle": "1",
+            "group_count": 1204,
+            "cooling_status": "ready",
+            "heating_status": "ready",
+            "diagnostic_status": "feature_ready",
+            "cooling_bounds": [
+              2,
+              74
+            ],
+            "heating_bounds": [
+              1012,
+              1089
+            ]
+          },
+          {
+            "phase": "air",
+            "cycle": "1",
+            "group_count": 1211,
+            "cooling_status": "ready",
+            "heating_status": "ready",
+            "diagnostic_status": "feature_ready",
+            "cooling_bounds": [
+              442,
+              510
+            ],
+            "heating_bounds": [
+              255,
+              305
+            ]
+          }
+        ]
+      },
+      "result_status": "feature_ready",
+      "classification_eligible": true,
+      "result_shared_support_true_counts": [
+        13,
+        15
+      ],
+      "result_feature_mask_true_count": 56,
+      "directions": {
+        "cooling": {
+          "phases": {
+            "purge": {
+              "direction": "cooling",
+              "sweep_bounds": [
+                476,
+                546
+              ],
+              "raw_group_count": 70,
+              "max_gap_ms": 60.0,
+              "raw_mean_temperature_range": [
+                285.858,
+                343.435
+              ],
+              "raw_chip_t0_range": [
+                286.462,
+                344.769
+              ],
+              "raw_chip_t1_range": [
+                284.675,
+                342.101
+              ],
+              "filtered_oriented_range": [
+                290.762,
+                340.587
+              ],
+              "kept_count": 70,
+              "kept_range": [
+                290.762,
+                340.587
+              ],
+              "temperature_grid_support_count": 22,
+              "temperature_grid_support_range": [
+                291.818,
+                339.97
+              ],
+              "channels": {
+                "R1": {
+                  "raw_status_counts": {
+                    "valid": 70,
+                    "missing": 0,
+                    "invalid": 0,
+                    "below_adc_min": 0,
+                    "above_adc_max": 0
+                  },
+                  "accepted_count": 70,
+                  "accepted_temperature_range": [
+                    290.762,
+                    340.587
+                  ],
+                  "grid_support_count": 22
+                },
+                "R2": {
+                  "raw_status_counts": {
+                    "valid": 70,
+                    "missing": 0,
+                    "invalid": 0,
+                    "below_adc_min": 0,
+                    "above_adc_max": 0
+                  },
+                  "accepted_count": 70,
+                  "accepted_temperature_range": [
+                    290.762,
+                    340.587
+                  ],
+                  "grid_support_count": 22
+                }
+              }
+            },
+            "analyte": {
+              "direction": "cooling",
+              "sweep_bounds": [
+                2,
+                74
+              ],
+              "raw_group_count": 72,
+              "max_gap_ms": 100.0,
+              "raw_mean_temperature_range": [
+                305.816,
+                382.622
+              ],
+              "raw_chip_t0_range": [
+                307.295,
+                384.431
+              ],
+              "raw_chip_t1_range": [
+                304.337,
+                380.813
+              ],
+              "filtered_oriented_range": [
+                311.595,
+                379.774
+              ],
+              "kept_count": 72,
+              "kept_range": [
+                311.595,
+                379.774
+              ],
+              "temperature_grid_support_count": 30,
+              "temperature_grid_support_range": [
+                312.455,
+                378.949
+              ],
+              "channels": {
+                "R1": {
+                  "raw_status_counts": {
+                    "valid": 72,
+                    "missing": 0,
+                    "invalid": 0,
+                    "below_adc_min": 0,
+                    "above_adc_max": 0
+                  },
+                  "accepted_count": 72,
+                  "accepted_temperature_range": [
+                    311.595,
+                    379.774
+                  ],
+                  "grid_support_count": 30
+                },
+                "R2": {
+                  "raw_status_counts": {
+                    "valid": 72,
+                    "missing": 0,
+                    "invalid": 0,
+                    "below_adc_min": 0,
+                    "above_adc_max": 0
+                  },
+                  "accepted_count": 72,
+                  "accepted_temperature_range": [
+                    311.595,
+                    379.774
+                  ],
+                  "grid_support_count": 30
+                }
+              }
+            },
+            "air": {
+              "direction": "cooling",
+              "sweep_bounds": [
+                442,
+                510
+              ],
+              "raw_group_count": 68,
+              "max_gap_ms": 100.0,
+              "raw_mean_temperature_range": [
+                286.109,
+                343.698
+              ],
+              "raw_chip_t0_range": [
+                287.311,
+                345.006
+              ],
+              "raw_chip_t1_range": [
+                284.907,
+                342.391
+              ],
+              "filtered_oriented_range": [
+                291.854,
+                340.748
+              ],
+              "kept_count": 68,
+              "kept_range": [
+                291.854,
+                340.748
+              ],
+              "temperature_grid_support_count": 21,
+              "temperature_grid_support_range": [
+                294.111,
+                339.97
+              ],
+              "channels": {
+                "R1": {
+                  "raw_status_counts": {
+                    "valid": 68,
+                    "missing": 0,
+                    "invalid": 0,
+                    "below_adc_min": 0,
+                    "above_adc_max": 0
+                  },
+                  "accepted_count": 68,
+                  "accepted_temperature_range": [
+                    291.854,
+                    340.748
+                  ],
+                  "grid_support_count": 21
+                },
+                "R2": {
+                  "raw_status_counts": {
+                    "valid": 68,
+                    "missing": 0,
+                    "invalid": 0,
+                    "below_adc_min": 0,
+                    "above_adc_max": 0
+                  },
+                  "accepted_count": 68,
+                  "accepted_temperature_range": [
+                    291.854,
+                    340.748
+                  ],
+                  "grid_support_count": 21
+                }
+              }
+            }
+          },
+          "summary": {
+            "direction": "cooling",
+            "phase_temperature_support_counts": {
+              "purge": 22,
+              "analyte": 30,
+              "air": 21
+            },
+            "pairwise_temperature_intersections": {
+              "purge_analyte": 13,
+              "purge_air": 21,
+              "analyte_air": 13
+            },
+            "common_temperature_support_count": 13,
+            "R1_feature_support_count": 13,
+            "R2_feature_support_count": 13,
+            "independent_shared_support_count": 13,
+            "independent_feature_mask_count": 26,
+            "result_shared_support_count": 13,
+            "result_feature_mask_count": 26,
+            "loss_stage": "none"
+          }
+        },
+        "heating": {
+          "phases": {
+            "purge": {
+              "direction": "heating",
+              "sweep_bounds": [
+                1037,
+                1114
+              ],
+              "raw_group_count": 77,
+              "max_gap_ms": 60.0,
+              "raw_mean_temperature_range": [
+                286.145,
+                343.63
+              ],
+              "raw_chip_t0_range": [
+                287.336,
+                345.068
+              ],
+              "raw_chip_t1_range": [
+                284.955,
+                342.192
+              ],
+              "filtered_oriented_range": [
+                288.611,
+                338.965
+              ],
+              "kept_count": 77,
+              "kept_range": [
+                288.611,
+                338.965
+              ],
+              "temperature_grid_support_count": 22,
+              "temperature_grid_support_range": [
+                289.525,
+                337.677
+              ],
+              "channels": {
+                "R1": {
+                  "raw_status_counts": {
+                    "valid": 77,
+                    "missing": 0,
+                    "invalid": 0,
+                    "below_adc_min": 0,
+                    "above_adc_max": 0
+                  },
+                  "accepted_count": 77,
+                  "accepted_temperature_range": [
+                    288.611,
+                    338.965
+                  ],
+                  "grid_support_count": 22
+                },
+                "R2": {
+                  "raw_status_counts": {
+                    "valid": 77,
+                    "missing": 0,
+                    "invalid": 0,
+                    "below_adc_min": 0,
+                    "above_adc_max": 0
+                  },
+                  "accepted_count": 77,
+                  "accepted_temperature_range": [
+                    288.611,
+                    338.965
+                  ],
+                  "grid_support_count": 22
+                }
+              }
+            },
+            "analyte": {
+              "direction": "heating",
+              "sweep_bounds": [
+                1012,
+                1089
+              ],
+              "raw_group_count": 77,
+              "max_gap_ms": 60.0,
+              "raw_mean_temperature_range": [
+                286.037,
+                343.733
+              ],
+              "raw_chip_t0_range": [
+                287.052,
+                345.068
+              ],
+              "raw_chip_t1_range": [
+                285.022,
+                342.398
+              ],
+              "filtered_oriented_range": [
+                288.49,
+                338.961
+              ],
+              "kept_count": 77,
+              "kept_range": [
+                288.49,
+                338.961
+              ],
+              "temperature_grid_support_count": 22,
+              "temperature_grid_support_range": [
+                289.525,
+                337.677
+              ],
+              "channels": {
+                "R1": {
+                  "raw_status_counts": {
+                    "valid": 77,
+                    "missing": 0,
+                    "invalid": 0,
+                    "below_adc_min": 0,
+                    "above_adc_max": 0
+                  },
+                  "accepted_count": 77,
+                  "accepted_temperature_range": [
+                    288.49,
+                    338.961
+                  ],
+                  "grid_support_count": 22
+                },
+                "R2": {
+                  "raw_status_counts": {
+                    "valid": 77,
+                    "missing": 0,
+                    "invalid": 0,
+                    "below_adc_min": 0,
+                    "above_adc_max": 0
+                  },
+                  "accepted_count": 77,
+                  "accepted_temperature_range": [
+                    288.49,
+                    338.961
+                  ],
+                  "grid_support_count": 22
+                }
+              }
+            },
+            "air": {
+              "direction": "heating",
+              "sweep_bounds": [
+                255,
+                305
+              ],
+              "raw_group_count": 50,
+              "max_gap_ms": 50.0,
+              "raw_mean_temperature_range": [
+                301.313,
+                343.756
+              ],
+              "raw_chip_t0_range": [
+                302.68,
+                345.068
+              ],
+              "raw_chip_t1_range": [
+                299.946,
+                342.444
+              ],
+              "filtered_oriented_range": [
+                302.99,
+                336.71
+              ],
+              "kept_count": 50,
+              "kept_range": [
+                302.99,
+                336.71
+              ],
+              "temperature_grid_support_count": 15,
+              "temperature_grid_support_range": [
+                303.283,
+                335.384
+              ],
+              "channels": {
+                "R1": {
+                  "raw_status_counts": {
+                    "valid": 50,
+                    "missing": 0,
+                    "invalid": 0,
+                    "below_adc_min": 0,
+                    "above_adc_max": 0
+                  },
+                  "accepted_count": 50,
+                  "accepted_temperature_range": [
+                    302.99,
+                    336.71
+                  ],
+                  "grid_support_count": 15
+                },
+                "R2": {
+                  "raw_status_counts": {
+                    "valid": 50,
+                    "missing": 0,
+                    "invalid": 0,
+                    "below_adc_min": 0,
+                    "above_adc_max": 0
+                  },
+                  "accepted_count": 50,
+                  "accepted_temperature_range": [
+                    302.99,
+                    336.71
+                  ],
+                  "grid_support_count": 15
+                }
+              }
+            }
+          },
+          "summary": {
+            "direction": "heating",
+            "phase_temperature_support_counts": {
+              "purge": 22,
+              "analyte": 22,
+              "air": 15
+            },
+            "pairwise_temperature_intersections": {
+              "purge_analyte": 22,
+              "purge_air": 15,
+              "analyte_air": 15
+            },
+            "common_temperature_support_count": 15,
+            "R1_feature_support_count": 15,
+            "R2_feature_support_count": 15,
+            "independent_shared_support_count": 15,
+            "independent_feature_mask_count": 30,
+            "result_shared_support_count": 15,
+            "result_feature_mask_count": 30,
+            "loss_stage": "none"
+          }
+        }
+      }
+    },
+    {
+      "sample_id": "Pack_4__Analyte_6__20261019_185947",
+      "sensor": "A",
+      "pack": "Pack_4",
+      "source_file": "Pack_4\\exp171_Analyte_6_2026-10-19_18-59-47.csv",
+      "config_fingerprint": "394fc1d76feeed7642001100572c3aed46397f3e2cb38eb3f38337e753413240",
+      "gap_cutoff_ms": 500.0,
+      "segmentation": {
+        "phase_sequence": [
+          "purge",
+          "analyte",
+          "air"
+        ],
+        "cycle_sequence": [
+          "1",
+          "1",
+          "1"
+        ],
+        "feature_ready": true,
+        "segment_count": 3,
+        "segments": [
+          {
+            "phase": "purge",
+            "cycle": "1",
+            "group_count": 1217,
+            "cooling_status": "ready",
+            "heating_status": "ready",
+            "diagnostic_status": "feature_ready",
+            "cooling_bounds": [
+              546,
+              625
+            ],
+            "heating_bounds": [
+              938,
+              1028
+            ]
+          },
+          {
+            "phase": "analyte",
+            "cycle": "1",
+            "group_count": 1215,
+            "cooling_status": "ready",
+            "heating_status": "ready",
+            "diagnostic_status": "feature_ready",
+            "cooling_bounds": [
+              528,
+              605
+            ],
+            "heating_bounds": [
+              895,
+              1024
+            ]
+          },
+          {
+            "phase": "air",
+            "cycle": "1",
+            "group_count": 1213,
+            "cooling_status": "ready",
+            "heating_status": "ready",
+            "diagnostic_status": "feature_ready",
+            "cooling_bounds": [
+              509,
+              588
+            ],
+            "heating_bounds": [
+              876,
+              998
+            ]
+          }
+        ]
+      },
+      "result_status": "feature_ready",
+      "classification_eligible": true,
+      "result_shared_support_true_counts": [
+        22,
+        28
+      ],
+      "result_feature_mask_true_count": 100,
+      "directions": {
+        "cooling": {
+          "phases": {
+            "purge": {
+              "direction": "cooling",
+              "sweep_bounds": [
+                546,
+                625
+              ],
+              "raw_group_count": 79,
+              "max_gap_ms": 51.0,
+              "raw_mean_temperature_range": [
+                232.954,
+                292.967
+              ],
+              "raw_chip_t0_range": [
+                233.617,
+                294.323
+              ],
+              "raw_chip_t1_range": [
+                232.292,
+                291.612
+              ],
+              "filtered_oriented_range": [
+                237.629,
+                290.335
+              ],
+              "kept_count": 79,
+              "kept_range": [
+                237.629,
+                290.335
+              ],
+              "temperature_grid_support_count": 23,
+              "temperature_grid_support_range": [
+                239.081,
+                289.525
+              ],
+              "channels": {
+                "R1": {
+                  "raw_status_counts": {
+                    "valid": 79,
+                    "missing": 0,
+                    "invalid": 0,
+                    "below_adc_min": 0,
+                    "above_adc_max": 0
+                  },
+                  "accepted_count": 79,
+                  "accepted_temperature_range": [
+                    237.629,
+                    290.335
+                  ],
+                  "grid_support_count": 23
+                },
+                "R2": {
+                  "raw_status_counts": {
+                    "valid": 79,
+                    "missing": 0,
+                    "invalid": 0,
+                    "below_adc_min": 0,
+                    "above_adc_max": 0
+                  },
+                  "accepted_count": 79,
+                  "accepted_temperature_range": [
+                    237.629,
+                    290.335
+                  ],
+                  "grid_support_count": 23
+                }
+              }
+            },
+            "analyte": {
+              "direction": "cooling",
+              "sweep_bounds": [
+                528,
+                605
+              ],
+              "raw_group_count": 77,
+              "max_gap_ms": 51.0,
+              "raw_mean_temperature_range": [
+                232.961,
+                291.66
+              ],
+              "raw_chip_t0_range": [
+                233.669,
+                292.765
+              ],
+              "raw_chip_t1_range": [
+                232.252,
+                290.555
+              ],
+              "filtered_oriented_range": [
+                237.706,
+                288.722
+              ],
+              "kept_count": 77,
+              "kept_range": [
+                237.706,
+                288.722
+              ],
+              "temperature_grid_support_count": 22,
+              "temperature_grid_support_range": [
+                239.081,
+                287.232
+              ],
+              "channels": {
+                "R1": {
+                  "raw_status_counts": {
+                    "valid": 77,
+                    "missing": 0,
+                    "invalid": 0,
+                    "below_adc_min": 0,
+                    "above_adc_max": 0
+                  },
+                  "accepted_count": 77,
+                  "accepted_temperature_range": [
+                    237.706,
+                    288.722
+                  ],
+                  "grid_support_count": 22
+                },
+                "R2": {
+                  "raw_status_counts": {
+                    "valid": 77,
+                    "missing": 0,
+                    "invalid": 0,
+                    "below_adc_min": 0,
+                    "above_adc_max": 0
+                  },
+                  "accepted_count": 77,
+                  "accepted_temperature_range": [
+                    237.706,
+                    288.722
+                  ],
+                  "grid_support_count": 22
+                }
+              }
+            },
+            "air": {
+              "direction": "cooling",
+              "sweep_bounds": [
+                509,
+                588
+              ],
+              "raw_group_count": 79,
+              "max_gap_ms": 50.0,
+              "raw_mean_temperature_range": [
+                232.901,
+                292.951
+              ],
+              "raw_chip_t0_range": [
+                233.615,
+                294.33
+              ],
+              "raw_chip_t1_range": [
+                232.186,
+                291.571
+              ],
+              "filtered_oriented_range": [
+                237.611,
+                290.3
+              ],
+              "kept_count": 79,
+              "kept_range": [
+                237.611,
+                290.3
+              ],
+              "temperature_grid_support_count": 23,
+              "temperature_grid_support_range": [
+                239.081,
+                289.525
+              ],
+              "channels": {
+                "R1": {
+                  "raw_status_counts": {
+                    "valid": 79,
+                    "missing": 0,
+                    "invalid": 0,
+                    "below_adc_min": 0,
+                    "above_adc_max": 0
+                  },
+                  "accepted_count": 79,
+                  "accepted_temperature_range": [
+                    237.611,
+                    290.3
+                  ],
+                  "grid_support_count": 23
+                },
+                "R2": {
+                  "raw_status_counts": {
+                    "valid": 79,
+                    "missing": 0,
+                    "invalid": 0,
+                    "below_adc_min": 0,
+                    "above_adc_max": 0
+                  },
+                  "accepted_count": 79,
+                  "accepted_temperature_range": [
+                    237.611,
+                    290.3
+                  ],
+                  "grid_support_count": 23
+                }
+              }
+            }
+          },
+          "summary": {
+            "direction": "cooling",
+            "phase_temperature_support_counts": {
+              "purge": 23,
+              "analyte": 22,
+              "air": 23
+            },
+            "pairwise_temperature_intersections": {
+              "purge_analyte": 22,
+              "purge_air": 23,
+              "analyte_air": 22
+            },
+            "common_temperature_support_count": 22,
+            "R1_feature_support_count": 22,
+            "R2_feature_support_count": 22,
+            "independent_shared_support_count": 22,
+            "independent_feature_mask_count": 44,
+            "result_shared_support_count": 22,
+            "result_feature_mask_count": 44,
+            "loss_stage": "none"
+          }
+        },
+        "heating": {
+          "phases": {
+            "purge": {
+              "direction": "heating",
+              "sweep_bounds": [
+                938,
+                1028
+              ],
+              "raw_group_count": 90,
+              "max_gap_ms": 51.0,
+              "raw_mean_temperature_range": [
+                200.475,
+                271.894
+              ],
+              "raw_chip_t0_range": [
+                201.227,
+                272.783
+              ],
+              "raw_chip_t1_range": [
+                199.723,
+                271.005
+              ],
+              "filtered_oriented_range": [
+                202.974,
+                266.627
+              ],
+              "kept_count": 90,
+              "kept_range": [
+                202.974,
+                266.627
+              ],
+              "temperature_grid_support_count": 28,
+              "temperature_grid_support_range": [
+                204.687,
+                266.596
+              ],
+              "channels": {
+                "R1": {
+                  "raw_status_counts": {
+                    "valid": 90,
+                    "missing": 0,
+                    "invalid": 0,
+                    "below_adc_min": 0,
+                    "above_adc_max": 0
+                  },
+                  "accepted_count": 90,
+                  "accepted_temperature_range": [
+                    202.974,
+                    266.627
+                  ],
+                  "grid_support_count": 28
+                },
+                "R2": {
+                  "raw_status_counts": {
+                    "valid": 90,
+                    "missing": 0,
+                    "invalid": 0,
+                    "below_adc_min": 0,
+                    "above_adc_max": 0
+                  },
+                  "accepted_count": 90,
+                  "accepted_temperature_range": [
+                    202.974,
+                    266.627
+                  ],
+                  "grid_support_count": 28
+                }
+              }
+            },
+            "analyte": {
+              "direction": "heating",
+              "sweep_bounds": [
+                895,
+                1024
+              ],
+              "raw_group_count": 129,
+              "max_gap_ms": 50.0,
+              "raw_mean_temperature_range": [
+                182.159,
+                282.664
+              ],
+              "raw_chip_t0_range": [
+                182.637,
+                283.676
+              ],
+              "raw_chip_t1_range": [
+                181.681,
+                281.652
+              ],
+              "filtered_oriented_range": [
+                184.517,
+                277.704
+              ],
+              "kept_count": 129,
+              "kept_range": [
+                184.517,
+                277.704
+              ],
+              "temperature_grid_support_count": 40,
+              "temperature_grid_support_range": [
+                186.343,
+                275.768
+              ],
+              "channels": {
+                "R1": {
+                  "raw_status_counts": {
+                    "valid": 111,
+                    "missing": 0,
+                    "invalid": 0,
+                    "below_adc_min": 0,
+                    "above_adc_max": 18
+                  },
+                  "accepted_count": 129,
+                  "accepted_temperature_range": [
+                    184.517,
+                    277.704
+                  ],
+                  "grid_support_count": 40
+                },
+                "R2": {
+                  "raw_status_counts": {
+                    "valid": 116,
+                    "missing": 0,
+                    "invalid": 0,
+                    "below_adc_min": 0,
+                    "above_adc_max": 13
+                  },
+                  "accepted_count": 129,
+                  "accepted_temperature_range": [
+                    184.517,
+                    277.704
+                  ],
+                  "grid_support_count": 40
+                }
+              }
+            },
+            "air": {
+              "direction": "heating",
+              "sweep_bounds": [
+                876,
+                998
+              ],
+              "raw_group_count": 122,
+              "max_gap_ms": 50.0,
+              "raw_mean_temperature_range": [
+                182.159,
+                277.187
+              ],
+              "raw_chip_t0_range": [
+                182.637,
+                277.869
+              ],
+              "raw_chip_t1_range": [
+                181.681,
+                276.505
+              ],
+              "filtered_oriented_range": [
+                184.518,
+                272.381
+              ],
+              "kept_count": 122,
+              "kept_range": [
+                184.518,
+                272.381
+              ],
+              "temperature_grid_support_count": 38,
+              "temperature_grid_support_range": [
+                186.343,
+                271.182
+              ],
+              "channels": {
+                "R1": {
+                  "raw_status_counts": {
+                    "valid": 96,
+                    "missing": 0,
+                    "invalid": 0,
+                    "below_adc_min": 0,
+                    "above_adc_max": 26
+                  },
+                  "accepted_count": 122,
+                  "accepted_temperature_range": [
+                    184.518,
+                    272.381
+                  ],
+                  "grid_support_count": 38
+                },
+                "R2": {
+                  "raw_status_counts": {
+                    "valid": 102,
+                    "missing": 0,
+                    "invalid": 0,
+                    "below_adc_min": 0,
+                    "above_adc_max": 20
+                  },
+                  "accepted_count": 122,
+                  "accepted_temperature_range": [
+                    184.518,
+                    272.381
+                  ],
+                  "grid_support_count": 38
+                }
+              }
+            }
+          },
+          "summary": {
+            "direction": "heating",
+            "phase_temperature_support_counts": {
+              "purge": 28,
+              "analyte": 40,
+              "air": 38
+            },
+            "pairwise_temperature_intersections": {
+              "purge_analyte": 28,
+              "purge_air": 28,
+              "analyte_air": 38
+            },
+            "common_temperature_support_count": 28,
+            "R1_feature_support_count": 28,
+            "R2_feature_support_count": 28,
+            "independent_shared_support_count": 28,
+            "independent_feature_mask_count": 56,
+            "result_shared_support_count": 28,
+            "result_feature_mask_count": 56,
+            "loss_stage": "none"
+          }
+        }
+      }
+    },
+    {
+      "sample_id": "Pack_4__Analyte_6__20261019_185947",
+      "sensor": "B",
+      "pack": "Pack_4",
+      "source_file": "Pack_4\\exp172_Analyte_6_2026-10-19_18-59-47.csv",
+      "config_fingerprint": "394fc1d76feeed7642001100572c3aed46397f3e2cb38eb3f38337e753413240",
+      "gap_cutoff_ms": 500.0,
+      "segmentation": {
+        "phase_sequence": [
+          "purge",
+          "analyte",
+          "air"
+        ],
+        "cycle_sequence": [
+          "1",
+          "1",
+          "1"
+        ],
+        "feature_ready": true,
+        "segment_count": 3,
+        "segments": [
+          {
+            "phase": "purge",
+            "cycle": "1",
+            "group_count": 1217,
+            "cooling_status": "ready",
+            "heating_status": "ready",
+            "diagnostic_status": "feature_ready",
+            "cooling_bounds": [
+              479,
+              593
+            ],
+            "heating_bounds": [
+              1064,
+              1113
+            ]
+          },
+          {
+            "phase": "analyte",
+            "cycle": "1",
+            "group_count": 1210,
+            "cooling_status": "ready",
+            "heating_status": "ready",
+            "diagnostic_status": "feature_ready",
+            "cooling_bounds": [
+              0,
+              84
+            ],
+            "heating_bounds": [
+              272,
+              319
+            ]
+          },
+          {
+            "phase": "air",
+            "cycle": "1",
+            "group_count": 1213,
+            "cooling_status": "ready",
+            "heating_status": "ready",
+            "diagnostic_status": "feature_ready",
+            "cooling_bounds": [
+              0,
+              74
+            ],
+            "heating_bounds": [
+              1001,
+              1078
+            ]
+          }
+        ]
+      },
+      "result_status": "feature_ready",
+      "classification_eligible": true,
+      "result_shared_support_true_counts": [
+        15,
+        12
+      ],
+      "result_feature_mask_true_count": 54,
+      "directions": {
+        "cooling": {
+          "phases": {
+            "purge": {
+              "direction": "cooling",
+              "sweep_bounds": [
+                479,
+                593
+              ],
+              "raw_group_count": 114,
+              "max_gap_ms": 60.0,
+              "raw_mean_temperature_range": [
+                249.603,
+                342.222
+              ],
+              "raw_chip_t0_range": [
+                250.66,
+                344.364
+              ],
+              "raw_chip_t1_range": [
+                248.546,
+                340.08
+              ],
+              "filtered_oriented_range": [
+                254.677,
+                339.069
+              ],
+              "kept_count": 114,
+              "kept_range": [
+                254.677,
+                339.069
+              ],
+              "temperature_grid_support_count": 37,
+              "temperature_grid_support_range": [
+                255.131,
+                337.677
+              ],
+              "channels": {
+                "R1": {
+                  "raw_status_counts": {
+                    "valid": 114,
+                    "missing": 0,
+                    "invalid": 0,
+                    "below_adc_min": 0,
+                    "above_adc_max": 0
+                  },
+                  "accepted_count": 114,
+                  "accepted_temperature_range": [
+                    254.677,
+                    339.069
+                  ],
+                  "grid_support_count": 37
+                },
+                "R2": {
+                  "raw_status_counts": {
+                    "valid": 114,
+                    "missing": 0,
+                    "invalid": 0,
+                    "below_adc_min": 0,
+                    "above_adc_max": 0
+                  },
+                  "accepted_count": 114,
+                  "accepted_temperature_range": [
+                    254.677,
+                    339.069
+                  ],
+                  "grid_support_count": 37
+                }
+              }
+            },
+            "analyte": {
+              "direction": "cooling",
+              "sweep_bounds": [
+                0,
+                84
+              ],
+              "raw_group_count": 84,
+              "max_gap_ms": 100.0,
+              "raw_mean_temperature_range": [
+                301.221,
+                382.796
+              ],
+              "raw_chip_t0_range": [
+                302.68,
+                384.431
+              ],
+              "raw_chip_t1_range": [
+                299.761,
+                381.161
+              ],
+              "filtered_oriented_range": [
+                305.508,
+                380.245
+              ],
+              "kept_count": 84,
+              "kept_range": [
+                305.508,
+                380.245
+              ],
+              "temperature_grid_support_count": 33,
+              "temperature_grid_support_range": [
+                305.576,
+                378.949
+              ],
+              "channels": {
+                "R1": {
+                  "raw_status_counts": {
+                    "valid": 84,
+                    "missing": 0,
+                    "invalid": 0,
+                    "below_adc_min": 0,
+                    "above_adc_max": 0
+                  },
+                  "accepted_count": 84,
+                  "accepted_temperature_range": [
+                    305.508,
+                    380.245
+                  ],
+                  "grid_support_count": 33
+                },
+                "R2": {
+                  "raw_status_counts": {
+                    "valid": 84,
+                    "missing": 0,
+                    "invalid": 0,
+                    "below_adc_min": 0,
+                    "above_adc_max": 0
+                  },
+                  "accepted_count": 84,
+                  "accepted_temperature_range": [
+                    305.508,
+                    380.245
+                  ],
+                  "grid_support_count": 33
+                }
+              }
+            },
+            "air": {
+              "direction": "cooling",
+              "sweep_bounds": [
+                0,
+                74
+              ],
+              "raw_group_count": 74,
+              "max_gap_ms": 60.0,
+              "raw_mean_temperature_range": [
+                297.596,
+                365.768
+              ],
+              "raw_chip_t0_range": [
+                298.743,
+                367.672
+              ],
+              "raw_chip_t1_range": [
+                296.449,
+                363.863
+              ],
+              "filtered_oriented_range": [
+                301.008,
+                362.7
+              ],
+              "kept_count": 74,
+              "kept_range": [
+                301.008,
+                362.7
+              ],
+              "temperature_grid_support_count": 26,
+              "temperature_grid_support_range": [
+                303.283,
+                360.606
+              ],
+              "channels": {
+                "R1": {
+                  "raw_status_counts": {
+                    "valid": 74,
+                    "missing": 0,
+                    "invalid": 0,
+                    "below_adc_min": 0,
+                    "above_adc_max": 0
+                  },
+                  "accepted_count": 74,
+                  "accepted_temperature_range": [
+                    301.008,
+                    362.7
+                  ],
+                  "grid_support_count": 26
+                },
+                "R2": {
+                  "raw_status_counts": {
+                    "valid": 74,
+                    "missing": 0,
+                    "invalid": 0,
+                    "below_adc_min": 0,
+                    "above_adc_max": 0
+                  },
+                  "accepted_count": 74,
+                  "accepted_temperature_range": [
+                    301.008,
+                    362.7
+                  ],
+                  "grid_support_count": 26
+                }
+              }
+            }
+          },
+          "summary": {
+            "direction": "cooling",
+            "phase_temperature_support_counts": {
+              "purge": 37,
+              "analyte": 33,
+              "air": 26
+            },
+            "pairwise_temperature_intersections": {
+              "purge_analyte": 15,
+              "purge_air": 16,
+              "analyte_air": 25
+            },
+            "common_temperature_support_count": 15,
+            "R1_feature_support_count": 15,
+            "R2_feature_support_count": 15,
+            "independent_shared_support_count": 15,
+            "independent_feature_mask_count": 30,
+            "result_shared_support_count": 15,
+            "result_feature_mask_count": 30,
+            "loss_stage": "none"
+          }
+        },
+        "heating": {
+          "phases": {
+            "purge": {
+              "direction": "heating",
+              "sweep_bounds": [
+                1064,
+                1113
+              ],
+              "raw_group_count": 49,
+              "max_gap_ms": 60.0,
+              "raw_mean_temperature_range": [
+                305.739,
+                342.466
+              ],
+              "raw_chip_t0_range": [
+                307.295,
+                344.238
+              ],
+              "raw_chip_t1_range": [
+                304.183,
+                340.693
+              ],
+              "filtered_oriented_range": [
+                308.129,
+                337.489
+              ],
+              "kept_count": 49,
+              "kept_range": [
+                308.129,
+                337.489
+              ],
+              "temperature_grid_support_count": 12,
+              "temperature_grid_support_range": [
+                310.162,
+                335.384
+              ],
+              "channels": {
+                "R1": {
+                  "raw_status_counts": {
+                    "valid": 49,
+                    "missing": 0,
+                    "invalid": 0,
+                    "below_adc_min": 0,
+                    "above_adc_max": 0
+                  },
+                  "accepted_count": 49,
+                  "accepted_temperature_range": [
+                    308.129,
+                    337.489
+                  ],
+                  "grid_support_count": 12
+                },
+                "R2": {
+                  "raw_status_counts": {
+                    "valid": 49,
+                    "missing": 0,
+                    "invalid": 0,
+                    "below_adc_min": 0,
+                    "above_adc_max": 0
+                  },
+                  "accepted_count": 49,
+                  "accepted_temperature_range": [
+                    308.129,
+                    337.489
+                  ],
+                  "grid_support_count": 12
+                }
+              }
+            },
+            "analyte": {
+              "direction": "heating",
+              "sweep_bounds": [
+                272,
+                319
+              ],
+              "raw_group_count": 47,
+              "max_gap_ms": 60.0,
+              "raw_mean_temperature_range": [
+                302.464,
+                343.376
+              ],
+              "raw_chip_t0_range": [
+                304.014,
+                344.842
+              ],
+              "raw_chip_t1_range": [
+                300.913,
+                341.91
+              ],
+              "filtered_oriented_range": [
+                304.273,
+                336.682
+              ],
+              "kept_count": 47,
+              "kept_range": [
+                304.273,
+                336.682
+              ],
+              "temperature_grid_support_count": 14,
+              "temperature_grid_support_range": [
+                305.576,
+                335.384
+              ],
+              "channels": {
+                "R1": {
+                  "raw_status_counts": {
+                    "valid": 47,
+                    "missing": 0,
+                    "invalid": 0,
+                    "below_adc_min": 0,
+                    "above_adc_max": 0
+                  },
+                  "accepted_count": 47,
+                  "accepted_temperature_range": [
+                    304.273,
+                    336.682
+                  ],
+                  "grid_support_count": 14
+                },
+                "R2": {
+                  "raw_status_counts": {
+                    "valid": 47,
+                    "missing": 0,
+                    "invalid": 0,
+                    "below_adc_min": 0,
+                    "above_adc_max": 0
+                  },
+                  "accepted_count": 47,
+                  "accepted_temperature_range": [
+                    304.273,
+                    336.682
+                  ],
+                  "grid_support_count": 14
+                }
+              }
+            },
+            "air": {
+              "direction": "heating",
+              "sweep_bounds": [
+                1001,
+                1078
+              ],
+              "raw_group_count": 77,
+              "max_gap_ms": 60.0,
+              "raw_mean_temperature_range": [
+                285.938,
+                343.769
+              ],
+              "raw_chip_t0_range": [
+                286.693,
+                345.068
+              ],
+              "raw_chip_t1_range": [
+                284.974,
+                342.47
+              ],
+              "filtered_oriented_range": [
+                288.426,
+                338.996
+              ],
+              "kept_count": 77,
+              "kept_range": [
+                288.426,
+                338.996
+              ],
+              "temperature_grid_support_count": 22,
+              "temperature_grid_support_range": [
+                289.525,
+                337.677
+              ],
+              "channels": {
+                "R1": {
+                  "raw_status_counts": {
+                    "valid": 77,
+                    "missing": 0,
+                    "invalid": 0,
+                    "below_adc_min": 0,
+                    "above_adc_max": 0
+                  },
+                  "accepted_count": 77,
+                  "accepted_temperature_range": [
+                    288.426,
+                    338.996
+                  ],
+                  "grid_support_count": 22
+                },
+                "R2": {
+                  "raw_status_counts": {
+                    "valid": 77,
+                    "missing": 0,
+                    "invalid": 0,
+                    "below_adc_min": 0,
+                    "above_adc_max": 0
+                  },
+                  "accepted_count": 77,
+                  "accepted_temperature_range": [
+                    288.426,
+                    338.996
+                  ],
+                  "grid_support_count": 22
+                }
+              }
+            }
+          },
+          "summary": {
+            "direction": "heating",
+            "phase_temperature_support_counts": {
+              "purge": 12,
+              "analyte": 14,
+              "air": 22
+            },
+            "pairwise_temperature_intersections": {
+              "purge_analyte": 12,
+              "purge_air": 12,
+              "analyte_air": 14
+            },
+            "common_temperature_support_count": 12,
+            "R1_feature_support_count": 12,
+            "R2_feature_support_count": 12,
+            "independent_shared_support_count": 12,
+            "independent_feature_mask_count": 24,
+            "result_shared_support_count": 12,
+            "result_feature_mask_count": 24,
+            "loss_stage": "none"
+          }
+        }
+      }
+    },
+    {
+      "sample_id": "Pack_1__Analyte_1__20261006_121046",
+      "sensor": "A",
+      "pack": "Pack_1",
+      "source_file": "Pack_1\\exp150_Analyte_1_2026-10-06_12-10-46.csv",
+      "config_fingerprint": "6c55bad8b1480dee8c9c933748fcc57b6a710ed683b570d7bc668538e5fc19cd",
+      "gap_cutoff_ms": 1000.0,
+      "segmentation": {
+        "phase_sequence": [
+          "purge",
+          "analyte",
+          "air"
+        ],
+        "cycle_sequence": [
+          "1",
+          "1",
+          "1"
+        ],
+        "feature_ready": true,
+        "segment_count": 3,
+        "segments": [
+          {
+            "phase": "purge",
+            "cycle": "1",
+            "group_count": 605,
+            "cooling_status": "ready",
+            "heating_status": "ready",
+            "diagnostic_status": "feature_ready",
+            "cooling_bounds": [
+              202,
+              339
+            ],
+            "heating_bounds": [
+              440,
+              593
+            ]
+          },
+          {
+            "phase": "analyte",
+            "cycle": "1",
+            "group_count": 605,
+            "cooling_status": "ready",
+            "heating_status": "ready",
+            "diagnostic_status": "feature_ready",
+            "cooling_bounds": [
+              193,
+              333
+            ],
+            "heating_bounds": [
+              434,
+              585
+            ]
+          },
+          {
+            "phase": "air",
+            "cycle": "1",
+            "group_count": 607,
+            "cooling_status": "ready",
+            "heating_status": "ready",
+            "diagnostic_status": "feature_ready",
+            "cooling_bounds": [
+              185,
+              310
+            ],
+            "heating_bounds": [
+              429,
+              576
+            ]
+          }
+        ]
+      },
+      "result_status": "feature_ready",
+      "classification_eligible": true,
+      "result_shared_support_true_counts": [
+        75,
+        89
+      ],
+      "result_feature_mask_true_count": 727,
+      "directions": {
+        "cooling": {
+          "phases": {
+            "purge": {
+              "direction": "cooling",
+              "sweep_bounds": [
+                202,
+                339
+              ],
+              "raw_group_count": 137,
+              "max_gap_ms": 111.0,
+              "raw_mean_temperature_range": [
+                196.144,
+                391.531
+              ],
+              "raw_chip_t0_range": [
+                196.812,
+                392.439
+              ],
+              "raw_chip_t1_range": [
+                195.477,
+                390.622
+              ],
+              "filtered_oriented_range": [
+                202.661,
+                388.843
+              ],
+              "kept_count": 137,
+              "kept_range": [
+                202.661,
+                388.843
+              ],
+              "temperature_grid_support_count": 81,
+              "temperature_grid_support_range": [
+                204.687,
+                388.121
+              ],
+              "channels": {
+                "R1": {
+                  "raw_status_counts": {
+                    "valid": 137,
+                    "missing": 0,
+                    "invalid": 0,
+                    "below_adc_min": 0,
+                    "above_adc_max": 0
+                  },
+                  "accepted_count": 137,
+                  "accepted_temperature_range": [
+                    202.661,
+                    388.843
+                  ],
+                  "grid_support_count": 81
+                },
+                "R2": {
+                  "raw_status_counts": {
+                    "valid": 137,
+                    "missing": 0,
+                    "invalid": 0,
+                    "below_adc_min": 0,
+                    "above_adc_max": 0
+                  },
+                  "accepted_count": 137,
+                  "accepted_temperature_range": [
+                    202.661,
+                    388.843
+                  ],
+                  "grid_support_count": 81
+                }
+              }
+            },
+            "analyte": {
+              "direction": "cooling",
+              "sweep_bounds": [
+                193,
+                333
+              ],
+              "raw_group_count": 140,
+              "max_gap_ms": 111.0,
+              "raw_mean_temperature_range": [
+                193.931,
+                391.774
+              ],
+              "raw_chip_t0_range": [
+                193.947,
+                392.771
+              ],
+              "raw_chip_t1_range": [
+                193.916,
+                390.776
+              ],
+              "filtered_oriented_range": [
+                199.38,
+                388.795
+              ],
+              "kept_count": 140,
+              "kept_range": [
+                199.38,
+                388.795
+              ],
+              "temperature_grid_support_count": 83,
+              "temperature_grid_support_range": [
+                200.101,
+                388.121
+              ],
+              "channels": {
+                "R1": {
+                  "raw_status_counts": {
+                    "valid": 140,
+                    "missing": 0,
+                    "invalid": 0,
+                    "below_adc_min": 0,
+                    "above_adc_max": 0
+                  },
+                  "accepted_count": 140,
+                  "accepted_temperature_range": [
+                    199.38,
+                    388.795
+                  ],
+                  "grid_support_count": 83
+                },
+                "R2": {
+                  "raw_status_counts": {
+                    "valid": 140,
+                    "missing": 0,
+                    "invalid": 0,
+                    "below_adc_min": 0,
+                    "above_adc_max": 0
+                  },
+                  "accepted_count": 140,
+                  "accepted_temperature_range": [
+                    199.38,
+                    388.795
+                  ],
+                  "grid_support_count": 83
+                }
+              }
+            },
+            "air": {
+              "direction": "cooling",
+              "sweep_bounds": [
+                185,
+                310
+              ],
+              "raw_group_count": 125,
+              "max_gap_ms": 111.0,
+              "raw_mean_temperature_range": [
+                208.209,
+                391.904
+              ],
+              "raw_chip_t0_range": [
+                208.949,
+                393.046
+              ],
+              "raw_chip_t1_range": [
+                207.47,
+                390.761
+              ],
+              "filtered_oriented_range": [
+                216.287,
+                389.487
+              ],
+              "kept_count": 125,
+              "kept_range": [
+                216.287,
+                389.487
+              ],
+              "temperature_grid_support_count": 75,
+              "temperature_grid_support_range": [
+                218.444,
+                388.121
+              ],
+              "channels": {
+                "R1": {
+                  "raw_status_counts": {
+                    "valid": 125,
+                    "missing": 0,
+                    "invalid": 0,
+                    "below_adc_min": 0,
+                    "above_adc_max": 0
+                  },
+                  "accepted_count": 125,
+                  "accepted_temperature_range": [
+                    216.287,
+                    389.487
+                  ],
+                  "grid_support_count": 75
+                },
+                "R2": {
+                  "raw_status_counts": {
+                    "valid": 125,
+                    "missing": 0,
+                    "invalid": 0,
+                    "below_adc_min": 0,
+                    "above_adc_max": 0
+                  },
+                  "accepted_count": 125,
+                  "accepted_temperature_range": [
+                    216.287,
+                    389.487
+                  ],
+                  "grid_support_count": 75
+                }
+              }
+            }
+          },
+          "summary": {
+            "direction": "cooling",
+            "phase_temperature_support_counts": {
+              "purge": 81,
+              "analyte": 83,
+              "air": 75
+            },
+            "pairwise_temperature_intersections": {
+              "purge_analyte": 81,
+              "purge_air": 75,
+              "analyte_air": 75
+            },
+            "common_temperature_support_count": 75,
+            "R1_feature_support_count": 75,
+            "R2_feature_support_count": 75,
+            "independent_shared_support_count": 75,
+            "independent_feature_mask_count": 346,
+            "result_shared_support_count": 75,
+            "result_feature_mask_count": 346,
+            "loss_stage": "none"
+          }
+        },
+        "heating": {
+          "phases": {
+            "purge": {
+              "direction": "heating",
+              "sweep_bounds": [
+                440,
+                593
+              ],
+              "raw_group_count": 153,
+              "max_gap_ms": 211.0,
+              "raw_mean_temperature_range": [
+                175.122,
+                395.043
+              ],
+              "raw_chip_t0_range": [
+                175.589,
+                397.442
+              ],
+              "raw_chip_t1_range": [
+                174.655,
+                392.644
+              ],
+              "filtered_oriented_range": [
+                177.523,
+                387.472
+              ],
+              "kept_count": 153,
+              "kept_range": [
+                177.523,
+                387.472
+              ],
+              "temperature_grid_support_count": 91,
+              "temperature_grid_support_range": [
+                179.465,
+                385.828
+              ],
+              "channels": {
+                "R1": {
+                  "raw_status_counts": {
+                    "valid": 146,
+                    "missing": 0,
+                    "invalid": 0,
+                    "below_adc_min": 0,
+                    "above_adc_max": 7
+                  },
+                  "accepted_count": 153,
+                  "accepted_temperature_range": [
+                    177.523,
+                    387.472
+                  ],
+                  "grid_support_count": 91
+                },
+                "R2": {
+                  "raw_status_counts": {
+                    "valid": 140,
+                    "missing": 0,
+                    "invalid": 0,
+                    "below_adc_min": 0,
+                    "above_adc_max": 13
+                  },
+                  "accepted_count": 153,
+                  "accepted_temperature_range": [
+                    177.523,
+                    387.472
+                  ],
+                  "grid_support_count": 91
+                }
+              }
+            },
+            "analyte": {
+              "direction": "heating",
+              "sweep_bounds": [
+                434,
+                585
+              ],
+              "raw_group_count": 151,
+              "max_gap_ms": 110.0,
+              "raw_mean_temperature_range": [
+                176.214,
+                395.093
+              ],
+              "raw_chip_t0_range": [
+                176.5,
+                397.542
+              ],
+              "raw_chip_t1_range": [
+                175.928,
+                392.644
+              ],
+              "filtered_oriented_range": [
+                179.688,
+                388.408
+              ],
+              "kept_count": 151,
+              "kept_range": [
+                179.688,
+                388.408
+              ],
+              "temperature_grid_support_count": 91,
+              "temperature_grid_support_range": [
+                181.758,
+                388.121
+              ],
+              "channels": {
+                "R1": {
+                  "raw_status_counts": {
+                    "valid": 147,
+                    "missing": 0,
+                    "invalid": 0,
+                    "below_adc_min": 0,
+                    "above_adc_max": 4
+                  },
+                  "accepted_count": 151,
+                  "accepted_temperature_range": [
+                    179.688,
+                    388.408
+                  ],
+                  "grid_support_count": 91
+                },
+                "R2": {
+                  "raw_status_counts": {
+                    "valid": 141,
+                    "missing": 0,
+                    "invalid": 0,
+                    "below_adc_min": 0,
+                    "above_adc_max": 10
+                  },
+                  "accepted_count": 151,
+                  "accepted_temperature_range": [
+                    179.688,
+                    388.408
+                  ],
+                  "grid_support_count": 91
+                }
+              }
+            },
+            "air": {
+              "direction": "heating",
+              "sweep_bounds": [
+                429,
+                576
+              ],
+              "raw_group_count": 147,
+              "max_gap_ms": 120.0,
+              "raw_mean_temperature_range": [
+                176.243,
+                391.428
+              ],
+              "raw_chip_t0_range": [
+                176.407,
+                392.439
+              ],
+              "raw_chip_t1_range": [
+                176.078,
+                390.418
+              ],
+              "filtered_oriented_range": [
+                179.715,
+                384.428
+              ],
+              "kept_count": 147,
+              "kept_range": [
+                179.715,
+                384.428
+              ],
+              "temperature_grid_support_count": 89,
+              "temperature_grid_support_range": [
+                181.758,
+                383.535
+              ],
+              "channels": {
+                "R1": {
+                  "raw_status_counts": {
+                    "valid": 147,
+                    "missing": 0,
+                    "invalid": 0,
+                    "below_adc_min": 0,
+                    "above_adc_max": 0
+                  },
+                  "accepted_count": 147,
+                  "accepted_temperature_range": [
+                    179.715,
+                    384.428
+                  ],
+                  "grid_support_count": 89
+                },
+                "R2": {
+                  "raw_status_counts": {
+                    "valid": 147,
+                    "missing": 0,
+                    "invalid": 0,
+                    "below_adc_min": 0,
+                    "above_adc_max": 0
+                  },
+                  "accepted_count": 147,
+                  "accepted_temperature_range": [
+                    179.715,
+                    384.428
+                  ],
+                  "grid_support_count": 89
+                }
+              }
+            }
+          },
+          "summary": {
+            "direction": "heating",
+            "phase_temperature_support_counts": {
+              "purge": 91,
+              "analyte": 91,
+              "air": 89
+            },
+            "pairwise_temperature_intersections": {
+              "purge_analyte": 90,
+              "purge_air": 89,
+              "analyte_air": 89
+            },
+            "common_temperature_support_count": 89,
+            "R1_feature_support_count": 89,
+            "R2_feature_support_count": 89,
+            "independent_shared_support_count": 89,
+            "independent_feature_mask_count": 381,
+            "result_shared_support_count": 89,
+            "result_feature_mask_count": 381,
+            "loss_stage": "none"
+          }
+        }
+      }
+    },
+    {
+      "sample_id": "Pack_1__Analyte_1__20261006_121046",
+      "sensor": "B",
+      "pack": "Pack_1",
+      "source_file": "Pack_1\\exp151_Analyte_1_2026-10-06_12-10-46.csv",
+      "config_fingerprint": "6c55bad8b1480dee8c9c933748fcc57b6a710ed683b570d7bc668538e5fc19cd",
+      "gap_cutoff_ms": 1000.0,
+      "segmentation": {
+        "phase_sequence": [
+          "purge",
+          "analyte",
+          "air"
+        ],
+        "cycle_sequence": [
+          "1",
+          "1",
+          "1"
+        ],
+        "feature_ready": true,
+        "segment_count": 3,
+        "segments": [
+          {
+            "phase": "purge",
+            "cycle": "1",
+            "group_count": 607,
+            "cooling_status": "ready",
+            "heating_status": "ready",
+            "diagnostic_status": "feature_ready",
+            "cooling_bounds": [
+              226,
+              342
+            ],
+            "heating_bounds": [
+              447,
+              562
+            ]
+          },
+          {
+            "phase": "analyte",
+            "cycle": "1",
+            "group_count": 607,
+            "cooling_status": "ready",
+            "heating_status": "ready",
+            "diagnostic_status": "feature_ready",
+            "cooling_bounds": [
+              219,
+              346
+            ],
+            "heating_bounds": [
+              439,
+              573
+            ]
+          },
+          {
+            "phase": "air",
+            "cycle": "1",
+            "group_count": 608,
+            "cooling_status": "ready",
+            "heating_status": "ready",
+            "diagnostic_status": "feature_ready",
+            "cooling_bounds": [
+              210,
+              343
+            ],
+            "heating_bounds": [
+              434,
+              547
+            ]
+          }
+        ]
+      },
+      "result_status": "feature_ready",
+      "classification_eligible": true,
+      "result_shared_support_true_counts": [
+        69,
+        68
+      ],
+      "result_feature_mask_true_count": 355,
+      "directions": {
+        "cooling": {
+          "phases": {
+            "purge": {
+              "direction": "cooling",
+              "sweep_bounds": [
+                226,
+                342
+              ],
+              "raw_group_count": 116,
+              "max_gap_ms": 101.0,
+              "raw_mean_temperature_range": [
+                198.284,
+                368.984
+              ],
+              "raw_chip_t0_range": [
+                198.882,
+                370.446
+              ],
+              "raw_chip_t1_range": [
+                197.686,
+                367.521
+              ],
+              "filtered_oriented_range": [
+                205.64,
+                365.548
+              ],
+              "kept_count": 116,
+              "kept_range": [
+                205.64,
+                365.548
+              ],
+              "temperature_grid_support_count": 70,
+              "temperature_grid_support_range": [
+                206.98,
+                365.192
+              ],
+              "channels": {
+                "R1": {
+                  "raw_status_counts": {
+                    "valid": 116,
+                    "missing": 0,
+                    "invalid": 0,
+                    "below_adc_min": 0,
+                    "above_adc_max": 0
+                  },
+                  "accepted_count": 116,
+                  "accepted_temperature_range": [
+                    205.64,
+                    365.548
+                  ],
+                  "grid_support_count": 70
+                },
+                "R2": {
+                  "raw_status_counts": {
+                    "valid": 116,
+                    "missing": 0,
+                    "invalid": 0,
+                    "below_adc_min": 0,
+                    "above_adc_max": 0
+                  },
+                  "accepted_count": 116,
+                  "accepted_temperature_range": [
+                    205.64,
+                    365.548
+                  ],
+                  "grid_support_count": 70
+                }
+              }
+            },
+            "analyte": {
+              "direction": "cooling",
+              "sweep_bounds": [
+                219,
+                346
+              ],
+              "raw_group_count": 127,
+              "max_gap_ms": 101.0,
+              "raw_mean_temperature_range": [
+                189.867,
+                368.984
+              ],
+              "raw_chip_t0_range": [
+                190.282,
+                370.446
+              ],
+              "raw_chip_t1_range": [
+                189.452,
+                367.521
+              ],
+              "filtered_oriented_range": [
+                194.651,
+                364.948
+              ],
+              "kept_count": 127,
+              "kept_range": [
+                194.651,
+                364.948
+              ],
+              "temperature_grid_support_count": 74,
+              "temperature_grid_support_range": [
+                195.515,
+                362.899
+              ],
+              "channels": {
+                "R1": {
+                  "raw_status_counts": {
+                    "valid": 103,
+                    "missing": 22,
+                    "invalid": 0,
+                    "below_adc_min": 0,
+                    "above_adc_max": 2
+                  },
+                  "accepted_count": 105,
+                  "accepted_temperature_range": [
+                    210.333,
+                    364.948
+                  ],
+                  "grid_support_count": 67
+                },
+                "R2": {
+                  "raw_status_counts": {
+                    "valid": 111,
+                    "missing": 13,
+                    "invalid": 0,
+                    "below_adc_min": 0,
+                    "above_adc_max": 3
+                  },
+                  "accepted_count": 114,
+                  "accepted_temperature_range": [
+                    201.265,
+                    364.948
+                  ],
+                  "grid_support_count": 71
+                }
+              }
+            },
+            "air": {
+              "direction": "cooling",
+              "sweep_bounds": [
+                210,
+                343
+              ],
+              "raw_group_count": 133,
+              "max_gap_ms": 104.0,
+              "raw_mean_temperature_range": [
+                186.305,
+                368.921
+              ],
+              "raw_chip_t0_range": [
+                186.637,
+                370.32
+              ],
+              "raw_chip_t1_range": [
+                185.974,
+                367.521
+              ],
+              "filtered_oriented_range": [
+                191.049,
+                365.444
+              ],
+              "kept_count": 133,
+              "kept_range": [
+                191.049,
+                365.444
+              ],
+              "temperature_grid_support_count": 76,
+              "temperature_grid_support_range": [
+                193.222,
+                365.192
+              ],
+              "channels": {
+                "R1": {
+                  "raw_status_counts": {
+                    "valid": 109,
+                    "missing": 23,
+                    "invalid": 0,
+                    "below_adc_min": 0,
+                    "above_adc_max": 1
+                  },
+                  "accepted_count": 110,
+                  "accepted_temperature_range": [
+                    205.843,
+                    365.444
+                  ],
+                  "grid_support_count": 70
+                },
+                "R2": {
+                  "raw_status_counts": {
+                    "valid": 117,
+                    "missing": 12,
+                    "invalid": 0,
+                    "below_adc_min": 0,
+                    "above_adc_max": 4
+                  },
+                  "accepted_count": 121,
+                  "accepted_temperature_range": [
+                    196.121,
+                    365.444
+                  ],
+                  "grid_support_count": 74
+                }
+              }
+            }
+          },
+          "summary": {
+            "direction": "cooling",
+            "phase_temperature_support_counts": {
+              "purge": 70,
+              "analyte": 74,
+              "air": 76
+            },
+            "pairwise_temperature_intersections": {
+              "purge_analyte": 69,
+              "purge_air": 70,
+              "analyte_air": 74
+            },
+            "common_temperature_support_count": 69,
+            "R1_feature_support_count": 67,
+            "R2_feature_support_count": 69,
+            "independent_shared_support_count": 69,
+            "independent_feature_mask_count": 197,
+            "result_shared_support_count": 69,
+            "result_feature_mask_count": 197,
+            "loss_stage": "none"
+          }
+        },
+        "heating": {
+          "phases": {
+            "purge": {
+              "direction": "heating",
+              "sweep_bounds": [
+                447,
+                562
+              ],
+              "raw_group_count": 115,
+              "max_gap_ms": 200.0,
+              "raw_mean_temperature_range": [
+                175.021,
+                344.073
+              ],
+              "raw_chip_t0_range": [
+                175.134,
+                345.184
+              ],
+              "raw_chip_t1_range": [
+                174.908,
+                342.962
+              ],
+              "filtered_oriented_range": [
+                177.599,
+                334.446
+              ],
+              "kept_count": 115,
+              "kept_range": [
+                177.599,
+                334.446
+              ],
+              "temperature_grid_support_count": 68,
+              "temperature_grid_support_range": [
+                179.465,
+                333.091
+              ],
+              "channels": {
+                "R1": {
+                  "raw_status_counts": {
+                    "valid": 102,
+                    "missing": 12,
+                    "invalid": 0,
+                    "below_adc_min": 0,
+                    "above_adc_max": 1
+                  },
+                  "accepted_count": 103,
+                  "accepted_temperature_range": [
+                    187.414,
+                    334.446
+                  ],
+                  "grid_support_count": 64
+                },
+                "R2": {
+                  "raw_status_counts": {
+                    "valid": 109,
+                    "missing": 4,
+                    "invalid": 0,
+                    "below_adc_min": 0,
+                    "above_adc_max": 2
+                  },
+                  "accepted_count": 111,
+                  "accepted_temperature_range": [
+                    179.748,
+                    334.446
+                  ],
+                  "grid_support_count": 67
+                }
+              }
+            },
+            "analyte": {
+              "direction": "heating",
+              "sweep_bounds": [
+                439,
+                573
+              ],
+              "raw_group_count": 134,
+              "max_gap_ms": 101.0,
+              "raw_mean_temperature_range": [
+                174.897,
+                359.667
+              ],
+              "raw_chip_t0_range": [
+                175.232,
+                360.952
+              ],
+              "raw_chip_t1_range": [
+                174.562,
+                358.382
+              ],
+              "filtered_oriented_range": [
+                177.466,
+                354.203
+              ],
+              "kept_count": 134,
+              "kept_range": [
+                177.466,
+                354.203
+              ],
+              "temperature_grid_support_count": 77,
+              "temperature_grid_support_range": [
+                179.465,
+                353.727
+              ],
+              "channels": {
+                "R1": {
+                  "raw_status_counts": {
+                    "valid": 110,
+                    "missing": 23,
+                    "invalid": 0,
+                    "below_adc_min": 0,
+                    "above_adc_max": 1
+                  },
+                  "accepted_count": 111,
+                  "accepted_temperature_range": [
+                    202.574,
+                    354.203
+                  ],
+                  "grid_support_count": 66
+                },
+                "R2": {
+                  "raw_status_counts": {
+                    "valid": 114,
+                    "missing": 19,
+                    "invalid": 0,
+                    "below_adc_min": 0,
+                    "above_adc_max": 1
+                  },
+                  "accepted_count": 115,
+                  "accepted_temperature_range": [
+                    196.366,
+                    354.203
+                  ],
+                  "grid_support_count": 69
+                }
+              }
+            },
+            "air": {
+              "direction": "heating",
+              "sweep_bounds": [
+                434,
+                547
+              ],
+              "raw_group_count": 113,
+              "max_gap_ms": 103.0,
+              "raw_mean_temperature_range": [
+                176.067,
+                343.776
+              ],
+              "raw_chip_t0_range": [
+                176.327,
+                345.13
+              ],
+              "raw_chip_t1_range": [
+                175.806,
+                342.422
+              ],
+              "filtered_oriented_range": [
+                179.363,
+                334.332
+              ],
+              "kept_count": 113,
+              "kept_range": [
+                179.363,
+                334.332
+              ],
+              "temperature_grid_support_count": 68,
+              "temperature_grid_support_range": [
+                179.465,
+                333.091
+              ],
+              "channels": {
+                "R1": {
+                  "raw_status_counts": {
+                    "valid": 94,
+                    "missing": 19,
+                    "invalid": 0,
+                    "below_adc_min": 0,
+                    "above_adc_max": 0
+                  },
+                  "accepted_count": 94,
+                  "accepted_temperature_range": [
+                    201.044,
+                    334.332
+                  ],
+                  "grid_support_count": 58
+                },
+                "R2": {
+                  "raw_status_counts": {
+                    "valid": 98,
+                    "missing": 13,
+                    "invalid": 0,
+                    "below_adc_min": 0,
+                    "above_adc_max": 2
+                  },
+                  "accepted_count": 100,
+                  "accepted_temperature_range": [
+                    192.132,
+                    334.332
+                  ],
+                  "grid_support_count": 62
+                }
+              }
+            }
+          },
+          "summary": {
+            "direction": "heating",
+            "phase_temperature_support_counts": {
+              "purge": 68,
+              "analyte": 77,
+              "air": 68
+            },
+            "pairwise_temperature_intersections": {
+              "purge_analyte": 68,
+              "purge_air": 68,
+              "analyte_air": 68
+            },
+            "common_temperature_support_count": 68,
+            "R1_feature_support_count": 57,
+            "R2_feature_support_count": 60,
+            "independent_shared_support_count": 68,
+            "independent_feature_mask_count": 158,
+            "result_shared_support_count": 68,
+            "result_feature_mask_count": 158,
+            "loss_stage": "none"
+          }
+        }
+      }
+    }
+  ]
+}
