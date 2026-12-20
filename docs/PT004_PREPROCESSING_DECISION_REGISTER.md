@@ -1,6 +1,6 @@
 # PT-004 — реестр решений по preprocessing
 
-## Актуальный статус решений и блокировок (20.12.2026; HEAD 539accb56fc8f307be5d3ec599839358eafa6099)
+## Актуальный статус решений и блокировок (20.12.2026; code HEAD 539accb56fc8f307be5d3ec599839358eafa6099, до docs-only commits)
 
 **PT-004H source-only workflow integration:** DONE. Пользователь сообщил py_compile success, focused source-only workflow **6/6 OK** и полный tests/torch_native **272/272 OK** на текущем HEAD. Это пользовательские Windows CMD результаты, не независимое исполнение ассистентом.
 
@@ -461,7 +461,7 @@ UserLabel: identical **5 270 403** (15 572 all-blank + 5 254 831 same nonblank);
 - Контролировать leakage: не включать metadata/контрольные поля, определённые после measurement или связанные с run_type, pairing, sensor mapping либо labels. Environmental signals не объединять между сенсорами; каждый CSV/сенсор обрабатывать независимо.
 - Candidate environmental input set фиксировать явно в versioned PreprocessingSpec/feature fingerprint. Начать с отдельной ablation против MOX/chip-temperature reference; не выдавать её за уже реализованный primary pipeline до проверки доступности и preprocessing parity.
 
-**Отложенная последующая задача.** Read-only BME/environmental-field inventory
+**Отложенная последующая задача.** Read-only BME/environmental-field inventory and duplicate-group audit across 6 021 accepted CSV, including per-Pack × sensor × class coverage, finite/missing/non-numeric values, basic ranges and within-Timestamp conflicts. This audit remains useful for a later environmental-input decision, but it is not the current next step. Do not choose keep-first/mean/last or change model inputs before a separate policy review.
 
 ---
 
@@ -554,9 +554,3 @@ configs/pt004_provisional_pipeline.json содержит provisional choices и 
 **Current next gate:** receive the six organizer answers, record each response and remaining ambiguity here, create a new versioned preprocessing config and perform bounded real-data smoke. Full cache/training remain blocked. Read-only BME/environmental audit remains a separate later task, not the current priority.
 
 Legacy [src/preprocessing.py](../src/preprocessing.py), EXP-001–013, old NPZ/cache and historical experiment reports are not modified by this decision register.
-
-
-- **Факты, которые уже можно считать установленными:** PT-004D counts/accounting; фактический порядок фаз purge → analyte → air, `cycle=1`, 3 phase groups во всех 6 021 файлах; 11 полностью пустых R-каналов; 5 551 файл с out-of-ADC warning; quantities duplicate Timestamp и их конфликтные характеристики — по отдельному audit-отчёту. Новый grouped numeric/annotation contract реализован, покрыт 16 synthetic tests и **полным 6 021-файловым validation 19.12.2026** (0 file errors, все expected counts, 10/10 guards, numeric checks, phase order всех файлов); config guard добавлен; raw numeric preservation audit — 0 mismatches на всех 13 855 216 группах. Ограниченный smoke 8 файлов — исторический промежуточный шаг. Per-sensor A/B accepted/missing denominators отсутствуют в предыдущих aggregate reports: их labeled/unlabeled totals — фактические результаты, shared-агрегаты совпали. **Phase segmentation integration (19.12.2026):** `segment_timestamp_groups` реализован, 10 synthetic tests, torch-native suite 229/229 OK; full-data segmentation audit выполнен в P1; see P1 closeout.
-- **Нельзя закрыть без решения/данных:** compensation direction; interpolation domain; monotonicity; filter application/edge/short-series; sampling frequency/resampling; missing-R/ADC feature fill policy and model consumption of per-channel validity sidecar; UserLabel repair; unknown nonempty UserLabel code synchronization (policy documented P2.3); fill/clip behavior and sidecar model API; `sweep_tie_break_policy` integration and short-sweep diagnostics; downstream filtering/interpolation; channel-to-feature mapping; покрытие/семантика/deployment availability разрешённых environmental inputs и per-field duplicate-Timestamp handling (Q10 permission получено, implementation audit pending). Organizer parity семантики фаз и preprocessing не подтверждена.
-- **Рекомендуемый порядок работы:** (1) full-data validation grouped API завершён; дальнейшие общие normalization audits не требуются; (2) phase segmentation на grouped contract реализована и покрыта synthetic tests; (3) следующий шаг — интегрировать полученные sweep bounds в filtering/interpolation/compensation только после фиксации их unresolved policies; (4) до расширения датасета закрыть unknown-label fail-closed policy на normalization boundary и unresolved feature policies; (5) версионированный feature cache и 7-class paired baseline — после этих решений.
-- Legacy [src/preprocessing.py](../src/preprocessing.py), EXP-001–013, старые NPZ/cache и отчёты не изменяются этим реестром.

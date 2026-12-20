@@ -2,8 +2,8 @@
 
 ## Актуальный инженерный статус на 20.12.2026
 
-**Ветка:** exp011-model-development  
-**HEAD:** 539accb56fc8f307be5d3ec599839358eafa6099
+**Ветка:** exp011-model-development
+**Code HEAD (runtime verification; документационные commits следуют после него):** 539accb56fc8f307be5d3ec599839358eafa6099
 
 - **PT-004H source-only workflow интегрирован** на текущем HEAD: full/LODO/fold source plans, sensor-level source loader, eligible unpaired source data, strict paired target TEST, target loading only after source fit, exact fold test-date/target-date matching, Pack/date sparse exclusions and fail-closed eligibility.
 - **Пользовательские Windows CMD проверки текущего HEAD:** py_compile успешен; focused source-only workflow — **6/6 OK**; полный tests/torch_native — **272/272 OK**. Это результаты лога, присланного пользователем; они не запускались ассистентом независимо.

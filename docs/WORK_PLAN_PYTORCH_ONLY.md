@@ -2,16 +2,16 @@
 
 **Актуальность:** 20.12.2026. PT-004H source-only workflow integration завершена на HEAD 539accb56fc8f307be5d3ec599839358eafa6099; пользователь сообщил py_compile success, focused suite **6/6 OK** и полный tests/torch_native **272/272 OK**. Ранее выполнен bounded real-data cache smoke PT-004F/G (4 pairs / 8 files; 8/8 technical feature-ready; 3 eligible pairs + 1 no_feature_support pair). Full cache и training не запускались; preprocessing остаётся provisional; BA новой реализации ещё не измерялась.
 
-**Репозиторий:** ilyaivanov17/sber-hakaton  
-**Рабочая ветка:** exp011-model-development  
-**Последний известный HEAD:** 539accb56fc8f307be5d3ec599839358eafa6099
+**Репозиторий:** ilyaivanov17/sber-hakaton
+**Рабочая ветка:** exp011-model-development
+**Последний проверенный code HEAD (до docs-only commits):** 539accb56fc8f307be5d3ec599839358eafa6099
 
 **Статус этапов:** PT-001–PT-003, PT-005A–PT-005D и PT-006 локально проверены. PT-004 включает реализованные raw CSV reader/normalization, phase/sweep segmentation, raw→feature orchestrator/cache builder, M_feature sidecar path, mask-aware ML integration и PT-004H source-only workflow. Конфигурация configs/pt004_provisional_pipeline.json содержит provisional choices и не является organizer-approved preprocessing. Текущая задача — получить ответы на шесть вопросов организаторам, записать решения в decision register, затем подготовить новую versioned config и выполнить ограниченный real-data smoke. Full cache/training остаются заблокированы до решений; read-only BME/environment audit — последующая отдельная задача.
 
-> **Этот файл — единственная точка правды о текущем этапе инженерной миграции.**  
+> **Этот файл — единственная точка правды о текущем этапе инженерной миграции.**
 > docs/PROJECT_STATUS.md остаётся источником фактов о завершённых исследованиях и метриках. Этот файл отвечает на вопросы: что делаем сейчас, что уже завершили, что заблокировано, что делать следующим и какие правила нельзя нарушать.
 
-## 1. Как не терять контекст## 1. Как не терять контекст между сессиями
+## 1. Как не терять контекст между сессиями
 
 ### В начале каждой рабочей сессии
 

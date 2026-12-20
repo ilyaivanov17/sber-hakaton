@@ -1,9 +1,9 @@
 # Контекст проекта MOX Gas Sensor Transfer
 
-**Последняя сверка:** 20.12.2026  
-**Репозиторий:** https://github.com/ilyaivanov17/sber-hakaton  
-**Рабочая ветка:** exp011-model-development  
-**HEAD:** 539accb56fc8f307be5d3ec599839358eafa6099
+**Последняя сверка:** 20.12.2026
+**Репозиторий:** https://github.com/ilyaivanov17/sber-hakaton
+**Рабочая ветка:** exp011-model-development
+**Последний проверенный code HEAD (до docs-only commits):** 539accb56fc8f307be5d3ec599839358eafa6099
 
 Этот документ хранит устойчивый технический контекст. Для текущей задачи и очередности действий приоритетен [WORK_PLAN_PYTORCH_ONLY.md](WORK_PLAN_PYTORCH_ONLY.md); оперативный перенос контекста — [CHATGPT_HANDOFF.md](CHATGPT_HANDOFF.md); актуальные проверки и результаты — [PROJECT_STATUS.md](PROJECT_STATUS.md).
 
@@ -37,7 +37,7 @@ Q13 о базовой семантике air ранее разъяснён по�
 - Source-side LODO is inner-validation/diagnostic only; paired cross-sensor TEST is built from strict matched sensor-specific records.
 - Target features are loaded only after source fit; labels are used only by the evaluator after predictions.
 
-## 1. Задача## 1. Задача
+## 1. Задача
 
 Проект выполняется для хакатона Сколтех × Сбер. Цель — разработать воспроизводимый preprocessing и/или ML-метод, который обучается на одном экземпляре MOX-газового сенсора и переносится на парный аналогичный сенсор с минимальной потерей качества.
 
