@@ -25,6 +25,7 @@ from src.torch_native.io import (
     load_sensor_feature_record_by_reference,
     validate_sensor_feature_manifest_rows,
 )
+from src.torch_native.source_plan import SourceTrainPlan
 
 
 @dataclass(frozen=True)
@@ -90,6 +91,23 @@ def _validate_plan(fold_plan: FoldPlan) -> None:
         raise ValueError("FoldPlan contains duplicate TEST sample IDs.")
     if set(fold_plan.train_sample_ids).intersection(fold_plan.test_sample_ids):
         raise ValueError("FoldPlan TRAIN and TEST partitions overlap.")
+
+
+def _validate_source_plan(plan: FoldPlan | SourceTrainPlan) -> None:
+    if isinstance(plan, FoldPlan):
+        _validate_plan(plan)
+        return
+    if not isinstance(plan, SourceTrainPlan):
+        raise TypeError("source plan must be a FoldPlan or SourceTrainPlan.")
+    if not plan.pack or not plan.plan_id:
+        raise ValueError("SourceTrainPlan identity fields must be non-empty.")
+    if plan.test_date is not None:
+        try:
+            parsed = date.fromisoformat(plan.test_date)
+        except ValueError as exc:
+            raise ValueError("SourceTrainPlan test_date must use YYYY-MM-DD.") from exc
+        if parsed.isoformat() != plan.test_date:
+            raise ValueError("SourceTrainPlan test_date must use YYYY-MM-DD.")
 
 
 def _index_manifest_rows(
@@ -307,7 +325,7 @@ def _load_sensor_manifest_partition(
     indexed_rows: Mapping[tuple[str, str], Mapping[str, str]],
     *,
     sample_ids: tuple[str, ...],
-    fold_plan: FoldPlan,
+    plan: FoldPlan | SourceTrainPlan,
     sensor: str,
     expected_preprocessing_version: str,
     partition: str,
@@ -321,20 +339,21 @@ def _load_sensor_manifest_partition(
     tensors: list[torch.Tensor] = []
     masks: list[torch.Tensor] = []
     loaded_ids: list[str] = []
+    test_date = plan.test_date
     for sample_id in sample_ids:
         row = indexed_rows.get((sample_id, sensor))
         if row is None:
             continue
         pack = _required_text(row, "pack", sample_id)
-        if pack != fold_plan.pack:
+        if pack != plan.pack:
             raise ValueError(f"Pack mismatch for {sample_id!r}.")
         measurement_date = _required_text(row, "measurement_date", sample_id)
         parsed_date = date.fromisoformat(measurement_date)
         if parsed_date.isoformat() != measurement_date:
             raise ValueError("measurement_date must use YYYY-MM-DD.")
-        if partition == "TEST" and measurement_date != fold_plan.test_date:
+        if partition == "TEST" and test_date is not None and measurement_date != test_date:
             raise ValueError(f"TEST sample {sample_id!r} is not from fold test_date.")
-        if partition == "TRAIN" and measurement_date == fold_plan.test_date:
+        if partition == "TRAIN" and test_date is not None and measurement_date == test_date:
             raise ValueError(f"TRAIN sample {sample_id!r} belongs to held-out test_date.")
         version = _required_text(row, "preprocessing_version", sample_id)
         if version != expected_preprocessing_version:
@@ -382,29 +401,41 @@ def _load_sensor_manifest_partition(
 def load_sensor_source_train_batch(
     feature_root: str | Path,
     sensor_feature_manifest_rows: Sequence[Mapping[str, Any]],
-    fold_plan: FoldPlan,
+    fold_plan: FoldPlan | SourceTrainPlan | None = None,
     *,
+    source_plan: FoldPlan | SourceTrainPlan | None = None,
     sensor: str,
     class_order: Sequence[str],
     expected_preprocessing_version: str,
 ) -> SourceTrainBatch:
-    """Load eligible selected-sensor source TRAIN records, including unpaired records."""
-    _validate_plan(fold_plan)
+    """Load eligible selected-sensor source TRAIN records, including unpaired records.
+
+    Pass either the historical ``fold_plan`` positional argument or the named
+    ``source_plan`` keyword (both accept FoldPlan and SourceTrainPlan). Rows for
+    the selected sensor that are absent or marked no_feature_support are skipped;
+    labels come from the validated plan and must still cover all seven classes.
+    """
+    if fold_plan is not None and source_plan is not None:
+        raise ValueError("Pass only one of fold_plan or source_plan.")
+    plan: FoldPlan | SourceTrainPlan | None = fold_plan if fold_plan is not None else source_plan
+    if plan is None:
+        raise ValueError("fold_plan/source_plan is required.")
+    _validate_source_plan(plan)
     sensor = _validate_sensor(sensor)
     classes = tuple(str(value).strip() for value in class_order)
-    if classes != pack_class_order(fold_plan.pack):
+    if classes != pack_class_order(plan.pack):
         raise ValueError("class_order must be the canonical seven-class order for the fold Pack.")
     indexed = _index_sensor_feature_manifest_rows(sensor_feature_manifest_rows)
     features, feature_masks, loaded_ids = _load_sensor_manifest_partition(
         feature_root,
         indexed,
-        sample_ids=fold_plan.train_sample_ids,
-        fold_plan=fold_plan,
+        sample_ids=plan.train_sample_ids,
+        plan=plan,
         sensor=sensor,
         expected_preprocessing_version=expected_preprocessing_version,
         partition="TRAIN",
     )
-    label_by_id = dict(zip(fold_plan.train_sample_ids, fold_plan.train_class_labels))
+    label_by_id = dict(zip(plan.train_sample_ids, plan.train_class_labels))
     class_labels = tuple(label_by_id[sample_id] for sample_id in loaded_ids)
     labels = encode_labels(class_labels, classes)
     validate_label_tensor(

@@ -25,11 +25,20 @@ from src.torch_native.contracts import (
     validate_feature_mask_batch,
     validate_label_tensor,
 )
-from src.torch_native.dataset import SourceTrainBatch, TargetTestBatch, _index_manifest_rows, _required_text, _validate_sensor
+from src.torch_native.dataset import (
+    SourceTrainBatch,
+    TargetTestBatch,
+    _index_manifest_rows,
+    _required_text,
+    _validate_sensor,
+    load_sensor_source_train_batch,
+)
+from src.torch_native.folds import FoldPlan
 from src.torch_native.io import load_sensor_feature_record, validate_feature_manifest_rows
 from src.torch_native.metrics import ClassificationMetrics, compute_classification_metrics
 from src.torch_native.model import predict_classes
 from src.torch_native.normalization import apply_normalizer
+from src.torch_native.source_plan import SourceTrainPlan
 from src.torch_native.training import TrainingConfig, TrainingResult, train_source_model
 
 
@@ -49,10 +58,14 @@ class PairedTransferPlan:
     source_class_labels: tuple[str, ...]
     preprocessing_version: str
     excluded_dates: tuple[str, ...] = ()
+    target_dates: tuple[str, ...] = ()
 
     @property
     def plan_id(self) -> str:
-        return f"{self.pack}_paired_zero_shot_{self.source_sensor}_to_{self.target_sensor}"
+        base = f"{self.pack}_paired_zero_shot_{self.source_sensor}_to_{self.target_sensor}"
+        if self.target_dates:
+            return base + "_target_" + "_".join(self.target_dates)
+        return base
 
     @property
     def class_order(self) -> tuple[str, ...]:
@@ -70,6 +83,8 @@ class PairedTransferInferenceResult:
     sample_ids: tuple[str, ...]
     predicted_class_indices: torch.Tensor
     training_result: TrainingResult
+    source_sample_ids: tuple[str, ...] = ()
+    source_plan_id: str | None = None
 
 
 def _validate_direction(source_sensor: str, target_sensor: str) -> tuple[str, str]:
@@ -88,12 +103,15 @@ def build_paired_transfer_plan(
     target_sensor: str,
     expected_preprocessing_version: str,
     excluded_dates: Sequence[str] = (),
+    target_dates: Sequence[str] = (),
 ) -> PairedTransferPlan:
     """Build a reproducible pair-ID plan without opening feature tensors.
 
     Only rows with both sensor references are accepted by the current paired
-    manifest schema. Date exclusions are explicit and Pack-local. The exact
-    seven canonical Pack-scoped classes must all be represented.
+    manifest schema. Date exclusions and optional target-date restrictions are
+    explicit and Pack-local. The exact seven canonical Pack-scoped classes must
+    all be represented. This plan always comes from feature_manifest.csv; it
+    never includes unpaired sensor-level records.
     """
     if not isinstance(pack, str) or not pack.strip():
         raise ValueError("pack must be a non-empty string.")
@@ -103,25 +121,47 @@ def build_paired_transfer_plan(
         raise ValueError("expected_preprocessing_version must be non-empty.")
     preprocessing_version = expected_preprocessing_version.strip()
 
-    canonical_excluded: list[str] = []
-    for value in excluded_dates:
-        if not isinstance(value, str) or not value.strip():
-            raise ValueError("excluded_dates entries must be non-empty ISO dates.")
-        try:
-            parsed = date.fromisoformat(value.strip())
-        except ValueError as exc:
-            raise ValueError(f"Invalid excluded date {value!r}.") from exc
-        if parsed.isoformat() != value.strip():
-            raise ValueError(f"Excluded date {value!r} must use YYYY-MM-DD.")
-        canonical_excluded.append(parsed.isoformat())
-    excluded = tuple(sorted(set(canonical_excluded)))
+    def _canonical_dates(values: Sequence[str], name: str) -> tuple[str, ...]:
+        canonical: list[str] = []
+        for value in values:
+            if not isinstance(value, str) or not value.strip():
+                raise ValueError(f"{name} entries must be non-empty ISO dates.")
+            try:
+                parsed = date.fromisoformat(value.strip())
+            except ValueError as exc:
+                raise ValueError(f"Invalid {name} entry {value!r}.") from exc
+            if parsed.isoformat() != value.strip():
+                raise ValueError(f"{name} entry {value!r} must use YYYY-MM-DD.")
+            canonical.append(parsed.isoformat())
+        return tuple(sorted(set(canonical)))
+
+    excluded = _canonical_dates(excluded_dates, "excluded_dates")
+    target_date_values = _canonical_dates(target_dates, "target_dates")
+    target_date_set = set(target_date_values)
 
     validated = validate_feature_manifest_rows(feature_manifest_rows)
+    if target_date_values:
+        overlapping_excluded = sorted(set(target_date_values) & set(excluded))
+        if overlapping_excluded:
+            raise ValueError(
+                f"target_dates overlap excluded_dates: {overlapping_excluded}."
+            )
+        available_dates = {
+            row["measurement_date"] for row in validated if row["pack"] == pack
+        }
+        missing_target_dates = sorted(set(target_date_values) - available_dates)
+        if missing_target_dates:
+            raise ValueError(
+                f"target_dates are absent from the paired feature manifest for {pack}: "
+                f"{missing_target_dates}."
+            )
     selected: list[dict[str, str]] = []
     for row in validated:
         if row["pack"] != pack:
             continue
         if row["measurement_date"] in excluded:
+            continue
+        if target_date_set and row["measurement_date"] not in target_date_set:
             continue
         if row["status"] == "no_feature_support":
             continue
@@ -158,6 +198,7 @@ def build_paired_transfer_plan(
         source_class_labels=labels,
         preprocessing_version=preprocessing_version,
         excluded_dates=excluded,
+        target_dates=target_date_values,
     )
 
 
@@ -275,19 +316,63 @@ def run_paired_transfer_inference(
     *,
     config: TrainingConfig = TrainingConfig(),
     device: torch.device | str | None = None,
+    sensor_feature_manifest_rows: Sequence[Mapping[str, Any]] | None = None,
+    source_train_plan: SourceTrainPlan | FoldPlan | None = None,
 ) -> PairedTransferInferenceResult:
     """Fit on source sensor only, then predict synchronized target sensor files.
 
-    The exact same pair IDs appear in source TRAIN and target TEST because each
-    ID denotes two sensor files from one physical measurement. Target tensors
-    are not opened until source fitting finishes. The API accepts no target
-    labels and no opposite-sensor paired features as model inputs.
+    By default the source TRAIN rows and target TEST rows come from the paired
+    feature manifest and share pair IDs (primary paired protocol). When
+    ``sensor_feature_manifest_rows`` and ``source_train_plan`` are both supplied,
+    source TRAIN is loaded from the independent sensor manifest using the source
+    plan (which may include unpaired source records), while target TEST continues
+    to come strictly from the paired feature manifest and paired target plan.
+    Target tensors are always opened only after source fitting finishes. The API
+    accepts no target labels, target TRAIN tensors or opposite-sensor paired
+    features as model inputs.
     """
     if not isinstance(plan, PairedTransferPlan):
         raise TypeError("plan must be a PairedTransferPlan.")
-    source_batch = load_paired_source_train_batch(
-        feature_root, feature_manifest_rows, plan
-    )
+    if (sensor_feature_manifest_rows is None) != (source_train_plan is None):
+        raise ValueError(
+            "sensor_feature_manifest_rows and source_train_plan must be supplied together."
+        )
+    if source_train_plan is not None:
+        if not isinstance(source_train_plan, (SourceTrainPlan, FoldPlan)):
+            raise TypeError("source_train_plan must be a SourceTrainPlan or FoldPlan.")
+        if source_train_plan.pack != plan.pack:
+            raise ValueError(
+                f"Source plan Pack {source_train_plan.pack!r} does not match "
+                f"target plan Pack {plan.pack!r}."
+            )
+        source_batch = load_sensor_source_train_batch(
+            feature_root,
+            sensor_feature_manifest_rows,
+            source_plan=source_train_plan,
+            sensor=plan.source_sensor,
+            class_order=plan.class_order,
+            expected_preprocessing_version=plan.preprocessing_version,
+        )
+        source_label_by_id = dict(
+            zip(source_train_plan.train_sample_ids, source_train_plan.train_class_labels)
+        )
+        for sample_id, target_truth_label in zip(plan.sample_ids, plan.source_class_labels):
+            source_label = source_label_by_id.get(sample_id)
+            if source_label is not None and source_label != target_truth_label:
+                raise ValueError(
+                    f"Source plan and target evaluation plan disagree on label for "
+                    f"{sample_id!r}: {source_label!r} vs {target_truth_label!r}."
+                )
+        source_plan_id = (
+            source_train_plan.plan_id
+            if isinstance(source_train_plan, SourceTrainPlan)
+            else source_train_plan.fold_id
+        )
+    else:
+        source_batch = load_paired_source_train_batch(
+            feature_root, feature_manifest_rows, plan
+        )
+        source_plan_id = plan.plan_id
     training_result = train_source_model(
         source_batch.features,
         source_batch.labels,
@@ -330,7 +415,52 @@ def run_paired_transfer_inference(
         sample_ids=target_batch.sample_ids,
         predicted_class_indices=predictions,
         training_result=training_result,
+        source_sample_ids=source_batch.sample_ids,
+        source_plan_id=source_plan_id,
     )
+
+
+def run_source_only_paired_transfer_inference(
+    feature_root: str | Path,
+    sensor_feature_manifest_rows: Sequence[Mapping[str, Any]],
+    source_train_plan: SourceTrainPlan | FoldPlan,
+    feature_manifest_rows: Sequence[Mapping[str, Any]],
+    plan: PairedTransferPlan,
+    *,
+    config: TrainingConfig = TrainingConfig(),
+    device: torch.device | str | None = None,
+) -> PairedTransferInferenceResult:
+    """Explicit source-only variant: sensor/full-measurement source TRAIN + paired target TEST.
+
+    This is the real source-only training/evaluation workflow entrypoint. Source
+    TRAIN is loaded only from sensor_feature_manifest.csv via the supplied source
+    plan (including eligible unpaired source records and skipping missing or
+    no_feature_support records). Target TEST is loaded only from the paired
+    feature manifest and synchronized target plan after fit. Evaluation is done
+    with evaluate_paired_transfer_result/paired target truth after predictions
+    are fixed.
+    """
+    if not isinstance(source_train_plan, (SourceTrainPlan, FoldPlan)):
+        raise TypeError("source_train_plan must be a SourceTrainPlan or FoldPlan.")
+    if not isinstance(plan, PairedTransferPlan):
+        raise TypeError("plan must be a PairedTransferPlan.")
+    return run_paired_transfer_inference(
+        feature_root,
+        feature_manifest_rows,
+        plan,
+        config=config,
+        device=device,
+        sensor_feature_manifest_rows=sensor_feature_manifest_rows,
+        source_train_plan=source_train_plan,
+    )
+
+
+def evaluate_source_only_paired_transfer_result(
+    plan: PairedTransferPlan,
+    result: PairedTransferInferenceResult,
+) -> ClassificationMetrics:
+    """Evaluate a source-only result against its strict paired target plan."""
+    return evaluate_paired_transfer_result(plan, result)
 
 
 def evaluate_paired_transfer_result(
