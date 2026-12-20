@@ -100,6 +100,8 @@ class TestManifestAirClassProtocol(unittest.TestCase):
             report = (root / "output" / "manifest_report.md").read_text(encoding="utf-8")
             self.assertIn("Air is a supervised seventh class", report)
             self.assertIn("paired cross-sensor", report)
+            self.assertTrue(report.startswith("# Baseline manifest and split plan\n"))
+            self.assertNotIn(r"\n", report)
 
     def test_legacy_config_keeps_air_as_control_only(self) -> None:
         config = {

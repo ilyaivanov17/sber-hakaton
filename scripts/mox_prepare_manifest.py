@@ -305,7 +305,7 @@ def main() -> int:
         "The exp-pair map is still provisional. This manifest defines a reproducible candidate split, not an organizer-approved split. "
         "No model metrics are claimed by this preparation step.",
     ]
-    (out_dir / "manifest_report.md").write_text("\\n".join(lines), encoding="utf-8")
+    (out_dir / "manifest_report.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
     print(f"Manifest rows: {len(manifest)}")
     print(f"Primary supervised samples: {eligible_count}")
     print(f"Date folds: {len(fold_summaries)}")
