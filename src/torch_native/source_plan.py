@@ -162,6 +162,10 @@ def _source_eligibility(
     raw_flag = str(row.get("primary_cv_eligible", "")).strip().lower()
     reason = str(row.get("excluded_reason", "")).strip()
 
+    if "primary_cv_eligible" in row and not raw_flag:
+        raise SourcePlanError(
+            f"{context}: primary_cv_eligible is present but empty; source eligibility is ambiguous."
+        )
     if raw_flag not in {"", "true", "false"}:
         raise SourcePlanError(
             f"{context}: primary_cv_eligible must be true/false when supplied, got {raw_flag!r}."

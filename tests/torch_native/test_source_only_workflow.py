@@ -461,6 +461,24 @@ class TestSourceOnlyTrainingWorkflow(unittest.TestCase):
         self.assertEqual(int(metrics.confusion_matrix.sum().item()), len(target_plan.sample_ids))
         self.assertTrue(bool(torch.isfinite(metrics.balanced_accuracy).item()))
 
+    def test_source_plan_fails_closed_on_ambiguous_exclusion_metadata(self) -> None:
+        unknown_reason_rows = [dict(row) for row in self.measurement_rows]
+        unknown_reason_rows[0]["primary_cv_eligible"] = "false"
+        unknown_reason_rows[0]["excluded_reason"] = "unreviewed_exclusion_reason"
+        with self.assertRaisesRegex(SourcePlanError, "unsupported primary-CV exclusion"):
+            build_source_train_plan_from_measurements(
+                unknown_reason_rows,
+                pack=PACK,
+            )
+
+        empty_flag_rows = [dict(row) for row in self.measurement_rows]
+        empty_flag_rows[0]["primary_cv_eligible"] = ""
+        with self.assertRaisesRegex(SourcePlanError, "primary_cv_eligible is present but empty"):
+            build_source_train_plan_from_measurements(
+                empty_flag_rows,
+                pack=PACK,
+            )
+
     def test_real_measurement_manifest_builds_seven_class_source_plans(self) -> None:
         if not MEASUREMENT_MANIFEST_PATH.is_file():
             self.skipTest("Tracked baseline measurement manifest is unavailable.")
