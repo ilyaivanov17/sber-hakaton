@@ -99,12 +99,12 @@
 - Full cache, model training/inference и BA новой реализации не запускались/не измерялись. Не делать выводов о качестве новой модели.
 - EXP-012 и EXP-013 — завершённые исторические шести-классовые исследования. EXP-012 mean BA: A→B 0.2124, B→A 0.2100; controls A→A 0.3326, B→B 0.3637. EXP-013 mean BA: A→B 0.2110, B→A 0.2078; controls A→A 0.3290, B→B 0.3594; top-2 не улучшил transfer. Старые EXP и их результаты не менять.
 - Конкурсный target — 7 Pack-scoped classes: air + Analyte_1…Analyte_6. Main path — strict zero-shot; source-only fit, target features после fit, target labels только в evaluator; A→B и B→A раздельно.
-- Открытые решения: compensation direction/phase mapping; interpolation domain; sampling frequency/resampling; production Timestamp-gap cutoff; exact experiment-pair and sensor A/B map; four-experiment/final BA aggregation; repeated phases/multiple Cycle semantics.
+- Открытые решения: mapping UserLabel phases purge/analyte/air на физические p1/p2/p3; sampling resampling/time-base и production Timestamp-gap cutoff; exact experiment-pair/sensor A/B map; four-experiment/final BA aggregation; repeated phases/multiple Cycle semantics; remaining filter/interpolation implementation details. Compensation baseline sign (air−p2) и interpolation domain/order (cubic R→G=1/R) уже определены документами.
 - Q10 environmental-input permission закрыт положительным ответом; Q13 базовая семантика air ранее разъяснена пользователем (фон без целевого аналита — air, смесь с целевым аналитом — его класс; дата и письменный источник не зафиксированы); Q15 target adaptation — необязательный отдельный вопрос.
 - Не менять src/, tests/, configs/, старые EXP и экспериментальные данные. Не запускать cache/training/preprocessing в рамках новой задачи по актуализации документации. Не добавлять файлы пользователя из untracked списка.
 
 СЛЕДУЮЩИЙ ПРИОРИТЕТ:
-1. Получить ответы на шесть вопросов из [ORGANIZER_FOLLOWUP_QUESTIONS_2026-12-19.md](ORGANIZER_FOLLOWUP_QUESTIONS_2026-12-19.md); письмо пока только draft и не отправлено.
+1. Получить ответы на четыре актуальных вопроса из [ORGANIZER_FOLLOWUP_QUESTIONS_2026-12-19.md](ORGANIZER_FOLLOWUP_QUESTIONS_2026-12-19.md); письмо пока только draft и не отправлено.
 2. После ответов занести каждое решение/неопределённость в [PT004_PREPROCESSING_DECISION_REGISTER.md](PT004_PREPROCESSING_DECISION_REGISTER.md).
 3. Затем создать новую versioned preprocessing config, не перезаписывая текущий provisional file до фиксации решений.
 4. Провести ограниченный real-data smoke и проверить diagnostics/eligibility/reproducibility.
@@ -142,7 +142,7 @@
 12/12 outer folds, 48 metric rows, 80 inner tuning records, 0 fold errors. Mean BA: A→B 0.2110, B→A 0.2078, A→A 0.3290, B→B 0.3594. Не улучшил EXP-012. Все final outer selectors выбрали R1/R2 на cooling и heating. Pack_2 и Pack_4 содержат tuning fallbacks; детали записаны в experiments/exp013_pytorch_source_top2.md.
 
 ### Главные нерешённые вопросы
-- Разрешить знак/порядок compensation и выполнить parity audit для нового PyTorch preprocessing; оригинальный notebook организаторы не предоставят.
+- Следовать baseline compensation air−p2 и resistance-first interpolation; выполнить parity/implementation review остальных preprocessing details. Оригинальный notebook и transform code организаторы предоставлять не планируют.
 - Получить явное подтверждение конкретной exp-pair map (exp150/151, exp161/165, exp167/168, exp171/172); организаторы подтвердили synchronized test principle, но не конкретную карту.
 - Уточнить точное определение четырёх экспериментов и формулу агрегации Balanced Accuracy; до этого публиковать Pack × direction отдельно.
 - Уточнить label convention для воздуха с фоновыми примесями, если это влияет на ground truth.

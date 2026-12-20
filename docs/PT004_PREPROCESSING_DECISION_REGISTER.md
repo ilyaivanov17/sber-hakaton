@@ -1,6 +1,6 @@
 # PT-004 — реестр решений по preprocessing
 
-## Актуальный статус решений и блокировок (20.12.2026; branch HEAD 3b6c7e09ff9c395f2bf0375122848cb833ee1a79)
+## Актуальный статус решений и блокировок (20.12.2026; runtime/code HEAD 539accb56fc8f307be5d3ec599839358eafa6099; documentation refresh based on branch HEAD 3b6c7e09ff9c395f2bf0375122848cb833ee1a79)
 
 **PT-004H source-only workflow integration:** DONE. Пользователь сообщил py_compile success, focused source-only workflow **6/6 OK** и полный tests/torch_native **272/272 OK** на code HEAD 539accb56fc8f307be5d3ec599839358eafa6099. Это пользовательские Windows CMD результаты, не независимое исполнение ассистентом.
 
@@ -531,12 +531,12 @@ Pair losses are Pack-dependent: 1.5× loses all 793 Pack_1 pairs and all 643 Pac
 
 ## Актуальные открытые вопросы и следующий шаг (20.12.2026)
 
-Шесть organizer questions остаются без ответа и перечислены с draft письмом в [ORGANIZER_FOLLOWUP_QUESTIONS_2026-12-19.md](ORGANIZER_FOLLOWUP_QUESTIONS_2026-12-19.md): Q17 cadence/gaps; Q14 compensation sign/phase roles; новый interpolation-domain вопрос; Q12 concrete pair/sensor map; Q11 four-experiment Balanced Accuracy aggregation; Q16 repeated phases/multi-Cycle.
+Четыре актуальных organizer questions остаются без ответа и перечислены с draft письмом в [ORGANIZER_FOLLOWUP_QUESTIONS_2026-12-19.md](ORGANIZER_FOLLOWUP_QUESTIONS_2026-12-19.md): exact A/B experiment-pair mapping and measurement pairing; BA aggregation across four experiments and both directions; resampling/time-base and production Timestamp-gap semantics with baseline fs=40 Hz; mapping UserLabel phases `purge/analyte/air` to physical p1/p2/p3 plus repeated/multi-Cycle policy.
 
-Открытыми остаются compensation direction, interpolation domain, sampling frequency/resampling, production Timestamp-gap cutoff, concrete A/B experiment mapping, final scoring aggregation и repeated phase/Cycle semantics. Timestamp-gap settings 1 000 ms (Pack_1–3) / 500 ms (Pack_4) в provisional config — **PROVISIONAL / diagnostic-only**, не official cutoff.
+**Не являются открытыми вопросами:** compensation sign (baseline air−p2) и interpolation domain/order (cubic R(T), then G=1/R). Эти решения явно заданы исходными документами. Полная numerical parity с отсутствующим organizer transform code не доказана. Остаются provisional/unknown: resampling and production gap cutoff, physical phase mapping, filter implementation/edge/short-series, monotonicity, CSV repair, missing/invalid resistance handling, channel validity, spline boundary details and model-side policy. Timestamp-gap settings 1 000 ms (Pack_1–3) / 500 ms (Pack_4) в provisional config — **PROVISIONAL / diagnostic-only**, не official cutoff.
 
-configs/pt004_provisional_pipeline.json содержит provisional choices и не изменяется до ответов организаторов и фиксации решений в этом register. Q10 permission for BME/environmental inputs is resolved; Q13 air semantics is answered per prior user-reported clarification without an attributed date/source; Q15 target adaptation remains optional and does not block strict zero-shot.
+`configs/pt004_provisional_pipeline.json` уже содержит baseline-aligned compensation/interpolation choices; не менять его ради дублирования этих значений. Q10 permission for BME/environmental inputs is resolved; Q13 air semantics is answered per prior user-reported clarification without an attributed date/source; Q15 target adaptation remains optional and does not block strict zero-shot.
 
-**Current next gate:** receive the six organizer answers, record each response and remaining ambiguity here, create a new versioned preprocessing config and perform bounded real-data smoke. Full cache/training remain blocked. Read-only BME/environmental audit remains a separate later task, not the current priority.
+**Current next gate:** получить ответы на четыре актуальных вопроса, внести подтверждения/неопределённости в этот register, определить необходимость реальной новой config version и выполнить bounded real-data smoke после закрытия нужных policies. Full cache/training remain blocked. Read-only BME/environmental audit remains a separate later task, not the current priority.
 
 Legacy [src/preprocessing.py](../src/preprocessing.py), EXP-001–013, old NPZ/cache and historical experiment reports are not modified by this decision register.
