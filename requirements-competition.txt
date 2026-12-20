@@ -1,9 +1,13 @@
 # Final 7-class competition pipeline (PyTorch-only training/inference).
-# Verified on Windows 11 in clean venvs (P5, 20.12.2026):
-#   Python 3.12.1, torch 2.16.0+cpu, numpy 2.5.5 (CPU-only, no CUDA)
-#   Python 3.10.20, torch 2.14.1+cpu, numpy 2.2.6 (CPU-only, no CUDA)
-# P4 reference environment (CPU execution): Python 3.12.1, torch 2.16.0+cu135, numpy 2.5.5.
-# Target execution environment: Linux, Python >= 3.10; Linux was NOT tested.
-# The pipeline needs no internet at inference time; deps are PyTorch + NumPy only.
+# Official constraints: Windows 10-11 or Ubuntu 22.04+; Python >=3.11; x64; RAM <=32 GB.
+# Competitive training and evaluation must run locally; external services/cloud compute are prohibited.
+# Compliant clean-venv verification (Windows 11 x64): Python 3.12.1, torch 2.16.0+cpu, numpy 2.5.5.
+# Python 3.10.20 / torch 2.14.1+cpu / numpy 2.2.6 was an additional diagnostic run only;
+# Python 3.10 is below the official minimum and is NOT a compliant competition environment.
+# P4 reference environment: Python 3.12.1, torch 2.16.0+cu135, numpy 2.5.5 (CPU execution).
+# Linux/Ubuntu runtime has NOT been tested; Windows is an explicitly permitted platform.
+# Exact run settings and library versions are recorded in run_config.json / P5 verification report.
+# These minimum requirements are not a fully pinned lock file; pin exact versions for final handoff.
+# The pipeline uses PyTorch + NumPy + Python standard library; inference does not need internet.
 torch>=2.2
 numpy>=1.24

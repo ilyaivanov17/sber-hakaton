@@ -12,13 +12,13 @@
 Кодовый baseline: 333829e; P4/P5 reports publication: 5115a4c; документация дополнительно синхронизирована после публикации. PR #1 в main открыт как Draft; main не изменялась.
 
 - P4: full seven-class cache, 48 source-CV runs и 32 strict zero-shot transfer runs, 0 errors; агрегированные отчёты, confusion matrices и Pack_4 diagnosis опубликованы.
-- P5: Windows 11 clean CPU-only venvs Python 3.12.1 и 3.10.20; full P4/P5 evaluation воспроизведён полностью, включая prediction/summary SHA-256.
+- P5: compliant Windows 11 x64 / Python 3.12.1 clean CPU-only venv; Python 3.10.20 — дополнительный диагностический прогон ниже конкурсного минимума. Full P4/P5 evaluation воспроизведён полностью, включая prediction/summary SHA-256.
 - Pack_4 no-support подтверждён пустым общим температурным окном purge/analyte/air; preprocessing остаётся без изменений.
 - MLP — provisional source-CV candidate (mean BA 0.4318 vs CNN 0.4023); cross-sensor target BA остаётся слабым (primary diagnostic mean около 0.2581); окончательный победитель не объявлен.
 - Raw CSV, local feature caches, venv, checkpoints и sample-level predictions намеренно не коммитятся.
 - Подтверждённые пары Pack: Pack_1 exp150↔exp151, Pack_2 exp161↔exp165, Pack_3 exp167↔exp168, Pack_4 exp171↔exp172. Физическое соответствие experiment→sensor A/B остаётся открытым.
 - Q11/Q15 (score aggregation и held-out/deferred/hidden protocol) без ответа; Q12 задаёт предпочтение strict zero-shot, но не полную formal adaptation policy; Q13 разъясняет историческое значение Cycle=1; Q16 разрешает сдачу без ready weights при полном retraining; Официальное Положение (PDF в корне репозитория) требует Windows 10–11 или Ubuntu 22.04+, Python >=3.11, x64, RAM до 32 GB; local-only training/evaluation, no external services, reproducible retraining with seeds/configs/library versions. Эти требования supersede более ранний Q17 (Ubuntu 24/26, Python >=3.10).
-- Локальная работа пользователя ведётся только в Windows. Ubuntu runtime не проверялся; локальные проверки выполняются только в Windows по решению пользователя.
+- Локальная работа пользователя ведётся только в Windows. Windows 11 + Python 3.12.1 + x64 подтверждены; Python 3.10.20 не является compliant. Объём RAM/peak memory полного обучения не записан и требует отдельного измерения; Ubuntu runtime не проверялся, но Windows официально разрешён.
 
 ## Исторический инженерный checkpoint PT-004 от 20.12.2026
 

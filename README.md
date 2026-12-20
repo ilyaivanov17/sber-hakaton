@@ -11,12 +11,12 @@
 **PR #1:** открыт как Draft из exp011-model-development в main; main пока не обновлялась.
 
 - **P4 завершён:** полный 7-class source-domain CV (48 runs) и strict zero-shot transfer evaluation (32 runs), 0 errors. Агрегированные отчёты, метрики, confusion matrices и Pack_4 diagnosis опубликованы в Git.
-- **P5 завершён:** чистые Windows CPU-only venv проверены на Python 3.12.1 и 3.10.20; полный тестовый suite прошёл; clean evaluation и P4 совпали по метрикам и SHA-256 prediction/summary outputs.
+- **P5 завершён:** соответствующая официальному минимуму среда Windows 11 x64 + Python 3.12.1 (torch 2.16.0+cpu, NumPy 2.5.5) проверена в clean venv; отдельная дополнительная диагностика также выполнена на Python 3.10.20, но эта версия ниже конкурсного минимума и не считается compliant. Clean evaluation и P4 совпали по метрикам и SHA-256 prediction/summary outputs.
 - **Pack_4:** пять проверенных no-support records теряют общий температурный support на пересечении трёх фаз. Это подтверждённая особенность данных при no-extrapolation policy; preprocessing не ослаблялся.
 - **Модель:** MLP — provisional default по source CV (mean BA 0.4318 против CNN 0.4023), но target transfer остаётся слабым (primary target mean BA около 0.2581); финальный победитель не объявлен.
 - **Локально не коммитятся:** raw CSV/датасеты, feature caches, virtual environments, checkpoints и sample-level prediction CSV. В Git опубликованы code, tests, configs и агрегированные отчёты.
 - **P6 продолжается:** ждём письменные уточнения по BA aggregation, A/B physical mapping и held-out/deferred protocol; timebase/gap и physical phase mapping также остаются инженерными вопросами.
-- **Среда:** локальная разработка и проверки выполняются только в Windows. Официальное Положение: Windows 10–11 или Ubuntu 22.04+, Python >=3.11, x64, RAM до 32 GB; обучение и проверка локальные, внешние сервисы запрещены. Фактические проверки проекта пока выполнены только в Windows 11; Ubuntu не тестировалась.
+- **Среда:** локальная разработка и проверки выполняются только в Windows. Официальное Положение: Windows 10–11 или Ubuntu 22.04+, Python >=3.11, x64, RAM до 32 GB; обучение и проверка локальные, внешние сервисы запрещены. Windows 11, Python 3.12.1 и x64 (AMD64) подтверждены артефактами P5. Объём RAM/пиковая память полного запуска в отчётах не зафиксированы — соответствие лимиту 32 GB ещё не доказано. Ubuntu не тестировалась, но это не блокирует выбор разрешённой Windows-среды.
 
 ## Точка входа для нового чата или разработчика
 
@@ -66,11 +66,9 @@ EXP-012 и EXP-013 остаются историческими шестикла�
 
 Ветка `exp011-model-development` содержит PT-006: новый 7-class contract, checkpoint schema v2, отдельную competition config, manifest generator с настраиваемой семантикой air и synthetic paired zero-shot runner. Последние результаты локальной проверки PT-006 и grouped normalization нужно сверять с локальным worktree и handoff: часть результатов от 19.12.2026 сообщена пользователем, но на момент этой GitHub revision ещё не была подтверждена как опубликованная в удалённой ветке. Не считать отсутствие локальных изменений в GitHub доказательством, что задача не выполнена.
 
-Текущий инженерный этап по главному mission — P1: интеграция grouped timestamp normalization с фазовой сегментацией. Пользователь сообщил PASS full-data grouped validation 6 021/6 021 файлов 19.12.2026; повторный аудит не запускать без конкретной причины. Далее — P2 end-to-end feature pipeline, P3 семиклассовая выборка, P4 семиклассовая PyTorch оценка, P5 финальный inference и P6 комплект сдачи. Подробности — в COMPETITION_MISSION.md.
+P1/P2 grouped preprocessing and phase segmentation, P3 seven-class manifests, P4 full 7-class evaluation and P5 Windows clean-venv reproducibility are complete and published. **Текущий этап — P6:** закрыть scoring/held-out protocol, документировать физическое соответствие experiment→sensor A/B, подтвердить лимит RAM и подготовить воспроизводимый локальный submission package. До письменного уточнения BA₁/BA₂ и deferred/hidden test protocol не рассчитывать официальный aggregate score. Primary остаётся strict zero-shot; target adaptation не использовать. Preprocessing сохраняется как versioned provisional reconstruction без заявления numerical parity с закрытым organizer transform code.
 
-Следующий этап после локальной проверки PT-006 — самостоятельная PyTorch-реконструкция preprocessing по письменному описанию. Организаторы сообщили, что example_run.ipynb/transform code не предоставляют. До устранения противоречия знака/порядка compensation parity не заявлять и новую конкурсную оценку не запускать.
-
-Не менять `src/preprocessing.py`, старый feature cache и EXP-001–013; не использовать target TRAIN/labels/adaptation при fit; не объединять BA по четырём экспериментам до уточнения их определения и формулы агрегации. Сохранять PyTorch как основной train/inference path.
+Не переписывать исторические EXP-001–013; не менять raw data/cache без отдельного основания; не использовать target TRAIN/labels/adaptation при fit. Сохранять PyTorch как основной train/inference path. Подробности и единственный следующий шаг — в `docs/WORK_PLAN_PYTORCH_ONLY.md` и `docs/COMPETITION_MISSION.md`.
 
 Подробные рабочие правила для нового чата: [AGENTS.md](AGENTS.md), [PROJECT_CONTEXT.md](docs/PROJECT_CONTEXT.md), [PROJECT_STATUS.md](docs/PROJECT_STATUS.md), [CHATGPT_HANDOFF.md](docs/CHATGPT_HANDOFF.md).
 
@@ -98,7 +96,7 @@ py -m unittest discover -s tests -v
 
 ## 7-class competition pipeline (20.12.2026)
 
-Актуальный воспроизводимый путь для 7 классов и strict zero-shot transfer A→B / B→A. Требуется Python >= 3.11 по официальному Положению; финальный pipeline использует только PyTorch, NumPy и стандартную библиотеку, без CUDA-зависимости (CPU-only запуск проверен). Проверено на Windows 11 в чистых venv: Python 3.12.1 + torch 2.16.0+cpu + numpy 2.5.5 и Python 3.10.20 + torch 2.14.1+cpu + numpy 2.2.6; P4 reference env: Python 3.12.1 + torch 2.16.0+cu135 + numpy 2.5.5. Linux фактически не тестировался.
+Актуальный воспроизводимый путь для 7 классов и strict zero-shot transfer A→B / B→A. Требуется Python >= 3.11 по официальному Положению; финальный pipeline использует только PyTorch, NumPy и стандартную библиотеку, без CUDA-зависимости (CPU-only запуск проверен). Соответствующая требованиям clean-venv проверка: Windows 11 x64, Python 3.12.1 + torch 2.16.0+cpu + NumPy 2.5.5; P4 reference env: Python 3.12.1 + torch 2.16.0+cu135 + NumPy 2.5.5 (CPU execution). Python 3.10.20 + torch 2.14.1+cpu + NumPy 2.2.6 прошёл дополнительную диагностику, но ниже официального минимума и не является конкурсной средой. Ubuntu/Linux не тестировались.
 
 Установка минимальных зависимостей:
 
@@ -142,14 +140,14 @@ py scripts\run_7class_transfer_eval.py --cache-root "data\processed\pt004_7class
 | Pack_4 | 0.1877 | 0.1805 | 0.2250 | 0.1751 |
 
 - **Выбор модели:** MLP выбран predeclared кандидатом по source-domain CV; CNN сравнение и все per-class recall/confusion matrices — в `report.md`. CNN дал более высокий BA в Pack_1 A→B (0.378) и Pack_4 A→B (0.234), но был менее стабилен (Pack_3 A→B source-only 0.145 при том же source-only протоколе) и ниже по source CV. MLP primary_paired — основной строгий результат; source-only MLP — отдельно маркированный вариант с небольшим улучшением Pack_3/Pack_4 A→B и без изменения Pack_1–2. Официальная агрегация по четырём Pack не выполнялась.
-one fixed seed. Агрегированные P4/P5 артефакты опубликованы; локальные cache и sample-level prediction CSV не коммитятся.
+Для опубликованной оценки использован фиксированный seed 42; seed, версии Python/PyTorch/NumPy, platform, device и гиперпараметры сохранены в `run_config.json` и run metadata. Агрегированные P4/P5 артефакты опубликованы; локальные cache и sample-level prediction CSV не коммитятся.
 - **Проверки:** `py_compile` изменённых source/script/test файлов — exit 0; полный `tests\torch_native` — **276/276 OK (47.451 s)**; evaluation 80 runs (48 CV + 32 transfer) — 0 errors.
 
 ### Windows clean-venv проверка и Linux-статус (P5, 20.12.2026)
 
 Официальное Положение хакатона (PDF в корне репозитория) задаёт Windows 10–11 или Ubuntu 22.04+, Python >=3.11, x64, RAM до 32 GB; обучение/проверка локальные, внешние сервисы запрещены. Это требование имеет приоритет над более ранним ответом Q17 (Ubuntu 24/26, Python >=3.10). Все фактические локальные проверки проекта выполнены в Windows; Linux runtime не проверялся.
 
-- Windows 11 10.0.22631, 20 logical CPUs; все P5-проверки — CPU, GPU не использовался. Чистые venv вне репозитория: Python 3.12.1 + torch 2.16.0+cpu + numpy 2.5.5 (cuda_available=False) и Python 3.10.20 + torch 2.14.1+cpu + numpy 2.2.6 (cuda_available=False).
+- Windows 11 10.0.22631, 20 logical CPUs; все P5-проверки — CPU, GPU не использовался. Соответствующая конкурсному минимуму clean venv: Python 3.12.1 + torch 2.16.0+cpu + NumPy 2.5.5 (cuda_available=False). Дополнительный диагностический venv: Python 3.10.20 + torch 2.14.1+cpu + NumPy 2.2.6 (cuda_available=False); Python 3.10 не соответствует минимальному требованию. x64 подтверждается `64 bit (AMD64)` в run_config. RAM/peak working set полного train/evaluation run не зафиксированы.
 - Tests: clean 3.12 CPU — 276 discovered, 266 executed (10 CUDA-only skipped), 21.279 s, OK; clean 3.10 CPU — 276 total, 10 skipped, 19.087 s, OK; P4 reference env — 276/276, 47.451 s. Ошибок 0; пропущены только `@skipUnless(torch.cuda.is_available())` тесты.
 - Clean full evaluation из `%TEMP%` с абсолютными путями: 48 CV + 32 transfer runs, 0 errors; все метрики/confusion matrices/prediction outputs совпали с P4 (SHA-256 идентичны). Pack_4 diagnosis: 12 записей, 0 различий с P4. Fresh cache smoke из raw: fingerprint `41179fae…`, gap cutoffs 1000/500. Подробности — `reports\p5_windows_clean_venv_verification_20261220.json` и `reports\p5_eval_clean_venv_20261220\`.
 - **Linux фактически не тестировался.** Статический аудит: pathlib/PurePosixPath, explicit UTF-8, нет OS-specific вызовов и абсолютных путей, CUDA не требуется. Непроверенные риски: Linux runtime/wheels, default pip torch может установить CUDA-wheel, Windows-oriented команды README, case sensitivity, UTF-8 BOM/CRLF; Python 3.10 проверен только на Windows, но не соответствует минимальному конкурсному требованию Python >=3.11. Подробный P5/P6 отчёт — в [PROJECT_STATUS.md](docs/PROJECT_STATUS.md).

@@ -7,12 +7,12 @@
 **PR #1:** открыт как Draft из exp011-model-development в main; main пока не обновлялась.
 
 - **P4 завершён:** полный 7-class source-domain CV (48 runs) и strict zero-shot transfer evaluation (32 runs), 0 errors. Агрегированные отчёты, метрики, confusion matrices и Pack_4 diagnosis опубликованы в Git.
-- **P5 завершён:** чистые Windows CPU-only venv проверены на Python 3.12.1 и 3.10.20; полный тестовый suite прошёл; clean evaluation и P4 совпали по метрикам и SHA-256 prediction/summary outputs.
+- **P5 завершён:** compliant clean venv Windows 11 x64 + Python 3.12.1 (torch 2.16.0+cpu, NumPy 2.5.5) прошёл проверки; Python 3.10.20 — только дополнительная диагностика ниже официального минимума. Clean evaluation и P4 совпали по метрикам и SHA-256 prediction/summary outputs.
 - **Pack_4:** пять проверенных no-support records теряют общий температурный support на пересечении трёх фаз. Это подтверждённая особенность данных при no-extrapolation policy; preprocessing не ослаблялся.
 - **Модель:** MLP — provisional default по source CV (mean BA 0.4318 против CNN 0.4023), но target transfer остаётся слабым (primary target mean BA около 0.2581); финальный победитель не объявлен.
 - **Локально не коммитятся:** raw CSV/датасеты, feature caches, virtual environments, checkpoints и sample-level prediction CSV. В Git опубликованы code, tests, configs и агрегированные отчёты.
 - **P6 продолжается:** ждём письменные уточнения по BA aggregation, A/B physical mapping и held-out/deferred protocol; timebase/gap и physical phase mapping также остаются инженерными вопросами.
-- **Среда:** локальная разработка и проверки выполняются только в Windows. Официальное Положение: Windows 10–11 или Ubuntu 22.04+, Python >=3.11, x64, RAM до 32 GB; local-only training/evaluation, external services prohibited. Ubuntu runtime не проверялся.
+- **Среда:** P5 зафиксировал Windows 11 x64 и Python 3.12.1 — обе характеристики соответствуют допустимой среде и минимуму Python. Обучение/проверка выполняются локально, внешние сервисы запрещены. Установленный объём RAM и peak memory полного обучения/evaluation не записаны, поэтому лимит 32 GB ещё требует явной проверки. Ubuntu runtime не проверялся; Linux не обязателен, так как Windows разрешён.
 
 ## Исторические инженерные checkpoints — 20.12.2026
 

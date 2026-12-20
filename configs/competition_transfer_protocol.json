@@ -74,7 +74,11 @@
     "unresolved_implementation_and_mapping": {
       "numeric_parity_with_private_transform_code": false,
       "phase_mapping_status": "pending_organizer_clarification",
-      "observed_userlabel_order": ["purge", "analyte", "air"],
+      "observed_userlabel_order": [
+        "purge",
+        "analyte",
+        "air"
+      ],
       "physical_phase_mapping": null,
       "sampling_timebase_and_resampling": "pending_organizer_clarification",
       "production_timestamp_gap_policy": "pending_organizer_clarification",
@@ -83,6 +87,17 @@
   },
   "inference_environment": {
     "must_run_locally_without_internet": true,
-    "external_training_compute_allowed": true
+    "external_training_compute_allowed": false,
+    "training_must_run_locally": true,
+    "evaluation_must_run_locally": true,
+    "external_services_allowed_during_training_or_evaluation": false,
+    "official_os": [
+      "Windows 10-11",
+      "Ubuntu 22.04+"
+    ],
+    "minimum_python": "3.11",
+    "architecture": "x64",
+    "maximum_ram_gb": 32,
+    "note": "These execution constraints follow the official hackathon Regulation. Training and evaluation must run locally; no external services/cloud compute. Windows 11 + Python 3.12.1 x64 was tested; the RAM ceiling is not yet measured in the project logs. Python 3.10 tests are diagnostic only and below the official minimum."
   }
 }
