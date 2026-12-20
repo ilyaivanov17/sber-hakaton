@@ -57,6 +57,7 @@ from src.torch_native.preprocessing.segmentation import (
     select_sweep,
 )
 from src.torch_native.preprocessing.pipeline import (
+    NO_FEATURE_SUPPORT,
     FeatureBuildResult,
     FeatureBuildStatus,
     FeaturePipelineConfig,
@@ -97,6 +98,7 @@ __all__ = [
     "FeaturePipelineConfig",
     "FeaturePipelineConfigError",
     "FeatureCacheBuildError",
+    "NO_FEATURE_SUPPORT",
     "build_feature_cache",
     "build_feature_sample",
     "build_feature_sample_from_csv",

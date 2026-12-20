@@ -14,7 +14,11 @@ from typing import Any
 
 import torch
 
-from src.torch_native.contracts import validate_feature_mask, validate_feature_sample
+from src.torch_native.contracts import (
+    NoFeatureSupportError,
+    validate_feature_mask,
+    validate_feature_sample,
+)
 
 
 CACHE_SCHEMA_VERSION = 1
@@ -44,7 +48,7 @@ MANIFEST_FIELDS = (
     "preprocessing_version",
     "status",
 )
-VALID_MANIFEST_STATUSES = {"ok", "cached"}
+VALID_MANIFEST_STATUSES = {"ok", "cached", "no_feature_support"}
 PAYLOAD_FIELDS = {
     "schema_version",
     "sample_id",
@@ -596,20 +600,56 @@ def load_sensor_by_reference(
     )
 
 
+def _loading_manifest_fields(
+    manifest_row: Mapping[str, Any],
+    sensor: str,
+) -> dict[str, str]:
+    """Read only sensor-loading metadata; never inspect class_label or the opposite path."""
+    if not isinstance(manifest_row, Mapping):
+        raise TypeError("manifest_row must be a mapping.")
+    fields: dict[str, str] = {}
+    for field in ("sample_id", "status", "preprocessing_version"):
+        try:
+            value = manifest_row[field]
+        except KeyError as exc:
+            raise ValueError(
+                f"Manifest row for sensor loading is missing {field!r}."
+            ) from exc
+        fields[field] = _require_non_empty_string(value, field)
+    fields["status"] = fields["status"].lower()
+    if fields["status"] not in VALID_MANIFEST_STATUSES:
+        raise ValueError(
+            f"Invalid feature status {fields['status']!r} for {fields['sample_id']!r}."
+        )
+    path_field = f"feature_file_{sensor}"
+    try:
+        relative_path = manifest_row[path_field]
+    except KeyError as exc:
+        raise ValueError(
+            f"Manifest row {fields['sample_id']!r} is missing {path_field!r}."
+        ) from exc
+    fields["feature_file"] = _require_non_empty_string(relative_path, path_field)
+    return fields
+
+
 def load_sensor_from_manifest(
     feature_root: str | Path,
     manifest_row: Mapping[str, Any],
     sensor: str,
 ) -> torch.Tensor:
-    """Load only the selected sensor file; the opposite sensor path is not opened or stat'ed."""
+    """Load only the selected sensor file; labels and the opposite sensor are untouched."""
     sensor = _validate_sensor(sensor)
-    validated_row = validate_feature_manifest_rows([manifest_row])[0]
+    fields = _loading_manifest_fields(manifest_row, sensor)
+    if fields["status"] == "no_feature_support":
+        raise NoFeatureSupportError(
+            f"Manifest row {fields['sample_id']!r} is marked no_feature_support."
+        )
     return load_sensor_by_reference(
         feature_root,
-        expected_sample_id=validated_row["sample_id"],
-        relative_path=validated_row[f"feature_file_{sensor}"],
+        expected_sample_id=fields["sample_id"],
+        relative_path=fields["feature_file"],
         expected_sensor=sensor,
-        expected_preprocessing_version=validated_row["preprocessing_version"],
+        expected_preprocessing_version=fields["preprocessing_version"],
     )
 
 
@@ -617,18 +657,29 @@ def load_sensor_feature_record(
     feature_root: str | Path,
     manifest_row: Mapping[str, Any],
     sensor: str,
+    *,
+    require_feature_support: bool = True,
 ) -> tuple[torch.Tensor, torch.Tensor]:
-    """Load only one sensor's (X, M_feature) pair; the opposite sensor is untouched."""
+    """Load only one sensor's (X, M_feature) pair; labels/opposite sensor untouched.
+
+    By default the row must not be marked no_feature_support and the loaded mask
+    must contain at least one true position. Set require_feature_support=False
+    only for explicit audit/inspection code.
+    """
     sensor = _validate_sensor(sensor)
-    validated_row = validate_feature_manifest_rows([manifest_row])[0]
+    fields = _loading_manifest_fields(manifest_row, sensor)
+    if require_feature_support and fields["status"] == "no_feature_support":
+        raise NoFeatureSupportError(
+            f"Manifest row {fields['sample_id']!r} is marked no_feature_support."
+        )
     features = load_sensor_by_reference(
         feature_root,
-        expected_sample_id=validated_row["sample_id"],
-        relative_path=validated_row[f"feature_file_{sensor}"],
+        expected_sample_id=fields["sample_id"],
+        relative_path=fields["feature_file"],
         expected_sensor=sensor,
-        expected_preprocessing_version=validated_row["preprocessing_version"],
+        expected_preprocessing_version=fields["preprocessing_version"],
     )
-    mask_relative = feature_mask_relative_path(validated_row["sample_id"], sensor)
+    mask_relative = feature_mask_relative_path(fields["sample_id"], sensor)
     mask_path = _resolve_under_root(
         Path(feature_root),
         mask_relative,
@@ -636,9 +687,17 @@ def load_sensor_feature_record(
     )
     feature_mask = load_feature_mask(
         mask_path,
-        expected_sample_id=validated_row["sample_id"],
+        expected_sample_id=fields["sample_id"],
         expected_sensor=sensor,
-        expected_preprocessing_version=validated_row["preprocessing_version"],
+        expected_preprocessing_version=fields["preprocessing_version"],
         features=features,
     )
+    if require_feature_support:
+        validate_feature_mask(
+            feature_mask,
+            features=features,
+            sample_id=fields["sample_id"],
+            sensor=sensor,
+            require_support=True,
+        )
     return features, feature_mask

@@ -102,15 +102,30 @@ def _csv_text(
 
 
 class TestFeaturePipelineConfig(unittest.TestCase):
-    def test_repo_config_loads_with_fingerprint_and_explicit_gap(self) -> None:
+    def test_repo_config_loads_with_fingerprint_and_pack_specific_gap(self) -> None:
         config = load_feature_pipeline_config(CONFIG_PATH)
         self.assertTrue(config.spec.is_executable)
         self.assertEqual(config.spec.channel_validity_policy, "per_channel_feature_mask")
         self.assertEqual(len(config.fingerprint), 64)
         self.assertEqual(config.cache_identity, f"{config.identifier}:{config.fingerprint[:16]}")
+        self.assertIsNone(config.max_timestamp_gap_ms)
+        self.assertEqual(
+            dict(config.max_timestamp_gap_ms_by_pack or ()),
+            {"Pack_1": 1000.0, "Pack_2": 1000.0, "Pack_3": 1000.0, "Pack_4": 500.0},
+        )
+        self.assertEqual(config.gap_cutoff_policy, "provisional_diagnostic_10x_cadence")
+        pack_1 = config.resolve_for_pack("Pack_1")
+        pack_4 = config.resolve_for_pack("Pack_4")
+        self.assertEqual(pack_1.max_timestamp_gap_ms, 1000.0)
+        self.assertEqual(pack_4.max_timestamp_gap_ms, 500.0)
+        self.assertNotEqual(pack_1.fingerprint, pack_4.fingerprint)
+        with self.assertRaisesRegex(FeaturePipelineConfigError, "No Timestamp gap cutoff"):
+            config.resolve_for_pack("Pack_9")
         changed_gap = config.with_max_timestamp_gap_ms(500.0)
         self.assertNotEqual(config.fingerprint, changed_gap.fingerprint)
         self.assertEqual(changed_gap.max_timestamp_gap_ms, 500.0)
+        self.assertIsNone(changed_gap.max_timestamp_gap_ms_by_pack)
+        self.assertEqual(changed_gap.gap_cutoff_policy, "explicit_override")
 
     def test_config_requires_executable_spec_and_per_channel_channel_policy(self) -> None:
         with self.assertRaises(PreprocessingSpecError):

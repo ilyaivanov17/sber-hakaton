@@ -13,14 +13,21 @@ from typing import Any
 import torch
 
 from src.torch_native.contracts import INPUT_SHAPE, MASK_ROWS, SIGNAL_ROWS
-from src.torch_native.model import MLPClassifier
+from src.torch_native.model import (
+    MASK_AWARE_MODEL_ARCHITECTURE,
+    MODEL_ARCHITECTURE,
+    MLPClassifier,
+)
 from src.torch_native.normalization import NormalizerState
 from src.torch_native.training import EpochRecord, TrainingConfig, TrainingResult, _validate_run_identity
 
 
 CHECKPOINT_SCHEMA_VERSION = 2
 CHECKPOINT_TYPE = "mox_torch_native_inference_checkpoint"
-MODEL_ARCHITECTURE = "mlp_3600_128_64_7_gelu"
+SUPPORTED_MODEL_ARCHITECTURES = {
+    MODEL_ARCHITECTURE: False,
+    MASK_AWARE_MODEL_ARCHITECTURE: True,
+}
 PAYLOAD_FIELDS = {"schema_version", "checkpoint_type", "metadata", "model_state", "normalizer_state"}
 METADATA_FIELDS = {
     "pack",
@@ -64,8 +71,15 @@ def _validate_normalizer_state(state: NormalizerState) -> None:
         raise ValueError("normalizer tensors must share a device.")
     if bool((state.valid_counts < 0).any().item()):
         raise ValueError("normalizer valid_counts cannot be negative.")
-    if bool((state.valid_counts[list(SIGNAL_ROWS)] <= 0).any().item()):
-        raise ValueError("normalizer signal rows must have positive valid_counts.")
+    signal_counts = state.valid_counts[list(SIGNAL_ROWS)]
+    if not bool((signal_counts > 0).any().item()):
+        raise ValueError("normalizer must have at least one supported signal row.")
+    unsupported = signal_counts == 0
+    if bool(unsupported.any().item()):
+        if bool((state.means[list(SIGNAL_ROWS)][unsupported].abs() > 1e-6).any().item()):
+            raise ValueError("normalizer unsupported signal rows must keep zero means.")
+        if bool((state.scales[list(SIGNAL_ROWS)][unsupported] != 1).any().item()):
+            raise ValueError("normalizer unsupported signal rows must keep unit scales.")
     if bool((state.valid_counts[list(MASK_ROWS)] != 0).any().item()):
         raise ValueError("normalizer mask rows must have zero valid_counts.")
     if bool((state.means[list(MASK_ROWS)] != 0).any().item()):
@@ -156,6 +170,8 @@ def _validate_result(result: TrainingResult) -> dict[str, Any]:
     )
     if result.model.dropout_probability != result.config.dropout:
         raise ValueError("Model dropout does not match TrainingConfig.dropout.")
+    if result.model.architecture not in SUPPORTED_MODEL_ARCHITECTURES:
+        raise ValueError(f"Unsupported model architecture: {result.model.architecture!r}.")
     _validate_normalizer_state(result.normalizer)
     if result.normalizer.means.device != next(result.model.parameters()).device:
         raise ValueError("Model and normalizer state must be on the same device.")
@@ -194,7 +210,7 @@ def _validate_result(result: TrainingResult) -> dict[str, Any]:
             else float(result.best_validation_balanced_accuracy)
         ),
         "model_dropout": float(result.model.dropout_probability),
-        "model_architecture": MODEL_ARCHITECTURE,
+        "model_architecture": result.model.architecture,
     }
     return {
         "schema_version": CHECKPOINT_SCHEMA_VERSION,
@@ -319,8 +335,10 @@ def load_training_checkpoint(
         raise ValueError("Checkpoint type is not a supported inference checkpoint.")
 
     metadata = _require_exact_keys(payload["metadata"], METADATA_FIELDS, "checkpoint metadata")
-    if metadata["model_architecture"] != MODEL_ARCHITECTURE:
+    architecture = metadata["model_architecture"]
+    if architecture not in SUPPORTED_MODEL_ARCHITECTURES:
         raise ValueError("Checkpoint model architecture is not supported.")
+    use_feature_mask = SUPPORTED_MODEL_ARCHITECTURES[architecture]
     if (
         metadata["pack"] != expected_pack
         or metadata["class_order"] != list(expected_classes)
@@ -355,7 +373,10 @@ def load_training_checkpoint(
     raw_state = payload["model_state"]
     if not isinstance(raw_state, dict):
         raise ValueError("Checkpoint model_state must be a plain tensor dictionary.")
-    model = MLPClassifier(dropout=float(dropout))
+    model = MLPClassifier(
+        dropout=float(dropout),
+        use_feature_mask=use_feature_mask,
+    )
     expected_state = model.state_dict()
     if set(raw_state) != set(expected_state):
         raise ValueError("Checkpoint model_state keys do not match MLPClassifier.")

@@ -19,6 +19,10 @@ MASK_ATOL = 1e-6
 FEATURE_MASK_SENTINEL = 0.0
 
 
+class NoFeatureSupportError(ValueError):
+    """Raised when a technically processed sample has no usable feature points."""
+
+
 def _context(sample_id: str | None, sensor: str | None) -> str:
     parts = []
     if sample_id:
@@ -63,6 +67,8 @@ def validate_feature_mask(
     features: torch.Tensor | None = None,
     sample_id: str | None = None,
     sensor: str | None = None,
+    *,
+    require_support: bool = False,
 ) -> torch.Tensor:
     """Validate the per-channel feature-usable mask and its pairing with X.
 
@@ -81,27 +87,101 @@ def validate_feature_mask(
             f"{prefix}expected feature_mask shape {FEATURE_MASK_SHAPE}, "
             f"got {tuple(feature_mask.shape)}."
         )
+    if features is not None:
+        validate_feature_sample(features, sample_id=sample_id, sensor=sensor)
+        if feature_mask.device != features.device:
+            raise ValueError(f"{prefix}feature_mask and features must share a device.")
+        for direction, (mask_row, signal_rows) in enumerate(
+            ((MASK_ROWS[0], COOLING_SIGNAL_ROWS), (MASK_ROWS[1], HEATING_SIGNAL_ROWS))
+        ):
+            direction_mask = feature_mask[direction]
+            shared_support = features[mask_row] > 0.5
+            if bool((direction_mask.any(dim=0) & ~shared_support).any().item()):
+                raise ValueError(
+                    f"{prefix}feature_mask[{direction}] is true outside the shared "
+                    "temperature-support mask."
+                )
+            invalid = ~direction_mask
+            if bool((features[list(signal_rows)][invalid].abs() > MASK_ATOL).any().item()):
+                raise ValueError(
+                    f"{prefix}feature_mask[{direction}] is false at a non-sentinel "
+                    "signal value."
+                )
+    if require_support and not bool(feature_mask.any().item()):
+        raise NoFeatureSupportError(
+            f"{prefix}measurement has no feature support (M_feature is all false)."
+        )
+    return feature_mask
+
+
+def validate_feature_mask_batch(
+    feature_mask: torch.Tensor,
+    features: torch.Tensor | None = None,
+    sample_ids: Sequence[str] | None = None,
+    sensor: str | None = None,
+    *,
+    require_support: bool = False,
+) -> torch.Tensor:
+    """Validate a batch of per-channel masks with shape [N, 2, 17, 100]."""
+    _require_tensor(feature_mask, "feature_mask")
+    if feature_mask.ndim != 4 or tuple(feature_mask.shape[1:]) != FEATURE_MASK_SHAPE:
+        raise ValueError(
+            "Expected feature_mask batch shape "
+            f"[N, {FEATURE_MASK_SHAPE[0]}, {FEATURE_MASK_SHAPE[1]}, {FEATURE_MASK_SHAPE[2]}], "
+            f"got {tuple(feature_mask.shape)}."
+        )
+    if feature_mask.shape[0] == 0:
+        raise ValueError("Feature mask batch must contain at least one measurement.")
+    if feature_mask.dtype != torch.bool:
+        raise TypeError("Feature mask batch must have dtype torch.bool.")
+    if sample_ids is not None and len(sample_ids) != feature_mask.shape[0]:
+        raise ValueError(
+            f"sample_ids length {len(sample_ids)} does not match mask batch size "
+            f"{feature_mask.shape[0]}."
+        )
     if features is None:
+        if require_support:
+            unsupported = ~feature_mask.flatten(1).any(dim=1)
+            if bool(unsupported.any().item()):
+                index = int(torch.nonzero(unsupported, as_tuple=False)[0, 0].item())
+                sample_id = sample_ids[index] if sample_ids is not None else None
+                raise NoFeatureSupportError(
+                    f"{_context(sample_id, sensor)}measurement has no feature support "
+                    "(M_feature is all false)."
+                )
         return feature_mask
 
-    validate_feature_sample(features, sample_id=sample_id, sensor=sensor)
+    validate_feature_batch(features, sample_ids=sample_ids, sensor=sensor)
+    if feature_mask.shape[0] != features.shape[0]:
+        raise ValueError("feature_mask batch size must match features batch size.")
     if feature_mask.device != features.device:
-        raise ValueError(f"{prefix}feature_mask and features must share a device.")
+        raise ValueError("feature_mask and features must share a device.")
     for direction, (mask_row, signal_rows) in enumerate(
         ((MASK_ROWS[0], COOLING_SIGNAL_ROWS), (MASK_ROWS[1], HEATING_SIGNAL_ROWS))
     ):
-        direction_mask = feature_mask[direction]
-        shared_support = features[mask_row] > 0.5
-        if bool((direction_mask.any(dim=0) & ~shared_support).any().item()):
+        direction_mask = feature_mask[:, direction]
+        shared_support = features[:, mask_row, :] > 0.5
+        if bool((direction_mask.any(dim=1) & ~shared_support).any().item()):
             raise ValueError(
-                f"{prefix}feature_mask[{direction}] is true outside the shared "
+                f"feature_mask[{direction}] is true outside the shared "
                 "temperature-support mask."
             )
         invalid = ~direction_mask
-        if bool((features[list(signal_rows)][invalid].abs() > MASK_ATOL).any().item()):
+        if bool((features[:, list(signal_rows), :][invalid].abs() > MASK_ATOL).any().item()):
             raise ValueError(
-                f"{prefix}feature_mask[{direction}] is false at a non-sentinel "
-                "signal value."
+                f"feature_mask[{direction}] is false at a non-sentinel signal value."
+            )
+    if require_support:
+        supported = feature_mask.flatten(1).any(dim=1)
+        if not bool(supported.all().item()):
+            unsupported = ~supported
+            index = int(torch.nonzero(unsupported, as_tuple=False)[0, 0].item())
+            sample_id = None
+            if sample_ids is not None and index < len(sample_ids):
+                sample_id = sample_ids[index]
+            raise NoFeatureSupportError(
+                f"{_context(sample_id, sensor)}measurement has no feature support "
+                "(M_feature is all false)."
             )
     return feature_mask
 

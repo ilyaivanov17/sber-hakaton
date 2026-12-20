@@ -6,6 +6,7 @@ organizer parity.
 """
 from __future__ import annotations
 
+from collections.abc import Mapping
 from dataclasses import dataclass, replace
 from enum import Enum
 from hashlib import sha256
@@ -45,6 +46,7 @@ MissingResistancePolicy = Literal["exclude_points", "fill_adc_max"]
 OutOfRangePolicy = Literal["exclude_points", "clip"]
 _MISSING_POLICIES = {"exclude_points", "fill_adc_max"}
 _OUT_OF_RANGE_POLICIES = {"exclude_points", "clip"}
+NO_FEATURE_SUPPORT = "no_feature_support"
 
 
 class FeaturePipelineConfigError(ValueError):
@@ -70,16 +72,23 @@ class FeaturePipelineConfig:
 
     ``spec`` carries the documented grid/filter/interpolation/compensation
     variants. The remaining feature-level ambiguity is explicitly selected by
-    missing/out-of-range policies and the max Timestamp gap argument. The
-    channel-validity variant must be per-channel feature masking because this
-    pipeline always emits both shared X mask rows and the per-channel sidecar.
+    missing/out-of-range policies and Timestamp gap cutoff configuration. A
+    scalar cutoff is used for one direct measurement; a Pack-keyed cutoff map
+    must be resolved with ``resolve_for_pack(pack)`` before feature building.
+    The channel-validity variant must be per-channel feature masking because
+    this pipeline always emits both shared X mask rows and the per-channel
+    sidecar.
     """
 
     spec: PreprocessingSpec
-    max_timestamp_gap_ms: float
     missing_resistance_policy: MissingResistancePolicy
     out_of_range_policy: OutOfRangePolicy
     identifier: str
+    max_timestamp_gap_ms: float | None = None
+    max_timestamp_gap_ms_by_pack: (
+        tuple[tuple[str, float], ...] | Mapping[str, float] | None
+    ) = None
+    gap_cutoff_policy: str = "explicit"
     schema_version: int = 1
 
     def __post_init__(self) -> None:
@@ -90,12 +99,60 @@ class FeaturePipelineConfig:
             raise FeaturePipelineConfigError(
                 "Pipeline requires spec.channel_validity_policy='per_channel_feature_mask'."
             )
-        if not isinstance(self.max_timestamp_gap_ms, (int, float)) or not math.isfinite(
-            float(self.max_timestamp_gap_ms)
-        ) or self.max_timestamp_gap_ms <= 0:
-            raise FeaturePipelineConfigError(
-                "max_timestamp_gap_ms must be a finite positive number."
+        if self.max_timestamp_gap_ms is not None:
+            if not isinstance(self.max_timestamp_gap_ms, (int, float)) or not math.isfinite(
+                float(self.max_timestamp_gap_ms)
+            ) or self.max_timestamp_gap_ms <= 0:
+                raise FeaturePipelineConfigError(
+                    "max_timestamp_gap_ms must be a finite positive number."
+                )
+        if self.max_timestamp_gap_ms_by_pack is not None:
+            raw_map = self.max_timestamp_gap_ms_by_pack
+            if isinstance(raw_map, Mapping):
+                items = raw_map.items()
+            else:
+                items = raw_map
+            normalized: list[tuple[str, float]] = []
+            try:
+                for key, value in items:
+                    name = str(key).strip()
+                    if not name:
+                        raise FeaturePipelineConfigError(
+                            "max_timestamp_gap_ms_by_pack keys must be non-empty."
+                        )
+                    if isinstance(value, bool) or not isinstance(value, (int, float)):
+                        raise FeaturePipelineConfigError(
+                            "max_timestamp_gap_ms_by_pack values must be numeric."
+                        )
+                    cutoff = float(value)
+                    if not math.isfinite(cutoff) or cutoff <= 0:
+                        raise FeaturePipelineConfigError(
+                            "max_timestamp_gap_ms_by_pack values must be finite and positive."
+                        )
+                    normalized.append((name, cutoff))
+            except TypeError as exc:
+                raise FeaturePipelineConfigError(
+                    "max_timestamp_gap_ms_by_pack must be a Pack->cutoff mapping."
+                ) from exc
+            if not normalized:
+                raise FeaturePipelineConfigError(
+                    "max_timestamp_gap_ms_by_pack must not be empty."
+                )
+            if len({name for name, _ in normalized}) != len(normalized):
+                raise FeaturePipelineConfigError(
+                    "max_timestamp_gap_ms_by_pack contains duplicate Packs."
+                )
+            object.__setattr__(
+                self,
+                "max_timestamp_gap_ms_by_pack",
+                tuple(sorted(normalized)),
             )
+        if (self.max_timestamp_gap_ms is None) == (self.max_timestamp_gap_ms_by_pack is None):
+            raise FeaturePipelineConfigError(
+                "Set exactly one of max_timestamp_gap_ms or max_timestamp_gap_ms_by_pack."
+            )
+        if not isinstance(self.gap_cutoff_policy, str) or not self.gap_cutoff_policy.strip():
+            raise FeaturePipelineConfigError("gap_cutoff_policy must be a non-empty string.")
         if self.missing_resistance_policy not in _MISSING_POLICIES:
             raise FeaturePipelineConfigError(
                 "missing_resistance_policy must be one of: exclude_points, fill_adc_max."
@@ -110,10 +167,24 @@ class FeaturePipelineConfig:
             raise FeaturePipelineConfigError("schema_version must be a positive integer.")
 
     def to_dict(self) -> dict[str, Any]:
+        pack_gaps = self.max_timestamp_gap_ms_by_pack
         return {
             "schema_version": self.schema_version,
             "identifier": self.identifier,
-            "max_timestamp_gap_ms": float(self.max_timestamp_gap_ms),
+            "gap_cutoff_policy": self.gap_cutoff_policy,
+            "max_timestamp_gap_ms": (
+                None if self.max_timestamp_gap_ms is None else float(self.max_timestamp_gap_ms)
+            ),
+            "max_timestamp_gap_ms_by_pack": (
+                None
+                if pack_gaps is None
+                else {
+                    name: float(value)
+                    for name, value in sorted(
+                        pack_gaps.items() if isinstance(pack_gaps, Mapping) else pack_gaps
+                    )
+                }
+            ),
             "missing_resistance_policy": self.missing_resistance_policy,
             "out_of_range_policy": self.out_of_range_policy,
             "preprocessing_spec": self.spec.to_dict(),
@@ -135,27 +206,56 @@ class FeaturePipelineConfig:
         return f"{self.identifier}:{self.fingerprint[:16]}"
 
     def with_max_timestamp_gap_ms(self, value: float) -> "FeaturePipelineConfig":
-        return replace(self, max_timestamp_gap_ms=value)
+        """Return an explicit all-Pack scalar override (diagnostic/manual run)."""
+        return replace(
+            self,
+            max_timestamp_gap_ms=value,
+            max_timestamp_gap_ms_by_pack=None,
+            gap_cutoff_policy="explicit_override",
+        )
+
+    def resolve_for_pack(self, pack: str) -> "FeaturePipelineConfig":
+        """Resolve the timestamp gap for one Pack; unknown Packs fail closed."""
+        if not isinstance(pack, str) or not pack.strip():
+            raise FeaturePipelineConfigError("pack must be a non-empty string.")
+        if self.max_timestamp_gap_ms is not None:
+            return self
+        pack = pack.strip()
+        mapping = dict(self.max_timestamp_gap_ms_by_pack or ())
+        if pack not in mapping:
+            raise FeaturePipelineConfigError(
+                f"No Timestamp gap cutoff configured for Pack {pack!r}; "
+                f"configured Packs: {sorted(mapping)}."
+            )
+        return replace(
+            self,
+            max_timestamp_gap_ms=mapping[pack],
+            max_timestamp_gap_ms_by_pack=None,
+        )
 
 
 def load_feature_pipeline_config(path: str | Path) -> FeaturePipelineConfig:
-    """Load an explicit JSON pipeline configuration; no defaults are filled."""
+    """Load an explicit JSON pipeline configuration; no cutoffs are guessed."""
     config_path = Path(path)
     data = json.loads(config_path.read_text(encoding="utf-8"))
     required = {
         "schema_version",
         "identifier",
-        "max_timestamp_gap_ms",
         "missing_resistance_policy",
         "out_of_range_policy",
         "preprocessing_spec",
+    }
+    allowed = required | {
+        "max_timestamp_gap_ms",
+        "max_timestamp_gap_ms_by_pack",
+        "gap_cutoff_policy",
     }
     missing = required - set(data)
     if missing:
         raise FeaturePipelineConfigError(
             f"Pipeline config is missing fields: {sorted(missing)}."
         )
-    unexpected = set(data) - required
+    unexpected = set(data) - allowed
     if unexpected:
         raise FeaturePipelineConfigError(
             f"Pipeline config contains unknown fields: {sorted(unexpected)}."
@@ -171,7 +271,9 @@ def load_feature_pipeline_config(path: str | Path) -> FeaturePipelineConfig:
         ) from exc
     return FeaturePipelineConfig(
         spec=spec,
-        max_timestamp_gap_ms=data["max_timestamp_gap_ms"],
+        max_timestamp_gap_ms=data.get("max_timestamp_gap_ms"),
+        max_timestamp_gap_ms_by_pack=data.get("max_timestamp_gap_ms_by_pack"),
+        gap_cutoff_policy=data.get("gap_cutoff_policy", "explicit"),
         missing_resistance_policy=data["missing_resistance_policy"],
         out_of_range_policy=data["out_of_range_policy"],
         identifier=data["identifier"],
@@ -189,17 +291,41 @@ class FeatureBuildResult:
     feature_mask: torch.Tensor | None = None
     temperature_support_mask: torch.Tensor | None = None
     diagnostic_detail: str = ""
+    diagnostic_codes: tuple[str, ...] = ()
     phase_sequence: tuple[str, ...] = ()
     cycle_sequence: tuple[str, ...] = ()
     missing_phases: tuple[str, ...] = ()
 
     @property
     def feature_ready(self) -> bool:
+        """Technical pipeline success: finite X and M_feature were assembled."""
         return (
             self.status is FeatureBuildStatus.FEATURE_READY
             and self.features is not None
             and self.feature_mask is not None
         )
+
+    @property
+    def has_feature_support(self) -> bool:
+        """True only when M_feature contains at least one usable position."""
+        return self.feature_mask is not None and bool(self.feature_mask.any().item())
+
+    @property
+    def classification_eligible(self) -> bool:
+        """True only for technically ready measurements with usable features."""
+        return self.feature_ready and self.has_feature_support
+
+    @property
+    def no_feature_support(self) -> bool:
+        """True for a technically ready measurement whose M_feature is all false."""
+        return self.feature_ready and not self.has_feature_support
+
+    @property
+    def eligibility_status(self) -> str:
+        """Explicit classification eligibility label for diagnostics/manifests."""
+        if not self.feature_ready:
+            return "not_feature_ready"
+        return "eligible" if self.has_feature_support else NO_FEATURE_SUPPORT
 
 
 @dataclass(frozen=True)
@@ -498,6 +624,11 @@ def build_feature_sample(
         raise TypeError("grouped must be a TimestampGroupNormalizationResult.")
     if not isinstance(config, FeaturePipelineConfig):
         raise TypeError("config must be a FeaturePipelineConfig.")
+    if config.max_timestamp_gap_ms is None:
+        raise FeaturePipelineConfigError(
+            "Pack-specific max_timestamp_gap_ms config must be resolved with "
+            "resolve_for_pack(pack) before building features."
+        )
     assert config.spec.sweep_tie_break_policy is not None
     segmentation = segment_timestamp_groups(
         grouped,
@@ -597,13 +728,15 @@ def build_feature_sample(
             missing_phases=segmentation.missing_phases,
         )
 
+    has_support = bool(feature_mask.any().item())
     return FeatureBuildResult(
         source_path=grouped.source_path,
         status=FeatureBuildStatus.FEATURE_READY,
         features=features,
         feature_mask=feature_mask,
         temperature_support_mask=temperature_support_mask,
-        diagnostic_detail="",
+        diagnostic_detail="" if has_support else "no_feature_support: M_feature is all false.",
+        diagnostic_codes=() if has_support else (NO_FEATURE_SUPPORT,),
         phase_sequence=phase_sequence,
         cycle_sequence=cycle_sequence,
         missing_phases=segmentation.missing_phases,
@@ -619,6 +752,11 @@ def build_feature_sample_from_csv(
     """Normalize one raw CSV independently and build its feature sample/result."""
     if not isinstance(config, FeaturePipelineConfig):
         raise TypeError("config must be a FeaturePipelineConfig.")
+    if config.max_timestamp_gap_ms is None:
+        raise FeaturePipelineConfigError(
+            "Pack-specific max_timestamp_gap_ms config must be resolved with "
+            "resolve_for_pack(pack) before building features."
+        )
     source_path = str(path)
     try:
         grouped = normalize_timestamp_groups_csv(
@@ -640,6 +778,7 @@ __all__ = [
     "FeatureBuildStatus",
     "FeaturePipelineConfig",
     "FeaturePipelineConfigError",
+    "NO_FEATURE_SUPPORT",
     "build_feature_sample",
     "build_feature_sample_from_csv",
     "load_feature_pipeline_config",

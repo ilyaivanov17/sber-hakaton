@@ -8,9 +8,19 @@ from typing import Any
 
 import torch
 
-from src.torch_native.contracts import CLASS_NAMES, MASK_ROWS, SIGNAL_ROWS, pack_class_order
+from src.torch_native.contracts import (
+    CLASS_NAMES,
+    FEATURE_MASK_SHAPE,
+    MASK_ROWS,
+    SIGNAL_ROWS,
+    pack_class_order,
+)
 from src.torch_native.dataset import SourceTrainBatch, TargetTestBatch
-from src.torch_native.io import save_sensor_tensor
+from src.torch_native.io import (
+    feature_mask_relative_path,
+    save_feature_mask,
+    save_sensor_tensor,
+)
 from src.torch_native.paired_transfer import (
     PairedTransferPlan,
     build_paired_transfer_plan,
@@ -54,6 +64,10 @@ def make_features(class_index: int, offset: float = 0.0) -> torch.Tensor:
     for row in MASK_ROWS:
         features[row, :] = 1.0
     return features
+
+
+def make_feature_mask() -> torch.Tensor:
+    return torch.ones(FEATURE_MASK_SHAPE, dtype=torch.bool)
 
 
 class TestPairedZeroShotTransfer(unittest.TestCase):
@@ -105,6 +119,13 @@ class TestPairedZeroShotTransfer(unittest.TestCase):
                 preprocessing_version=PREPROCESSING_VERSION,
                 features=make_features(class_index, offset),
             )
+            save_feature_mask(
+                self.root / feature_mask_relative_path(sample_id, sensor),
+                sample_id=sample_id,
+                sensor=sensor,
+                preprocessing_version=PREPROCESSING_VERSION,
+                feature_mask=make_feature_mask(),
+            )
 
     def test_plan_contains_seven_canonical_classes_and_excludes_date(self) -> None:
         self.assertIsInstance(self.plan, PairedTransferPlan)
@@ -150,6 +171,10 @@ class TestPairedZeroShotTransfer(unittest.TestCase):
         self.assertEqual(batch.class_labels, self.plan.source_class_labels)
         self.assertEqual(batch.labels.tolist(), list(range(len(CLASS_NAMES))))
         self.assertEqual(tuple(batch.features.shape), (len(CLASS_NAMES), 36, 100))
+        self.assertEqual(
+            tuple(batch.feature_masks.shape),
+            (len(CLASS_NAMES), *FEATURE_MASK_SHAPE),
+        )
         self.assertFalse(any(
             (self.root / "cache" / f"{sample_id}__B.pt").exists()
             for sample_id in self.plan.sample_ids
@@ -163,6 +188,10 @@ class TestPairedZeroShotTransfer(unittest.TestCase):
         self.assertIsInstance(batch, TargetTestBatch)
         self.assertEqual(batch.sample_ids, self.plan.sample_ids)
         self.assertEqual(tuple(batch.features.shape), (len(CLASS_NAMES), 36, 100))
+        self.assertEqual(
+            tuple(batch.feature_masks.shape),
+            (len(CLASS_NAMES), *FEATURE_MASK_SHAPE),
+        )
         self.assertFalse(hasattr(batch, "labels"))
         self.assertFalse(any(
             (self.root / "cache" / f"{sample_id}__A.pt").exists()

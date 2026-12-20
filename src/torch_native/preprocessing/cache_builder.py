@@ -30,9 +30,11 @@ from src.torch_native.io import (
     write_feature_mask_manifest,
 )
 from src.torch_native.preprocessing.pipeline import (
+    NO_FEATURE_SUPPORT,
     FeatureBuildResult,
     FeatureBuildStatus,
     FeaturePipelineConfig,
+    FeaturePipelineConfigError,
     build_feature_sample_from_csv,
 )
 
@@ -206,16 +208,22 @@ def build_feature_cache(
     )
 
     feature_manifest_path = out / "feature_manifest.csv"
+    feature_ineligible_manifest_path = out / "feature_ineligible_manifest.csv"
     feature_mask_manifest_path = out / "feature_mask_manifest.csv"
     diagnostics_path = out / "build_diagnostics.jsonl"
     metadata_path = out / "cache_metadata.json"
 
     feature_rows: list[dict[str, str]] = []
+    ineligible_rows: list[dict[str, str]] = []
     mask_rows: list[dict[str, str]] = []
     diagnostics: list[dict[str, Any]] = []
     status_counts: Counter = Counter()
     sensor_status_counts: Counter = Counter()
     pack_cache_counts: Counter = Counter()
+    pack_eligible_counts: Counter = Counter()
+    pack_ineligible_counts: Counter = Counter()
+    pack_config_identities: dict[str, str] = {}
+    pack_resolved_gaps: dict[str, float] = {}
     zero_shared_support_sensors = 0
     empty_feature_mask_sensors = 0
     started = time.perf_counter()
@@ -250,6 +258,28 @@ def build_feature_cache(
                     print(f"Cache build {position}/{len(selected_rows)}", flush=True)
                 continue
 
+            try:
+                pack_config = config.resolve_for_pack(pack)
+            except FeaturePipelineConfigError as exc:
+                diagnostics.append(
+                    {
+                        "sample_id": sample_id,
+                        "pack": pack,
+                        "sensor": None,
+                        "status": "gap_config_error",
+                        "diagnostic_detail": str(exc),
+                    }
+                )
+                diagnostics_stream.write(json.dumps(diagnostics[-1], ensure_ascii=False) + "\n")
+                diagnostics_stream.flush()
+                status_counts["pair_error"] += 1
+                if progress_every and position % progress_every == 0:
+                    print(f"Cache build {position}/{len(selected_rows)}", flush=True)
+                continue
+            assert pack_config.max_timestamp_gap_ms is not None
+            pack_config_identities[pack] = pack_config.cache_identity
+            pack_resolved_gaps[pack] = float(pack_config.max_timestamp_gap_ms)
+
             results: dict[str, FeatureBuildResult | None] = {"A": None, "B": None}
             source_paths: dict[str, str] = {"A": "", "B": ""}
             for sensor, file_field in (("A", "file_A"), ("B", "file_B")):
@@ -259,7 +289,7 @@ def build_feature_cache(
                     source_path = _resolve_relative_under(
                         root, source_paths[sensor], file_field
                     )
-                    result = build_feature_sample_from_csv(source_path, config)
+                    result = build_feature_sample_from_csv(source_path, pack_config)
                 except Exception as exc:  # diagnostics must not abort the whole build
                     result = FeatureBuildResult(
                         source_path=source_paths[sensor],
@@ -271,6 +301,10 @@ def build_feature_cache(
 
             both_ready = all(
                 result is not None and result.feature_ready
+                for result in results.values()
+            )
+            pair_eligible = both_ready and all(
+                result is not None and result.classification_eligible
                 for result in results.values()
             )
             cached_paths: dict[str, tuple[str, str]] = {}
@@ -285,7 +319,7 @@ def build_feature_cache(
                         out / feature_relative,
                         sample_id=sample_id,
                         sensor=sensor,
-                        preprocessing_version=config.cache_identity,
+                        preprocessing_version=pack_config.cache_identity,
                         features=result.features,
                         overwrite=overwrite,
                     )
@@ -293,7 +327,7 @@ def build_feature_cache(
                         out / mask_relative,
                         sample_id=sample_id,
                         sensor=sensor,
-                        preprocessing_version=config.cache_identity,
+                        preprocessing_version=pack_config.cache_identity,
                         feature_mask=result.feature_mask,
                         overwrite=overwrite,
                     )
@@ -304,21 +338,28 @@ def build_feature_cache(
                             "sensor": sensor,
                             "feature_file": feature_relative,
                             "feature_mask_file": mask_relative,
-                            "preprocessing_version": config.cache_identity,
+                            "preprocessing_version": pack_config.cache_identity,
                         }
                     )
-                feature_rows.append(
-                    {
-                        "sample_id": sample_id,
-                        "pack": pack,
-                        "class_label": class_label,
-                        "measurement_date": measurement_date,
-                        "feature_file_A": cached_paths["A"][0],
-                        "feature_file_B": cached_paths["B"][0],
-                        "preprocessing_version": config.cache_identity,
-                        "status": "ok",
-                    }
-                )
+                manifest_row = {
+                    "sample_id": sample_id,
+                    "pack": pack,
+                    "class_label": class_label,
+                    "measurement_date": measurement_date,
+                    "feature_file_A": cached_paths["A"][0],
+                    "feature_file_B": cached_paths["B"][0],
+                    "preprocessing_version": pack_config.cache_identity,
+                }
+                if pair_eligible:
+                    feature_rows.append({**manifest_row, "status": "ok"})
+                    status_counts["pair_cached_eligible"] += 1
+                    pack_eligible_counts[pack] += 1
+                else:
+                    ineligible_rows.append(
+                        {**manifest_row, "status": NO_FEATURE_SUPPORT}
+                    )
+                    status_counts["pairs_no_feature_support"] += 1
+                    pack_ineligible_counts[pack] += 1
                 status_counts["pair_cached"] += 1
                 pack_cache_counts[pack] += 1
             else:
@@ -340,14 +381,35 @@ def build_feature_cache(
                     feature_true_count = int(result.feature_mask.sum().item())
                     if feature_true_count == 0:
                         empty_feature_mask_sensors += 1
+                technical_status = result.status.value
+                entry_status = (
+                    NO_FEATURE_SUPPORT
+                    if result.feature_ready and not result.classification_eligible
+                    else technical_status
+                )
                 entry = {
                     "sample_id": sample_id,
                     "pack": pack,
                     "sensor": sensor,
                     "source_file": source_paths[sensor],
-                    "status": result.status.value,
+                    "status": entry_status,
+                    "technical_status": technical_status,
                     "feature_ready": result.feature_ready,
+                    "classification_eligible": result.classification_eligible,
+                    "eligibility_status": result.eligibility_status,
+                    "diagnostic_codes": list(result.diagnostic_codes),
                     "pair_cached": both_ready,
+                    "pair_classification_eligible": pair_eligible,
+                    "pair_manifest": (
+                        None
+                        if not both_ready
+                        else (
+                            "feature_manifest"
+                            if pair_eligible
+                            else "feature_ineligible_manifest"
+                        )
+                    ),
+                    "gap_cutoff_ms": float(pack_config.max_timestamp_gap_ms),
                     "diagnostic_detail": result.diagnostic_detail,
                     "phase_sequence": list(result.phase_sequence),
                     "cycle_sequence": list(result.cycle_sequence),
@@ -361,8 +423,8 @@ def build_feature_cache(
                         for index in range(17)
                         if bool(result.feature_mask[:, index, :].any().item())
                     ]
-                if result.feature_ready and feature_true_count == 0:
-                    entry["warning"] = "no_feature_mask_support"
+                if result.no_feature_support:
+                    entry["warning"] = NO_FEATURE_SUPPORT
                 if both_ready:
                     entry["feature_file"], entry["feature_mask_file"] = cached_paths[sensor]
                 diagnostics.append(entry)
@@ -380,6 +442,13 @@ def build_feature_cache(
 
     if feature_rows:
         write_feature_manifest(feature_manifest_path, feature_rows, overwrite=overwrite)
+    if ineligible_rows:
+        write_feature_manifest(
+            feature_ineligible_manifest_path,
+            ineligible_rows,
+            overwrite=overwrite,
+        )
+    if mask_rows:
         write_feature_mask_manifest(
             feature_mask_manifest_path,
             mask_rows,
@@ -392,6 +461,9 @@ def build_feature_cache(
         "preprocessing_version": config.cache_identity,
         "preprocessing_fingerprint": config.fingerprint,
         "pipeline_config": config.to_dict(),
+        "gap_cutoff_policy": config.gap_cutoff_policy,
+        "resolved_gap_cutoffs_ms": dict(sorted(pack_resolved_gaps.items())),
+        "pack_preprocessing_versions": dict(sorted(pack_config_identities.items())),
         "policy_status": "PROVISIONAL",
         "created_at_utc": datetime.now(timezone.utc).isoformat(),
         "inputs": {
@@ -404,22 +476,42 @@ def build_feature_cache(
         },
         "counts": {
             "pairs_cached": status_counts["pair_cached"],
+            "pairs_cached_eligible": status_counts["pair_cached_eligible"],
+            "pairs_no_feature_support": status_counts["pairs_no_feature_support"],
             "pairs_skipped": status_counts["pair_skipped"],
             "pair_errors": status_counts["pair_error"],
             "sensor_status_counts": dict(sorted(sensor_status_counts.items())),
             "pack_cached_counts": dict(sorted(pack_cache_counts.items())),
+            "pack_eligible_counts": dict(sorted(pack_eligible_counts.items())),
+            "pack_ineligible_counts": dict(sorted(pack_ineligible_counts.items())),
             "sensor_attempts": sum(sensor_status_counts.values()),
             "sensors_with_zero_shared_temperature_support": zero_shared_support_sensors,
             "sensors_with_empty_feature_mask": empty_feature_mask_sensors,
         },
         "outputs": {
             "feature_manifest": feature_manifest_path.name if feature_rows else None,
+            "feature_ineligible_manifest": (
+                feature_ineligible_manifest_path.name if ineligible_rows else None
+            ),
             "feature_mask_manifest": (
-                feature_mask_manifest_path.name if feature_rows else None
+                feature_mask_manifest_path.name if mask_rows else None
             ),
             "diagnostics": diagnostics_path.name,
             "feature_dir": "cache",
             "feature_mask_dir": "cache_masks",
+        },
+        "eligibility_semantics": {
+            "technical_ready": "finite X and M_feature were assembled",
+            "classification_eligible": "technical_ready and M_feature.any() is true",
+            "main_manifest": "feature_manifest.csv contains only classification-eligible pairs",
+            "ineligible_manifest": (
+                "feature_ineligible_manifest.csv contains technically cached pairs marked "
+                "no_feature_support; excluded from ordinary ML batches"
+            ),
+            "no_feature_support": (
+                "retained in diagnostics and ineligible manifest/cache artifacts; never "
+                "silently treated as an ok training sample"
+            ),
         },
         "mask_semantics": {
             "shared_temperature_support_rows": [17, 35],
@@ -441,8 +533,11 @@ def build_feature_cache(
     metadata["manifest_rows"] = total_manifest_rows
     metadata["diagnostics_path"] = str(diagnostics_path)
     metadata["feature_manifest_path"] = str(feature_manifest_path) if feature_rows else None
+    metadata["feature_ineligible_manifest_path"] = (
+        str(feature_ineligible_manifest_path) if ineligible_rows else None
+    )
     metadata["feature_mask_manifest_path"] = (
-        str(feature_mask_manifest_path) if feature_rows else None
+        str(feature_mask_manifest_path) if mask_rows else None
     )
     return metadata
 

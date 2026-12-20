@@ -13,6 +13,7 @@ from src.torch_native.contracts import (
     CLASS_COUNT,
     pack_class_order,
     validate_feature_batch,
+    validate_feature_mask_batch,
     validate_label_tensor,
 )
 from src.torch_native.metrics import compute_classification_metrics
@@ -137,6 +138,8 @@ def train_source_model(
     config: TrainingConfig = TrainingConfig(),
     validation_features: torch.Tensor | None = None,
     validation_labels: torch.Tensor | None = None,
+    feature_mask: torch.Tensor | None = None,
+    validation_feature_mask: torch.Tensor | None = None,
     device: torch.device | str | None = None,
 ) -> TrainingResult:
     """Fit one MLP using source TRAIN only, optionally early-stopping on inner validation.
@@ -146,6 +149,13 @@ def train_source_model(
     If validation data is supplied, all seven classes must be represented there
     because early stopping uses seven-class balanced accuracy. Without validation,
     exactly config.max_epochs are run.
+
+    When feature_mask [N,2,17,100] is supplied, it is required to be paired with
+    validation_feature_mask when validation is used. Mask-invalid sentinel cells
+    are excluded from normalizer statistics and from model input; the model is
+    constructed as mask-aware. Every source/validation sample must have at least
+    one true M_feature position (no-feature-support measurements belong in
+    diagnostics, not training batches).
     """
     if not isinstance(config, TrainingConfig):
         raise TypeError("config must be a TrainingConfig.")
@@ -162,12 +172,39 @@ def train_source_model(
     )
     if (validation_features is None) != (validation_labels is None):
         raise ValueError("validation_features and validation_labels must be supplied together.")
+    if feature_mask is None and validation_feature_mask is not None:
+        raise ValueError(
+            "validation_feature_mask requires a source feature_mask."
+        )
+    if feature_mask is not None:
+        validate_feature_mask_batch(
+            feature_mask,
+            features=source_train_features,
+            require_support=True,
+        )
+    if validation_features is not None and feature_mask is not None:
+        if validation_feature_mask is None:
+            raise ValueError(
+                "validation_feature_mask is required when feature_mask is used with validation."
+            )
+        validate_feature_mask_batch(
+            validation_feature_mask,
+            features=validation_features,
+            require_support=True,
+        )
+    elif validation_feature_mask is not None:
+        raise ValueError("validation_feature_mask requires validation_features.")
 
     target_device = torch.device(
         device if device is not None else source_train_features.device
     )
     train_x_raw = source_train_features.to(device=target_device)
     train_y = source_train_labels.to(device=target_device)
+    train_mask = (
+        feature_mask.to(device=target_device)
+        if feature_mask is not None
+        else None
+    )
     if validation_features is not None:
         validate_feature_batch(validation_features)
         validate_label_tensor(
@@ -178,14 +215,20 @@ def train_source_model(
         )
         valid_x_raw = validation_features.to(device=target_device)
         valid_y = validation_labels.to(device=target_device)
+        valid_mask = (
+            validation_feature_mask.to(device=target_device)
+            if validation_feature_mask is not None
+            else None
+        )
     else:
         valid_x_raw = None
         valid_y = None
+        valid_mask = None
 
-    normalizer = fit_normalizer(train_x_raw)
-    train_x = apply_normalizer(train_x_raw, normalizer)
+    normalizer = fit_normalizer(train_x_raw, feature_mask=train_mask)
+    train_x = apply_normalizer(train_x_raw, normalizer, feature_mask=train_mask)
     valid_x = (
-        apply_normalizer(valid_x_raw, normalizer)
+        apply_normalizer(valid_x_raw, normalizer, feature_mask=valid_mask)
         if valid_x_raw is not None
         else None
     )
@@ -197,7 +240,10 @@ def train_source_model(
     generator = torch.Generator(device="cpu")
     generator.manual_seed(config.seed)
 
-    model = MLPClassifier(dropout=config.dropout).to(target_device)
+    model = MLPClassifier(
+        dropout=config.dropout,
+        use_feature_mask=train_mask is not None,
+    ).to(target_device)
     criterion = nn.CrossEntropyLoss(weight=_class_weights(train_y))
     optimizer = torch.optim.AdamW(
         model.parameters(),
@@ -223,9 +269,14 @@ def train_source_model(
             )
             batch_x = train_x.index_select(0, batch_indices)
             batch_y = train_y.index_select(0, batch_indices)
+            batch_mask = (
+                train_mask.index_select(0, batch_indices)
+                if train_mask is not None
+                else None
+            )
 
             optimizer.zero_grad(set_to_none=True)
-            logits = model(batch_x)
+            logits = model(batch_x, feature_mask=batch_mask)
             loss = criterion(logits, batch_y)
             if not bool(torch.isfinite(loss).item()):
                 raise FloatingPointError(f"Non-finite training loss at epoch {epoch}.")
@@ -249,7 +300,7 @@ def train_source_model(
         if valid_x is not None and valid_y is not None:
             model.eval()
             with torch.inference_mode():
-                validation_logits = model(valid_x)
+                validation_logits = model(valid_x, feature_mask=valid_mask)
                 validation_predictions = validation_logits.argmax(dim=1)
                 metrics = compute_classification_metrics(
                     valid_y,

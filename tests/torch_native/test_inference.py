@@ -9,11 +9,15 @@ from typing import Any
 
 import torch
 
-from src.torch_native.contracts import CLASS_NAMES, MASK_ROWS, SIGNAL_ROWS
+from src.torch_native.contracts import CLASS_NAMES, FEATURE_MASK_SHAPE, MASK_ROWS, SIGNAL_ROWS
 from src.torch_native.dataset import load_source_train_batch, load_target_test_batch
 from src.torch_native.folds import FOLD_ASSIGNMENT_FIELDS, read_fold_assignments
 from src.torch_native.inference import run_transfer_inference
-from src.torch_native.io import save_sensor_tensor
+from src.torch_native.io import (
+    feature_mask_relative_path,
+    save_feature_mask,
+    save_sensor_tensor,
+)
 from src.torch_native.training import TrainingConfig
 
 
@@ -49,6 +53,10 @@ def make_features(class_index: int) -> torch.Tensor:
     for row in MASK_ROWS:
         features[row, :] = 1.0
     return features
+
+
+def make_feature_mask() -> torch.Tensor:
+    return torch.ones(FEATURE_MASK_SHAPE, dtype=torch.bool)
 
 
 class TestTorchFoldDatasetAndTransferInference(unittest.TestCase):
@@ -111,13 +119,22 @@ class TestTorchFoldDatasetAndTransferInference(unittest.TestCase):
     def _save_partition(self, sample_ids: tuple[str, ...], sensor: str) -> None:
         for sample_id in sample_ids:
             class_index = int(sample_id.rsplit("-", 1)[1]) - 1
+            features = make_features(class_index)
+            feature_mask = make_feature_mask()
             path = self.root / "cache" / f"{sample_id}__{sensor}.pt"
             save_sensor_tensor(
                 path,
                 sample_id=sample_id,
                 sensor=sensor,
                 preprocessing_version=PREPROCESSING_VERSION,
-                features=make_features(class_index),
+                features=features,
+            )
+            save_feature_mask(
+                self.root / feature_mask_relative_path(sample_id, sensor),
+                sample_id=sample_id,
+                sensor=sensor,
+                preprocessing_version=PREPROCESSING_VERSION,
+                feature_mask=feature_mask,
             )
 
     def test_source_batch_uses_fold_plan_labels_and_only_one_sensor(self) -> None:
@@ -135,6 +152,8 @@ class TestTorchFoldDatasetAndTransferInference(unittest.TestCase):
         self.assertEqual(batch.sample_ids, self.fold_plan.train_sample_ids)
         self.assertEqual(batch.class_labels, self.fold_plan.train_class_labels)
         self.assertEqual(batch.features.shape, (len(CLASS_NAMES), 36, 100))
+        self.assertEqual(batch.feature_masks.shape, (len(CLASS_NAMES), *FEATURE_MASK_SHAPE))
+        self.assertTrue(bool(batch.feature_masks.all().item()))
         self.assertEqual(batch.labels.dtype, torch.int64)
         self.assertEqual(batch.labels.tolist(), list(range(len(CLASS_NAMES))))
         self.assertFalse(hasattr(batch, "target_labels"))
@@ -156,6 +175,7 @@ class TestTorchFoldDatasetAndTransferInference(unittest.TestCase):
 
         self.assertEqual(batch.sample_ids, self.fold_plan.test_sample_ids)
         self.assertEqual(batch.features.shape, (len(CLASS_NAMES), 36, 100))
+        self.assertEqual(batch.feature_masks.shape, (len(CLASS_NAMES), *FEATURE_MASK_SHAPE))
         self.assertFalse(hasattr(batch, "labels"))
         self.assertFalse(
             any((self.root / "cache" / f"{sample_id}__B.pt").exists()

@@ -39,7 +39,10 @@ def _parse_args() -> argparse.Namespace:
     parser.add_argument(
         "--config",
         required=True,
-        help="Explicit versioned PT-004 pipeline config JSON.",
+        help=(
+            "Explicit versioned PT-004 pipeline config JSON; may contain a "
+            "Pack-keyed max_timestamp_gap_ms_by_pack cutoff map."
+        ),
     )
     parser.add_argument(
         "--out",
@@ -72,7 +75,10 @@ def _parse_args() -> argparse.Namespace:
         "--max-timestamp-gap-ms",
         type=float,
         default=None,
-        help="Optional override of the explicit gap cutoff from the config.",
+        help=(
+            "Optional explicit all-Pack scalar override; overrides Pack-specific "
+            "cutoffs in the config for diagnostic/manual runs."
+        ),
     )
     parser.add_argument(
         "--progress-every",
@@ -111,14 +117,20 @@ def main() -> int:
     print(
         "PT-004 cache: "
         f"selected={metadata['selected_rows']}, cached_pairs={counts['pairs_cached']}, "
+        f"eligible={counts['pairs_cached_eligible']}, "
+        f"no_feature_support={counts['pairs_no_feature_support']}, "
         f"skipped_pairs={counts['pairs_skipped']}, sensor_attempts={counts['sensor_attempts']}"
     )
     print(f"preprocessing_version: {metadata['preprocessing_version']}")
     print(f"fingerprint: {metadata['preprocessing_fingerprint']}")
+    if metadata.get("resolved_gap_cutoffs_ms"):
+        print(f"gap_cutoffs_ms: {metadata['resolved_gap_cutoffs_ms']}")
     print(f"cache_metadata: {Path(args.out) / 'cache_metadata.json'}")
     print(f"feature_manifest: {Path(args.out) / 'feature_manifest.csv'}")
+    if metadata.get("feature_ineligible_manifest_path"):
+        print(f"ineligible_manifest: {metadata['feature_ineligible_manifest_path']}")
     print(f"diagnostics: {Path(args.out) / 'build_diagnostics.jsonl'}")
-    return 0 if counts["pairs_cached"] > 0 else 1
+    return 0 if counts["pairs_cached_eligible"] > 0 else 1
 
 
 if __name__ == "__main__":

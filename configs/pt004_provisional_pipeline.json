@@ -1,7 +1,14 @@
 {
   "schema_version": 1,
   "identifier": "pt004_provisional_pipeline_v1",
-  "max_timestamp_gap_ms": 1000.0,
+  "gap_cutoff_policy": "provisional_diagnostic_10x_cadence",
+  "max_timestamp_gap_ms": null,
+  "max_timestamp_gap_ms_by_pack": {
+    "Pack_1": 1000.0,
+    "Pack_2": 1000.0,
+    "Pack_3": 1000.0,
+    "Pack_4": 500.0
+  },
   "missing_resistance_policy": "exclude_points",
   "out_of_range_policy": "clip",
   "preprocessing_spec": {

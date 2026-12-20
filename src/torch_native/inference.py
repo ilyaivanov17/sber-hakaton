@@ -76,6 +76,7 @@ def run_transfer_inference(
         sensor=source,
         preprocessing_version=preprocessing_version,
         config=config,
+        feature_mask=source_batch.feature_masks,
         device=device,
     )
 
@@ -89,8 +90,17 @@ def run_transfer_inference(
     )
     model_device = next(training_result.model.parameters()).device
     target_features = target_batch.features.to(device=model_device)
-    normalized_target = apply_normalizer(target_features, training_result.normalizer)
-    predictions = predict_classes(training_result.model, normalized_target).detach().to("cpu")
+    target_masks = target_batch.feature_masks.to(device=model_device)
+    normalized_target = apply_normalizer(
+        target_features,
+        training_result.normalizer,
+        feature_mask=target_masks,
+    )
+    predictions = predict_classes(
+        training_result.model,
+        normalized_target,
+        feature_mask=target_masks,
+    ).detach().to("cpu")
     validate_label_tensor(
         predictions,
         class_count=CLASS_COUNT,

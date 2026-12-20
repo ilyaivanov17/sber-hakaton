@@ -10,6 +10,8 @@ from src.torch_native.contracts import (
     MASK_ROWS,
     SIGNAL_ROWS,
     validate_feature_batch,
+    validate_feature_mask,
+    validate_feature_mask_batch,
     validate_feature_sample,
 )
 
@@ -26,15 +28,25 @@ class NormalizerState:
 def fit_normalizer(
     source_train: torch.Tensor,
     scale_epsilon: float = 1e-8,
+    *,
+    feature_mask: torch.Tensor | None = None,
 ) -> NormalizerState:
     """Fit population mean/std on valid source-TRAIN signal points only.
 
     Reductions are performed in float64 to match the historical EXP-012
     calculation as closely as possible. The persisted state is float32.
+
+    When feature_mask [N,2,17,100] is supplied, statistics use only positions
+    where M_feature is true; zeros at masked-out positions are never counted as
+    measurements. A canonical channel with no support at all receives neutral
+    statistics (mean=0, scale=1, count=0) and remains masked. Legacy callers
+    without a mask keep the earlier shared-mask-row behavior.
     """
     validate_feature_batch(source_train)
     if not scale_epsilon > 0:
         raise ValueError("scale_epsilon must be positive.")
+    if feature_mask is not None:
+        validate_feature_mask_batch(feature_mask, features=source_train)
 
     device = source_train.device
     means = torch.zeros(36, dtype=torch.float32, device=device)
@@ -44,10 +56,18 @@ def fit_normalizer(
     values64 = source_train.to(dtype=torch.float64)
     for row in SIGNAL_ROWS:
         mask_row = MASK_ROWS[0] if row < 17 else MASK_ROWS[1]
-        valid = source_train[:, mask_row, :] > 0.5
+        if feature_mask is None:
+            valid = source_train[:, mask_row, :] > 0.5
+        else:
+            direction = 0 if row < 17 else 1
+            channel = row if row < 17 else row - 18
+            valid = feature_mask[:, direction, channel, :]
         selected = values64[:, row, :][valid]
         if selected.numel() == 0:
-            raise ValueError(f"No valid source TRAIN values for signal row {row}.")
+            if feature_mask is None:
+                raise ValueError(f"No valid source TRAIN values for signal row {row}.")
+            # Canonical empty channel: keep its position with neutral stats.
+            continue
 
         mean64 = selected.mean()
         std64 = selected.std(unbiased=False)
@@ -58,6 +78,10 @@ def fit_normalizer(
         scales[row] = scale64.to(dtype=torch.float32)
         valid_counts[row] = selected.numel()
 
+    if feature_mask is not None and not bool(
+        (valid_counts[list(SIGNAL_ROWS)] > 0).any().item()
+    ):
+        raise ValueError("No valid source TRAIN values exist for any signal row.")
     return NormalizerState(means=means, scales=scales, valid_counts=valid_counts)
 
 
@@ -88,24 +112,58 @@ def _validate_state(state: NormalizerState, device: torch.device) -> None:
     if bool((state.valid_counts < 0).any().item()):
         raise ValueError("Normalizer valid_counts cannot be negative.")
     signal_counts = state.valid_counts[list(SIGNAL_ROWS)]
-    if bool((signal_counts == 0).any().item()):
-        raise ValueError("Normalizer state has a signal row with no valid source TRAIN points.")
+    if not bool((signal_counts > 0).any().item()):
+        raise ValueError("Normalizer state has no supported signal row.")
+    unsupported = signal_counts == 0
+    if bool(unsupported.any().item()):
+        if bool((state.means[list(SIGNAL_ROWS)][unsupported].abs() > 1e-6).any().item()):
+            raise ValueError("Normalizer unsupported signal rows must keep zero means.")
+        if bool((state.scales[list(SIGNAL_ROWS)][unsupported] != 1).any().item()):
+            raise ValueError("Normalizer unsupported signal rows must keep unit scales.")
+    mask_counts = state.valid_counts[list(MASK_ROWS)]
+    if bool((mask_counts != 0).any().item()):
+        raise ValueError("Normalizer mask rows must have zero valid_counts.")
+    if bool((state.means[list(MASK_ROWS)].abs() > 1e-6).any().item()):
+        raise ValueError("Normalizer mask-row means must remain zero.")
+    if bool((state.scales[list(MASK_ROWS)] != 1).any().item()):
+        raise ValueError("Normalizer mask-row scales must remain one.")
 
 
 def apply_normalizer(
     features: torch.Tensor,
     state: NormalizerState,
+    *,
+    feature_mask: torch.Tensor | None = None,
 ) -> torch.Tensor:
-    """Apply fixed source-TRAIN statistics without mutating input or refitting."""
+    """Apply fixed source-TRAIN statistics without mutating input or refitting.
+
+    With feature_mask, only M_feature-true signal positions are standardized;
+    every masked-out position is written as the deterministic zero sentinel.
+    Mask rows are preserved unchanged and never standardized.
+    """
     is_sample = features.ndim == 2 if isinstance(features, torch.Tensor) else False
     data = features.unsqueeze(0) if is_sample else features
     validate_feature_batch(data)
+    if feature_mask is not None:
+        if is_sample:
+            validate_feature_mask(feature_mask, features=features)
+            mask = feature_mask.unsqueeze(0)
+        else:
+            validate_feature_mask_batch(feature_mask, features=features)
+            mask = feature_mask
+    else:
+        mask = None
     _validate_state(state, data.device)
 
     output = data.clone()
     for row in SIGNAL_ROWS:
         mask_row = MASK_ROWS[0] if row < 17 else MASK_ROWS[1]
-        valid = data[:, mask_row, :] > 0.5
+        if mask is None:
+            valid = data[:, mask_row, :] > 0.5
+        else:
+            direction = 0 if row < 17 else 1
+            channel = row if row < 17 else row - 18
+            valid = mask[:, direction, channel, :]
         normalized = (data[:, row, :] - state.means[row]) / state.scales[row]
         output[:, row, :] = torch.where(
             valid,

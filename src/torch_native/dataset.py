@@ -10,27 +10,36 @@ from typing import Any
 
 import torch
 
-from src.torch_native.contracts import CLASS_COUNT, encode_labels, validate_feature_batch, validate_label_tensor
+from src.torch_native.contracts import (
+    CLASS_COUNT,
+    NoFeatureSupportError,
+    encode_labels,
+    validate_feature_batch,
+    validate_feature_mask_batch,
+    validate_label_tensor,
+)
 from src.torch_native.folds import FoldPlan
-from src.torch_native.io import load_sensor_by_reference
+from src.torch_native.io import load_sensor_feature_record
 
 
 @dataclass(frozen=True)
 class SourceTrainBatch:
-    """Selected-sensor source TRAIN features and labels aligned to sample_ids."""
+    """Selected-sensor source TRAIN features, masks and labels aligned to sample_ids."""
 
     sample_ids: tuple[str, ...]
     class_labels: tuple[str, ...]
     features: torch.Tensor
+    feature_masks: torch.Tensor
     labels: torch.Tensor
 
 
 @dataclass(frozen=True)
 class TargetTestBatch:
-    """Selected-sensor target TEST features; deliberately contains no labels."""
+    """Selected-sensor target TEST features/masks; deliberately contains no labels."""
 
     sample_ids: tuple[str, ...]
     features: torch.Tensor
+    feature_masks: torch.Tensor
 
 
 def _required_text(row: Mapping[str, Any], field: str, sample_id: str) -> str:
@@ -114,7 +123,7 @@ def _load_partition(
     sensor: str,
     expected_preprocessing_version: str,
     partition: str,
-) -> torch.Tensor:
+) -> tuple[torch.Tensor, torch.Tensor]:
     sensor = _validate_sensor(sensor)
     if not isinstance(expected_preprocessing_version, str) or not expected_preprocessing_version.strip():
         raise ValueError("expected_preprocessing_version must be non-empty.")
@@ -122,6 +131,7 @@ def _load_partition(
         raise ValueError("partition must be TRAIN or TEST.")
 
     tensors: list[torch.Tensor] = []
+    masks: list[torch.Tensor] = []
     selected_path_field = f"feature_file_{sensor}"
     for sample_id in sample_ids:
         row = indexed_rows.get(sample_id)
@@ -160,6 +170,11 @@ def _load_partition(
             )
 
         status = _required_text(row, "status", sample_id).lower()
+        if status == "no_feature_support":
+            raise NoFeatureSupportError(
+                f"Sample {sample_id!r} is marked no_feature_support and is not "
+                "eligible for ML batches."
+            )
         if status not in {"ok", "cached"}:
             raise ValueError(f"Invalid feature status {status!r} for {sample_id!r}.")
 
@@ -173,20 +188,26 @@ def _load_partition(
                 f"Preprocessing version mismatch for {sample_id!r}: expected "
                 f"{expected_preprocessing_version!r}, got {preprocessing_version!r}."
             )
-        relative_path = _required_text(row, selected_path_field, sample_id)
-        tensors.append(
-            load_sensor_by_reference(
-                feature_root,
-                expected_sample_id=sample_id,
-                relative_path=relative_path,
-                expected_sensor=sensor,
-                expected_preprocessing_version=preprocessing_version,
-            )
+        _required_text(row, selected_path_field, sample_id)
+        features_item, mask_item = load_sensor_feature_record(
+            feature_root,
+            row,
+            sensor,
         )
+        tensors.append(features_item)
+        masks.append(mask_item)
 
     features = torch.stack(tensors, dim=0)
+    feature_masks = torch.stack(masks, dim=0)
     validate_feature_batch(features, sample_ids=sample_ids, sensor=sensor)
-    return features
+    validate_feature_mask_batch(
+        feature_masks,
+        features=features,
+        sample_ids=sample_ids,
+        sensor=sensor,
+        require_support=True,
+    )
+    return features, feature_masks
 
 
 def load_source_train_batch(
@@ -219,7 +240,7 @@ def load_source_train_batch(
         require_all_classes=True,
     )
     indexed = _index_manifest_rows(feature_manifest_rows)
-    features = _load_partition(
+    features, feature_masks = _load_partition(
         feature_root,
         indexed,
         sample_ids=fold_plan.train_sample_ids,
@@ -232,6 +253,7 @@ def load_source_train_batch(
         sample_ids=fold_plan.train_sample_ids,
         class_labels=fold_plan.train_class_labels,
         features=features,
+        feature_masks=feature_masks,
         labels=labels,
     )
 
@@ -252,7 +274,7 @@ def load_target_test_batch(
     _validate_plan(fold_plan)
     sensor = _validate_sensor(sensor)
     indexed = _index_manifest_rows(feature_manifest_rows)
-    features = _load_partition(
+    features, feature_masks = _load_partition(
         feature_root,
         indexed,
         sample_ids=fold_plan.test_sample_ids,
@@ -264,4 +286,5 @@ def load_target_test_batch(
     return TargetTestBatch(
         sample_ids=fold_plan.test_sample_ids,
         features=features,
+        feature_masks=feature_masks,
     )

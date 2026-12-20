@@ -18,13 +18,15 @@ import torch
 
 from src.torch_native.contracts import (
     CLASS_COUNT,
+    NoFeatureSupportError,
     encode_labels,
     pack_class_order,
     validate_feature_batch,
+    validate_feature_mask_batch,
     validate_label_tensor,
 )
 from src.torch_native.dataset import SourceTrainBatch, TargetTestBatch, _index_manifest_rows, _required_text, _validate_sensor
-from src.torch_native.io import load_sensor_by_reference, validate_feature_manifest_rows
+from src.torch_native.io import load_sensor_feature_record, validate_feature_manifest_rows
 from src.torch_native.metrics import ClassificationMetrics, compute_classification_metrics
 from src.torch_native.model import predict_classes
 from src.torch_native.normalization import apply_normalizer
@@ -121,6 +123,8 @@ def build_paired_transfer_plan(
             continue
         if row["measurement_date"] in excluded:
             continue
+        if row["status"] == "no_feature_support":
+            continue
         if row["preprocessing_version"] != preprocessing_version:
             raise ValueError(
                 f"Preprocessing version mismatch for {row['sample_id']!r}: "
@@ -162,10 +166,11 @@ def _load_plan_sensor_batch(
     feature_manifest_rows: Sequence[Mapping[str, Any]],
     plan: PairedTransferPlan,
     sensor: str,
-) -> torch.Tensor:
-    """Load one sensor's files for the plan IDs without reading manifest labels."""
+) -> tuple[torch.Tensor, torch.Tensor]:
+    """Load one sensor's files and masks for plan IDs without manifest labels."""
     indexed = _index_manifest_rows(feature_manifest_rows)
     tensors: list[torch.Tensor] = []
+    masks: list[torch.Tensor] = []
     sensor = _validate_sensor(sensor)
     path_field = f"feature_file_{sensor}"
 
@@ -186,25 +191,36 @@ def _load_plan_sensor_batch(
         if measurement_date in plan.excluded_dates:
             raise ValueError(f"Excluded date found in paired plan sample {sample_id!r}.")
         status = _required_text(row, "status", sample_id).lower()
+        if status == "no_feature_support":
+            raise NoFeatureSupportError(
+                f"Paired sample {sample_id!r} is marked no_feature_support and is "
+                "not eligible for ML batches."
+            )
         if status not in {"ok", "cached"}:
             raise ValueError(f"Invalid feature status {status!r} for {sample_id!r}.")
         row_version = _required_text(row, "preprocessing_version", sample_id)
         if row_version != plan.preprocessing_version:
             raise ValueError(f"Preprocessing version mismatch for {sample_id!r}.")
-        relative_path = _required_text(row, path_field, sample_id)
-        tensors.append(
-            load_sensor_by_reference(
-                feature_root,
-                expected_sample_id=sample_id,
-                relative_path=relative_path,
-                expected_sensor=sensor,
-                expected_preprocessing_version=plan.preprocessing_version,
-            )
+        _required_text(row, path_field, sample_id)
+        features_item, mask_item = load_sensor_feature_record(
+            feature_root,
+            row,
+            sensor,
         )
+        tensors.append(features_item)
+        masks.append(mask_item)
 
     batch = torch.stack(tensors, dim=0)
+    batch_masks = torch.stack(masks, dim=0)
     validate_feature_batch(batch, sample_ids=plan.sample_ids, sensor=sensor)
-    return batch
+    validate_feature_mask_batch(
+        batch_masks,
+        features=batch,
+        sample_ids=plan.sample_ids,
+        sensor=sensor,
+        require_support=True,
+    )
+    return batch, batch_masks
 
 
 def load_paired_source_train_batch(
@@ -215,7 +231,7 @@ def load_paired_source_train_batch(
     """Load only the source sensor's files and source-side labels."""
     if not isinstance(plan, PairedTransferPlan):
         raise TypeError("plan must be a PairedTransferPlan.")
-    features = _load_plan_sensor_batch(
+    features, feature_masks = _load_plan_sensor_batch(
         feature_root, feature_manifest_rows, plan, plan.source_sensor
     )
     labels = encode_labels(plan.source_class_labels, plan.class_order)
@@ -229,6 +245,7 @@ def load_paired_source_train_batch(
         sample_ids=plan.sample_ids,
         class_labels=plan.source_class_labels,
         features=features,
+        feature_masks=feature_masks,
         labels=labels,
     )
 
@@ -241,10 +258,14 @@ def load_paired_target_test_batch(
     """Load only target sensor tensors for the same pair IDs; no labels are returned."""
     if not isinstance(plan, PairedTransferPlan):
         raise TypeError("plan must be a PairedTransferPlan.")
-    features = _load_plan_sensor_batch(
+    features, feature_masks = _load_plan_sensor_batch(
         feature_root, feature_manifest_rows, plan, plan.target_sensor
     )
-    return TargetTestBatch(sample_ids=plan.sample_ids, features=features)
+    return TargetTestBatch(
+        sample_ids=plan.sample_ids,
+        features=features,
+        feature_masks=feature_masks,
+    )
 
 
 def run_paired_transfer_inference(
@@ -275,6 +296,7 @@ def run_paired_transfer_inference(
         sensor=plan.source_sensor,
         preprocessing_version=plan.preprocessing_version,
         config=config,
+        feature_mask=source_batch.feature_masks,
         device=device,
     )
 
@@ -283,10 +305,16 @@ def run_paired_transfer_inference(
     )
     model_device = next(training_result.model.parameters()).device
     target_features = target_batch.features.to(device=model_device)
-    normalized_target = apply_normalizer(target_features, training_result.normalizer)
+    target_masks = target_batch.feature_masks.to(device=model_device)
+    normalized_target = apply_normalizer(
+        target_features,
+        training_result.normalizer,
+        feature_mask=target_masks,
+    )
     predictions = predict_classes(
         training_result.model,
         normalized_target,
+        feature_mask=target_masks,
     ).detach().to(device="cpu")
     validate_label_tensor(
         predictions,
