@@ -19,6 +19,14 @@
 - **Exact-gap inspection completed 20.12.2026:** updated inspector ran on all **24/24 affected files**, found **30 unique same-phase/Cycle Timestamp-gap events** (cumulative policy counts: 3× 30, 4× 20, 5× 17, 10× 5), with **0 consistency mismatches** against `added_segments_by_phase` and **0 file errors**. Relative gap bands: 10 events in (3×,4×], 3 in (4×,5×], 12 in (5×,10×], 5 above 10×. User confirmed full suite **245/245 OK (9.591 s)** after CLI import fix. Aggregate report: [exact Timestamp-gap inspection](PT004D_GAP_CASE_INSPECTION_2026-12-20.md). Пользователь предоставил и проверил все 30 точных строк: 199–7 600 ms; распределение по Pack/sensor/phase и UTC/source-line границы опубликованы в [exact-gap inspection report](PT004D_GAP_CASE_INSPECTION_2026-12-20.md). Все 5 событий >10× находятся в одном Pack_4 sensor-A Analyte_6 файле (3 analyte + 2 air); это не определяет физическую причину пауз. Production cutoff по-прежнему не выбран.
 - No feature cache, training or inference. Остальные blockers P2.2/P2.4 и official preprocessing parity остаются open.
 
+## PT-004H — sensor-level eligibility and model mask guard (20.12.2026)
+
+- Implemented independent sensor cache records in sensor_feature_manifest.csv; source-only loaders can use any eligible A or B record even when the opposite sensor failed technically or has no_feature_support.
+- The paired feature_manifest.csv remains strict: both A and B must be technically ready and classification-eligible. This preserves the synchronized zero-shot evaluation cohort.
+- New load_sensor_source_train_batch filters only the selected sensor, gets labels from FoldPlan, and requires all seven classes to remain.
+- Mask-aware MLPClassifier.forward rejects any sample with an all-false M_feature; direct inference inherits the guard.
+- Regression tests were added for asymmetric sensor outcomes and empty-mask model calls. Runtime validation in the user's Windows/PyTorch environment is pending; no full cache/training was run. Preprocessing remains provisional and official parity is not claimed.
+
 ## PT-004G code review fixes — mask-aware ML path, eligibility, Pack-specific gap (20.12.2026, provisional)
 
 - **M_feature end-to-end:** `dataset`/`paired_transfer` loaders возвращают `feature_masks [N,2,17,100]`; `normalization.fit_normalizer`/`apply_normalizer` используют mask, исключают sentinel zeros из статистик, сохраняют `0.0` в invalid positions и поддерживают empty channels (mean=0/scale=1/count=0); `train_source_model` принимает `feature_mask`/`validation_feature_mask`; mask-aware `MLPClassifier` (7000 inputs: flattened masked X + flattened M_feature) используется в training/inference; legacy 3600-input путь сохранён. Checkpoint schema 2 поддерживает обе архитектуры; `load_sensor_from_manifest`/`load_sensor_feature_record` не читают `class_label` и opposite-sensor path.

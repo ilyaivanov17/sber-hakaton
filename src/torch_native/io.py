@@ -48,7 +48,12 @@ MANIFEST_FIELDS = (
     "preprocessing_version",
     "status",
 )
+SENSOR_FEATURE_MANIFEST_FIELDS = (
+    "sample_id", "pack", "measurement_date", "sensor", "feature_file",
+    "feature_mask_file", "preprocessing_version", "status",
+)
 VALID_MANIFEST_STATUSES = {"ok", "cached", "no_feature_support"}
+VALID_SENSOR_FEATURE_MANIFEST_STATUSES = {"ok", "no_feature_support"}
 PAYLOAD_FIELDS = {
     "schema_version",
     "sample_id",
@@ -242,6 +247,75 @@ def write_feature_manifest(
             writer.writeheader()
             writer.writerows(validated)
 
+    _atomic_replace_text(manifest_path, write_temporary, overwrite)
+    return manifest_path
+
+
+
+def validate_sensor_feature_manifest_rows(rows: Sequence[Mapping[str, Any]]) -> list[dict[str, str]]:
+    """Validate metadata-only one-row-per-sensor feature manifest records."""
+    if not rows:
+        raise ValueError("Sensor feature manifest must contain at least one row.")
+    validated: list[dict[str, str]] = []
+    seen_entries: set[tuple[str, str]] = set()
+    seen_paths: set[str] = set()
+    for index, source in enumerate(rows, start=2):
+        if not isinstance(source, Mapping):
+            raise TypeError(f"Sensor feature manifest row {index} must be a mapping.")
+        missing = set(SENSOR_FEATURE_MANIFEST_FIELDS) - set(source)
+        if missing:
+            raise ValueError(f"Sensor feature manifest row {index} is missing fields: {sorted(missing)}.")
+        row = {field: _require_non_empty_string(source[field], f"sensor manifest row {index} field {field}") for field in SENSOR_FEATURE_MANIFEST_FIELDS}
+        row["sensor"] = _validate_sensor(row["sensor"])
+        key = (row["sample_id"], row["sensor"])
+        if key in seen_entries:
+            raise ValueError(f"Duplicate sensor feature manifest entry: {key!r}.")
+        seen_entries.add(key)
+        parsed = date.fromisoformat(row["measurement_date"])
+        if parsed.isoformat() != row["measurement_date"]:
+            raise ValueError(f"measurement_date must use YYYY-MM-DD in sensor manifest row {index}.")
+        row["status"] = row["status"].lower()
+        if row["status"] not in VALID_SENSOR_FEATURE_MANIFEST_STATUSES:
+            raise ValueError(f"Invalid sensor feature status in row {index}: {row['status']!r}.")
+        for field in ("feature_file", "feature_mask_file"):
+            canonical = _validate_relative_cache_path(row[field], field).as_posix()
+            if canonical in seen_paths:
+                raise ValueError(f"Sensor feature cache path is reused: {canonical!r}.")
+            seen_paths.add(canonical)
+            row[field] = canonical
+        if row["feature_file"] == row["feature_mask_file"]:
+            raise ValueError("feature_file and feature_mask_file must be distinct.")
+        validated.append(row)
+    return validated
+
+
+def read_sensor_feature_manifest(path: str | Path) -> list[dict[str, str]]:
+    """Read and validate the per-sensor feature manifest."""
+    manifest_path = Path(path)
+    if not manifest_path.is_file():
+        raise FileNotFoundError(f"Sensor feature manifest not found: {manifest_path}")
+    with manifest_path.open("r", encoding="utf-8-sig", newline="") as stream:
+        reader = csv.DictReader(stream)
+        if reader.fieldnames is None:
+            raise ValueError(f"Sensor feature manifest has no header: {manifest_path}")
+        missing = set(SENSOR_FEATURE_MANIFEST_FIELDS) - set(reader.fieldnames)
+        if missing:
+            raise ValueError(f"Sensor feature manifest is missing columns: {sorted(missing)}.")
+        rows = list(reader)
+    if not rows:
+        raise ValueError(f"Sensor feature manifest contains no rows: {manifest_path}")
+    return validate_sensor_feature_manifest_rows(rows)
+
+
+def write_sensor_feature_manifest(path: str | Path, rows: Sequence[Mapping[str, Any]], overwrite: bool = False) -> Path:
+    """Atomically write a validated sensor-level feature manifest."""
+    manifest_path = Path(path)
+    validated = validate_sensor_feature_manifest_rows(rows)
+    def write_temporary(temporary_path: Path) -> None:
+        with temporary_path.open("w", encoding="utf-8-sig", newline="") as stream:
+            writer = csv.DictWriter(stream, fieldnames=SENSOR_FEATURE_MANIFEST_FIELDS, extrasaction="raise")
+            writer.writeheader()
+            writer.writerows(validated)
     _atomic_replace_text(manifest_path, write_temporary, overwrite)
     return manifest_path
 
@@ -598,6 +672,38 @@ def load_sensor_by_reference(
         expected_sensor=sensor,
         expected_preprocessing_version=expected_preprocessing_version,
     )
+
+
+
+def load_sensor_feature_record_by_reference(
+    feature_root: str | Path,
+    *,
+    expected_sample_id: str,
+    expected_sensor: str,
+    feature_relative_path: str,
+    feature_mask_relative_path_value: str,
+    expected_preprocessing_version: str,
+    require_feature_support: bool = True,
+) -> tuple[torch.Tensor, torch.Tensor]:
+    """Load one sensor's X/M_feature pair without labels or the opposite sensor path."""
+    sensor = _validate_sensor(expected_sensor)
+    sample_id = _require_non_empty_string(expected_sample_id, "expected_sample_id")
+    version = _require_non_empty_string(expected_preprocessing_version, "expected_preprocessing_version")
+    features = load_sensor_by_reference(
+        feature_root, expected_sample_id=sample_id, relative_path=feature_relative_path,
+        expected_sensor=sensor, expected_preprocessing_version=version,
+    )
+    mask_path = _resolve_under_root(Path(feature_root), feature_mask_relative_path_value, f"feature_mask_file_{sensor}")
+    feature_mask = load_feature_mask(
+        mask_path, expected_sample_id=sample_id, expected_sensor=sensor,
+        expected_preprocessing_version=version, features=features,
+    )
+    if require_feature_support:
+        validate_feature_mask(
+            feature_mask, features=features, sample_id=sample_id,
+            sensor=sensor, require_support=True,
+        )
+    return features, feature_mask
 
 
 def _loading_manifest_fields(

@@ -17,9 +17,14 @@ from src.torch_native.contracts import (
     validate_feature_batch,
     validate_feature_mask_batch,
     validate_label_tensor,
+    pack_class_order,
 )
 from src.torch_native.folds import FoldPlan
-from src.torch_native.io import load_sensor_feature_record
+from src.torch_native.io import (
+    load_sensor_feature_record,
+    load_sensor_feature_record_by_reference,
+    validate_sensor_feature_manifest_rows,
+)
 
 
 @dataclass(frozen=True)
@@ -287,4 +292,131 @@ def load_target_test_batch(
         sample_ids=fold_plan.test_sample_ids,
         features=features,
         feature_masks=feature_masks,
+    )
+
+def _index_sensor_feature_manifest_rows(
+    sensor_feature_manifest_rows: Sequence[Mapping[str, Any]],
+) -> dict[tuple[str, str], Mapping[str, str]]:
+    """Index per-sensor rows without inspecting labels or another sensor's path."""
+    validated = validate_sensor_feature_manifest_rows(sensor_feature_manifest_rows)
+    return {(row["sample_id"], row["sensor"]): row for row in validated}
+
+
+def _load_sensor_manifest_partition(
+    feature_root: str | Path,
+    indexed_rows: Mapping[tuple[str, str], Mapping[str, str]],
+    *,
+    sample_ids: tuple[str, ...],
+    fold_plan: FoldPlan,
+    sensor: str,
+    expected_preprocessing_version: str,
+    partition: str,
+) -> tuple[torch.Tensor, torch.Tensor, tuple[str, ...]]:
+    """Load eligible records for one sensor; absent/ineligible records are skipped."""
+    sensor = _validate_sensor(sensor)
+    if not isinstance(expected_preprocessing_version, str) or not expected_preprocessing_version.strip():
+        raise ValueError("expected_preprocessing_version must be non-empty.")
+    if partition not in {"TRAIN", "TEST"}:
+        raise ValueError("partition must be TRAIN or TEST.")
+    tensors: list[torch.Tensor] = []
+    masks: list[torch.Tensor] = []
+    loaded_ids: list[str] = []
+    for sample_id in sample_ids:
+        row = indexed_rows.get((sample_id, sensor))
+        if row is None:
+            continue
+        pack = _required_text(row, "pack", sample_id)
+        if pack != fold_plan.pack:
+            raise ValueError(f"Pack mismatch for {sample_id!r}.")
+        measurement_date = _required_text(row, "measurement_date", sample_id)
+        parsed_date = date.fromisoformat(measurement_date)
+        if parsed_date.isoformat() != measurement_date:
+            raise ValueError("measurement_date must use YYYY-MM-DD.")
+        if partition == "TEST" and measurement_date != fold_plan.test_date:
+            raise ValueError(f"TEST sample {sample_id!r} is not from fold test_date.")
+        if partition == "TRAIN" and measurement_date == fold_plan.test_date:
+            raise ValueError(f"TRAIN sample {sample_id!r} belongs to held-out test_date.")
+        version = _required_text(row, "preprocessing_version", sample_id)
+        if version != expected_preprocessing_version:
+            raise ValueError(f"Preprocessing version mismatch for {sample_id!r}.")
+        status = _required_text(row, "status", sample_id).lower()
+        if status == "no_feature_support":
+            continue
+        if status != "ok":
+            raise ValueError(f"Invalid sensor feature status {status!r} for {sample_id!r}.")
+        features_item, mask_item = load_sensor_feature_record_by_reference(
+            feature_root,
+            expected_sample_id=sample_id,
+            expected_sensor=sensor,
+            feature_relative_path=_required_text(row, "feature_file", sample_id),
+            feature_mask_relative_path_value=_required_text(row, "feature_mask_file", sample_id),
+            expected_preprocessing_version=version,
+            require_feature_support=True,
+        )
+        tensors.append(features_item)
+        masks.append(mask_item)
+        loaded_ids.append(sample_id)
+    if not tensors:
+        has_no_support_rows = any(
+            (row := indexed_rows.get((sample_id, sensor))) is not None
+            and row["status"] == "no_feature_support"
+            for sample_id in sample_ids
+        )
+        if has_no_support_rows:
+            raise NoFeatureSupportError(f"No eligible {sensor} sensor feature records remain in {partition}.")
+        raise ValueError(f"No technically ready {sensor} sensor feature records remain in {partition}.")
+    loaded_sample_ids = tuple(loaded_ids)
+    features = torch.stack(tensors, dim=0)
+    feature_masks = torch.stack(masks, dim=0)
+    validate_feature_batch(features, sample_ids=loaded_sample_ids, sensor=sensor)
+    validate_feature_mask_batch(
+        feature_masks,
+        features=features,
+        sample_ids=loaded_sample_ids,
+        sensor=sensor,
+        require_support=True,
+    )
+    return features, feature_masks, loaded_sample_ids
+
+
+def load_sensor_source_train_batch(
+    feature_root: str | Path,
+    sensor_feature_manifest_rows: Sequence[Mapping[str, Any]],
+    fold_plan: FoldPlan,
+    *,
+    sensor: str,
+    class_order: Sequence[str],
+    expected_preprocessing_version: str,
+) -> SourceTrainBatch:
+    """Load eligible selected-sensor source TRAIN records, including unpaired records."""
+    _validate_plan(fold_plan)
+    sensor = _validate_sensor(sensor)
+    classes = tuple(str(value).strip() for value in class_order)
+    if classes != pack_class_order(fold_plan.pack):
+        raise ValueError("class_order must be the canonical seven-class order for the fold Pack.")
+    indexed = _index_sensor_feature_manifest_rows(sensor_feature_manifest_rows)
+    features, feature_masks, loaded_ids = _load_sensor_manifest_partition(
+        feature_root,
+        indexed,
+        sample_ids=fold_plan.train_sample_ids,
+        fold_plan=fold_plan,
+        sensor=sensor,
+        expected_preprocessing_version=expected_preprocessing_version,
+        partition="TRAIN",
+    )
+    label_by_id = dict(zip(fold_plan.train_sample_ids, fold_plan.train_class_labels))
+    class_labels = tuple(label_by_id[sample_id] for sample_id in loaded_ids)
+    labels = encode_labels(class_labels, classes)
+    validate_label_tensor(
+        labels,
+        class_count=CLASS_COUNT,
+        expected_count=len(loaded_ids),
+        require_all_classes=True,
+    )
+    return SourceTrainBatch(
+        sample_ids=loaded_ids,
+        class_labels=class_labels,
+        features=features,
+        feature_masks=feature_masks,
+        labels=labels,
     )

@@ -93,7 +93,11 @@ class MLPClassifier(nn.Module):
                 raise ValueError(
                     "feature_mask is required for a mask-aware MLPClassifier."
                 )
-            validate_feature_mask_batch(feature_mask, features=features)
+            validate_feature_mask_batch(
+                feature_mask,
+                features=features,
+                require_support=True,
+            )
             mask_float = feature_mask.to(dtype=features.dtype)
             masked_signal = features.clone()
             for direction, signal_rows in (

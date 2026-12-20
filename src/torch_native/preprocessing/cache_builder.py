@@ -28,6 +28,7 @@ from src.torch_native.io import (
     sensor_feature_relative_path,
     write_feature_manifest,
     write_feature_mask_manifest,
+    write_sensor_feature_manifest,
 )
 from src.torch_native.preprocessing.pipeline import (
     NO_FEATURE_SUPPORT,
@@ -215,6 +216,7 @@ def build_feature_cache(
 
     feature_rows: list[dict[str, str]] = []
     ineligible_rows: list[dict[str, str]] = []
+    sensor_rows: list[dict[str, str]] = []
     mask_rows: list[dict[str, str]] = []
     diagnostics: list[dict[str, Any]] = []
     status_counts: Counter = Counter()
@@ -308,39 +310,61 @@ def build_feature_cache(
                 for result in results.values()
             )
             cached_paths: dict[str, tuple[str, str]] = {}
+            # Cache each technically ready sensor independently so a problem
+            # with A cannot discard usable B data (or vice versa).
+            for sensor in ("A", "B"):
+                result = results[sensor]
+                assert result is not None
+                if not result.feature_ready:
+                    continue
+                assert result.features is not None and result.feature_mask is not None
+                feature_relative = sensor_feature_relative_path(sample_id, sensor)
+                mask_relative = feature_mask_relative_path(sample_id, sensor)
+                save_sensor_tensor(
+                    out / feature_relative,
+                    sample_id=sample_id,
+                    sensor=sensor,
+                    preprocessing_version=pack_config.cache_identity,
+                    features=result.features,
+                    overwrite=overwrite,
+                )
+                save_feature_mask(
+                    out / mask_relative,
+                    sample_id=sample_id,
+                    sensor=sensor,
+                    preprocessing_version=pack_config.cache_identity,
+                    feature_mask=result.feature_mask,
+                    overwrite=overwrite,
+                )
+                cached_paths[sensor] = (feature_relative, mask_relative)
+                mask_rows.append(
+                    {
+                        "sample_id": sample_id,
+                        "sensor": sensor,
+                        "feature_file": feature_relative,
+                        "feature_mask_file": mask_relative,
+                        "preprocessing_version": pack_config.cache_identity,
+                    }
+                )
+                sensor_rows.append(
+                    {
+                        "sample_id": sample_id,
+                        "pack": pack,
+                        "measurement_date": measurement_date,
+                        "sensor": sensor,
+                        "feature_file": feature_relative,
+                        "feature_mask_file": mask_relative,
+                        "preprocessing_version": pack_config.cache_identity,
+                        "status": "ok" if result.classification_eligible else NO_FEATURE_SUPPORT,
+                    }
+                )
+                status_counts["sensor_feature_records"] += 1
+                if result.classification_eligible:
+                    status_counts["sensor_feature_records_eligible"] += 1
+                else:
+                    status_counts["sensor_feature_records_no_support"] += 1
+
             if both_ready:
-                for sensor in ("A", "B"):
-                    result = results[sensor]
-                    assert result is not None
-                    assert result.features is not None and result.feature_mask is not None
-                    feature_relative = sensor_feature_relative_path(sample_id, sensor)
-                    mask_relative = feature_mask_relative_path(sample_id, sensor)
-                    save_sensor_tensor(
-                        out / feature_relative,
-                        sample_id=sample_id,
-                        sensor=sensor,
-                        preprocessing_version=pack_config.cache_identity,
-                        features=result.features,
-                        overwrite=overwrite,
-                    )
-                    save_feature_mask(
-                        out / mask_relative,
-                        sample_id=sample_id,
-                        sensor=sensor,
-                        preprocessing_version=pack_config.cache_identity,
-                        feature_mask=result.feature_mask,
-                        overwrite=overwrite,
-                    )
-                    cached_paths[sensor] = (feature_relative, mask_relative)
-                    mask_rows.append(
-                        {
-                            "sample_id": sample_id,
-                            "sensor": sensor,
-                            "feature_file": feature_relative,
-                            "feature_mask_file": mask_relative,
-                            "preprocessing_version": pack_config.cache_identity,
-                        }
-                    )
                 manifest_row = {
                     "sample_id": sample_id,
                     "pack": pack,
@@ -398,6 +422,7 @@ def build_feature_cache(
                     "classification_eligible": result.classification_eligible,
                     "eligibility_status": result.eligibility_status,
                     "diagnostic_codes": list(result.diagnostic_codes),
+                    "sensor_cached": sensor in cached_paths,
                     "pair_cached": both_ready,
                     "pair_classification_eligible": pair_eligible,
                     "pair_manifest": (
@@ -425,7 +450,7 @@ def build_feature_cache(
                     ]
                 if result.no_feature_support:
                     entry["warning"] = NO_FEATURE_SUPPORT
-                if both_ready:
+                if sensor in cached_paths:
                     entry["feature_file"], entry["feature_mask_file"] = cached_paths[sensor]
                 diagnostics.append(entry)
                 diagnostics_stream.write(json.dumps(entry, ensure_ascii=False) + "\n")
@@ -442,6 +467,9 @@ def build_feature_cache(
 
     if feature_rows:
         write_feature_manifest(feature_manifest_path, feature_rows, overwrite=overwrite)
+    sensor_manifest_path = out / "sensor_feature_manifest.csv"
+    if sensor_rows:
+        write_sensor_feature_manifest(sensor_manifest_path, sensor_rows, overwrite=overwrite)
     if ineligible_rows:
         write_feature_manifest(
             feature_ineligible_manifest_path,
@@ -477,6 +505,9 @@ def build_feature_cache(
         "counts": {
             "pairs_cached": status_counts["pair_cached"],
             "pairs_cached_eligible": status_counts["pair_cached_eligible"],
+            "sensor_feature_records": status_counts["sensor_feature_records"],
+            "sensor_feature_records_eligible": status_counts["sensor_feature_records_eligible"],
+            "sensor_feature_records_no_support": status_counts["sensor_feature_records_no_support"],
             "pairs_no_feature_support": status_counts["pairs_no_feature_support"],
             "pairs_skipped": status_counts["pair_skipped"],
             "pair_errors": status_counts["pair_error"],
@@ -490,6 +521,7 @@ def build_feature_cache(
         },
         "outputs": {
             "feature_manifest": feature_manifest_path.name if feature_rows else None,
+            "sensor_feature_manifest": sensor_manifest_path.name if sensor_rows else None,
             "feature_ineligible_manifest": (
                 feature_ineligible_manifest_path.name if ineligible_rows else None
             ),
@@ -503,7 +535,12 @@ def build_feature_cache(
         "eligibility_semantics": {
             "technical_ready": "finite X and M_feature were assembled",
             "classification_eligible": "technical_ready and M_feature.any() is true",
-            "main_manifest": "feature_manifest.csv contains only classification-eligible pairs",
+            "main_manifest": "feature_manifest.csv contains only pairs where both sensors are classification-eligible",
+            "sensor_manifest": (
+                "sensor_feature_manifest.csv contains one row per technically ready sensor; "
+                "eligible sensors are usable for single-sensor source-only TRAIN even when "
+                "the opposite sensor is unavailable or ineligible"
+            ),
             "ineligible_manifest": (
                 "feature_ineligible_manifest.csv contains technically cached pairs marked "
                 "no_feature_support; excluded from ordinary ML batches"

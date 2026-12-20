@@ -142,6 +142,15 @@
   `py scripts\build_torch_cache.py --data-root "<DATASET_ROOT>" --manifest reports\baseline\measurement_manifest.csv --config configs\pt004_provisional_pipeline.json --out data\processed\pt004_features`
   Output directory is local-only; use `--overwrite` only for an explicit rebuild; do not upload cache/raw data.
 
+### PT-004H — sensor-level eligibility and model guard (implementation added 20.12.2026)
+
+- Sensor cache is independent: sensor_feature_manifest.csv contains one row per technically ready sensor and stores each sensor's feature/mask paths independently. A technically failed B no longer prevents a usable A record from being cached; a no_feature_support A no longer disqualifies a usable B record from its own source-only training set.
+- Paired transfer remains strict: feature_manifest.csv contains only synchronized pairs for which both A and B are classification-eligible. feature_ineligible_manifest.csv remains the audit record for pairs where both sensors were technically ready but at least one has no feature support. A pair with a technical failure is omitted from paired manifests but its other sensor remains in the sensor-level manifest.
+- New single-sensor APIs: load_sensor_source_train_batch selects only eligible rows for the requested sensor, reattaches labels from FoldPlan (not the sensor manifest), skips missing/no-support records for that sensor, and fails closed if any of the seven classes disappears.
+- Model boundary guard: mask-aware MLPClassifier.forward now requires at least one true M_feature point for every sample. predict_classes inherits the same guard.
+- Regression coverage added: one asymmetric cache integration test covers A empty/B good and A good/B technically failed, pair-manifest strictness, source-only loading for both sensors and label isolation; an additional model test checks direct forward and predict_classes with all-false masks.
+- Validation state: code/tests/docs are committed in this step. Local Windows/PyTorch py_compile, focused tests and full tests/torch_native suite still need to be executed in the user's environment; no full cache or model training has been run. This step does not resolve provisional preprocessing policies or claim official parity.
+
 ### PT-004G — code review fixes: mask-aware ML path, eligibility, Pack-specific gap (20.12.2026, provisional)
 
 - **M_feature -> ML pipeline:** `dataset.py`/`paired_transfer.py` loaders возвращают `feature_masks [N,2,17,100]`; `normalization.fit_normalizer`/`apply_normalizer` принимают optional `feature_mask`, не включают sentinel zeros в статистики, сохраняют `0.0` в mask-false позициях и поддерживают empty channels (neutral mean=0/scale=1/count=0); `training.train_source_model` принимает `feature_mask`/`validation_feature_mask`, проверяет support и использует mask-aware модель; `inference`/`paired_transfer` передают source/target masks раздельно и загружают target masks только после fit. Legacy X-only путь сохранён для старых вызовов.
