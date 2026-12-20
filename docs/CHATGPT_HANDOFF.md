@@ -105,7 +105,7 @@
 - EXP-012 и EXP-013 — завершённые исторические шести-классовые исследования. EXP-012 mean BA: A→B 0.2124, B→A 0.2100; controls A→A 0.3326, B→B 0.3637. EXP-013 mean BA: A→B 0.2110, B→A 0.2078; controls A→A 0.3290, B→B 0.3594; top-2 не улучшил transfer. Старые EXP и их результаты не менять.
 - Конкурсный target — 7 Pack-scoped classes: air + Analyte_1…Analyte_6. Main path — strict zero-shot; source-only fit, target features после fit, target labels только в evaluator; A→B и B→A раздельно.
 - Открытые решения: mapping UserLabel phases purge/analyte/air на физические p1/p2/p3; sampling resampling/time-base и production Timestamp-gap cutoff; exact experiment-pair/sensor A/B map; four-experiment/final BA aggregation; repeated phases/multiple Cycle semantics; remaining filter/interpolation implementation details. Compensation baseline sign (air−p2) и interpolation domain/order (cubic R→G=1/R) уже определены документами.
-- Q10 environmental-input permission закрыт положительным ответом; Q13 базовая семантика air ранее разъяснена пользователем (фон без целевого аналита — air, смесь с целевым аналитом — его класс; дата и письменный источник не зафиксированы); Q15 target adaptation — необязательный отдельный вопрос.
+- Q10 environmental-input permission закрыт положительным ответом; Q12 target-adaptation preference разъяснён, но не является полной формальной policy; Q13 Cycle=1 исторический; physical mapping UserLabel→p1/p2/p3 остаётся открытым.
 - Не менять src/, tests/, configs/, старые EXP и экспериментальные данные. Не запускать cache/training/preprocessing в рамках новой задачи по актуализации документации. Не добавлять файлы пользователя из untracked списка.
 
 СЛЕДУЮЩИЙ ПРИОРИТЕТ:
