@@ -7,25 +7,33 @@
 
 ## Текущая точка восстановления контекста
 
-**PT-004H source-only workflow integration завершена на текущем HEAD.** Source TRAIN plans строятся из полного measurement manifest / original fold assignments (full, LODO и fold-derived); sensor-level source loader поддерживает eligible unpaired source records; target TEST остаётся строго paired; target features загружаются только после source fit; fold inference требует точного соответствия target dates и source test date. Eligibility, sparse Pack/date exclusion и fail-closed проверки включены.
+**PT-004H source-only workflow integration завершена.** Source TRAIN plans строятся из полного measurement manifest/original fold assignments (full, LODO, fold-derived); sensor-level source loader поддерживает eligible unpaired source records; target TEST остаётся строго paired; target features загружаются только после source fit; fold inference требует точного соответствия target dates и source test date. Eligibility, sparse Pack/date exclusion и fail-closed проверки включены.
 
-**Проверки текущего HEAD — пользовательские результаты из Windows CMD:**
-- py_compile трёх изменённых source/test файлов завершился без ошибок;
-- test_source_only_workflow: **6/6 OK**;
+**Проверки PT-004H — пользовательские результаты на code HEAD 539accb56fc8f307be5d3ec599839358eafa6099:**
+- py_compile успешен;
+- focused source-only workflow: **6/6 OK**;
 - полный tests/torch_native: **272/272 OK**.
+Это результаты Windows CMD лога пользователя; полный suite не перезапускался после последующих P3-only изменений.
 
-Эти результаты получены из присланного пользователем лога; они не являются независимым запуском ассистента.
+**P3 seven-class manifest/source-fold preflight — DONE на HEAD 910ebdb10618f097101f9afd129bd7639a8e9dd9:**
+- отдельный локальный output reports/competition_transfer_7class/ сгенерирован из strict-sync metadata; старый baseline manifest не перезаписан;
+- 2 876 candidate pairs; 2 868 primary-CV rows; 429 supervised air; 8 исключений по sparse date Pack_4 / 2026-10-22; 197 retained quality warnings; 12 date folds;
+- все 12 folds содержат 7 классов в TRAIN и TEST;
+- локальный read_source_train_plans() построил 12 SourceTrainPlan из новых measurement/fold CSV; каждый содержит 7 Pack-scoped классов и исключает held-out date из TRAIN; train sizes Pack_1: 624/426/536, Pack_2: 228/187, Pack_3: 933/662/675/805, Pack_4: 560/332/378;
+- py_compile для manifest builder/test прошёл; test_manifest_protocol.py: **3/3 OK**;
+- generator report newline bug исправлен и покрыт regression test.
+Эти проверки подтверждают metadata/fold contracts, но не реальный feature cache, paired inference или model quality.
 
-**Bounded real-data cache smoke ранее выполнен в PT-004F/G:** 4 manifest pairs / 8 sensor files (Pack_1–Pack_4 × A/B), 8/8 technical feature-ready, 3 eligible pairs в основном manifest и 1 no_feature_support pair (Pack_4 A) в ineligible manifest. Full cache не строился. Этот результат не является smoke-тестом новой модели и не измеряет Balanced Accuracy.
+**Bounded real-data cache smoke ранее выполнен в PT-004F/G:** 4 manifest pairs / 8 sensor files (Pack_1–Pack_4 × A/B), 8/8 technical feature-ready, 3 eligible pairs в основном manifest и 1 no_feature_support pair (Pack_4 A) в ineligible manifest. Full cache не строился.
 
-**Не выполнено:** full cache build, model training/inference и BA новой реализации. Preprocessing и configs/pt004_provisional_pipeline.json остаются provisional; полная numerical parity с закрытыми transform-классами не подтверждена. Базовые compensation sign и interpolation domain, однако, определены исходными документами.
+**Не выполнено:** full cache build, новая paired training/inference и BA новой реализации. Preprocessing и configs/pt004_provisional_pipeline.json остаются provisional; full numerical parity с закрытыми transform-классами не подтверждена. Базовые compensation sign и interpolation domain/order определены исходными документами.
 
 ## Текущий приоритет
 
-1. Получить ответы организаторов на четыре вопроса в [organizer follow-up](ORGANIZER_FOLLOWUP_QUESTIONS_2026-12-19.md): exact experiment A/B map and pairing; BA aggregation across four experiments and both directions; Timestamp resampling/gap semantics with the documented fs=40 Hz; phase annotation mapping to physical p1/p2/p3 plus repeated/multiple Cycle policy.
-2. Не спрашивать повторно уже заданные baseline параметры: compensation = `air−p2` по конкурсному заданию стр. 3 и pipeline description §5; interpolation = cubic по R с последующим `G=1/R` по pipeline description §4. Q14 и отдельный вопрос про interpolation domain сняты.
+1. Получить ответы организаторов на четыре вопроса в [organizer follow-up](ORGANIZER_FOLLOWUP_QUESTIONS_2026-12-19.md): exact experiment A/B map and pairing; BA aggregation across four experiments and both directions; Timestamp resampling/gap semantics with documented fs=40 Hz; phase annotation mapping to physical p1/p2/p3 plus repeated/multiple Cycle policy. Draft подготовлен, но не отправлен.
+2. Не спрашивать повторно baseline parameters: compensation = air−p2 по конкурсному заданию стр. 3 и pipeline description §5; interpolation = cubic по R с последующим G=1/R по pipeline description §4. Q14 и отдельный вопрос про interpolation domain сняты.
 3. После ответов внести решения/оставшиеся неопределённости в [PT-004 decision register](PT004_PREPROCESSING_DECISION_REGISTER.md). Новую versioned config создавать только при реальном изменении выбранных полей; текущий config уже отражает compensation/interpolation baseline choices.
-4. Full cache и обучение остаются заблокированы до закрытия необходимых preprocessing/evaluation decisions и успешного bounded smoke.
+4. Full cache и обучение остаются заблокированы до закрытия необходимых preprocessing/evaluation decisions и успешного bounded smoke на согласованной конфигурации.
 5. Read-only BME/environmental audit сохранить как отдельную последующую задачу.
 
 **Уже закрыто:** Q10 — организаторы разрешили BME688_H/T/P и другие environmental inputs. Q13 — по ранее сообщённой пользователем информации, фоновые примеси без целевого аналита остаются air, смесь с целевым аналитом относится к этому аналиту; дата/письменный источник ответа не зафиксированы. Q15 о дополнительных режимах target adaptation — необязательный отдельный вопрос и не блокирует strict zero-shot baseline.

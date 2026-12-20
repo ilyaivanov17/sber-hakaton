@@ -540,3 +540,22 @@ Pair losses are Pack-dependent: 1.5× loses all 793 Pack_1 pairs and all 643 Pac
 **Current next gate:** получить ответы на четыре актуальных вопроса, внести подтверждения/неопределённости в этот register, определить необходимость реальной новой config version и выполнить bounded real-data smoke после закрытия нужных policies. Full cache/training remain blocked. Read-only BME/environmental audit remains a separate later task, not the current priority.
 
 Legacy [src/preprocessing.py](../src/preprocessing.py), EXP-001–013, old NPZ/cache and historical experiment reports are not modified by this decision register.
+
+
+## 24. P3 seven-class metadata manifest and source-fold preflight (20.12.2026)
+
+**P3 completed locally at code HEAD 910ebdb10618f097101f9afd129bd7639a8e9dd9.** User confirmed py_compile for scripts/mox_prepare_manifest.py and tests/torch_native/test_manifest_protocol.py; focused manifest protocol suite **3/3 OK**. The report writer was fixed to emit actual newline characters, with a regression assertion for a multi-line Markdown report.
+
+The user generated the separate local-only output reports/competition_transfer_7class/ from the strict-sync metadata and configs/competition_transfer_protocol.json. Results:
+- 2,876 candidate paired rows;
+- 2,868 primary-CV rows;
+- 429 supervised air rows;
+- 8 rows excluded because Pack_4 / 2026-10-22 is sparse;
+- 197 quality-warning rows retained for later analysis;
+- 12 Pack/date folds, each with all seven classes in both TRAIN and TEST.
+
+The local read_source_train_plans() call consumed the generated measurement/fold manifests and built 12 SourceTrainPlan objects. Each had all seven Pack-scoped classes and no TRAIN sample from its held-out date. TRAIN sizes: Pack_1 624/426/536; Pack_2 228/187; Pack_3 933/662/675/805; Pack_4 560/332/378.
+
+**Interpretation:** P3 validates metadata generation, class coverage and date exclusion in source plans. It does not validate real feature tensors, paired target inference, organizer-approved pair mapping, evaluation aggregation or model quality. Candidate exp-pair map remains provisional. Local report/cache/artifacts remain user-owned and must not be overwritten or staged automatically.
+
+**Next gate:** obtain the four pending organizer clarifications (experiment A/B and per-measurement pairing; BA aggregation; timestamp resampling/gap semantics; physical p1/p2/p3 mapping and repeat/multi-Cycle policy). Full cache and training remain blocked until the relevant preprocessing/evaluation decisions are resolved.

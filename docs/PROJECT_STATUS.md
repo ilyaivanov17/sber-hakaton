@@ -2,17 +2,22 @@
 
 ## Актуальный инженерный статус на 20.12.2026
 
-**Ветка:** exp011-model-development
-**Code HEAD (runtime verification; документационные commits следуют после него):** 539accb56fc8f307be5d3ec599839358eafa6099
+**Ветка:** exp011-model-development  
+**Последний локально проверенный P3 code HEAD:** 910ebdb10618f097101f9afd129bd7639a8e9dd9
 
-- **PT-004H source-only workflow интегрирован** на текущем HEAD: full/LODO/fold source plans, sensor-level source loader, eligible unpaired source data, strict paired target TEST, target loading only after source fit, exact fold test-date/target-date matching, Pack/date sparse exclusions and fail-closed eligibility.
-- **Пользовательские Windows CMD проверки текущего HEAD:** py_compile успешен; focused source-only workflow — **6/6 OK**; полный tests/torch_native — **272/272 OK**. Это результаты лога, присланного пользователем; они не запускались ассистентом независимо.
-- **Bounded real-data cache smoke ранее выполнен** в PT-004F/G: 4 pairs / 8 files, 8/8 technical feature-ready, 3 eligible pairs и 1 no_feature_support pair (Pack_4 A). Это ограниченный smoke существующего preprocessing/cache path, а не full cache или model-quality run.
-- **Full cache и обучение не запускались.** Balanced Accuracy новой реализации не измерялась.
-- **P3 metadata preflight (20.12.2026, read-only derivation; новый manifest ещё не сгенерирован локально):** existing committed manifest содержит 2 876 candidate pairs; 430 air + 2 446 analyte. При исключении Pack_4 / 2026-10-22 полностью (7 analyte + 1 air) остаётся 2 868 rows, включая 429 air. Candidate pair map из manifest: Pack_1 exp150→exp151 (793), Pack_2 exp161→exp165 (415), Pack_3 exp167→exp168 (1 025), Pack_4 exp171→exp172 (643). По текущим metadata counts все 12 date-folds имеют семь классов в TRAIN и TEST. Это не organizer approval и не факт запуска нового генератора.
-- Preprocessing и configs/pt004_provisional_pipeline.json остаются **PROVISIONAL**; полная numerical parity с закрытым organizer transform code не заявлена. При этом compensation `air−p2` и interpolation `R cubic → G=1/R` уже заданы в официальном baseline и отражены в текущей config.
-- **Следующий шаг:** локально выполнить metadata-only P3 manifest generation в новую папку `reports/competition_transfer_7class` командой из [WORK_PLAN_PYTORCH_ONLY.md](WORK_PLAN_PYTORCH_ONLY.md), проверить фактические counts/folds и сохранить только агрегированный результат. Четыре organizer questions остаются открытыми; full cache/training не запускать до прохождения preprocessing/evaluation gates.
-- Read-only BME/environmental audit остаётся отдельной последующей задачей; Q10 о допустимости таких полей уже закрыт.
+- **PT-004H source-only workflow интегрирован.** На code HEAD 539accb56fc8f307be5d3ec599839358eafa6099 пользователь подтвердил py_compile, focused source-only workflow **6/6 OK** и полный tests/torch_native **272/272 OK**. Эти результаты получены из Windows CMD лога пользователя.
+- **P3 seven-class metadata manifest/source-fold preflight выполнен локально на HEAD 910ebdb.** py_compile для manifest builder/test завершился успешно; test_manifest_protocol.py — **3/3 OK**; read_source_train_plans() построил 12 планов непосредственно из новой локальной папки reports/competition_transfer_7class.
+- Сгенерированный manifest содержит **2 876** candidate paired rows; **2 868** primary-CV rows; **429** supervised air rows; **8** sparse-date exclusions (Pack_4 / 2026-10-22); **197** retained quality warnings; **12** date folds. В каждом fold TRAIN и TEST содержат 7 классов.
+- Реальные SourceTrainPlan sizes (TRAIN): Pack_1 — 624, 426, 536; Pack_2 — 228, 187; Pack_3 — 933, 662, 675, 805; Pack_4 — 560, 332, 378. Во всех 12 планах семь Pack-scoped классов, TRAIN не включает sample IDs из своего held-out test_date.
+- Candidate exp mapping из manifest: Pack_1 exp150↔exp151 (793), Pack_2 exp161↔exp165 (415), Pack_3 exp167↔exp168 (1 025), Pack_4 exp171↔exp172 (643). Это кандидат по текущим metadata, не organizer approval и не подтверждённое направление sensor A/B.
+- Исправлен bug вывода manifest_report.md: генератор пишет реальные переводы строк; regression test проверяет многострочный Markdown и source-plan compatibility.
+- Папка reports/competition_transfer_7class/ — локальный untracked output пользователя. Не удалять, не перезаписывать и не включать в Git без отдельного решения пользователя.
+- **P3 подтверждает только metadata/fold planning.** Новый full feature cache, paired target feature tensors, inference и Balanced Accuracy новой реализации не запускались.
+- **Bounded real-data cache smoke ранее выполнен** в PT-004F/G: 4 pairs / 8 files, 8/8 technical feature-ready, 3 eligible pairs и 1 no_feature_support pair (Pack_4 A). Full cache и обучение не запускались.
+- Preprocessing и configs/pt004_provisional_pipeline.json остаются **PROVISIONAL**; полная numerical parity с закрытым organizer transform code не заявлена. Compensation air−p2 и interpolation R cubic → G=1/R определены официальным baseline.
+- **Следующий приоритет:** получить ответы на четыре вопроса в [organizer follow-up](ORGANIZER_FOLLOWUP_QUESTIONS_2026-12-19.md): experiment pairs/A-B and measurement pairing; scoring aggregation; Timestamp resampling/gap semantics; UserLabel-to-physical-phase mapping and multi-Cycle behavior. Draft не отправлен.
+- **Full feature cache/training пока не запускать** до прохождения необходимых preprocessing/evaluation gates. Timestamp gap cutoffs 1 000/500 ms остаются provisional/diagnostic-only; Q10 BME/environment permission уже закрыт.
+- Read-only BME/environmental audit остаётся отдельной последующей задачей.
 
 ## P1 grouped phase segmentation — завершён 19.12.2026
 
