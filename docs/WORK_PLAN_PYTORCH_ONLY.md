@@ -87,24 +87,31 @@
 - Ранее завершён bounded real-data cache smoke PT-004F/G: 4 pairs / 8 files, 8/8 technical feature-ready, 3 eligible pairs и 1 no_feature_support pair (Pack_4 A). Full cache/training не запускались; BA новой реализации не измерялась.
 - Preprocessing остаётся **PROVISIONAL**. Текущий configs/pt004_provisional_pipeline.json не менять до ответов организаторов и решения о новой versioned config. Official parity не заявлять.
 
-**Текущая задача:** получить ответы организаторов на четыре оставшихся вопроса; письмо подготовлено как draft в [organizer follow-up](ORGANIZER_FOLLOWUP_QUESTIONS_2026-12-19.md), но не отправлено:
+**Текущий инженерный шаг — P3 preflight: отдельный 7-классовый metadata manifest и date-folds.** Он не требует запускать preprocessing, читать raw CSV или строить feature cache. Использовать уже существующий strict-sync summary и [competition protocol](../configs/competition_transfer_protocol.json), выводить только в новую папку `reports/competition_transfer_7class`; старый `reports/baseline` и шестиклассовые EXP не перезаписывать.
 
-1. Конкретная карта paired experiments и experiment → sensor A/B mapping, включая per-measurement matching (Q12).
-2. Правило агрегации BA по четырём экспериментам и направлениям A→B/B→A. Базовая формула `T = 100 × (BA₁ + BA₂)` и смысл BA₁/BA₂ уже заданы конкурсным заданием и п. 9.3 Положения (Q11).
-3. Связь заданного в baseline `fs=40 Hz, fc=1 Hz` с observed Timestamp cadence, необходимость resampling и production Timestamp-gap boundary (уточнение Q17).
-4. Mapping фазовых annotations `purge/analyte/air` на физические `p1/p2/p3`, повторные блоки и multi-Cycle handling (уточнение Q16).
+**Read-only preflight по текущему committed metadata manifest (20.12.2026):**
+- 2 876 candidate paired rows; 430 air, 2 446 analyte.
+- Полностью исключить из primary CV Pack_4 / 2026-10-22: 7 analyte + 1 air = 8 rows. Остаётся **2 868 candidate rows**, в том числе **429 air** и **2 439 analyte**.
+- Candidate exp mapping в manifest: Pack_1 exp150→exp151 (793 rows); Pack_2 exp161→exp165 (415); Pack_3 exp167→exp168 (1 025); Pack_4 exp171→exp172 (643). Это фактическая карта текущего manifest, но не organizer approval.
+- После исключения sparse date получается 12 LODO date folds; проверка текущего metadata manifest подтверждает наличие всех семи классов и в TRAIN, и в TEST каждого fold. Это source-validation/diagnostic structure, не официальный paired transfer split и не scoring protocol.
 
-**Уже определено исходными материалами организаторов, не спрашивать повторно:**
-- Compensation: cooling `(p1c+p3c)/2−p2c`, heating `(p1h+p3h)/2−p2h`, знак `air−p2` (конкурсное задание, стр. 3; pipeline description §5). Q14 снят.
-- Interpolation domain: сначала cubic interpolation сопротивления R(T), затем `G=1/R` (pipeline description §4). Отдельный вопрос о resistance vs conductance снят.
-- Фильтр baseline: Butterworth first order, `fs=40`, `fc=1`; открытым остаётся resampling/time-base и gap semantics.
-- Q10 о разрешении BME/environmental inputs закрыт; Q13 о базовой семантике air отвечен по ранее сообщённой пользователем информации.
+**Команда для генерации отдельного manifest/folds (пока не выполнена локально):**
 
-**После получения оставшихся ответов:** занести каждое решение/неопределённость в [PT-004 decision register](PT004_PREPROCESSING_DECISION_REGISTER.md), затем определить, требуется ли новая versioned config (не создавать её без реального изменения полей) и выполнить ограниченный real-data smoke. Только после успешного bounded smoke и закрытия необходимых decisions переходить к full cache/training.
+```bat
+py scripts\mox_prepare_manifest.py --input reports\strict_sync\row_alignment_1to1.csv --config configs\competition_transfer_protocol.json --out reports\competition_transfer_7class
+```
 
-**Отдельная последующая задача:** read-only BME/environmental field coverage/semantics/duplicate-Timestamp audit. Это не текущий следующий шаг.
+Генератор читает только metadata-only strict-sync CSV и protocol JSON. Он создаёт `measurement_manifest.csv`, `fold_assignments.csv`, `fold_summary.csv` и `manifest_report.md` в новой папке; исходные CSV, старый baseline manifest и cache не меняет. После запуска проверить counts и сохранить агрегированный отчёт. Если папка уже существует, сначала проверить её содержимое и не перезаписывать артефакты пользователя.
 
-**Блокировки:** full cache и обучение не запускать до решений по resampling/time-base, production gap semantics, UserLabel-to-p1/p2/p3 mapping, experiment pairing/scoring aggregation и оставшимся feature/filter validity policies. Значения 1 000/500 ms остаются provisional/diagnostic-only.
+**Параллельный organizer gate — ещё не отправленный draft** в [organizer follow-up](ORGANIZER_FOLLOWUP_QUESTIONS_2026-12-19.md):
+1. Конкретная карта пар и experiment → sensor A/B, включая per-measurement pairing (Q12).
+2. Агрегация BA по четырём экспериментам и направлениям A→B/B→A (Q11).
+3. Связь baseline `fs=40 Hz, fc=1 Hz` с observed Timestamp cadence, resampling и production Timestamp-gap boundary (Q17).
+4. Mapping `purge/analyte/air` на физические `p1/p2/p3`, повторные фазы и multi-Cycle (Q16).
+
+**Уже определено исходными материалами:** compensation `(p1+p3)/2−p2` (`air−p2`), interpolation = cubic по R затем `G=1/R`, Butterworth first order `fs=40/fc=1`. Не спрашивать эти параметры повторно. Q10 environmental-input permission закрыт; Q13 air semantics отвечен по ранее сообщённой пользователем информации.
+
+**Блокировки:** P3 metadata preflight можно выполнить сейчас. Full feature cache, P4 training/inference и claims об official preprocessing parity по-прежнему заблокированы до закрытия нужных phase mapping, resampling/gap, remaining preprocessing policies, actual A/B mapping и scoring aggregation. Значения 1 000/500 ms остаются provisional/diagnostic-only.
 ---
 
 ## 6. Историческая запись PT-004 preprocessing reconstruction

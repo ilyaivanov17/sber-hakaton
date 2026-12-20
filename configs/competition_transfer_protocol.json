@@ -1,5 +1,5 @@
 {
-  "experiment_id": "competition_transfer_7class_v1",
+  "experiment_id": "competition_transfer_7class_v2",
   "description": "Competition-oriented zero-shot cross-sensor protocol based on organizer clarifications from 2026-12-18. This is distinct from historical six-class EXP-001..013.",
   "seed": 42,
   "class_mode": "pack_scoped",
@@ -54,7 +54,32 @@
   "preprocessing": {
     "implementation": "reconstruct from tracked text description using PyTorch",
     "original_notebook_or_transform_code": "not planned to be provided by organizers",
-    "compensation_sign": "unresolved; do not guess"
+    "official_baseline": {
+      "compensation_formula": "(p1 + p3) / 2 - p2",
+      "compensation_sign": "air_minus_p2",
+      "compensation_source": [
+        "Challenge_final_Задание.pdf, page 3",
+        "2026.07.14 - data_preprocessing_pipeline.md, section 5"
+      ],
+      "interpolation_domain": "resistance",
+      "interpolation_order": [
+        "cubic_interpolate_resistance_R(T)",
+        "conductance_G(T)=1/R(T)"
+      ],
+      "interpolation_source": "2026.07.14 - data_preprocessing_pipeline.md, section 4",
+      "butterworth_order": 1,
+      "filter_sample_rate_hz": 40,
+      "filter_cutoff_hz": 1
+    },
+    "unresolved_implementation_and_mapping": {
+      "numeric_parity_with_private_transform_code": false,
+      "phase_mapping_status": "pending_organizer_clarification",
+      "observed_userlabel_order": ["purge", "analyte", "air"],
+      "physical_phase_mapping": null,
+      "sampling_timebase_and_resampling": "pending_organizer_clarification",
+      "production_timestamp_gap_policy": "pending_organizer_clarification",
+      "spline_boundary_and_filter_edge_details": "project reconstruction; not organizer-confirmed"
+    }
   },
   "inference_environment": {
     "must_run_locally_without_internet": true,
