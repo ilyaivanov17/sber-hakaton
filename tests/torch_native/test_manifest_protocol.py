@@ -8,6 +8,8 @@ import tempfile
 import unittest
 from pathlib import Path
 
+from src.torch_native import read_measurement_manifest, read_source_train_plans
+
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 MANIFEST_SCRIPT = REPO_ROOT / "scripts" / "mox_prepare_manifest.py"
@@ -102,6 +104,23 @@ class TestManifestAirClassProtocol(unittest.TestCase):
             self.assertIn("paired cross-sensor", report)
             self.assertTrue(report.startswith("# Baseline manifest and split plan\n"))
             self.assertNotIn(r"\n", report)
+            measurement_rows = read_measurement_manifest(
+                root / "output" / "measurement_manifest.csv"
+            )
+            source_plans = read_source_train_plans(
+                root / "output" / "fold_assignments.csv",
+                measurement_rows,
+            )
+            self.assertEqual(len(source_plans), len(DATES))
+            dates_by_id = {row["sample_id"]: row["measurement_date"] for row in measurement_rows}
+            expected_labels = {f"Pack_1::{name}" for name in SEVEN_CLASSES}
+            for plan in source_plans:
+                self.assertEqual(set(plan.train_class_labels), expected_labels)
+                self.assertTrue(
+                    all(dates_by_id[sample_id] != plan.test_date for sample_id in plan.train_sample_ids)
+                )
+                self.assertEqual(plan.source, "fold_assignments")
+
 
     def test_legacy_config_keeps_air_as_control_only(self) -> None:
         config = {
