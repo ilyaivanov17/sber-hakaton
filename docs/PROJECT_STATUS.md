@@ -575,6 +575,6 @@ Runner compilation succeeded, four focused tests passed, and one-fold CUDA smoke
 - EXP-013 — законченный исследовательский отрицательный/нейтральный результат, не production baseline.
 - Не расширять hyperparameter grid и не выбирать модель по outer TEST.
 - Не менять reconstructed production preprocessing, baseline cache или EXP-012.
-- Следующий приоритет: оригинальный organizer notebook/transform code, parity audit, ответы по class mapping, official split/scoring, target data и реальному inference сценариям. Target adaptation запрещена проектным протоколом до явного разрешения.
+- **Исторический следующий приоритет после EXP-013 (до PT-004F/G/H):** запросить оригинальный organizer notebook/transform code, выполнить parity audit и уточнить split/scoring, class mapping, target-data policy и inference scenario. Он заменён более поздним активным приоритетом из актуального snapshot в начале этого документа: получить ответы на шесть текущих вопросов и пройти preprocessing decision gate.
 
 Агрегаты: reports/exp013_pytorch_source_top2/. Подробный экспериментальный разбор: experiments/exp013_pytorch_source_top2.md. Исторический раздел 21 ниже описывает состояние до полного запуска EXP-013; текущим считается этот раздел 22.
