@@ -462,7 +462,14 @@ class TestSourceOnlyTrainingWorkflow(unittest.TestCase):
         self.assertTrue(bool(torch.isfinite(metrics.balanced_accuracy).item()))
 
     def test_fold_plan_rejects_missing_supervised_assignment_on_test_date(self) -> None:
-        missing_test_sample_id = self.ids_by_role["paired_test"][0]
+        # The first canonical class is air in this fixture. Air controls may be
+        # absent from historical six-class fold assignments, so select a
+        # genuinely supervised held-out sample for this fail-closed check.
+        missing_test_sample_id = next(
+            row["sample_id"]
+            for row in self.measurement_rows
+            if row["measurement_date"] == TEST_DATE and row["run_type"] != "air"
+        )
         test_fold_id = f"{PACK}_leave_date_{TEST_DATE}"
         incomplete_fold_rows = [
             row
