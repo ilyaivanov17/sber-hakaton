@@ -12,7 +12,7 @@
 - **Модель:** MLP — provisional default по source CV (mean BA 0.4318 против CNN 0.4023), но target transfer остаётся слабым (primary target mean BA около 0.2581); финальный победитель не объявлен.
 - **Локально не коммитятся:** raw CSV/датасеты, feature caches, virtual environments, checkpoints и sample-level prediction CSV. В Git опубликованы code, tests, configs и агрегированные отчёты.
 - **P6 продолжается:** ждём письменные уточнения по BA aggregation, A/B physical mapping и held-out/deferred protocol; timebase/gap и physical phase mapping также остаются инженерными вопросами.
-- **Среда:** P5 зафиксировал Windows 11 x64 и Python 3.12.1 — обе характеристики соответствуют допустимой среде и минимуму Python. Обучение/проверка выполняются локально, внешние сервисы запрещены. Установленный объём RAM и peak memory полного обучения/evaluation не записаны, поэтому лимит 32 GB ещё требует явной проверки. Ubuntu runtime не проверялся; Linux не обязателен, так как Windows разрешён.
+- **Среда:** P5 зафиксировал Windows 11 x64 и Python 3.12.1 — обе характеристики соответствуют допустимой среде и минимуму Python. Обучение/проверка выполняются локально, внешние сервисы запрещены. Пользователь подтвердил установленную RAM 32 GB — ровно в пределах официального лимита. Ассистент не выполнял независимый hardware inventory; peak memory процесса отдельно не измерен. Ubuntu runtime не проверялся; Linux не обязателен, так как Windows разрешён.
 
 ## Исторические инженерные checkpoints — 20.12.2026
 

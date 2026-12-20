@@ -18,7 +18,7 @@
 - Raw CSV, local feature caches, venv, checkpoints и sample-level predictions намеренно не коммитятся.
 - Подтверждённые пары Pack: Pack_1 exp150↔exp151, Pack_2 exp161↔exp165, Pack_3 exp167↔exp168, Pack_4 exp171↔exp172. Физическое соответствие experiment→sensor A/B остаётся открытым.
 - Q11/Q15 (score aggregation и held-out/deferred/hidden protocol) без ответа; Q12 задаёт предпочтение strict zero-shot, но не полную formal adaptation policy; Q13 разъясняет историческое значение Cycle=1; Q16 разрешает сдачу без ready weights при полном retraining; Официальное Положение (PDF в корне репозитория) требует Windows 10–11 или Ubuntu 22.04+, Python >=3.11, x64, RAM до 32 GB; local-only training/evaluation, no external services, reproducible retraining with seeds/configs/library versions. Эти требования supersede более ранний Q17 (Ubuntu 24/26, Python >=3.10).
-- Локальная работа пользователя ведётся только в Windows. Windows 11 + Python 3.12.1 + x64 подтверждены; Python 3.10.20 не является compliant. Объём RAM/peak memory полного обучения не записан и требует отдельного измерения; Ubuntu runtime не проверялся, но Windows официально разрешён.
+- Локальная работа пользователя ведётся только в Windows. Windows 11 + Python 3.12.1 + x64 подтверждены; Python 3.10.20 не является compliant. Установленная RAM — 32 GB по подтверждению пользователя; независимый hardware inventory ассистентом не выполнялся; Ubuntu runtime не проверялся, но Windows официально разрешён.
 
 ## Исторический инженерный checkpoint PT-004 от 20.12.2026
 

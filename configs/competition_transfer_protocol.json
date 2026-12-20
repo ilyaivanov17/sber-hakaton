@@ -98,6 +98,7 @@
     "minimum_python": "3.11",
     "architecture": "x64",
     "maximum_ram_gb": 32,
-    "note": "These execution constraints follow the official hackathon Regulation. Training and evaluation must run locally; no external services/cloud compute. Windows 11 + Python 3.12.1 x64 was tested; the RAM ceiling is not yet measured in the project logs. Python 3.10 tests are diagnostic only and below the official minimum."
+    "note": "These execution constraints follow the official hackathon Regulation. Training and evaluation must run locally; no external services/cloud compute. Windows 11 + Python 3.12.1 x64 was tested. The user confirms 32 GB installed RAM, within the 32 GB ceiling; assistant did not independently query hardware. Python 3.10 tests are diagnostic only and below the official minimum.",
+    "user_reported_installed_ram_gb": 32
   }
 }
