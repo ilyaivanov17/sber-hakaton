@@ -6,7 +6,7 @@
 
 ## Актуальный статус проекта — 21.12.2026
 
-**Последний опубликованный HEAD:** exp011-model-development → 5115a4c7362842fde614ac8893245caf5f125610.  
+**Кодовый baseline:** commit 333829e (P4 runtime/scripts/tests); **публикация P4/P5 отчётов:** commit 5115a4c; последующие изменения этой ветки — документационная синхронизация. **PR #1:** открыт как Draft из exp011-model-development в main; main не обновлялась.
 **Последний code commit:** 333829e (P4 runtime/scripts/tests); **последний documentation/report commit:** 5115a4c.  
 **PR #1:** открыт как Draft из exp011-model-development в main; main пока не обновлялась.
 

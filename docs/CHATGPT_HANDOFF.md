@@ -3,8 +3,9 @@
 **Актуальность:** 21.12.2026  
 **Репозиторий:** ilyaivanov17/sber-hakaton  
 **Рабочая ветка:** exp011-model-development  
-**Опубликованный HEAD:** 5115a4c7362842fde614ac8893245caf5f125610  
-**Последний code commit:** 333829e; **reports/docs commit:** 5115a4c  
+**Кодовый baseline:** 333829e  
+**P4/P5 reports publication:** 5115a4c  
+**Documentation:** последующие docs-only updates синхронизируют актуальный P4/P5 статус и ответы организаторов.  
 **PR #1:** открыт в Draft из exp011-model-development в main; merge не выполнялся.
 
 ## Актуальная точка восстановления контекста — 21.12.2026
@@ -95,7 +96,7 @@
 - Давать команды для CMD, а не PowerShell. Каждую команду или логическую последовательность помещать в отдельный code block.
 - Не просить пользователя повторно передавать логи уже подтверждённых compile/tests/smoke/full runs.
 
-ИСТОРИЧЕСКИЙ HANDOFF: содержимое следующих legacy prompt sections описывает состояние до завершения P4/P5 20.12.2026. Не использовать как текущий статус. Актуальное состояние, branch HEAD 5115a4c, P4/P5 результаты и P6 приоритет приведены выше. Текущую работу продолжать по PROJECT_STATUS.md и WORK_PLAN_PYTORCH_ONLY.md.
+ИСТОРИЧЕСКИЙ HANDOFF: содержимое следующих legacy prompt sections описывает состояние до завершения P4/P5 20.12.2026. Не использовать как текущий статус. Актуальное состояние, кодовый и отчётный baseline 333829e/5115a4c, актуальные P4/P5 результаты и P6 приоритет приведены выше. Текущую работу продолжать по PROJECT_STATUS.md и WORK_PLAN_PYTORCH_ONLY.md.
 - PT-004H source-only workflow integration завершена на текущем HEAD: full/LODO/fold SourceTrainPlan builders, strict paired target TEST, sensor-level source loader, target load only after source fit, exact fold test-date/target-date validation, sparse Pack/date exclusions and fail-closed eligibility.
 - Пользователь сообщил в Windows CMD: py_compile success; focused test_source_only_workflow 6/6 OK; полный tests/torch_native 272/272 OK. Это пользовательские результаты, не независимый запуск ассистента.
 - Bounded real-data cache smoke ранее выполнен в PT-004F/G: 4 manifest pairs / 8 files, 8/8 technical feature-ready, 3 eligible pairs и 1 no_feature_support pair (Pack_4 A). Full cache build не выполнялся.

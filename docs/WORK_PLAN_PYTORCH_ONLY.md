@@ -4,7 +4,7 @@
 
 **Репозиторий:** ilyaivanov17/sber-hakaton
 **Рабочая ветка:** exp011-model-development
-**Исторический PT-004H code checkpoint:** 539accb56fc8f307be5d3ec599839358eafa6099. Последний опубликованный code commit: 333829e; текущий branch HEAD после P4/P5 publication: 5115a4c7362842fde614ac8893245caf5f125610.
+**Исторический PT-004H code checkpoint:** 539accb56fc8f307be5d3ec599839358eafa6099. Последний code commit: 333829e; публикация P4/P5-отчётов: 5115a4c; последующие коммиты этой ветки синхронизируют только документацию.
 
 **Статус этапов:** P1/P2 grouped segmentation, PT-004 raw→feature pipeline, P3 seven-class manifests, P4 full baseline/evaluation и P5 Windows reproducibility выполнены. P4/P5 code, regression tests, scripts, зависимости и агрегированные outputs опубликованы. Raw data, feature caches, venv и sample-level predictions остаются локальными. Конфиг configs/pt004_provisional_pipeline.json и preprocessing — provisional reconstruction, не доказательство numerical parity с закрытым organizer transform code. Официальный baseline определяет compensation air−p2 и interpolation cubic R(T) → G=1/R. **Текущий этап — P6:** зафиксировать точные scoring/held-out rules, физический A/B mapping и оставить target adaptation выключенной в primary strict zero-shot.
 

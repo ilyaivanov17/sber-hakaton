@@ -3,13 +3,13 @@
 **Последняя сверка:** 21.12.2026
 **Репозиторий:** https://github.com/ilyaivanov17/sber-hakaton
 **Рабочая ветка:** exp011-model-development
-**Текущий опубликованный HEAD:** 5115a4c7362842fde614ac8893245caf5f125610 (P4/P5 branch); historical code checkpoints remain in the log below.
+**Кодовый baseline:** 333829e; **P4/P5 reports publication:** 5115a4c; later branch commits synchronize documentation only.
 
 Этот документ хранит устойчивый технический контекст. Для текущей задачи и очередности действий приоритетен [WORK_PLAN_PYTORCH_ONLY.md](WORK_PLAN_PYTORCH_ONLY.md); оперативный перенос контекста — [CHATGPT_HANDOFF.md](CHATGPT_HANDOFF.md); актуальные проверки и результаты — [PROJECT_STATUS.md](PROJECT_STATUS.md).
 
 ## Актуальный snapshot — 21.12.2026
 
-Последний опубликованный branch HEAD: 5115a4c7362842fde614ac8893245caf5f125610; последний code commit 333829e; P4/P5 reports/docs commit 5115a4c. PR #1 в main открыт как Draft; main не изменялась.
+Кодовый baseline: 333829e; P4/P5 reports publication: 5115a4c; документация дополнительно синхронизирована после публикации. PR #1 в main открыт как Draft; main не изменялась.
 
 - P4: full seven-class cache, 48 source-CV runs и 32 strict zero-shot transfer runs, 0 errors; агрегированные отчёты, confusion matrices и Pack_4 diagnosis опубликованы.
 - P5: Windows 11 clean CPU-only venvs Python 3.12.1 и 3.10.20; full P4/P5 evaluation воспроизведён полностью, включая prediction/summary SHA-256.
