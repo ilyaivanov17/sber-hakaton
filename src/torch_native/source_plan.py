@@ -82,6 +82,7 @@ class _MeasurementRecord:
     measurement_date: str
     eligible_for_source: bool
     is_air_control: bool
+    date_excluded_from_primary_cv: bool
 
 
 def _require_text(value: Any, name: str) -> str:
@@ -150,13 +151,15 @@ def _source_eligibility(
     *,
     context: str,
     run_type: str,
-) -> tuple[bool, bool]:
-    """Resolve source-cohort eligibility without admitting unrelated exclusions.
+) -> tuple[bool, bool, bool]:
+    """Resolve sample eligibility and whether its entire acquisition date is excluded.
 
     Primary-CV supervised rows are eligible. Explicit air controls are also
     eligible for the seven-class task despite primary_cv_eligible=False, but
     only when their exclusion reason is the known control-only policy.
-    Sparse-date exclusions and unknown exclusion reasons are never added.
+    A sparse-acquisition exclusion removes the whole Pack/date from primary CV,
+    including otherwise eligible controls recorded on that date.
+    Unknown or empty eligibility metadata fails closed.
     Minimal synthetic manifests without eligibility columns remain supported.
     """
     raw_flag = str(row.get("primary_cv_eligible", "")).strip().lower()
@@ -176,13 +179,13 @@ def _source_eligibility(
             raise SourcePlanError(
                 f"{context}: primary_cv_eligible=true conflicts with excluded_reason={reason!r}."
             )
-        return True, run_type == "air"
+        return True, run_type == "air", False
 
     if raw_flag == "false":
         if run_type == "air" and reason == "control_only_not_supervised_class":
-            return True, True
+            return True, True, False
         if reason == "sparse_acquisition_date_excluded_from_primary_cv":
-            return False, False
+            return False, False, True
         raise SourcePlanError(
             f"{context}: unsupported primary-CV exclusion for source cohort: "
             f"run_type={run_type!r}, excluded_reason={reason!r}."
@@ -190,15 +193,15 @@ def _source_eligibility(
 
     # Compatibility for compact/synthetic manifests that predate these fields.
     if reason == "sparse_acquisition_date_excluded_from_primary_cv":
-        return False, False
+        return False, False, True
     if reason:
         if run_type == "air" and reason == "control_only_not_supervised_class":
-            return True, True
+            return True, True, False
         raise SourcePlanError(
             f"{context}: cannot resolve source eligibility for excluded row "
             f"with run_type={run_type!r}, excluded_reason={reason!r}."
         )
-    return True, run_type == "air"
+    return True, run_type == "air", False
 
 
 def _measurement_record(row: Mapping[str, Any], index: int) -> _MeasurementRecord:
@@ -222,7 +225,7 @@ def _measurement_record(row: Mapping[str, Any], index: int) -> _MeasurementRecor
             f"{context} class_label {class_label!r} does not match run_type-derived "
             f"{expected_label!r}."
         )
-    eligible_for_source, is_air_control = _source_eligibility(
+    eligible_for_source, is_air_control, date_excluded = _source_eligibility(
         row,
         context=context,
         run_type=run_type,
@@ -234,6 +237,7 @@ def _measurement_record(row: Mapping[str, Any], index: int) -> _MeasurementRecor
         measurement_date=measurement_date,
         eligible_for_source=eligible_for_source,
         is_air_control=is_air_control,
+        date_excluded_from_primary_cv=date_excluded,
     )
 
 
@@ -250,6 +254,18 @@ def _measurement_index(
             )
         index[record.sample_id] = record
     return index
+
+
+def _sparse_excluded_dates(
+    index: Mapping[str, _MeasurementRecord],
+    pack: str,
+) -> set[str]:
+    """Return Pack-local acquisition dates excluded from primary CV as a whole."""
+    return {
+        record.measurement_date
+        for record in index.values()
+        if record.pack == pack and record.date_excluded_from_primary_cv
+    }
 
 
 def _canonical_excluded_dates(excluded_dates: Sequence[str]) -> tuple[str, ...]:
@@ -273,6 +289,7 @@ def build_source_train_plan_from_measurements(
     pack = _require_text(pack, "pack")
     index = _measurement_index(measurement_manifest_rows)
     excluded = set(_canonical_excluded_dates(excluded_dates))
+    excluded.update(_sparse_excluded_dates(index, pack))
     selected = sorted(
         (
             record
@@ -313,12 +330,13 @@ def build_lodo_source_train_plans(
 
     plans: list[SourceTrainPlan] = []
     for pack in requested_packs:
+        pack_excluded = excluded | _sparse_excluded_dates(index, pack)
         pack_records = [
             record
             for record in index.values()
             if record.pack == pack
             and record.eligible_for_source
-            and record.measurement_date not in excluded
+            and record.measurement_date not in pack_excluded
         ]
         dates = sorted({record.measurement_date for record in pack_records})
         if len(dates) < 2:
@@ -375,6 +393,12 @@ def build_source_train_plans_from_fold_assignments(
     if pack is not None:
         pack = _require_text(pack, "pack")
     excluded = set(_canonical_excluded_dates(excluded_dates))
+    sparse_excluded_by_pack: dict[str, set[str]] = {}
+    for record in index.values():
+        if record.date_excluded_from_primary_cv:
+            sparse_excluded_by_pack.setdefault(record.pack, set()).add(
+                record.measurement_date
+            )
 
     grouped: dict[str, dict[str, Any]] = {}
     for row_number, row in enumerate(rows, start=2):
@@ -391,14 +415,17 @@ def build_source_train_plans_from_fold_assignments(
             raise SourcePlanError(
                 f"{context}: fold_id must be {expected_fold_id!r}, got {fold_id!r}."
             )
-        if test_date in excluded:
+        if test_date in excluded or test_date in sparse_excluded_by_pack.get(row_pack, set()):
             continue
         record = index.get(sample_id)
         if record is None:
             raise SourcePlanError(
                 f"{context}: sample_id {sample_id!r} is absent from the measurement manifest."
             )
-        if record.measurement_date in excluded:
+        if (
+            record.measurement_date in excluded
+            or record.measurement_date in sparse_excluded_by_pack.get(row_pack, set())
+        ):
             continue
         if record.pack != row_pack:
             raise SourcePlanError(
@@ -455,6 +482,9 @@ def build_source_train_plans_from_fold_assignments(
                     or record.sample_id in assigned_ids
                     or not record.eligible_for_source
                     or record.measurement_date in excluded
+                    or record.measurement_date in sparse_excluded_by_pack.get(
+                        group["pack"], set()
+                    )
                 ):
                     continue
                 if record.is_air_control:

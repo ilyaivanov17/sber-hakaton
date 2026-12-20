@@ -516,6 +516,16 @@ class TestSourceOnlyTrainingWorkflow(unittest.TestCase):
                 for row in pack_rows
                 if row.get("excluded_reason") == "sparse_acquisition_date_excluded_from_primary_cv"
             }
+            sparse_dates = {
+                row["measurement_date"]
+                for row in pack_rows
+                if row.get("excluded_reason") == "sparse_acquisition_date_excluded_from_primary_cv"
+            }
+            sparse_date_ids = {
+                row["sample_id"]
+                for row in pack_rows
+                if row["measurement_date"] in sparse_dates
+            }
             air_control_ids = {
                 row["sample_id"]
                 for row in pack_rows
@@ -527,15 +537,31 @@ class TestSourceOnlyTrainingWorkflow(unittest.TestCase):
                 for row in pack_rows
                 if str(row.get("primary_cv_eligible", "")).strip().lower() == "true"
             }
-            expected_source_ids = primary_ids | air_control_ids
+            expected_source_ids = {
+                row["sample_id"]
+                for row in pack_rows
+                if (
+                    str(row.get("primary_cv_eligible", "")).strip().lower() == "true"
+                    or (
+                        row.get("run_type") == "air"
+                        and row.get("excluded_reason") == "control_only_not_supervised_class"
+                    )
+                )
+                and row["measurement_date"] not in sparse_dates
+            }
+            self.assertTrue(sparse_ids.issubset(sparse_date_ids))
+            self.assertTrue((air_control_ids & sparse_date_ids).issubset(sparse_date_ids))
+            if selected_pack == "Pack_4":
+                self.assertEqual(len(air_control_ids & sparse_date_ids), 1)
 
             full_plan = build_source_train_plan_from_measurements(
                 measurement_rows,
                 pack=selected_pack,
             )
             self.assertEqual(set(full_plan.train_sample_ids), expected_source_ids)
-            self.assertTrue(sparse_ids.isdisjoint(full_plan.train_sample_ids))
-            self.assertTrue(air_control_ids.issubset(full_plan.train_sample_ids))
+            self.assertTrue(sparse_date_ids.isdisjoint(full_plan.train_sample_ids))
+            self.assertTrue((air_control_ids - sparse_date_ids).issubset(full_plan.train_sample_ids))
+            self.assertTrue((air_control_ids & sparse_date_ids).isdisjoint(full_plan.train_sample_ids))
             self.assertEqual(
                 set(full_plan.train_class_labels),
                 set(pack_class_order(selected_pack)),
@@ -557,7 +583,8 @@ class TestSourceOnlyTrainingWorkflow(unittest.TestCase):
                     if measured_dates[sample_id] != plan.test_date
                 }
                 self.assertEqual(set(plan.train_sample_ids), expected_lodo_ids)
-                self.assertTrue(sparse_ids.isdisjoint(plan.train_sample_ids))
+                self.assertNotIn(plan.test_date, sparse_dates)
+                self.assertTrue(sparse_date_ids.isdisjoint(plan.train_sample_ids))
                 self.assertEqual(
                     set(plan.train_class_labels),
                     set(pack_class_order(selected_pack)),
@@ -572,7 +599,8 @@ class TestSourceOnlyTrainingWorkflow(unittest.TestCase):
                 )
                 self.assertGreaterEqual(len(historical_fold_plans), 2)
                 for plan in historical_fold_plans:
-                    self.assertTrue(sparse_ids.isdisjoint(plan.train_sample_ids))
+                    self.assertNotIn(plan.test_date, sparse_dates)
+                    self.assertTrue(sparse_date_ids.isdisjoint(plan.train_sample_ids))
                     self.assertIn(
                         f"{selected_pack}::air",
                         set(plan.train_class_labels),
