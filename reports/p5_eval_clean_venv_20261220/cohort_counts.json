@@ -1,0 +1,70 @@
+{
+  "Pack_1": {
+    "target_pairs": 793,
+    "target_class_counts": {
+      "Pack_1::air": 106,
+      "Pack_1::Analyte_1": 130,
+      "Pack_1::Analyte_2": 119,
+      "Pack_1::Analyte_3": 128,
+      "Pack_1::Analyte_4": 96,
+      "Pack_1::Analyte_5": 97,
+      "Pack_1::Analyte_6": 117
+    },
+    "sensor_records": 1586,
+    "sensor_ok": 1586,
+    "sensor_ok_A": 793,
+    "sensor_ok_B": 793,
+    "sensor_no_support": 0
+  },
+  "Pack_2": {
+    "target_pairs": 415,
+    "target_class_counts": {
+      "Pack_2::air": 67,
+      "Pack_2::Analyte_1": 52,
+      "Pack_2::Analyte_2": 72,
+      "Pack_2::Analyte_3": 55,
+      "Pack_2::Analyte_4": 61,
+      "Pack_2::Analyte_5": 46,
+      "Pack_2::Analyte_6": 62
+    },
+    "sensor_records": 830,
+    "sensor_ok": 830,
+    "sensor_ok_A": 415,
+    "sensor_ok_B": 415,
+    "sensor_no_support": 0
+  },
+  "Pack_3": {
+    "target_pairs": 1024,
+    "target_class_counts": {
+      "Pack_3::air": 156,
+      "Pack_3::Analyte_1": 136,
+      "Pack_3::Analyte_2": 173,
+      "Pack_3::Analyte_3": 130,
+      "Pack_3::Analyte_4": 140,
+      "Pack_3::Analyte_5": 143,
+      "Pack_3::Analyte_6": 146
+    },
+    "sensor_records": 2050,
+    "sensor_ok": 2049,
+    "sensor_ok_A": 1025,
+    "sensor_ok_B": 1024,
+    "sensor_no_support": 1
+  },
+  "Pack_4": {
+    "target_pairs": 485,
+    "target_class_counts": {
+      "Pack_4::air": 78,
+      "Pack_4::Analyte_1": 63,
+      "Pack_4::Analyte_2": 56,
+      "Pack_4::Analyte_3": 75,
+      "Pack_4::Analyte_4": 55,
+      "Pack_4::Analyte_5": 78,
+      "Pack_4::Analyte_6": 80
+    },
+    "sensor_records": 1269,
+    "sensor_ok": 1114,
+    "sensor_ok_A": 497,
+    "sensor_ok_B": 617,
+    "sensor_no_support": 155
+  }
+}

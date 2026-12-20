@@ -1,14 +1,14 @@
 # Документация проекта
 
-Начинайте с двух главных документов:
+## Восстановление текущего контекста — читать в этом порядке
 
-- [PROJECT_CONTEXT.md](PROJECT_CONTEXT.md) — постоянный технический контекст для нового чата: цель, данные, архитектура, preprocessing, protocol, эксперименты, результаты и ограничения.
-- [PROJECT_STATUS.md](PROJECT_STATUS.md) — статус на текущую дату, открытые вопросы и следующий план работ.
-- [../AGENTS.md](../AGENTS.md) — правила для AI-ассистентов и разработчиков.
-- [Разбор joint-direction diagnostics](../reports/joint_direction_diagnostics/review_2026-12-18.md) — выводы полного прогона на 571 парном измерении.
-- [EXP-003: протокол нативных температурных кривых Pack_4](../experiments/exp003_pack4_temperature_trace_diagnostics.md).
-- [Разбор полного EXP-003](../reports/pack4_trace_diagnostics/review_2026-12-18.md) — результаты 535 пар и основания для следующего шага.
-- [EXP-004: независимая абсолютная/относительная температурная координата](../experiments/exp004_relative_temperature_features.md) — следующий контролируемый эксперимент признаков и SVC.
+1. [CHATGPT_HANDOFF.md](CHATGPT_HANDOFF.md) — актуальная точка переноса контекста: текущий HEAD, PT-004H acceptance, открытые organizer questions и следующий шаг.
+2. [WORK_PLAN_PYTORCH_ONLY.md](WORK_PLAN_PYTORCH_ONLY.md) — единственная точка правды по текущей задаче, gate и очередности работ.
+3. [PROJECT_STATUS.md](PROJECT_STATUS.md) — актуальные технические статусы, результаты пользовательских проверок и история экспериментов.
+4. [PROJECT_CONTEXT.md](PROJECT_CONTEXT.md) — устойчивый технический контекст, протокол оценки, preprocessing и ограничения.
+5. [ORGANIZER_FOLLOWUP_QUESTIONS_2026-12-19.md](ORGANIZER_FOLLOWUP_QUESTIONS_2026-12-19.md) — шесть открытых вопросов и готовый, но не отправленный draft письма.
+6. [PT004_PREPROCESSING_DECISION_REGISTER.md](PT004_PREPROCESSING_DECISION_REGISTER.md) — статусы preprocessing decisions; provisional/unknown choices и gate перед cache/training.
+7. [../AGENTS.md](../AGENTS.md) — обязательные правила для AI-ассистентов и разработчиков.
 
 Остальные разделы:
 - [official/](official/) — официальные документы хакатона; исходные PDF находятся в корне репозитория и доступны по ссылкам из official/README.md.

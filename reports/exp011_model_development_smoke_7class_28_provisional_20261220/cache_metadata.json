@@ -1,0 +1,164 @@
+{
+  "cache_format": "pt004_feature_cache_v1",
+  "cache_schema_version": 1,
+  "feature_mask_schema_version": 1,
+  "preprocessing_version": "pt004_provisional_pipeline_v1:41179faef66aae98",
+  "preprocessing_fingerprint": "41179faef66aae98cf3b6d6034b6d9d69193210896fbfca99c976075f187f76d",
+  "pipeline_config": {
+    "schema_version": 1,
+    "identifier": "pt004_provisional_pipeline_v1",
+    "gap_cutoff_policy": "provisional_diagnostic_10x_cadence",
+    "max_timestamp_gap_ms": null,
+    "max_timestamp_gap_ms_by_pack": {
+      "Pack_1": 1000.0,
+      "Pack_2": 1000.0,
+      "Pack_3": 1000.0,
+      "Pack_4": 500.0
+    },
+    "missing_resistance_policy": "exclude_points",
+    "out_of_range_policy": "clip",
+    "preprocessing_spec": {
+      "schema_version": 2,
+      "identifier": "mox_written_pipeline_v2",
+      "channel_count": 17,
+      "adc_min_ohm": 1.0,
+      "adc_max_ohm": 10400000.0,
+      "direction_threshold_c": 0.2,
+      "sweep_tie_break_policy": "earliest",
+      "grid_min_c": 168.0,
+      "grid_max_c": 395.0,
+      "grid_points": 100,
+      "butterworth_order": 1,
+      "filter_sample_rate_hz": 40.0,
+      "filter_cutoff_hz": 1.0,
+      "filter_application": "zero_phase_filtfilt",
+      "short_filter_policy": "skip",
+      "filter_min_samples": 6,
+      "filter_edge_policy": "steady_state",
+      "filter_pad_length": null,
+      "interpolation_kind": "cubic",
+      "interpolation_boundary_condition": "not_a_knot",
+      "interpolation_min_points": 4,
+      "interpolation_domain": "resistance",
+      "monotonicity_policy": "drop_non_increasing",
+      "compensation_direction": "air_minus_cycle2",
+      "csv_repair_policy": "reject_malformed",
+      "channel_validity_policy": "per_channel_feature_mask"
+    }
+  },
+  "gap_cutoff_policy": "provisional_diagnostic_10x_cadence",
+  "resolved_gap_cutoffs_ms": {
+    "Pack_1": 1000.0,
+    "Pack_2": 1000.0,
+    "Pack_3": 1000.0,
+    "Pack_4": 500.0
+  },
+  "pack_preprocessing_versions": {
+    "Pack_1": "pt004_provisional_pipeline_v1:6c55bad8b1480dee",
+    "Pack_2": "pt004_provisional_pipeline_v1:6c55bad8b1480dee",
+    "Pack_3": "pt004_provisional_pipeline_v1:6c55bad8b1480dee",
+    "Pack_4": "pt004_provisional_pipeline_v1:394fc1d76feeed76"
+  },
+  "policy_status": "PROVISIONAL",
+  "created_at_utc": "2026-12-20T13:04:53.955446+00:00",
+  "inputs": {
+    "manifest": "C:\\Users\\User\\Desktop\\гит хакатон\\sber-hakaton-git\\reports\\competition_transfer_7class\\measurement_manifest.csv",
+    "total_manifest_rows": 2876,
+    "selected_rows": 28,
+    "eligible_only": false,
+    "max_samples": 0,
+    "sample_ids": [
+      "Pack_1__air__20261006_124020",
+      "Pack_1__Analyte_1__20261006_121046",
+      "Pack_1__Analyte_2__20261006_124338",
+      "Pack_1__Analyte_3__20261006_121641",
+      "Pack_1__Analyte_4__20261006_131708",
+      "Pack_1__Analyte_5__20261006_123224",
+      "Pack_1__Analyte_6__20261006_120457",
+      "Pack_2__air__20261012_131633",
+      "Pack_2__Analyte_1__20261012_124921",
+      "Pack_2__Analyte_2__20261012_124432",
+      "Pack_2__Analyte_3__20261012_142311",
+      "Pack_2__Analyte_4__20261012_132309",
+      "Pack_2__Analyte_5__20261012_125800",
+      "Pack_2__Analyte_6__20261012_125324",
+      "Pack_3__air__20261016_184338",
+      "Pack_3__Analyte_1__20261016_175951",
+      "Pack_3__Analyte_2__20261016_181451",
+      "Pack_3__Analyte_3__20261016_185134",
+      "Pack_3__Analyte_4__20261016_182314",
+      "Pack_3__Analyte_5__20261016_180534",
+      "Pack_3__Analyte_6__20261016_183530",
+      "Pack_4__air__20261019_193327",
+      "Pack_4__Analyte_1__20261019_191139",
+      "Pack_4__Analyte_2__20261019_202032",
+      "Pack_4__Analyte_3__20261019_192217",
+      "Pack_4__Analyte_4__20261019_210321",
+      "Pack_4__Analyte_5__20261019_190824",
+      "Pack_4__Analyte_6__20261019_185947"
+    ]
+  },
+  "counts": {
+    "pairs_cached": 28,
+    "pairs_cached_eligible": 24,
+    "sensor_feature_records": 56,
+    "sensor_feature_records_eligible": 51,
+    "sensor_feature_records_no_support": 5,
+    "pairs_no_feature_support": 4,
+    "pairs_skipped": 0,
+    "pair_errors": 0,
+    "sensor_status_counts": {
+      "feature_ready": 56
+    },
+    "pack_cached_counts": {
+      "Pack_1": 7,
+      "Pack_2": 7,
+      "Pack_3": 7,
+      "Pack_4": 7
+    },
+    "pack_eligible_counts": {
+      "Pack_1": 7,
+      "Pack_2": 7,
+      "Pack_3": 7,
+      "Pack_4": 3
+    },
+    "pack_ineligible_counts": {
+      "Pack_4": 4
+    },
+    "sensor_attempts": 56,
+    "sensors_with_zero_shared_temperature_support": 5,
+    "sensors_with_empty_feature_mask": 5
+  },
+  "outputs": {
+    "feature_manifest": "feature_manifest.csv",
+    "sensor_feature_manifest": "sensor_feature_manifest.csv",
+    "feature_ineligible_manifest": "feature_ineligible_manifest.csv",
+    "feature_mask_manifest": "feature_mask_manifest.csv",
+    "diagnostics": "build_diagnostics.jsonl",
+    "feature_dir": "cache",
+    "feature_mask_dir": "cache_masks"
+  },
+  "eligibility_semantics": {
+    "technical_ready": "finite X and M_feature were assembled",
+    "classification_eligible": "technical_ready and M_feature.any() is true",
+    "main_manifest": "feature_manifest.csv contains only pairs where both sensors are classification-eligible",
+    "sensor_manifest": "sensor_feature_manifest.csv contains one row per technically ready sensor; eligible sensors are usable for single-sensor source-only TRAIN even when the opposite sensor is unavailable or ineligible",
+    "ineligible_manifest": "feature_ineligible_manifest.csv contains technically cached pairs marked no_feature_support; excluded from ordinary ML batches",
+    "no_feature_support": "retained in diagnostics and ineligible manifest/cache artifacts; never silently treated as an ok training sample"
+  },
+  "mask_semantics": {
+    "shared_temperature_support_rows": [
+      17,
+      35
+    ],
+    "feature_mask_shape": [
+      2,
+      17,
+      100
+    ],
+    "feature_mask_order": "cooling/heating x R1..R17 x grid",
+    "feature_mask_sentinel": 0.0,
+    "true_conditions": "grid point in shared temperature support; accepted channel support in all three phase curves; at least interpolation_min_points accepted distinct temperatures per channel/phase; target grid point inside each accepted channel support interval; finite interpolation and compensation."
+  },
+  "build_seconds": 11.632
+}

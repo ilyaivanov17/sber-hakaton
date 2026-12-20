@@ -51,3 +51,10 @@ Thumbs.db
 
 # EXP-009 local ablation outputs
 /reports/exp009_channel_ablation*/
+
+# EXP-012 sample-level local predictions
+/reports/exp012_pytorch_source_only*/predictions.csv
+
+# P4/P5 sample-level local predictions (metrics/report/confusion matrices are committed)
+/reports/competition_transfer_7class_eval_20261220/*_predictions.csv
+/reports/p5_eval_clean_venv_20261220/*_predictions.csv

@@ -1,19 +1,215 @@
 # Текущий статус проекта
 
-**Дата актуализации:** 18.12.2026  
-**Проверенная ветка:** main  
-**Последняя завершённая модельная оценка:** EXP-009 train-only channel ablation — 12 folds, 288 metric rows, 58 536 predictions, 0 errors; `baseline_full` точно воспроизвёл EXP-001 (96 matched rows, max |ΔBA| = 0). **Последний завершённый диагностический прогон:** EXP-008 channel informativeness — 2 439 measurements, 165 852 channel rows, 816 fold-stability rows, 576 OOF confusion rows, 0 ошибок. **Текущий этап:** review устойчивости EXP-009 и анализ per-class ошибок; production baseline не менялся.  
+## Актуальный статус проекта — 21.12.2026
+
+**Кодовый baseline:** commit 333829e (P4 runtime/scripts/tests); **публикация P4/P5 отчётов:** commit 5115a4c; последующие изменения этой ветки — документационная синхронизация. **PR #1:** открыт как Draft из exp011-model-development в main; main не обновлялась.
+**Последний code commit:** 333829e (P4 runtime/scripts/tests); **последний documentation/report commit:** 5115a4c.  
+**PR #1:** открыт как Draft из exp011-model-development в main; main пока не обновлялась.
+
+- **P4 завершён:** полный 7-class source-domain CV (48 runs) и strict zero-shot transfer evaluation (32 runs), 0 errors. Агрегированные отчёты, метрики, confusion matrices и Pack_4 diagnosis опубликованы в Git.
+- **P5 завершён:** compliant clean venv Windows 11 x64 + Python 3.12.1 (torch 2.16.0+cpu, NumPy 2.5.5) прошёл проверки; Python 3.10.20 — только дополнительная диагностика ниже официального минимума. Clean evaluation и P4 совпали по метрикам и SHA-256 prediction/summary outputs.
+- **Pack_4:** пять проверенных no-support records теряют общий температурный support на пересечении трёх фаз. Это подтверждённая особенность данных при no-extrapolation policy; preprocessing не ослаблялся.
+- **Модель:** MLP — provisional default по source CV (mean BA 0.4318 против CNN 0.4023), но target transfer остаётся слабым (primary target mean BA около 0.2581); финальный победитель не объявлен.
+- **Локально не коммитятся:** raw CSV/датасеты, feature caches, virtual environments, checkpoints и sample-level prediction CSV. В Git опубликованы code, tests, configs и агрегированные отчёты.
+- **P6 продолжается:** ждём письменные уточнения по BA aggregation, A/B physical mapping и held-out/deferred protocol; timebase/gap и physical phase mapping также остаются инженерными вопросами.
+- **Среда:** P5 зафиксировал Windows 11 x64 и Python 3.12.1 — обе характеристики соответствуют допустимой среде и минимуму Python. Обучение/проверка выполняются локально, внешние сервисы запрещены. Пользователь подтвердил установленную RAM 32 GB — ровно в пределах официального лимита. Ассистент не выполнял независимый hardware inventory; peak memory процесса отдельно не измерен. Ubuntu runtime не проверялся; Linux не обязателен, так как Windows разрешён.
+
+## Исторические инженерные checkpoints — 20.12.2026
+
+> Ниже сохранён журнал на момент соответствующих локальных checkpoints. Любые старые формулировки «локально/не закоммичено» и прежние следующие шаги superseded актуальным snapshot выше; история экспериментов не переписывается.
+
+**Ветка:** exp011-model-development  
+**Последний локально проверенный P3 code HEAD:** 910ebdb10618f097101f9afd129bd7639a8e9dd9
+
+- **PT-004H source-only workflow интегрирован.** На code HEAD 539accb56fc8f307be5d3ec599839358eafa6099 пользователь подтвердил py_compile, focused source-only workflow **6/6 OK** и полный tests/torch_native **272/272 OK**. Эти результаты получены из Windows CMD лога пользователя.
+- **P3 seven-class metadata manifest/source-fold preflight выполнен локально на HEAD 910ebdb.** py_compile для manifest builder/test завершился успешно; test_manifest_protocol.py — **3/3 OK**; read_source_train_plans() построил 12 планов непосредственно из новой локальной папки reports/competition_transfer_7class.
+- Сгенерированный manifest содержит **2 876** candidate paired rows; **2 868** primary-CV rows; **429** supervised air rows; **8** sparse-date exclusions (Pack_4 / 2026-10-22); **197** retained quality warnings; **12** date folds. В каждом fold TRAIN и TEST содержат 7 классов.
+- Реальные SourceTrainPlan sizes (TRAIN): Pack_1 — 624, 426, 536; Pack_2 — 228, 187; Pack_3 — 933, 662, 675, 805; Pack_4 — 560, 332, 378. Во всех 12 планах семь Pack-scoped классов, TRAIN не включает sample IDs из своего held-out test_date.
+- Candidate exp mapping из manifest: Pack_1 exp150↔exp151 (793), Pack_2 exp161↔exp165 (415), Pack_3 exp167↔exp168 (1 025), Pack_4 exp171↔exp172 (643). Это кандидат по текущим metadata, не organizer approval и не подтверждённое направление sensor A/B.
+- Исправлен bug вывода manifest_report.md: генератор пишет реальные переводы строк; regression test проверяет многострочный Markdown и source-plan compatibility.
+- Папка reports/competition_transfer_7class/ — локальный untracked output пользователя. Не удалять, не перезаписывать и не включать в Git без отдельного решения пользователя.
+- **Историческая запись P3/P4:** 20.12.2026 были построены local-кэши по четырём Pack и выполнен полный 7-class evaluation (48 source-CV + 32 strict-transfer runs, 0 errors). На момент первоначальной записи агрегированные отчёты ещё были локальными; они опубликованы коммитом 5115a4c в exp011-model-development. Raw/cache outputs остаются локальными.
+- **Bounded real-data cache smoke (PT-004F/G) и full cache (20.12.2026):** smoke 4 pairs / 8 files: 8/8 technical feature-ready, 3 eligible pairs and 1 no_feature_support pair (Pack_4 A). Full primary cache: Pack_1 793, Pack_2 415, Pack_3 1 024, Pack_4 485 eligible pairs (Pack_4 149 no-support pairs); full cache/transfer выполнены, не «не запускались».
+- Preprocessing и configs/pt004_provisional_pipeline.json остаются **PROVISIONAL**; полная numerical parity с закрытым organizer transform code не заявлена. Compensation air−p2 и interpolation R cubic → G=1/R определены официальным baseline.
+- **Текущий P6 приоритет:** получить ответы на открытые вопросы Q11 и Q15 (BA aggregation и held-out/deferred test), уточнить физическое соответствие experiment A/B, а также закрыть engineering questions по Timestamp cadence/gap и UserLabel→p1/p2/p3. Pack pairs уже подтверждены Q14. Актуальные вопросы и draft письма — в organizer follow-up; письмо ещё не отправлено.
+- Timestamp gap cutoffs 1 000/500 ms остаются provisional/diagnostic-only; Q10 BME/environment permission уже закрыт. Full cache/training выполнены на CPU в пределах минут; официальная агрегация BA₁/BA₂ не выполнялась.
+- Read-only BME/environmental audit остаётся отдельной последующей задачей.
+
+## P1 grouped phase segmentation — завершён 19.12.2026
+
+- Full-data read-only timestamp-gap audit: 6 021/6 021 accepted CSV; interval distributions and candidate threshold effects split by Pack, sensor A/B and phase; maximum within-phase gap 7 600 ms. Detailed reports: [phase gap audit](../reports/pt004d_phase_timestamp_gap_audit_20261219.md) and [feature-ready policy audit](../reports/pt004d_feature_ready_gap_policy_audit_20261219.md).
+- Full-data segmentation policy comparison: conservative 10× nominal median cadence (Pack_1–3: 1 000 ms; Pack_4: 500 ms; UNMAPPED: 510 ms) retains 6 020/6 021 sensor files and 2 875/2 876 paired measurements. One Pack_4 sensor-A Analyte_6 file is correctly flagged after segmentation changes from 3 to 8 continuous segments.
+- Numeric preservation: segmentation returns the complete original grouped sequence; synthetic tests assert exact input/output group and numeric-record equality, including annotation interruptions. Independent raw-numeric preservation audit previously found 0 mismatches over 13 855 216 timestamp groups. No feature cache, training or inference was performed.
+- The 10× cutoff remains a provisional diagnostic policy; it is not an organizer-confirmed production default. See [P1 closeout](P1_PHASE_SEGMENTATION_CLOSEOUT_2026-12-19.md).
+
+
+## P2.3 phase/sweep engineering synchronization — опубликована 19.12.2026
+
+- Unknown nonempty phase labels теперь нормализуются в `AMBIGUOUS` с `phase=None`, `cycle=None`, raw label и `UNKNOWN_PHASE_LABEL`; numeric payload сохраняется.
+- Cooling/heating имеют раздельные статусы `READY / TOO_SHORT / MISSING`; короткие 2–3 sample bounds остаются для диагностики и не считаются interpolation-ready. Eligibility threshold связан с `interpolation_min_points=4`.
+- Measurement gate требует ровно `purge → analyte → air`, один normalized Cycle, оба READY sweeps в каждом из трёх blocks.
+- `PreprocessingSpec` обновлён до schema v2, default tie-break `earliest` входит в fingerprint. Production gap cutoff остаётся явным параметром без default.
+- Regression tests добавлены/обновлены; пользователь подтвердил полный `tests\\torch_native` прогон **241/241 OK (5.982 s)** после синхронизации P2.3-кода. Пользователь также подтвердил успешный `py_compile` изменённых preprocessing source modules и P2.3 test modules (20.12.2026).
+- **P2.3 bounded full-data readiness differential audit выполнен 20.12.2026:** все 6 021/6 021 accepted files и 2 876/2 876 manifest pairs оценены под baseline без practical gap cutoff и под шестью candidate multipliers; 0 file errors, 0 normalization rejects. Baseline без practical cutoff: 6 021 files / 2 876 pairs ready. Newly lost files/pairs: 1.5× — 2 593 / 1 443; 2× — 680 / 646; 3× — 24 / 23; 4× — 16 / 16; 5× — 13 / 13; 10× — 1 / 1. Подробный Pack × policy breakdown: [P2.3 gap-policy audit](PT004D_GAP_POLICY_AUDIT_2026-12-20.md). 10× остаётся diagnostic-only; production threshold не выбран.
+- **Exact-gap inspection completed 20.12.2026:** updated inspector ran on all **24/24 affected files**, found **30 unique same-phase/Cycle Timestamp-gap events** (cumulative policy counts: 3× 30, 4× 20, 5× 17, 10× 5), with **0 consistency mismatches** against `added_segments_by_phase` and **0 file errors**. Relative gap bands: 10 events in (3×,4×], 3 in (4×,5×], 12 in (5×,10×], 5 above 10×. User confirmed full suite **245/245 OK (9.591 s)** after CLI import fix. Aggregate report: [exact Timestamp-gap inspection](PT004D_GAP_CASE_INSPECTION_2026-12-20.md). Пользователь предоставил и проверил все 30 точных строк: 199–7 600 ms; распределение по Pack/sensor/phase и UTC/source-line границы опубликованы в [exact-gap inspection report](PT004D_GAP_CASE_INSPECTION_2026-12-20.md). Все 5 событий >10× находятся в одном Pack_4 sensor-A Analyte_6 файле (3 analyte + 2 air); это не определяет физическую причину пауз. Production cutoff по-прежнему не выбран.
+- No feature cache, training or inference. Остальные blockers P2.2/P2.4 и official preprocessing parity остаются open.
+
+## PT-004H — sensor-level eligibility and model mask guard (20.12.2026)
+
+- Implemented independent sensor cache records in sensor_feature_manifest.csv; source-only loaders can use any eligible A or B record even when the opposite sensor failed technically or has no_feature_support.
+- The paired feature_manifest.csv remains strict: both A and B must be technically ready and classification-eligible. This preserves the synchronized zero-shot evaluation cohort.
+- New load_sensor_source_train_batch filters only the selected sensor, gets labels from FoldPlan, and requires all seven classes to remain.
+- Mask-aware MLPClassifier.forward rejects any sample with an all-false M_feature; direct inference inherits the guard.
+- Regression tests were added for asymmetric sensor outcomes and empty-mask model calls. Исходная PT-004H implementation committed (`a867f16`, `3a54f7b`); follow-up integration and runtime validation — ниже. Preprocessing remains provisional and official parity is not claimed.
+
+## PT-004H follow-up — source-only workflow integration (20.12.2026, provisional)
+
+- **Standard source TRAIN plans:** `source_plan.py` adds `SourceTrainPlan` and builders from the full measurement manifest / original fold assignments, without requiring `feature_manifest.csv`. Full source plan (`build_source_train_plan_from_measurements`), leave-one-date-out plans (`build_lodo_source_train_plans`), and fold-derived plans (`read_source_train_plans`/`build_source_train_plans_from_fold_assignments`) preserve all 7 classes. Historical six-class folds add only unassigned rows explicitly identified as eligible air controls (`run_type=air`, `excluded_reason=control_only_not_supervised_class`). A sparse-exclusion reason removes the entire Pack/date from source plans, including any air control on that date; unknown or empty eligibility metadata fails closed. Unassigned primary-eligible supervised non-air rows indicate an incomplete split and are rejected. Labels come from the validated measurement manifest / fold TRAIN rows; `sensor_feature_manifest.csv` remains label-free.
+- **Source loader + real workflow:** `load_sensor_source_train_batch` accepts `SourceTrainPlan` or `FoldPlan`, loads only the chosen sensor from `sensor_feature_manifest.csv`, includes eligible unpaired source records, skips missing/no-support rows, and re-checks all seven classes after filtering. `run_paired_transfer_inference` now supports source-only mode; `run_source_only_paired_transfer_inference` is the explicit standard source-only entrypoint, and `evaluate_source_only_paired_transfer_result` scores against the paired target plan. Results expose `source_sample_ids` and `source_plan_id`.
+- **Target strictness / isolation:** target TEST remains strictly paired from `feature_manifest.csv`; `build_paired_transfer_plan` optional `target_dates` filters paired rows for fold test dates and rejects missing/excluded dates. Unpaired sensor records never enter target plans/evaluation. The runner loads target features/masks only after source fit; source-only workflow tests verify event order and exact model/normalizer equality with direct source-only training (no target leak).
+- **Проверки на HEAD 539accb56fc8f307be5d3ec599839358eafa6099 (20.12.2026):** базовые результаты на 933e0ba (4 integration tests; 270/270 full suite) являются историческими. После review fixes пользователь выполнил py_compile трёх source/test файлов, focused test_source_only_workflow **6/6 OK** и полный tests/torch_native **272/272 OK**. Это пользовательские результаты из Windows CMD лога, а не независимый запуск ассистента. Full cache/training не запускались.
+- **Открыто:** production/organizer preprocessing policies, окончательный Pack-specific A/B channel subset и подтверждение official mask-aware input contract/parity; full cache/training; BA новой реализации не измерялась. Локальная Windows runtime verification PT-004H review fixes подтверждена пользовательским логом: py_compile и tests 272/272 OK на code HEAD 539accb.
+
+## PT-004H Pack_4 no_feature_support root cause (20.12.2026)
+
+- Проверены все пять записей из smoke `7class_28` с `shared_support_true_counts=[0,0]`: `Pack_4__Analyte_1__20261019_191139:A`, `Pack_4__Analyte_3__20261019_192217:A`, `Pack_4__Analyte_4__20261019_210321:A`, `Pack_4__Analyte_4__20261019_210321:B`, `Pack_4__Analyte_5__20261019_190824:A` (команда `scripts\diagnose_pack4_support.py`, отчёт `reports\pt004h_pack4_support_diagnosis_20261220.json`).
+- Причина однозначно одна: support теряется на этапе **common temperature mask** — пересечение температурных интервалов `purge ∩ analyte ∩ air` пусто в обоих направлениях (`loss_stage=three_phase_temperature_intersection_empty`). Это не segmentation, не выбор sweep, не Butterworth, не monotonicity, не интерполяция и не R1/R2.
+- Подтверждения по всем пяти: `feature_ready=true`, 3 сегмента и phase order `purge, analyte, air`; в каждом phase/direction есть валидный cooling/heating sweep, `kept_n == raw_group_count` (monotonicity ничего не удалила), per-phase temperature support 11–45 grid points; raw R1/R2 — 100% valid, 0 missing/out-of-range/ADC; max gap внутри sweep ≤ 100 ms при cutoff 500 ms; `Chip_T0_C` и `Chip_T1_C` по отдельности дают ту же несовместимость; config fingerprint совпадает с `cache_metadata` smoke (`41179fae…`), независимый пересчёт из raw воспроизводит `shared=[0,0]`/`feature_mask=0`. Контрольные успешные Pack_4 и Pack_1 дают ненулевое общее температурное окно.
+- Вывод: это реальная особенность температурных программ Pack_4 в этих измерениях при текущей provisional no-extrapolation политике, а не ошибка реализации. Preprocessing/config/кэш не менялись; записи остаются `no_feature_support` и не попадают в paired target TEST.
+- Добавлен regression test test_disjoint_phase_temperature_windows_yield_no_feature_support; на момент диагностического checkpoint скрипт/JSON ещё не были опубликованы. Впоследствии scripts/diagnose_pack4_support.py, regression test и JSON вошли в P4 публикацию коммитами 333829e и 5115a4c.
+
+## 7-class full cache and source-domain CV (20.12.2026, provisional)
+
+- Построены четыре локальных primary-кэша из `reports\competition_transfer_7class\measurement_manifest.csv` (`--eligible-only`, config `configs\pt004_provisional_pipeline.json`): Pack_1 — 793 eligible pairs / 1 586 eligible sensor records; Pack_2 — 415 / 830; Pack_3 — 1 024 eligible pairs (1 no-support pair, 2 049 eligible sensor records); Pack_4 — 485 eligible pairs (149 no-support pairs; 1 114 eligible sensor records; 155 no-support sensors: A 137, B 18; 1 pair technical skip). Всего **2 717** paired target rows; в каждом Pack и каждом target плане присутствуют все 7 классов. Кэш и prediction-артефакты локальные (data/processed и reports), не коммитятся.
+- Source-domain LODO CV (`scripts/run_7class_transfer_eval.py --mode source-cv`, source sensor only, 12 date folds × 2 sensors × 2 models; preprocessing/weights fit only on fold TRAIN): mean BA по фолдам:
+
+| Pack | Sensor | Folds | MLP mean BA | CNN mean BA |
+|---|---|---:|---:|---:|
+| Pack_1 | A | 3 | 0.4479 | 0.4022 |
+| Pack_1 | B | 3 | 0.4721 | 0.4299 |
+| Pack_2 | A | 2 | 0.4642 | 0.4084 |
+| Pack_2 | B | 2 | 0.3944 | 0.3545 |
+| Pack_3 | A | 4 | 0.5076 | 0.4411 |
+| Pack_3 | B | 4 | 0.5721 | 0.5314 |
+| Pack_4 | A | 3 | 0.2581 | 0.3033 |
+| Pack_4 | B | 3 | 0.3381 | 0.3473 |
+
+- MLP выбран predeclared кандидатом по source-domain CV: выше в 6/8 Pack×sensor контекстах и выше по среднему; CNN лучше в Pack_4 source CV, где coverage существенно ниже (Pack_4 A test 50/75, B 68/75). Итоговый transfer comparison обоих кандидатов и primary/source-only вариантов — в `reports\competition_transfer_7class_eval_20261220\report.md` и `transfer_metrics.csv`; отдельные Pack результаты не объединяются в официальный score.
+- Код новых кандидатов: `MaskedCNN1D` + `CNN_MODEL_ARCHITECTURE` в `model.py`, optional `model_factory` в `training.train_source_model`/paired runner; target features по-прежнему открываются только после fit. `py_compile` новых/изменённых файлов — exit 0; targeted tests модели/обучения — 3/3 OK; preprocessing/config не менялись.
+
+## 7-class zero-shot transfer results (20.12.2026, provisional)
+
+- Запуск: `scripts\run_7class_transfer_eval.py --cache-root "data\processed\pt004_7class_{pack}_20261220" --out reports\competition_transfer_7class_eval_20261220 --mode both --models mlp cnn`; max_epochs=30, batch_size=128, lr=1e-3, weight_decay=1e-4, dropout=0.2, base_seed=42, CPU 8 threads; **48 source CV runs + 32 transfer runs, 0 errors** (~17 min fit time). Fixed seed, source-only fit; target opened only after fit; target labels used only for scoring.
+- **Primary paired MLP** (BA; Pack-scoped, no pooling):
+
+| Pack | A→B | B→A | A→B source-only | B→A source-only |
+|---|---:|---:|---:|---:|
+| Pack_1 | 0.2947 | 0.3323 | 0.2947 | 0.3323 |
+| Pack_2 | 0.3177 | 0.1429 | 0.3177 | 0.1429 |
+| Pack_3 | 0.2738 | 0.3355 | 0.3131 | 0.3355 |
+| Pack_4 | 0.1877 | 0.1805 | 0.2250 | 0.1751 |
+
+- **Model selection:** MLP выбран по source-domain CV (mean BA 0.432 vs CNN 0.402; выше в 6/8 Pack×sensor контекстах); CNN target comparison: Pack_1 A→B 0.378, B→A 0.282; Pack_2 A→B 0.314, B→A 0.189; Pack_3 A→B 0.243, B→A 0.221; Pack_4 A→B 0.234, B→A 0.171; source-only CNN Pack_3 A→B 0.145 (нестабильно). CNN не выбран. Source-only MLP — отдельно маркированный вариант (небольшой прирост Pack_3/Pack_4 A→B, без изменения Pack_1–2); основной строгий результат — `primary_paired`. Официальная агрегация по Pack не выполнялась.
+- **Error analysis:** per-class recall сильно смещён; в Pack_2 B→A MLP предсказывает `air` для 414/415 записей; air recall высок в большинстве primary-прогонов, часть Analyte-классов близка к нулю. Это ограничение domain shift + текущей модели, не target leakage; target adaptation/calibration/pseudo-labeling не применялись.
+агрегированные отчёты опубликованы в commit 5115a4c, sample-level prediction CSV и caches остаются локальными.
+
+## P5 — Windows reproducibility verification (20.12.2026, provisional)
+
+- **Host:** Windows 11 (`Windows-11-10.0.22631-SP0`), 20 logical CPUs; NVIDIA RTX 3060 present, но все P5 проверки выполнены на CPU. P4 reference env: Python 3.12.1, torch 2.16.0+cu135, numpy 2.5.5 (CPU execution). Arm: `py -3.12 -m venv` в `%LOCALAPPDATA%\sber-hakaton-p5-clean-20261220`, затем `python -m pip install -r requirements-competition.txt` -> **torch 2.16.0+cpu, numpy 2.5.5, cuda_available=False**; clean Python 3.10.20 venv `%LOCALAPPDATA%\sber-hakaton-p5-py310-20261220` -> **torch 2.14.1+cpu, numpy 2.2.6, cuda_available=False**.
+- **Tests:** P4 reference CUDA-capable env — **276/276 OK (47.451 s)**. Clean 3.12 CPU-only venv — 276 discovered, **Ran 266 tests / skipped 10 / 21.279 s / OK**, 0 errors; clean 3.10 CPU-only venv — **Ran 276 tests / skipped 10 / 19.087 s / OK**, 0 errors. Пропущены ровно 10 тестов `@skipUnless(torch.cuda.is_available())`; различие в счётчике `Ran` — особенность unittest 3.12/3.10, фактически выполнено 266 тестов в обоих CPU-окружениях.
+- **Pack_4 diagnosis:** clean 3.12 из `%TEMP%` с абсолютными путями, 12 записей: **0 различий** с P4 JSON по всем общим полям (status/shared/feature counts/segmentation/directions/temperature ranges/pairwise intersections/loss stage); fingerprint `41179fae…` совпадает. P5 JSON добавляет новые поля run-length/raw temperature; 3.10 smoke одной записи даёт тот же `shared=[0,0]`, `feature=0`, loss stage `three_phase_temperature_intersection_empty`.
+- **Clean full evaluation:** 3.12 CPU-only venv, запуск из `%TEMP%` с абсолютными путями: 48 source-CV + 32 transfer runs, **0 errors**, fit sum 540.8 s (~9 мин wall). Сравнение с P4: все **32 transfer метрики/confusion/per-class recall** и **48 source-CV метрик** — 0 различий; SHA-256 `transfer_predictions.csv`, `source_cv_predictions.csv`, `transfer_summary.csv`, `source_cv_summary.csv` совпадают; target/source counts и eligibility совпадают. Единственное расхождение — P4 вспомогательный **manual `cohort_counts.json`** (unscoped class keys и ошибочный Pack_3 `sensor_no_support=0`); P5 auto-generation пишет Pack-scoped keys и корректный `Pack_3 sensor_no_support=1`. P4 auxiliary `cohort_counts.json` исправлен по P5 auto-generated authoritative counts; P4 metrics/report/predictions не изменялись. После исправления `cohort_counts` P4/P5 равны и совпадают с cache metadata/manifests. `run_config` ожидаемо отличается абсолютными путями и torch build (`+cu135` vs `+cpu`), остальные параметры идентичны.
+- **Fresh cache smoke:** clean 3.12 из raw, 2 sample IDs (Pack_1/Pack_4), запуск из repo root и из `%TEMP%`: 2/2 cached, 4 sensor records, fingerprint `41179fae…`, gap cutoffs 1000/500; старые кэши для сборки не использовались. Код raw→cache в clean venv работает.
+- **Location/encoding:** repo и data root содержат кириллицу и пробелы; скрипты запускались из `%TEMP%` с абсолютными путями; зашитых абсолютных путей в новых скриптах нет; `PROJECT_ROOT` берётся из `__file__`; пути — `pathlib`; записи — UTF-8/UTF-8-SIG; каталоги выводов создаются; вне repo root нужно передавать абсолютные `--manifest/--config/--protocol/--cache-root/--out` (или запускать из корня). Тесты запускались из корня репозитория.
+- **Python compatibility:** Python 3.12.1 (текущий; соответствует минимуму конкурса) и Python 3.10.20 (Windows clean venv; ниже конкурсного минимума) проверены; на 3.10 прошли полный `tests/torch_native`, 1-epoch transfer smoke Pack_1 (2 runs, 0 errors) и diagnosis smoke. `ast.parse(feature_version=(3,10))` для 11 новых/изменённых файлов — 0 ошибок. Python 3.11 не тестировался; Ubuntu/Linux не тестировались. Для конкурсной чистой проверки нужен Python >=3.11. Текущие torch 2.16.0/numpy 2.5.5 требуют Python >=3.11/>=3.12, поэтому на 3.10 pip разрешил torch 2.14.1/numpy 2.2.6; lower-bound requirements это допускают.
+- **Windows/Linux portability audit (static):** новые скрипты используют `pathlib`, не содержат OS-specific вызовов/subprocess/chmod/абсолютных путей; manifest backslash-пути конвертируются; cache builder использует `PurePosixPath`, имена артефактов — lowercase hashes; explicit UTF-8; CUDA не требуется. **Linux фактически не тестировался.** Непроверенные риски: Linux runtime/wheels (default pip torch может тянуть CUDA wheel; CPU-only index), Windows-oriented README/`py`/backslashes, файловая case sensitivity, UTF-8 BOM/CRLF, Python <3.11 (не соответствует официальному минимуму).
+- **Найденные проблемы/исправления:** функциональных ошибок кода не обнаружено; preprocessing/config/cache не менялись. Исправлены только комментарии в `requirements-competition.txt` (зафиксированы реально проверенные clean-версии) и P4 auxiliary `cohort_counts.json` (Pack_3 `sensor_no_support` 0→1, Pack-scoped class keys; P4 metrics/report/predictions не менялись); P5 auto-generation теперь корректна. Verification JSON: `reports\p5_windows_clean_venv_verification_20261220.json`; clean eval artifacts: `reports\p5_eval_clean_venv_20261220\`.
+
+## P6 — readiness, open organizer questions, model-choice sufficiency (20.12.2026, provisional)
+
+**Подтверждено организаторами/протоколом:** 7 Pack-scoped классов (`air` — supervised class); synchronized paired target TEST; strict zero-shot как основной приоритет; unpaired source допустимы только в отдельно маркированном source-only варианте; unpaired target исключены из primary paired TEST; compensation/interpolation baseline; Pack↔exp-pair соответствие зафиксировано в текущем ТЗ/протоколе (экспериментальная карта остаётся candidate mapping до явного письменного подтверждения). Target adaptation/calibration/pseudo-labeling не использовались.
+
+**Открытые вопросы (нет письменного ответа организаторов):**
+1. Точная формула агрегации BA₁/BA₂ и вес четырёх сценариев/экспериментов; в текущем отчёте результаты не объединяются и приводятся отдельно по Pack × direction.
+2. Явное правило A/B mapping: какой experiment относится к sensor A/B и каково правило pairing measurement files; текущие пары — protocol candidate, не формальное подтверждение.
+3. Допустимость использования неразмеченных или размеченных данных целевого сенсора, парной калибровки и adaptation в отдельном треке; strict zero-shot подтверждён как приоритет, остальные режимы формально не перечислены; до ответа target-side fit/calibration не применяются.
+4. Правила объединения и использования отложенных/held-out данных и официального hidden-test protocol; внутренние 12 date-LODO folds — проектная диагностика, не официальный split; отложенные данные не использовались для fit или агрегации.
+- Дополнительно остаются открытыми production Timestamp cadence/gap boundary и UserLabel phases → physical p1/p2/p3/multi-Cycle mapping (см. [ORGANIZER_FOLLOWUP_QUESTIONS_2026-12-19.md](ORGANIZER_FOLLOWUP_QUESTIONS_2026-12-19.md)).
+
+**Достаточно ли результатов для честного выбора модели:** Для честного **provisional default** — да: MLP выбран по predeclared source-CV правилу (mean BA 0.432 vs CNN 0.402; лучше в 6/8 source контекстах), target-сравнение обоих кандидатов опубликовано полностью (target primary диагностический mean BA 0.2581 vs 0.2541; MLP лучше в 5/8 primary contexts; CNN ниже MAD, но нестабилен в source-only Pack_3 A→B = 0.145). Для окончательного вывода «MLP — лучший» или официального leaderboard score — нет: target-сравнение смешанное, выбор по target был бы test-set selection, а BA₁/BA₂ aggregation и hidden-test protocol не подтверждены. MLP остаётся predeclared default; новых экспериментов в P5/P6 не запускалось; до ответов организаторов не подбирать параметры по target labels и не включать target adaptation. Если потребуется улучшение, допустима только отдельная predeclared гипотеза (например, source-target feature-scale shift) с проверкой на source-LODO CV и одним frozen target comparison.
+
+## PT-004G code review fixes — mask-aware ML path, eligibility, Pack-specific gap (20.12.2026, provisional)
+
+- **M_feature end-to-end:** `dataset`/`paired_transfer` loaders возвращают `feature_masks [N,2,17,100]`; `normalization.fit_normalizer`/`apply_normalizer` используют mask, исключают sentinel zeros из статистик, сохраняют `0.0` в invalid positions и поддерживают empty channels (mean=0/scale=1/count=0); `train_source_model` принимает `feature_mask`/`validation_feature_mask`; mask-aware `MLPClassifier` (7000 inputs: flattened masked X + flattened M_feature) используется в training/inference; legacy 3600-input путь сохранён. Checkpoint schema 2 поддерживает обе архитектуры; `load_sensor_from_manifest`/`load_sensor_feature_record` не читают `class_label` и opposite-sensor path.
+- **Eligibility и manifests:** технический `feature_ready` отделён от `classification_eligible = M_feature.any()`; pipeline result имеет `has_feature_support`, `no_feature_support`, `eligibility_status`, `diagnostic_codes`. Cache builder сохраняет no-support artifacts и diagnostics (`status=no_feature_support`, `technical_status=feature_ready`), main `feature_manifest.csv` содержит только eligible пары, no-support пары идут в `feature_ineligible_manifest.csv`. Source/target/pair loaders и training отвергают no-support; paired plan пропускает такие rows; исходные CSV не удаляются и не изменяются.
+- **Pack-specific gap:** provisional config использует `max_timestamp_gap_ms_by_pack={Pack_1:1000, Pack_2:1000, Pack_3:1000, Pack_4:500}` и `gap_cutoff_policy=provisional_diagnostic_10x_cadence` (P1 diagnostic 10×; не official). Unknown Pack fail closed. Cache builder резолвит cutoff per row; per-Pack resolved versions пишутся в manifest/mask manifest/metadata; metadata содержит `resolved_gap_cutoffs_ms` и `pack_preprocessing_versions` (Pack_1–3 `6c55bad8…`, Pack_4 `394fc1d7…`; base identity `41179fae…`). Scalar config/`--max-timestamp-gap-ms` — явный all-Pack diagnostic override.
+- **Фактические проверки (20.12.2026):** `py_compile` изменённых source/test/CLI файлов — exit 0; новые `test_mask_aware_pipeline.py` (6 tests) и `test_feature_eligibility_and_gap.py` (5 tests); обновлены inference/paired/feature-pipeline tests; полный `tests\torch_native` — **263/263 OK (16.733 s)**. Покрыты normalization на artificial sentinels/empty channels, cache→loader→normalizer→mask-aware training→inference→checkpoint, удаление unused A/B artifacts и label guard, no-support pipeline/cache/manifests/loaders/training, Pack_4 500 ms cutoff на 800 ms gap, per-Pack versioning.
+- **Bounded real smoke:** 4 pairs / 8 files (Pack_1–4 × A/B): **8/8 technical feature_ready, 3 eligible pairs в main manifest, 1 no_support pair (Pack_4 A shared support 0) в ineligible manifest**; gap cutoffs применены 1000/500; loader отверг ineligible row, audit load показал all-false mask и finite X. Full cache/training не запускались.
+- **Blockers/next:** official/production policies (compensation, interpolation/filter/cadence, monotonicity, missing/out-of-range, production gap cutoff, Pack-specific A/B subset, official mask-aware input contract), official parity, full cache/training. Full command та же; главный manifest теперь eligible-only. Детали: [WORK_PLAN_PYTORCH_ONLY.md](WORK_PLAN_PYTORCH_ONLY.md) PT-004G и [validity spec](PT004_FEATURE_VALIDITY_SPEC_2026-12-19.md) §11.
+
+## PT-004F raw→feature orchestration and cache builder — реализовано 20.12.2026 (provisional; исходная реализация, обновления см. PT-004G выше)
+
+- **Код:** `src/torch_native/preprocessing/pipeline.py` (raw-grouped→feature), `src/torch_native/preprocessing/cache_builder.py` (paired manifest→cache), `scripts/build_torch_cache.py` (CLI), `configs/pt004_provisional_pipeline.json`; расширены `io.py` (mask sidecar save/load + `load_sensor_feature_record`), `contracts.py` (`M_feature` contract + validation), `spec.py` (`per_channel_feature_mask` choice) и exports.
+- **Реализованная цепочка:** raw CSV → grouped normalization → phase/sweep segmentation (explicit `max_timestamp_gap_ms`) → Butterworth filter temperature coordinate на выбранном sweep → cooling orientation → monotonicity policy → channel policy → per-channel cubic interpolation на grid 168–395 °C/100 → conductance → three-phase compensation → shared temperature masks + per-channel `M_feature[2,17,100]` → `X[36,100]` → `.pt` + mask sidecar + manifest/metadata.
+- **Provisional config (не official):** `reject_malformed`; `zero_phase_filtfilt`/`steady_state`/`skip`/`min=6`; `resistance` + not-a-knot; `drop_non_increasing`; `air_minus_cycle2`; `missing=exclude_points`; `out_of_range=clip`; `max_timestamp_gap_ms=1000`; mask sentinel `0.0`. Configurable variants `fill_adc_max` и out-of-range `exclude_points` также реализованы и покрыты tests. Все policy fields входят в SHA-256 pipeline fingerprint; `cache_metadata.json` содержит full fingerprint, config, counts и diagnostics, manifest `preprocessing_version` — короткий cache identity.
+- **Masks/cache:** shared mask rows 17/35 остаются только temperature support; `M_feature` true только при shared support + accepted channel support во всех трёх phase curves + ≥4 accepted points + target inside support + finite interpolation/compensation; false cells = deterministic `0.0`. Fully empty channel all-false, R1–R17 order preserved. `X` files сохраняют existing feature schema и совместимы с existing training loader; masks лежат в `cache_masks/`, `feature_mask_manifest.csv` и `cache_metadata.json` сопровождают cache; label-free `load_sensor_feature_record` не открывает opposite sensor. Labels используются только как metadata; target statistics/adaptation не применяются.
+- **Фактические проверки (20.12.2026):** `py_compile` новых/изменённых source+test files — exit 0; новый `tests\torch_native\test_feature_pipeline.py` — **7/7 OK**; полный `tests\torch_native` — **252/252 OK (10.800 s)**; bounded real smoke на 4 manifest pairs (Pack_1–4 × A/B, 8 файлов): **8/8 sensor feature_ready, 4 pairs cached, 0 skipped**; повторный clean build дал равные fingerprint/tensors/masks/manifests и **byte-identical** feature/mask `.pt`. Diagnostics зафиксировали Pack_4 sensor A с shared support 0 / mask all-false (`no_feature_mask_support`); measurement сохранён с diagnostic, остальные 7 sensor files имеют nonzero support. Full cache/training не запускались.
+- **Blockers/next:** official/production policies для compensation, interpolation/filter/cadence, monotonicity, missing/out-of-range, production gap cutoff, Pack-specific A/B channel subset и model-side `M_feature` consumption остаются open; official parity не заявлена. После policy review — full cache командой:
+  `py scripts\build_torch_cache.py --data-root "<DATASET_ROOT>" --manifest reports\baseline\measurement_manifest.csv --config configs\pt004_provisional_pipeline.json --out data\processed\pt004_features`
+  (local-only output; `--overwrite` only for explicit rebuild). Детали: [WORK_PLAN_PYTORCH_ONLY.md](WORK_PLAN_PYTORCH_ONLY.md) §PT-004F/PT-004G и [feature validity spec](PT004_FEATURE_VALIDITY_SPEC_2026-12-19.md) §11.
+
+## Инженерное обновление PyTorch-only preprocessing (19.12.2026)
+
+- PT-004A/B/C: пользователь подтвердил focused suites **124/124**, **139/139** и **158/158 tests OK**; для PT-004C отдельно подтверждён `py_compile`.
+- PT-004D CSV reader и bounded inventory: пользователь подтвердил **182/182 tests OK за 11.434 s**; inventory обнаружил 6 040 CSV, 6 021 accepted по header/sample, 19 rejected. Среди accepted файлов одна схема из 59 столбцов.
+- PT-004E raw-row normalizer: пользователь сообщил успешные `py_compile`, **196/196 tests OK** и one-file real-data smoke: 1 834 logical rows, 1 828 accepted, 6 rejected (все `missing_user_label`). В этом файле R3–R10, R13–R15 были полностью пусты; это не объявлялось ошибкой.
+- **PT-004D-FULL-AUDIT закрыт 19.12.2026.** Полный metadata-only отчёт по 6 021 accepted CSV существует локально в `%TEMP%` (JSON и Markdown; создан 18.12.2026 после checkout `b9131ca`) и проверен, не перезаписывался. Покрытие: 6 040 CSV; 6 021 accepted; 19 rejected; одна схема из 59 columns; 6 021/6 021 successfully normalized; **0 file errors**; **0 row-accounting failures**. Rows: 13 808 437 accepted; 46 779 rejected (`missing_user_label`); 5 290 917 duplicate Timestamp rows; 0 invalid Timestamp. Channels: 11 полностью пустых R-каналов (R3–R10, R13–R15); 5 551 файл с out-of-ADC warning (≥1% raw records); invalid non-numeric R = 0. Значения не заполнялись и clipping не выполнялся.
+- **Фактические фазы (PT-004D):** во всех 6 021/6 021 файлах ровно 3 группы `(UserLabel, Cycle)`; `cycle=1` для всех 13 808 437 accepted rows; порядок первого появления — **purge → analyte → air**; missing phases = 0, incomplete cycles = 0, unrecognized phase labels = 0. Это три фазы одного цикла, а не «cycles 1–3». 19.12.2026 `configs/baseline_protocol.json` исправлен на наблюдаемый порядок `purge → analyte → air`; regression guard — `tests/torch_native/test_phase_order_contract.py`. Compensation direction и interpolation policy не утверждены.
+- После последнего phase/cycle fix: focused suite **200/200 OK (7.105 s)**, отдельный `py_compile` — **exit code 0**. Полный project suite в этой сессии не перезапускался; исторически: 225 tests, 214 passed, 11 import errors из-за отсутствующих pandas/scikit-learn (assertion failures нет). Не устанавливать эти зависимости в основное PyTorch-only окружение.
+- **Отдельный dataset-wide duplicate Timestamp / UserLabel audit (19.12.2026):** [scripts/audit_duplicate_timestamp_conflicts.py](../scripts/audit_duplicate_timestamp_conflicts.py) (Standard Library-only streaming), regression test [test_duplicate_timestamp_conflict_audit.py](../tests/torch_native/test_duplicate_timestamp_conflict_audit.py). 6 021/6 021 файлов, 0 file errors; 5 274 804 duplicate groups; 5 290 917 rows removed — совпадает с PT-004D (per-Pack counts также); **R1–R17 и chip temperatures differ = 0** во всех группах; UserLabel conflicts 4 401, blank+nonblank 1 483, multiple distinct nonblank 2 918, keep-first сохраняет blank и отбрасывает nonblank в 1 483 группах; 2 671 209 групп с различиями только auxiliary. **Вывод:** keep_first безопасен для sensed R/chip-значений, но не нейтрален для фазовой разметки; duplicate policy остаётся PROVISIONAL для legacy row API. Отдельный отчёт в `%TEMP%` (JSON 59 333 bytes, MD 8 808 bytes) не перезаписывался. После добавления regression test: focused suite **201/201 OK**, `py_compile` exit 0.
+- **Phase-aware measurement normalization (19.12.2026):** в [normalization.py](../src/torch_native/preprocessing/normalization.py) добавлен grouped contract `normalize_timestamp_groups` / `normalize_timestamp_groups_csv` и типы `NumericTimestampRecord`, `TimestampAnnotation`, `TimestampGroup`, `AnnotationStatus`. Numeric layer сохраняет один record на unique Timestamp: R1–R17 и chip temperatures по first row, missing/invalid/out-of-range resistance с `ResistanceStatus` и masks; auxiliary/control поля не включаются. Annotation layer имеет **LABELED/UNLABELED/AMBIGUOUS**, canonical phase aliases, не назначает phase для AMBIGUOUS, не восстанавливает UserLabel; `AMBIGUOUS` не входит в `CLASS_NAMES`. Старый row API и его legacy-compatible tests сохранены. Synthetic tests: 16 в `test_timestamp_group_normalization.py` + 2 config guard в `test_phase_order_contract.py`; torch-native suite **219/219 OK**. Полный project suite: 244 tests, 233 OK, 11 import errors из-за отсутствующих pandas/sklearn (assertion failures нет). Ограниченный smoke 8 файлов (Pack_1–Pack_4, A/B): 25 584 rows, 7 307 duplicates, 18 277 numeric groups, 18 208 LABELED, 62 UNLABELED, 7 AMBIGUOUS, 0 rejected; blank+nonblank 3, purge→analyte 2, analyte→air 2; phase first-appearance order purge→analyte→air во всех 8 выбранных файлах. Полный 6 021 validation выполнен 19.12.2026 (см. следующий bullet); feature cache/training/inference не запускались.
+- **Full-data grouped validation (19.12.2026, фактически выполнен):** 6 021/6 021 accepted CSV через `normalize_timestamp_groups_csv` (один файл за раз; без feature cache и individual records); 0 file errors; 19 146 133 rows; **13 855 216** unique/numeric groups; **LABELED 13 805 519**; **AMBIGUOUS 4 401** (1 483 blank+nonblank; 2 918 conflicting nonblank); **UNLABELED 45 296** (15 572 all-blank duplicate groups; 29 724 unique blank timestamps); rejected rows **0**; timestamp/temperature rejections **0**. Per-Pack и per-sensor shared aggregates совпали с PT-004D/conflict audit; 10/10 semantic guards pass; all 6 021 files have phase order purge→analyte→air; все LABELED cycles = 1. Numeric: all 13 855 216 groups имеют ≥1 missing R; 3 279 804 группы имеют ≥1 out-of-range R; total missing 200 027 089, out-of-range 4 869 891; missing→None, out-of-range не clipped, masks consistent (0 mismatches). Processing 714.6 s; peak working set 541 233 152 bytes. **Raw numeric preservation audit (19.12.2026):** все 13 855 216 groups (235 538 672 R-ячеек; 27 710 432 temperature values) сравнены с independent raw first-row parse; **0 mismatches** (значения, статусы, masks, timestamp, temperature; 0 file errors); 899.3 s, peak working set 553 218 048 bytes. Reports: `%TEMP%\pt004d_grouped_full_validation_20261219.json`/`.md` и `%TEMP%\pt004d_grouped_numeric_preservation_20261219.json`/`.md`. Общие normalization audits остановлены; phase segmentation integration реализована 19.12.2026 (10 synthetic tests, torch-native 229/229 OK; full-data segmentation audit выполнен; P1 закрыт (см. P1_PHASE_SEGMENTATION_CLOSEOUT_2026-12-19.md)); следующий шаг — downstream filtering/interpolation/compensation.
+- **Phase segmentation integration (19.12.2026):** [segmentation.py](../src/torch_native/preprocessing/segmentation.py) расширен `segment_timestamp_groups`, `PhaseSegment`, `PhaseSegmentationResult`, `PhaseSegmentStatus`, `PhaseSegmentationError`. Непрерывные LABELED-блоки по `(phase, cycle)`; смена phase/cycle или AMBIGUOUS/UNLABELED завершает блок; gaps не склеиваются; все numeric records сохраняются. Для каждого блока — longest cooling/heating sweeps через `find_longest_directional_sweep` (0.2 °C, явный tie-break); неполные sweeps получают diagnostic status. Проверка порядка purge→analyte→air и отдельный cycle; unknown phase в LABELED и LABELED без cycle fail closed. 10 synthetic tests; torch-native suite **229/229 OK**. Полный real-data segmentation/cache/training не запускались.
+- **PT-004D завершён именно как CSV inventory and metadata-only normalization audit; это не означает, что feature preprocessing, raw→feature orchestration, feature cache builder, 7-class train/inference или конкурсный ML pipeline завершены.** Official preprocessing parity не заявлена.
+- Источники `experiment_class`: baseline `measurement_manifest.csv:run_type` без переименования; `manifest_class_label` хранится отдельно. Фаза `air` остаётся phase label, не маппится в competition class. Не сопоставленные manifest файлы получают unknown experiment_class.
+- Missing/invalid сопротивления в новом row normalizer не заполняются и не обрезаются; legacy reconstruction заполняет missing/invalid через `ADC_MAX`. Это расхождение зафиксировано как открытое. Пустые каналы сохраняются как наблюдаемая характеристика; не удаляются автоматически.
+- Неоднозначные `interpolation_domain`, `monotonicity_policy`, filter application/edge/short-series, sampling frequency/resampling, `compensation_direction`, missing-R feature policy, per-channel validity feature policy и feature-level integration of AMBIGUOUS points не получают production defaults. См. [PT-004 decision register](PT004_PREPROCESSING_DECISION_REGISTER.md). Raw→feature orchestration, real-data feature cache и preprocessing parity не готовы.
+- Следующий шаг: выполнить локальные `py_compile` и focused torch-native tests на commit с P2.3 synchronization, затем bounded differential readiness audit на существующих локальных raw CSV (сравнить прежний bounds-exist predicate с новым min-four + exact-three gate). Не строить cache и не обучать модель. После приёмки перейти к следующему отдельному unresolved preprocessing policy; см. [WORK_PLAN_PYTORCH_ONLY.md](WORK_PLAN_PYTORCH_ONLY.md).
+
+**Дата актуализации:** 20.12.2026
+**Рабочая ветка эксперимента:** exp011-model-development; полный EXP-013 опубликован commit ce5d327.  
+**План этапов и текущая инженерная задача:** [WORK_PLAN_PYTORCH_ONLY.md](WORK_PLAN_PYTORCH_ONLY.md). Обновлять после каждой рабочей сессии; он является единственным источником текущего этапа PyTorch-only миграции.
+**Подробный промт для нового чата:** [CHATGPT_HANDOFF.md](CHATGPT_HANDOFF.md).  
+**Ответы организаторов 18.12.2026:** [ORGANIZER_CLARIFICATIONS_2026-12-18.md](ORGANIZER_CLARIFICATIONS_2026-12-18.md).  
+**Последняя завершённая модельная оценка:** EXP-013 PyTorch source-only top-2 — 12/12 outer folds, 48 metric rows, 80 inner tuning records, 0 fold errors на CUDA. Средняя BA: A→B 0.2110, B→A 0.2078; controls A→A 0.3290 и B→B 0.3594. Относительно EXP-012 transfer немного снизился: Δ A→B −0.0014, Δ B→A −0.0022. Top-2 selector на всех 24 outer source-model runs выбрал R1/R2 для cooling и heating; адаптивного выигрыша не обнаружено. Pack_2 (4 runs) и Pack_4 (4 runs) использовали tuning fallback. EXP-013 не становится новым лучшим кандидатом. Исторические EXP-012/013 были шестиклассовыми и остаются исследовательскими. Организаторы подтвердили конкурсный 7-й класс air, предпочтение strict zero-shot, синхронные target TEST пары и оба направления переноса. Точная агрегация четырёх экспериментов и конкретная карта exp-pairs ещё требуют подтверждения; preprocessing parity не подтверждён.
 **Следующая официальная дата загрузки решения по текущему README:** 11.01.2027 23:59 МСК; защита — 30.01.2027. Сверить даты с последней версией положения.
 
 Подробный устойчивый контекст: [PROJECT_CONTEXT.md](PROJECT_CONTEXT.md).
 
 ## 1. Краткое резюме
 
-Инфраструктура данных, строгая синхронизация, feature extraction и baseline-оценка уже созданы. Но перенос классификации A↔B пока не продемонстрирован: cross-sensor Balanced Accuracy близка к 0,1667 (ориентир для шести классов), хотя same-sensor controls в части Pack существенно выше.
+Инфраструктура данных, строгая синхронизация, feature extraction и baseline-оценка уже созданы. Два source-only PyTorch эксперимента (EXP-012 и EXP-013) показывают ограниченный above-chance transfer BA около 0.21 против uniform reference 0.1667, но same-sensor controls существенно выше (около 0.33–0.36), а ошибки отдельных классов остаются выраженными. EXP-013 с top-2 не улучшил EXP-012. Надёжный перенос классификации пока не продемонстрирован.
 
 EXP-002 (температурная калибровка классификатора) не дал устойчивого улучшения. EXP-003 выполнен на всех 535 eligible-парах Pack_4: независимый per-sensor selector на полном потоке подтверждает низкий температурный overlap (42.63% cooling, 31.57% heating). Перебор альтернативных runs повышает медиану лишь до 42.64% и 35.98%, поэтому дальнейший подбор run selector малоперспективен. У выбранных окон B медианные длительности и температурные размахи примерно вдвое меньше, чем у A; постоянный signed temperature offset не объясняет расхождение.
 
-EXP-004 завершён: EXP-004A дал локальные улучшения same-sensor controls, но не стал новым baseline; EXP-004B не дал общего выигрыша. EXP-005 подтвердил временную близость candidate sessions на 2 439 парах, но не доказал physical session leakage. EXP-006 проверил embargo 0/30/60 минут: cross-sensor BA практически не изменился, same-sensor controls немного снизились; 0-minute run точно повторил baseline. Текущий шаг EXP-007 раздельно измеряет сигналовый shift, mask disagreement, class separability и связь с OOF errors. Baseline cache и production preprocessing не менять.
+EXP-004 завершён: EXP-004A дал локальные улучшения same-sensor controls, но не стал новым baseline; EXP-004B не дал общего выигрыша. EXP-005 подтвердил временную близость candidate sessions на 2 439 парах, но не доказал physical session leakage. EXP-006 проверил embargo 0/30/60 минут: cross-sensor BA практически не изменился, same-sensor controls немного снизились; 0-minute run точно повторил baseline. EXP-007–011 завершены; их результаты описаны ниже и в отдельных experiment-документах. EXP-013 уже завершён и не показал улучшения относительно EXP-012. Текущий инженерный приоритет — PT-004: воспроизводимо реконструировать torch-native preprocessing по tracked письменному описанию, отдельно зафиксировать расхождения legacy reconstruction и не заявлять official parity без подтверждения. Новые model sweeps не запускать; baseline cache и production preprocessing не менять.
+
+## Актуальные требования организаторов и инженерный статус (18.12.2026)
+
+- **7 классов:** air плюс Analyte_1…Analyte_6. Air — полноценный supervised target class.
+- **Primary transfer:** strict zero-shot. Fit только source sensor; target TRAIN, target labels, paired target features и target adaptation не используются.
+- **Evaluation:** target TEST содержит синхронные измерения, парные с source TRAIN. Один sample_id намеренно играет две роли, но только через разные sensor-specific файлы; pair ID не является входом модели. Target tensors загружаются после source fit.
+- **Направления:** A→B и B→A раздельно, в каждом Pack/domain. Организаторы хотят переносимость в обоих направлениях. Точное определение «четырёх экспериментов» и итоговая aggregation rule пока открыты — pooled score не публиковать.
+- **Unpaired:** unpaired source measurements допускаются для source-only training в отдельном эксперименте; unpaired target measurements исключаются из paired TEST. Первый baseline paired-only.
+- **Split:** команды выбирают split самостоятельно. Date LODO сохраняется как source-only inner-validation/diagnostic split, но это не тот же split, что paired cross-sensor TEST.
+- **Дополнительные признаки (Q10):** по сводной таблице ответов организаторы разрешают BME688_H/T/P и другие environmental inputs. Это снимает вопрос о допустимости, но не означает, что поля уже внедрены: нужно проверить coverage/finite values, единицы и семантику по Pack × sensor × class, deployment availability на обоих сенсорах и обработку duplicate Timestamp. Ранее duplicate audit обнаружил отличия BME688 в 2 650 653 duplicate groups; текущий grouped numeric contract их не агрегирует и не сохраняет как числовой sidecar. Следующий шаг — read-only field inventory/duplicate-group audit; cache и обучение не запускаются.
+- **Timestamp gaps (Q17):** в ответах № 1–10 правило не уточнено. Exact-gap review выполнен для 30 событий в 24 файлах; 10× остаётся diagnostic-only. Фактическая cadence, допустимость штатных пауз и production segmentation threshold требуют отдельного ответа; см. [organizer follow-up Q17](ORGANIZER_FOLLOWUP_QUESTIONS_2026-12-19.md) и [exact-gap report](PT004D_GAP_CASE_INSPECTION_2026-12-20.md).
+- **Preprocessing:** организаторы не планируют предоставлять example_run.ipynb/transform code; требуется самостоятельная реконструкция по описанию. Знак/порядок compensation остаётся неоднозначным — parity не заявлять до разрешения.
+- **Data count estimate:** 2,876 candidate paired rows; 430 air rows in total, из них 429 входят в текущий 12-date cohort после исключения Pack_4 / 2026-10-22; плюс 2,439 eligible analyte rows — ожидаемо 2,868 metadata rows до feature extraction failures.
+- **Code state:** PT-006 seven-class runtime, competition config, manifest support for supervised air and paired zero-shot runner/tests опубликованы в exp011-model-development; ранее подтверждены 99/99 focused tests. **PT-004D-FULL-AUDIT закрыт 19.12.2026:** 200/200 focused tests после последнего phase/cycle fix, py_compile exit code 0, полный metadata-only отчёт проверен. Реальный 7-class feature cache, обучение, inference и метрики отсутствуют; preprocessing policies не утверждены; official parity не заявлена.
+- **PT-004 preprocessing audit:** read-only comparison of 2026.07.14 - data_preprocessing_pipeline.md and src/preprocessing.py is documented in [PT004_PREPROCESSING_RECONSTRUCTION_AUDIT.md](PT004_PREPROCESSING_RECONSTRUCTION_AUDIT.md). Torch-native CSV reader, raw-row normalization, Butterworth filter, not-a-knot cubic interpolation, feature primitives и новый grouped numeric/annotation contract реализованы и synthetic-проверены, но полный raw→feature orchestration, feature cache и official parity не готовы. Фактические данные: 6 021/6 021 файлов имеют 3 phase groups, cycle=1, порядок purge → analyte → air; [configs/baseline_protocol.json](../configs/baseline_protocol.json) исправлен на purge → analyte → air 19.12.2026, regression guard добавлен. Compensation sign, interpolation domain, monotonicity, filter application/edge/short-series, sampling frequency/resampling, raw observed/ADC mask semantics и per-channel feature-mask contract документированы в [P2.2 specification](PT004_FEATURE_VALIDITY_SPEC_2026-12-19.md). Missing/invalid fill, out-of-range clip/reject, sidecar model consumption и Pack-specific A/B channel mapping остаются открытыми; см. [PT-004 decision register](PT004_PREPROCESSING_DECISION_REGISTER.md).
+- **P2.3 phase/sweep contract:** документально выбраны earliest tie-break, минимум 4 distinct temperature samples на sweep, unknown phase → AMBIGUOUS at normalization boundary, и strict one-cycle purge→analyte→air sequence. Инженерная синхронизация normalizer/segmentation/spec and tests ещё не выполнена; прежние P1 readiness counts требуют bounded differential check после внедрения min-four gate. См. [P2.3 specification](PT004_PHASE_SWEEP_CONTRACT_2026-12-19.md).
+- Исторические результаты EXP-001–013, шестиклассовые конфиги, NPZ/cache и метрики не переписываются.
 
 ## 2. Выполнено
 
@@ -257,3 +453,218 @@ Pooled confusion pairs показывают, что Pack_3 A→B top-2 сокр�
 Важно: это pooled OOF recalls, рассчитанные по суммарным confusion counts всех folds, а не средние recall по folds; они не обязаны давать ровно то же значение, что unweighted mean fold BA. Названия Analyte_1…6 остаются pack-scoped, их физическая/химическая семантика не подтверждена. Наблюдения свидетельствуют о перераспределении ошибок, а не о решённой задаче transfer.
 
 Следующий шаг: read-only аудит исходных OOF predictions/confusion matrix с проверкой sample counts, per-fold × per-class recall, истинного распределения и predicted distribution, а также top confusion pairs. Не обучать новую модель и не менять preprocessing/cache/baseline до выяснения, устойчив ли эффект по датам и какие ошибки исправляются/создаются.
+
+## 12. EXP-010 — prediction-level error transition audit (18.12.2026)
+
+**Статус:** полный локальный audit завершён; агрегированные отчёты опубликованы в reports/exp010_prediction_error_audit/ на ветке exp010-prediction-error-audit и доступны также из ветки EXP-011.
+
+Результат integrity gate:
+- Проверено 58 536 OOF predictions в 288 группах.
+- 879 integrity checks, ошибок — 0.
+- Пересчитаны все 288 Balanced Accuracy; максимальная абсолютная разница с metrics_by_fold.csv — 0.
+- Между baseline_full и двумя ablation variants проверены парные переходы sample-level; raw predictions остались локально.
+
+Для SVC_RBF train_top2 дал положительный net correct count в cross-sensor направлениях Pack_1–3, но эффект не универсален: Pack_3 B_to_B потерял 32 правильных измерения, а same-sensor A_to_A в Pack_1/2/3 потерял 13/9/50 соответственно. В Pack_4 predictions не изменились. Для Pack_3 B_to_A train_top2 дал +16 net correct, тогда как train_all_scored дал −3. Это умеренный exploratory сигнал для top-2 в части transfer tasks, но не новый production baseline.
+
+Главный вывод: train_top2 меняет решения на уровне отдельных samples и иногда улучшает cross-sensor counts, но сохраняет существенный trade-off исправленных и новых ошибок. Среднюю BA нельзя интерпретировать как универсальное улучшение. Подробные таблицы — в EXP-010 report, error_transitions.csv, confusion_pair_changes.csv и per_fold_class_recall.csv.
+
+Production preprocessing/cache/baseline не изменялись. EXP-010 не обучал модели.
+
+## 13. EXP-011 — date-aware model development: full results reviewed (18.12.2026)
+
+**Статус:** полный EXP-011 выполнен, агрегаты проверены и опубликованы в `reports/exp011_model_development_v2/` (commit `70a1f66`, ветка `exp011-model-development`). Production preprocessing/cache/baseline не изменялись.
+
+### Проверки целостности
+- Полный run: 12/12 outer folds, 384 строки `metrics_by_fold.csv`, 78 048 sample-level predictions (локально), 144 строки `tuning_by_fold.csv`, 0 fold errors.
+- `metrics_summary.csv`: 128 агрегированных строк; `confusion_matrix.csv`: 13 824 ячейки для 384 групп.
+- `fold_errors.csv` пуст.
+- Сверка `baseline_full + SVC_RBF_baseline` с EXP-001: 48/48 совпадений, max |ΔBA| = 0.
+- Проверены `outer_train_dates` и `inner_fold_dates`: 0 пересечений внутренних train/validation и 0 попаданий outer TEST date во внутренние splits.
+- Из 144 tuning records: 36 `tuned_inner_date_cv`, 96 `fixed_predeclared`, 12 `fallback_no_valid_inner_date_cv`. Восемь fallback относятся к Pack_2 (в outer TRAIN только одна acquisition date); четыре — к Pack_4 `train_top2`, где inner top-2 selection завершился recorded ValueError fallback.
+- `selected_channels_by_fold.csv`: 96 строк, только `source_sensor_labeled_TRAIN_only`; в этом run выбраны R1/R2.
+- Локальная проверка: py_compile пройден; EXP-011 tests 8/8; полный unit suite 74/74; smoke и full run завершились.
+
+### Результаты cross-sensor transfer
+
+Balanced Accuracy, среднее по outer folds, только `baseline_full`:
+
+| Pack | A→B ExtraTrees | A→B SVC_RBF baseline | B→A ExtraTrees | B→A SVC_RBF baseline |
+|---|---:|---:|---:|---:|
+| Pack_1 | 0.2606 | 0.1667 | 0.2360 | 0.2340 |
+| Pack_2 | 0.2070 | 0.1639 | 0.1457 | 0.1639 |
+| Pack_3 | 0.2659 | 0.1667 | 0.2473 | 0.1829 |
+| Pack_4 | 0.1822 | 0.1624 | 0.1781 | 0.1761 |
+
+- `ExtraTrees + baseline_full` превзошёл SVC_RBF baseline в A→B на 12/12 outer folds (P1 3/3, P2 2/2, P3 4/4, P4 3/3). Это наиболее устойчивый сигнал EXP-011.
+- В B→A тот же ExtraTrees неоднороден: 6 folds лучше и 6 хуже; заметный выигрыш Pack_3, ухудшение Pack_2.
+- `LinearSVC_fixed` даёт более высокие средние B→A BA, чем SVC baseline, но во время smoke/full run оставались `ConvergenceWarning`; этот кандидат нельзя объявлять победителем до отдельной проверки сходимости.
+- `train_top2` не универсально лучше `baseline_full`; RBF tuning также не даёт стабильного cross-sensor выигрыша.
+- Cross-sensor BA остаётся низкой и pack-/direction-dependent. Результат exploratory, не production baseline.
+
+### Следующий шаг: PyTorch compliance gate
+EXP-012 перепроектирован как PyTorch source-only baseline, чтобы основная обучаемая модель соответствовала техническому требованию. Оригинальный preprocessing и официальный split/scoring всё ещё требуют уточнений, но не блокируют разработку изолированного source-only кандидата на текущем исследовательском протоколе. Target adaptation остаётся запрещённой до подтверждения target-data policy. Подробности: [EXP-012 PyTorch protocol](../experiments/exp012_pytorch_source_only.md) и [compliance audit](official/COMPLIANCE_AUDIT_2026-12-18.md).
+
+
+
+## 14. Официальные требования и блокирующие вопросы (18.12.2026)
+
+Текст конкурсного задания, положения и технического описания извлечён и проверен. Подробная матрица «требование → реализация → доказательство → пробел» находится в [docs/official/COMPLIANCE_AUDIT_2026-12-18.md](official/COMPLIANCE_AUDIT_2026-12-18.md).
+
+Основные выводы:
+- Официальный baseline описывает 168–395 °C, 100 точек, G=1/R, маски и компенсацию air − p2. Слайд технического описания показывает противоположный знак p2 − p2_air; требуется parity-check с оригинальным notebook.
+- src/preprocessing.py остаётся независимой реконструкцией. Оригинальный example_run.ipynb в текущем дереве GitHub отсутствует.
+- Собственные 12 leave-one-date-out folds не являются подтверждённым official hidden-test protocol; split, BA₁/BA₂, направления и агрегация будут уточнены организаторами.
+- Target unlabeled/calibration access не подтверждён. Не использовать target adaptation до ответа.
+- Технические требования указывают PyTorch и/или TensorFlow; принято решение обучать основную финальную модель на PyTorch. SVC/ExtraTrees из EXP-011 остаются исследовательскими ориентирами.
+- По EXP-011 модельные результаты остаются исследовательскими. EXP-012 перепроектирован на PyTorch и будет использовать те же folds как source-only candidate.
+
+Официальные сроки: сдача 11.01.2027, 23:59 МСК; очный финал 30.01.2027. Раздел 11 Положения предусматривает широкую безвозмездную неисключительную лицензию; согласие каждого правообладателя команды и перечень сторонних компонентов нужно проверить до отправки.
+
+
+## 15. План до сдачи — 18.12.2026
+
+Полный пошаговый план и критерии перехода между этапами: [docs/official/ROADMAP_TO_SUBMISSION_2026-12-18.md](official/ROADMAP_TO_SUBMISSION_2026-12-18.md).
+
+Этап 1 локального поиска завершён: Pack_1…Pack_4, пять диагностических ZIP, тематические архивы в Downloads и стандартные папки Windows проверены; оригинальный example_run.ipynb/transform classes не найдены. Подробнее — в разделе 16 и roadmap. Текущий этап — PyTorch EXP-012.
+
+Работа выполняется пакетами безопасных read-only команд (обычно 3–6 за раз). Перед изменяющими командами отдельно проверять точный список файлов. Не использовать git add ., не удалять untracked reports, не загружать raw CSV/cache/NPZ/predictions.
+
+## 16. Локальный поиск оригинального preprocessing — завершён (18.12.2026)
+
+Папки Pack_1…Pack_4 содержат в сумме 6 021 CSV и не содержат вспомогательного кода. Пять диагностических ZIP из папки датасетов содержат только отчёты. Три тематических ZIP в Downloads оказались копиями нашего репозитория; оригинальные `example_run.ipynb` и transform classes не найдены. Поиск по Desktop/Downloads/Documents выявил только нашу реконструкцию, тесты, копию проекта и сторонние файлы виртуальных окружений. Массовый перебор архивов с произвольными именами прекращён.
+
+**Следующий шаг:** выполнить read-only аудит локальной среды для PyTorch; затем реализовать source-only MLP smoke в EXP-012. Параллельно запросить у организаторов notebook/transform-код, официальный split/scoring, target-data policy и знак компенсации. Target adaptation остаётся отложенной.
+
+
+## 17. Переход на PyTorch для соответствия технической среде (18.12.2026)
+
+**Решение:** основной конкурсный train/inference path реализовать на PyTorch. В конкурсном задании в разделе «Техническая среда» указано «PyTorch и/или TensorFlow»; п. 6.2 Положения повторяет это требование. П. 7.5 о сторонних библиотеках трактуется как разрешение вспомогательных компонентов в пределах кейса, но не как отмена явного framework requirement.
+
+- EXP-001/011 SVC, LinearSVC и ExtraTrees не удаляются; они остаются исследовательскими baseline/reference, не основным финальным кандидатом.
+- Новый EXP-012: PyTorch source-only MLP на исходном входе 36×100; затем при оправданном результате — компактная 1D-CNN.
+- Все fit-параметры, нормализация, early stopping и выбор модели обучаются только на source TRAIN; inner CV date-grouped внутри outer TRAIN; outer TEST — только итоговая оценка.
+- Target unlabeled/pair adaptation не применяется до подтверждения правил организаторов.
+- Перед установкой PyTorch проверить доступные Python-интерпретаторы, точные версии ОС/torch и CPU/GPU. В PyTorch 2.14 заявлена поддержка Windows wheels для Python 3.15; финально сверить wheel/устройство на локальной машине.
+
+План: [experiments/exp012_pytorch_source_only.md](../experiments/exp012_pytorch_source_only.md).
+
+
+## 18. EXP-012 — локальная среда и подготовка runner (historical checkpoint, 18.12.2026)
+
+Пользователь подтвердил:
+- отдельное окружение `%LOCALAPPDATA%\sber-hakaton-pytorch-venv`, Python 3.12.1;
+- PyTorch 2.16.0+cu135, CUDA runtime 13.5, NumPy 2.5.5;
+- `torch.cuda.is_available() == True`, GPU NVIDIA GeForce RTX 3060 Laptop;
+- матричное умножение 2048×2048 выполнено на `cuda:0`, результат конечный, NumPy bridge работает;
+- local baseline feature cache: 2 439 cached measurements, 7 838 fold rows, 12 unique outer folds, 0 missing sample IDs; NPZ содержит конечные `X_A/X_B` формы 36×100.
+
+Добавлены в ветку:
+- `scripts/mox_exp012_pytorch.py` — source-only MLP trainer/evaluator без pandas и scikit-learn;
+- `tests/test_exp012_pytorch.py` — unit tests формы, бинарных масок, train-only normalization, date splits и metrics;
+- обновлён протокол `experiments/exp012_pytorch_source_only.md`.
+
+Модель: MLP 3600→128→64→6 с GELU и AdamW. Два predeclared dropout кандидата (0.20/0.35) выбираются только по inner leave-one-date-out CV в outer TRAIN. Если inner split неполон по классам, используется фиксированный fallback без случайного sample split. Нормализация обучается отдельно только на валидных source TRAIN значениях; target TEST получает эти же статистики. A→B/B→A — transfer, A→A/B→B — диагностические controls.
+
+**Статус проверки кода:** код опубликован в рабочей ветке, но локальный compile, unit tests и один-fold CUDA smoke-test ещё не выполнялись. Full run не запускать до review smoke. Sample-level `predictions.csv` остаётся локальным; raw CSV и NPZ cache не загружать.
+
+
+## 19. EXP-012 — one-fold smoke review (historical checkpoint, 18.12.2026)
+
+Один fold `Pack_1_leave_date_2026-10-06` успешно завершён на CUDA: 4 metric rows, 8 tuning records, 0 fold errors; unit tests 10/10, py_compile OK.
+
+Balanced Accuracy: A→B 0.2681; A→A 0.2742; B→A 0.2700; B→B 0.2376. A→B per-class recall (Analyte_1…6): 0.000/0.000/0.971/0.000/0.238/0.400. B→A: 0.364/0.455/0.000/0.190/0.571/0.040. Качество выше uniform six-class reference 0.1667, но наблюдается сильный class-collapse; одного fold недостаточно для оценки устойчивости. Следующий шаг — полный заранее запланированный 12-fold EXP-012 без изменения архитектуры и без использования outer TEST для выбора.
+
+
+## 20. EXP-012 — full 12-fold evaluation reviewed (18.12.2026)
+
+Пользователь выполнил полный CUDA-run и отправил агрегированные результаты в рабочую ветку (commit 4da89a2). Run metadata подтверждает Python 3.12.1, PyTorch 2.16.0+cu135, CUDA runtime 13.5, NVIDIA RTX 3060 Laptop GPU, seed 42 и deterministic algorithms. Получено 48 metric rows, 96 tuning records и 0 fold errors.
+
+### Результаты EXP-012
+
+Средняя Balanced Accuracy:
+
+| Pack | A→B MLP | B→A MLP | A→A control | B→B control |
+|---|---:|---:|---:|---:|
+| Pack_1 | 0.1982 | 0.2232 | 0.3292 | 0.2905 |
+| Pack_2 | 0.1863 | 0.2003 | 0.2913 | 0.2981 |
+| Pack_3 | 0.2581 | 0.2309 | 0.4471 | 0.4643 |
+| Pack_4 | 0.1832 | 0.1755 | 0.2109 | 0.3466 |
+| **Все 12 folds** | **0.2124** | **0.2100** | **0.3326** | **0.3637** |
+
+Transfer modestly exceeds six-class uniform reference 0.1667, but controls remain higher in every Pack. Pooled confusion matrices show severe class-specific weaknesses: A→B Analyte_4 recall is only 0.00–0.05 across Packs; B→A has very low recall for Analyte_2/Analyte_4 in Packs 2–4. A single overall BA therefore overstates uniformity of class recognition.
+
+Pack_2 requires a caveat: both outer folds and both source sensors used the predeclared fallback, with inner_folds=0 and fixed 50 epochs, because a valid date-grouped inner CV was unavailable. These four metric rows did not undergo inner-CV tuning.
+
+Compared with EXP-011 baseline_full ExtraTrees, the PyTorch MLP does not show a universal gain: A→B is lower in Packs 1–3 and roughly tied in Pack_4; B→A improves notably only in Pack_2 and is close/lower elsewhere. ExtraTrees remains a historical reference, not the compliant PyTorch train/inference path.
+
+**Decision:** EXP-012 passes the technical full-run gate, but is not a validated transfer solution or official competition score. Do not start a broad hyperparameter sweep. The next priority is preprocessing parity against the organizers' notebook/transform code, confirmation of class mapping and official hidden-test/scoring rules, and clarification of target-data policy. Only after parity should a narrow, predeclared source-only PyTorch improvement be evaluated. Target adaptation remains off-limits until explicitly confirmed.
+
+Detailed protocol and class-wise review: [EXP-012](../experiments/exp012_pytorch_source_only.md#14-полный-12-fold-запуск-и-review-результатов-18122026). Aggregate reports: reports/exp012_pytorch_source_only/.
+
+
+## 21. EXP-013 — PyTorch source-only top-2 channel selection (исторический checkpoint до full run)
+
+Гипотеза основана на EXP-009: source-TRAIN-only выбор двух физических каналов на каждую фазу дал небольшой прирост cross-sensor SVC BA в 6 из 8 сочетаний Pack × направление. EXP-012 использовал все 17 каналов на каждой фазе. Проверяется, снизит ли top-2 вход переобучение MLP на сенсор-специфичные признаки.
+
+Добавлены:
+- scripts/mox_exp013_pytorch_top2.py — PyTorch runner;
+- tests/test_exp013_pytorch_top2.py — focused tests селектора;
+- experiments/exp013_pytorch_source_top2.md — зафиксированный протокол и команды запуска.
+
+В каждом inner fold каналы выбираются заново на inner TRAIN. После tuning selector обучается на полном outer source TRAIN. Те же физические IDs применяются к source TRAIN/source TEST/target TEST; маски валидности сохраняются. Target TRAIN и target labels для подбора не используются. EXP-012, baseline cache и src/preprocessing.py не изменяются.
+
+**Исторический статус на момент первоначальной записи (до полного запуска):** runner и протокол были опубликованы, а локальные py_compile, focused tests, CUDA smoke и full 12-fold run ещё ожидали подтверждения. Этот checkpoint более не актуален; фактический compile/tests/smoke/full-run результат и сравнение с EXP-012 приведены в разделе 22.
+
+
+### EXP-013 smoke-test checkpoint (18.12.2026; историческая запись до полного запуска)
+
+Этот checkpoint superseded разделом 22 ниже. Полный run и review завершены.
+
+Runner compilation succeeded, four focused tests passed, and one-fold CUDA smoke completed with 4 metric rows and 0 fold errors. На момент первоначальной записи full 12-fold evaluation ещё ожидался; впоследствии он был выполнен и reviewed (см. раздел 22). Smoke-test сам по себе не доказывает улучшение качества.
+
+
+## 22. EXP-013 — полный 12-fold review и решение (18.12.2026)
+
+Полный результат опубликован в рабочей ветке exp011-model-development, commit ce5d327. Локальный пользовательский лог подтверждает CUDA, 12/12 outer folds, 48 metric rows и 0 fold errors. Run metadata: Python 3.12.1, PyTorch 2.16.0+cu135, NumPy 2.5.5, NVIDIA GeForce RTX 3060 Laptop GPU, seed 42. В tuning_by_fold.csv — 80 успешных inner tuning records.
+
+### Balanced Accuracy
+
+| Pack | A→B | B→A | A→A control | B→B control |
+|---|---:|---:|---:|---:|
+| Pack_1 (3 folds) | 0.1982 | 0.2547 | 0.3292 | 0.2696 |
+| Pack_2 (2 folds) | 0.1729 | 0.2003 | 0.2790 | 0.2981 |
+| Pack_3 (4 folds) | 0.2581 | 0.2092 | 0.4471 | 0.4776 |
+| Pack_4 (3 folds) | 0.1865 | 0.1641 | 0.2046 | 0.3323 |
+| **Все folds (fold-weighted mean)** | **0.2110** | **0.2078** | **0.3290** | **0.3594** |
+
+Сравнение с EXP-012 на тех же folds:
+- A→B: 0.2124 → 0.2110 (Δ −0.0014);
+- B→A: 0.2100 → 0.2078 (Δ −0.0022);
+- A→A control: 0.3326 → 0.3290;
+- B→B control: 0.3637 → 0.3594.
+
+По Pack transfer delta EXP-013 − EXP-012:
+| Pack | Δ A→B | Δ B→A |
+|---|---:|---:|
+| Pack_1 | 0.0000 | +0.0315 |
+| Pack_2 | −0.0134 | 0.0000 |
+| Pack_3 | 0.0000 | −0.0217 |
+| Pack_4 | +0.0033 | −0.0115 |
+
+### Selector stability and tuning fallbacks
+
+В 24 final outer source-model runs выбран один и тот же набор: cooling R1/R2, heating R1/R2. Это означает, что адаптивный selection фактически свёлся к фиксированному top-2 набору.
+
+Четыре Pack_2 source-model runs использовали fallback_fewer_than_two_train_dates (inner_folds=0, фиксированные 50 epochs). Ещё четыре Pack_4 runs для outer dates 2026-10-20 и 2026-10-21 использовали fallback_inner_channel_selection_failed:ValueError (inner_folds=0, 50 epochs). Runner сохраняет только тип исключения, поэтому точная причина Pack_4 fallback из текущего run log не установлена. Outer run при этом завершился без fold errors.
+
+### Интерпретация и решение
+
+- EXP-013 не улучшил общий transfer BA относительно EXP-012: оба transfer направления немного ухудшились.
+- Один локальный плюс Pack_1 B→A не является устойчивым меж-Pack улучшением.
+- Same-sensor controls остаются существенно выше transfer; class-specific errors остаются предметом диагностики.
+- EXP-013 — законченный исследовательский отрицательный/нейтральный результат, не production baseline.
+- Не расширять hyperparameter grid и не выбирать модель по outer TEST.
+- Не менять reconstructed production preprocessing, baseline cache или EXP-012.
+- **Исторический следующий приоритет после EXP-013 (до PT-004F/G/H):** запросить оригинальный organizer notebook/transform code, выполнить parity audit и уточнить split/scoring, class mapping, target-data policy и inference scenario. Он заменён более поздним активным приоритетом из актуального snapshot в начале этого документа: получить ответы на шесть текущих вопросов и пройти preprocessing decision gate.
+
+Агрегаты: reports/exp013_pytorch_source_top2/. Подробный экспериментальный разбор: experiments/exp013_pytorch_source_top2.md. Исторический раздел 21 ниже описывает состояние до полного запуска EXP-013; текущим считается этот раздел 22.

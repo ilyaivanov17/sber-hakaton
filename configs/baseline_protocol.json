@@ -39,7 +39,7 @@
     "temperature_lowpass_order": 1,
     "temperature_lowpass_fs": 40,
     "temperature_lowpass_fc": 1,
-    "segments_expected_in_order": ["air", "analyte", "purge"],
+    "segments_expected_in_order": ["purge", "analyte", "air"],
     "compensation": "mean(air, purge) - analyte",
     "output_shape_per_measurement": [36, 100],
     "validity_masks": true

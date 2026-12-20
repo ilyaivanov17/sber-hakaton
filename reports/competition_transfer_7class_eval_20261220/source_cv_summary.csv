@@ -1,0 +1,17 @@
+pack,sensor,model,n_runs,mean_balanced_accuracy,sd_balanced_accuracy
+Pack_1,A,cnn1d_70_32_16_7_gelu,3,0.402174,0.068356
+Pack_1,A,mask_aware_mlp_7000_128_64_7_gelu,3,0.447917,0.083247
+Pack_1,B,cnn1d_70_32_16_7_gelu,3,0.429896,0.03348
+Pack_1,B,mask_aware_mlp_7000_128_64_7_gelu,3,0.472059,0.084891
+Pack_2,A,cnn1d_70_32_16_7_gelu,2,0.408437,0.017891
+Pack_2,A,mask_aware_mlp_7000_128_64_7_gelu,2,0.464178,0.072857
+Pack_2,B,cnn1d_70_32_16_7_gelu,2,0.354465,0.074138
+Pack_2,B,mask_aware_mlp_7000_128_64_7_gelu,2,0.394396,0.069265
+Pack_3,A,cnn1d_70_32_16_7_gelu,4,0.441124,0.112046
+Pack_3,A,mask_aware_mlp_7000_128_64_7_gelu,4,0.507642,0.079555
+Pack_3,B,cnn1d_70_32_16_7_gelu,4,0.531389,0.040258
+Pack_3,B,mask_aware_mlp_7000_128_64_7_gelu,4,0.572135,0.07641
+Pack_4,A,cnn1d_70_32_16_7_gelu,3,0.30335,0.036058
+Pack_4,A,mask_aware_mlp_7000_128_64_7_gelu,3,0.258145,0.009565
+Pack_4,B,cnn1d_70_32_16_7_gelu,3,0.347283,0.016429
+Pack_4,B,mask_aware_mlp_7000_128_64_7_gelu,3,0.338067,0.07533
