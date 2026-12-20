@@ -3,6 +3,7 @@ from __future__ import annotations
 import csv
 import tempfile
 import unittest
+from dataclasses import replace
 from pathlib import Path
 from unittest.mock import patch
 
@@ -401,6 +402,37 @@ class TestSourceOnlyTrainingWorkflow(unittest.TestCase):
     def test_fold_source_plan_workflow_with_paired_target_date_subset(self) -> None:
         target_plan = self._target_plan("A", "B", target_dates=(TEST_DATE,))
         config = TrainingConfig(max_epochs=1, batch_size=32, seed=654)
+
+        # A fold-specific source plan must be paired with exactly its held-out
+        # target date. Reject omissions, another date, or a wider target cohort
+        # before any source/target tensors are loaded.
+        invalid_target_plans = (
+            replace(target_plan, target_dates=()),
+            replace(target_plan, target_dates=(TRAIN_DATE,)),
+            replace(target_plan, target_dates=(TRAIN_DATE, TEST_DATE)),
+        )
+        import src.torch_native.paired_transfer as paired_transfer
+
+        for invalid_plan in invalid_target_plans:
+            with patch.object(
+                paired_transfer,
+                "load_sensor_source_train_batch",
+                wraps=paired_transfer.load_sensor_source_train_batch,
+            ) as source_loader:
+                with self.assertRaisesRegex(
+                    ValueError,
+                    "target_dates to match source test_date exactly",
+                ):
+                    run_source_only_paired_transfer_inference(
+                        self.cache_dir,
+                        self.sensor_rows,
+                        self.fold_test_plan,
+                        self.feature_rows,
+                        invalid_plan,
+                        config=config,
+                        device="cpu",
+                    )
+                source_loader.assert_not_called()
         expected_batch = self._load_source(self.fold_test_plan, "A")
         self.assertEqual(set(expected_batch.class_labels), set(CLASS_ORDER))
         self.assertEqual(len(expected_batch.sample_ids), 14)
@@ -433,36 +465,85 @@ class TestSourceOnlyTrainingWorkflow(unittest.TestCase):
         if not MEASUREMENT_MANIFEST_PATH.is_file():
             self.skipTest("Tracked baseline measurement manifest is unavailable.")
         measurement_rows = read_measurement_manifest(MEASUREMENT_MANIFEST_PATH)
-        full_plan = build_source_train_plan_from_measurements(measurement_rows, pack=PACK)
-        self.assertGreater(len(full_plan.train_sample_ids), 0)
-        self.assertEqual(set(full_plan.train_class_labels), set(CLASS_ORDER))
-        self.assertEqual(len(full_plan.train_sample_ids), len(set(full_plan.train_sample_ids)))
-        lodo_plans = build_lodo_source_train_plans(measurement_rows, packs=(PACK,))
-        self.assertGreaterEqual(len(lodo_plans), 2)
         measured_dates = {
             row["sample_id"]: row["measurement_date"] for row in measurement_rows
         }
-        for plan in lodo_plans:
-            self.assertEqual(set(plan.train_class_labels), set(CLASS_ORDER))
-            self.assertTrue(all(measured_dates[sample_id] != plan.test_date for sample_id in plan.train_sample_ids))
-
         fold_assignments_path = PROJECT_ROOT / "reports" / "baseline" / "fold_assignments.csv"
-        if fold_assignments_path.is_file():
-            # The tracked historical fold file predates supervised air; unassigned
-            # air/full-measurement rows are added to TRAIN by the fold test_date.
-            historical_fold_plans = read_source_train_plans(
-                fold_assignments_path,
+
+        for selected_pack in ("Pack_1", "Pack_4"):
+            pack_rows = [row for row in measurement_rows if row["pack"] == selected_pack]
+            sparse_ids = {
+                row["sample_id"]
+                for row in pack_rows
+                if row.get("excluded_reason") == "sparse_acquisition_date_excluded_from_primary_cv"
+            }
+            air_control_ids = {
+                row["sample_id"]
+                for row in pack_rows
+                if row.get("run_type") == "air"
+                and row.get("excluded_reason") == "control_only_not_supervised_class"
+            }
+            primary_ids = {
+                row["sample_id"]
+                for row in pack_rows
+                if str(row.get("primary_cv_eligible", "")).strip().lower() == "true"
+            }
+            expected_source_ids = primary_ids | air_control_ids
+
+            full_plan = build_source_train_plan_from_measurements(
                 measurement_rows,
-                pack=PACK,
-                excluded_dates=("2026-10-22",),
+                pack=selected_pack,
             )
-            self.assertGreaterEqual(len(historical_fold_plans), 2)
-            for plan in historical_fold_plans:
-                self.assertEqual(set(plan.train_class_labels), set(CLASS_ORDER))
-                self.assertIn(f"{PACK}::air", set(plan.train_class_labels))
-                self.assertTrue(
-                    all(measured_dates[sample_id] != plan.test_date for sample_id in plan.train_sample_ids)
+            self.assertEqual(set(full_plan.train_sample_ids), expected_source_ids)
+            self.assertTrue(sparse_ids.isdisjoint(full_plan.train_sample_ids))
+            self.assertTrue(air_control_ids.issubset(full_plan.train_sample_ids))
+            self.assertEqual(
+                set(full_plan.train_class_labels),
+                set(pack_class_order(selected_pack)),
+            )
+            self.assertEqual(
+                len(full_plan.train_sample_ids),
+                len(set(full_plan.train_sample_ids)),
+            )
+
+            lodo_plans = build_lodo_source_train_plans(
+                measurement_rows,
+                packs=(selected_pack,),
+            )
+            self.assertGreaterEqual(len(lodo_plans), 2)
+            for plan in lodo_plans:
+                expected_lodo_ids = {
+                    sample_id
+                    for sample_id in expected_source_ids
+                    if measured_dates[sample_id] != plan.test_date
+                }
+                self.assertEqual(set(plan.train_sample_ids), expected_lodo_ids)
+                self.assertTrue(sparse_ids.isdisjoint(plan.train_sample_ids))
+                self.assertEqual(
+                    set(plan.train_class_labels),
+                    set(pack_class_order(selected_pack)),
                 )
+
+            if fold_assignments_path.is_file():
+                historical_fold_plans = read_source_train_plans(
+                    fold_assignments_path,
+                    measurement_rows,
+                    pack=selected_pack,
+                    excluded_dates=("2026-10-22",),
+                )
+                self.assertGreaterEqual(len(historical_fold_plans), 2)
+                for plan in historical_fold_plans:
+                    self.assertTrue(sparse_ids.isdisjoint(plan.train_sample_ids))
+                    self.assertIn(
+                        f"{selected_pack}::air",
+                        set(plan.train_class_labels),
+                    )
+                    self.assertTrue(
+                        all(
+                            measured_dates[sample_id] != plan.test_date
+                            for sample_id in plan.train_sample_ids
+                        )
+                    )
 
 
 if __name__ == "__main__":

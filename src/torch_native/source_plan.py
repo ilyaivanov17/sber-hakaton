@@ -80,6 +80,8 @@ class _MeasurementRecord:
     pack: str
     class_label: str
     measurement_date: str
+    eligible_for_source: bool
+    is_air_control: bool
 
 
 def _require_text(value: Any, name: str) -> str:
@@ -143,6 +145,58 @@ def read_measurement_manifest(
     return _read_csv_rows(path, "Measurement manifest")
 
 
+def _source_eligibility(
+    row: Mapping[str, Any],
+    *,
+    context: str,
+    run_type: str,
+) -> tuple[bool, bool]:
+    """Resolve source-cohort eligibility without admitting unrelated exclusions.
+
+    Primary-CV supervised rows are eligible. Explicit air controls are also
+    eligible for the seven-class task despite primary_cv_eligible=False, but
+    only when their exclusion reason is the known control-only policy.
+    Sparse-date exclusions and unknown exclusion reasons are never added.
+    Minimal synthetic manifests without eligibility columns remain supported.
+    """
+    raw_flag = str(row.get("primary_cv_eligible", "")).strip().lower()
+    reason = str(row.get("excluded_reason", "")).strip()
+
+    if raw_flag not in {"", "true", "false"}:
+        raise SourcePlanError(
+            f"{context}: primary_cv_eligible must be true/false when supplied, got {raw_flag!r}."
+        )
+
+    if raw_flag == "true":
+        if reason:
+            raise SourcePlanError(
+                f"{context}: primary_cv_eligible=true conflicts with excluded_reason={reason!r}."
+            )
+        return True, run_type == "air"
+
+    if raw_flag == "false":
+        if run_type == "air" and reason == "control_only_not_supervised_class":
+            return True, True
+        if reason == "sparse_acquisition_date_excluded_from_primary_cv":
+            return False, False
+        raise SourcePlanError(
+            f"{context}: unsupported primary-CV exclusion for source cohort: "
+            f"run_type={run_type!r}, excluded_reason={reason!r}."
+        )
+
+    # Compatibility for compact/synthetic manifests that predate these fields.
+    if reason == "sparse_acquisition_date_excluded_from_primary_cv":
+        return False, False
+    if reason:
+        if run_type == "air" and reason == "control_only_not_supervised_class":
+            return True, True
+        raise SourcePlanError(
+            f"{context}: cannot resolve source eligibility for excluded row "
+            f"with run_type={run_type!r}, excluded_reason={reason!r}."
+        )
+    return True, run_type == "air"
+
+
 def _measurement_record(row: Mapping[str, Any], index: int) -> _MeasurementRecord:
     context = f"Measurement manifest row {index}"
     sample_id = _require_text(_field(row, "sample_id", context), f"{context} sample_id")
@@ -164,11 +218,18 @@ def _measurement_record(row: Mapping[str, Any], index: int) -> _MeasurementRecor
             f"{context} class_label {class_label!r} does not match run_type-derived "
             f"{expected_label!r}."
         )
+    eligible_for_source, is_air_control = _source_eligibility(
+        row,
+        context=context,
+        run_type=run_type,
+    )
     return _MeasurementRecord(
         sample_id=sample_id,
         pack=pack,
         class_label=expected_label,
         measurement_date=measurement_date,
+        eligible_for_source=eligible_for_source,
+        is_air_control=is_air_control,
     )
 
 
@@ -212,7 +273,11 @@ def build_source_train_plan_from_measurements(
         (
             record
             for record in index.values()
-            if record.pack == pack and record.measurement_date not in excluded
+            if (
+                record.pack == pack
+                and record.eligible_for_source
+                and record.measurement_date not in excluded
+            )
         ),
         key=lambda record: record.sample_id,
     )
@@ -247,7 +312,9 @@ def build_lodo_source_train_plans(
         pack_records = [
             record
             for record in index.values()
-            if record.pack == pack and record.measurement_date not in excluded
+            if record.pack == pack
+            and record.eligible_for_source
+            and record.measurement_date not in excluded
         ]
         dates = sorted({record.measurement_date for record in pack_records})
         if len(dates) < 2:
@@ -292,12 +359,12 @@ def build_source_train_plans_from_fold_assignments(
     but their class_label is deliberately never read. Rows are allowed even
     when their sample is absent from the paired feature manifest.
 
-    By default, full measurement rows that are absent from the fold assignment
-    (for example Pack::air or unassigned source-only records) are included in
-    TRAIN when their acquisition date is not the fold test_date. This makes a
-    full-measurement 7-class source plan possible from a historical six-class
-    fold file. Set ``include_unassigned_by_date=False`` to use only assigned
-    TRAIN rows and fail if any canonical class is missing.
+    By default, only eligible unassigned air-control rows omitted by historical
+    six-class folds are added to TRAIN by acquisition date. Other unassigned
+    primary-eligible supervised rows are treated as an incomplete/stale split
+    and cause a fail-closed error. Sparse-date and unknown exclusions are never
+    reintroduced. Set ``include_unassigned_by_date=False`` for strict fold-only
+    semantics.
     """
     index = _measurement_index(measurement_manifest_rows)
     rows = _coerce_rows(fold_assignment_rows, "Fold assignment rows")
@@ -334,6 +401,9 @@ def build_source_train_plans_from_fold_assignments(
                 f"{context}: Pack mismatch for {sample_id!r}; fold says {row_pack!r}, "
                 f"measurement manifest says {record.pack!r}."
             )
+        if not record.eligible_for_source:
+            # Excluded measurements must not re-enter either source plans or folds.
+            continue
         expected_split = "TEST" if record.measurement_date == test_date else "TRAIN"
         if split != expected_split:
             raise SourcePlanError(
@@ -377,12 +447,25 @@ def build_source_train_plans_from_fold_assignments(
             assigned_ids = set(group["seen_ids"])
             for record in index.values():
                 if (
-                    record.pack == group["pack"]
-                    and record.sample_id not in assigned_ids
-                    and record.measurement_date not in excluded
-                    and record.measurement_date != group["test_date"]
+                    record.pack != group["pack"]
+                    or record.sample_id in assigned_ids
+                    or not record.eligible_for_source
+                    or record.measurement_date in excluded
+                    or record.measurement_date == group["test_date"]
                 ):
+                    continue
+                if record.is_air_control:
+                    # Historical six-class folds omitted air controls. Add only
+                    # the explicitly eligible air cohort, never arbitrary rows.
                     train_pairs.append((record.sample_id, record.class_label))
+                else:
+                    # Every primary-eligible supervised sample must already be
+                    # represented in the source fold assignments. Missing IDs
+                    # indicate a stale or incomplete split; do not silently add.
+                    raise SourcePlanError(
+                        f"{fold_id}: primary-eligible supervised sample "
+                        f"{record.sample_id!r} is absent from fold assignments."
+                    )
         train_pairs = sorted(train_pairs, key=lambda item: item[0])
         try:
             plans.append(

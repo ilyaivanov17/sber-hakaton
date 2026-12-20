@@ -231,6 +231,11 @@ def _load_plan_sensor_batch(
             raise ValueError(f"Measurement date for {sample_id!r} must use YYYY-MM-DD.")
         if measurement_date in plan.excluded_dates:
             raise ValueError(f"Excluded date found in paired plan sample {sample_id!r}.")
+        if plan.target_dates and measurement_date not in plan.target_dates:
+            raise ValueError(
+                f"Paired sample {sample_id!r} is outside declared target_dates "
+                f"{plan.target_dates!r}."
+            )
         status = _required_text(row, "status", sample_id).lower()
         if status == "no_feature_support":
             raise NoFeatureSupportError(
@@ -345,6 +350,14 @@ def run_paired_transfer_inference(
                 f"Source plan Pack {source_train_plan.pack!r} does not match "
                 f"target plan Pack {plan.pack!r}."
             )
+        if source_train_plan.test_date is not None:
+            expected_target_dates = (source_train_plan.test_date,)
+            if plan.target_dates != expected_target_dates:
+                raise ValueError(
+                    "Fold-based source-only inference requires target_dates to "
+                    f"match source test_date exactly: expected {expected_target_dates!r}, "
+                    f"got {plan.target_dates!r}."
+                )
         source_batch = load_sensor_source_train_batch(
             feature_root,
             sensor_feature_manifest_rows,
