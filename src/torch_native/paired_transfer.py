@@ -8,7 +8,7 @@ inputs. Target features are loaded only after source-only fitting.
 
 from __future__ import annotations
 
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import date
 from pathlib import Path
@@ -323,6 +323,7 @@ def run_paired_transfer_inference(
     device: torch.device | str | None = None,
     sensor_feature_manifest_rows: Sequence[Mapping[str, Any]] | None = None,
     source_train_plan: SourceTrainPlan | FoldPlan | None = None,
+    model_factory: Callable[[], torch.nn.Module] | None = None,
 ) -> PairedTransferInferenceResult:
     """Fit on source sensor only, then predict synchronized target sensor files.
 
@@ -396,6 +397,7 @@ def run_paired_transfer_inference(
         config=config,
         feature_mask=source_batch.feature_masks,
         device=device,
+        model_factory=model_factory,
     )
 
     target_batch = load_paired_target_test_batch(
@@ -442,6 +444,7 @@ def run_source_only_paired_transfer_inference(
     *,
     config: TrainingConfig = TrainingConfig(),
     device: torch.device | str | None = None,
+    model_factory: Callable[[], torch.nn.Module] | None = None,
 ) -> PairedTransferInferenceResult:
     """Explicit source-only variant: sensor/full-measurement source TRAIN + paired target TEST.
 
@@ -465,6 +468,7 @@ def run_source_only_paired_transfer_inference(
         device=device,
         sensor_feature_manifest_rows=sensor_feature_manifest_rows,
         source_train_plan=source_train_plan,
+        model_factory=model_factory,
     )
 
 

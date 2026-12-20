@@ -138,6 +138,32 @@ def _write_sample_csvs(
     return relative_a, relative_b
 
 
+def _disjoint_phase_temperature_csv() -> str:
+    """Phases with valid R1/R2 and sweeps but no common temperature window."""
+    ramp = [300.0 + 8.0 * index for index in range(12)]
+    purge_temperatures = ramp + list(reversed(ramp[:-1]))
+    analyte_temperatures = [180.0 + 8.0 * index for index in range(12)] + [
+        180.0 + 8.0 * index for index in reversed(range(11))
+    ]
+    air_temperatures = list(purge_temperatures)
+    lines = [HEADER]
+    timestamp = 1000.0
+    for phase, temperatures in (
+        ("purge", purge_temperatures),
+        ("analyte", analyte_temperatures),
+        ("air", air_temperatures),
+    ):
+        for temperature in temperatures:
+            resistance_fields = ["1000.0", "2000.0"] + [""] * 15
+            lines.append(
+                f'{int(round(timestamp))},"{phase}, cycle 1",'
+                f"{temperature},{temperature}," + ",".join(resistance_fields) + "\n"
+            )
+            timestamp += 1000.0
+        timestamp += 5000.0
+    return "".join(lines)
+
+
 class TestNoFeatureSupportEligibility(unittest.TestCase):
     def test_pipeline_marks_technical_success_without_support(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
@@ -155,6 +181,29 @@ class TestNoFeatureSupportEligibility(unittest.TestCase):
             assert result.feature_mask is not None
             self.assertFalse(bool(result.feature_mask.any().item()))
             self.assertGreater(int(result.temperature_support_mask.sum().item()), 0)
+
+    def test_disjoint_phase_temperature_windows_yield_no_feature_support(self) -> None:
+        """Regression for Pack_4 support loss at the common-temperature-mask stage.
+
+        Each phase has valid cooling/heating sweeps and accepted R1/R2 points, but
+        purge/air (300-388 C) and analyte (180-268 C) temperature windows do not
+        intersect. With no extrapolation the compensated shared mask must be empty.
+        """
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "disjoint_phases.csv"
+            path.write_text(_disjoint_phase_temperature_csv(), encoding="utf-8")
+            result = build_feature_sample_from_csv(path, _config())
+            self.assertEqual(result.status, FeatureBuildStatus.FEATURE_READY)
+            self.assertTrue(result.feature_ready)
+            self.assertFalse(result.classification_eligible)
+            self.assertTrue(result.no_feature_support)
+            self.assertEqual(result.eligibility_status, NO_FEATURE_SUPPORT)
+            self.assertIsNotNone(result.temperature_support_mask)
+            self.assertIsNotNone(result.feature_mask)
+            assert result.temperature_support_mask is not None
+            assert result.feature_mask is not None
+            self.assertEqual(int(result.temperature_support_mask.sum().item()), 0)
+            self.assertEqual(int(result.feature_mask.sum().item()), 0)
 
     def test_cache_builder_manifest_loader_and_training_regression(self) -> None:
         with tempfile.TemporaryDirectory() as directory:

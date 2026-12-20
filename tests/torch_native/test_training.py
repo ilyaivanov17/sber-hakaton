@@ -4,8 +4,16 @@ import unittest
 
 import torch
 
-from src.torch_native.contracts import CLASS_COUNT, CLASS_NAMES, INPUT_SHAPE, MASK_ROWS, SIGNAL_ROWS, pack_class_order
-from src.torch_native.model import MLPClassifier, predict_classes
+from src.torch_native.contracts import (
+    CLASS_COUNT,
+    CLASS_NAMES,
+    FEATURE_MASK_SHAPE,
+    INPUT_SHAPE,
+    MASK_ROWS,
+    SIGNAL_ROWS,
+    pack_class_order,
+)
+from src.torch_native.model import MaskedCNN1D, MLPClassifier, predict_classes
 from src.torch_native.training import TrainingConfig, train_source_model
 
 
@@ -62,6 +70,24 @@ class TestTorchSourceTraining(unittest.TestCase):
         self.assertTrue(all(record.validation_balanced_accuracy is None for record in result.history))
         self.assertEqual(result.normalizer.means.shape, (36,))
         self.assertEqual(result.sensor, "A")
+
+    def test_cnn_model_factory_is_mask_aware_and_trains(self) -> None:
+        features, labels = make_batch()
+        masks = torch.ones((features.shape[0], *FEATURE_MASK_SHAPE), dtype=torch.bool)
+        config = TrainingConfig(max_epochs=2, batch_size=6, seed=77)
+
+        result = run_training(
+            features,
+            labels,
+            config=config,
+            feature_mask=masks,
+            model_factory=lambda: MaskedCNN1D(dropout=config.dropout),
+        )
+
+        self.assertIsInstance(result.model, MaskedCNN1D)
+        self.assertEqual(len(result.history), 2)
+        predictions = predict_classes(result.model, features, feature_mask=masks)
+        self.assertEqual(tuple(predictions.shape), (features.shape[0],))
 
     def test_normalizer_is_fitted_from_source_train_not_validation(self) -> None:
         train_x, train_y = make_batch(offset=0.0)

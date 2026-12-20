@@ -5,11 +5,19 @@ import unittest
 import torch
 from torch import nn
 
-from src.torch_native.contracts import CLASS_COUNT, INPUT_SHAPE, MASK_ROWS, SIGNAL_ROWS
+from src.torch_native.contracts import (
+    CLASS_COUNT,
+    FEATURE_MASK_SHAPE,
+    INPUT_SHAPE,
+    MASK_ROWS,
+    SIGNAL_ROWS,
+)
 from src.torch_native.model import (
+    CNN_MODEL_ARCHITECTURE,
     DEFAULT_DROPOUT,
     HIDDEN_FEATURES,
     INPUT_FEATURE_COUNT,
+    MaskedCNN1D,
     MLPClassifier,
     predict_classes,
 )
@@ -150,6 +158,31 @@ class TestTorchNativeMLP(unittest.TestCase):
         predictions = predict_classes(model, features[:3])
         self.assertEqual(tuple(predictions.shape), (3,))
         self.assertEqual(predictions.device.type, "cuda")
+
+
+class TestMaskedCNN1D(unittest.TestCase):
+    def test_forward_requires_mask_and_predicts_classes(self) -> None:
+        model = MaskedCNN1D(dropout=0.0)
+        features = make_synthetic_batch(4)
+        mask = torch.ones((4, *FEATURE_MASK_SHAPE), dtype=torch.bool)
+        logits = model(features, feature_mask=mask)
+        self.assertEqual(tuple(logits.shape), (4, CLASS_COUNT))
+        self.assertTrue(bool(torch.isfinite(logits).all().item()))
+        self.assertEqual(model.architecture, CNN_MODEL_ARCHITECTURE)
+        with self.assertRaises(ValueError):
+            model(features)
+        predictions = predict_classes(model, features, feature_mask=mask)
+        self.assertEqual(tuple(predictions.shape), (4,))
+        self.assertEqual(predictions.dtype, torch.int64)
+
+    def test_all_false_mask_is_rejected(self) -> None:
+        model = MaskedCNN1D(dropout=0.0)
+        features = make_synthetic_batch(2)
+        mask = torch.zeros((2, *FEATURE_MASK_SHAPE), dtype=torch.bool)
+        with self.assertRaises(ValueError):
+            model(features, feature_mask=mask)
+        with self.assertRaises(ValueError):
+            predict_classes(model, features, feature_mask=mask)
 
 
 if __name__ == "__main__":

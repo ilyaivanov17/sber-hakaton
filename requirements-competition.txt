@@ -1,0 +1,9 @@
+# Final 7-class competition pipeline (PyTorch-only training/inference).
+# Verified on Windows 11 in clean venvs (P5, 20.12.2026):
+#   Python 3.12.1, torch 2.16.0+cpu, numpy 2.5.5 (CPU-only, no CUDA)
+#   Python 3.10.20, torch 2.14.1+cpu, numpy 2.2.6 (CPU-only, no CUDA)
+# P4 reference environment (CPU execution): Python 3.12.1, torch 2.16.0+cu135, numpy 2.5.5.
+# Target execution environment: Linux, Python >= 3.10; Linux was NOT tested.
+# The pipeline needs no internet at inference time; deps are PyTorch + NumPy only.
+torch>=2.2
+numpy>=1.24

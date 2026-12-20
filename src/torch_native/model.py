@@ -25,6 +25,7 @@ HIDDEN_FEATURES = (128, 64)
 DEFAULT_DROPOUT = 0.20
 MODEL_ARCHITECTURE = "mlp_3600_128_64_7_gelu"
 MASK_AWARE_MODEL_ARCHITECTURE = "mlp_7000_128_64_7_gelu"
+CNN_MODEL_ARCHITECTURE = "cnn1d_70_32_16_7_gelu"
 
 
 class MLPClassifier(nn.Module):
@@ -128,9 +129,74 @@ class MLPClassifier(nn.Module):
         return logits
 
 
+class MaskedCNN1D(nn.Module):
+    """Compact mask-aware 1D CNN over the temperature grid (36 X rows + 34 mask rows).
+
+    Input is X[N,36,100] plus M_feature[N,2,17,100]. Masked signal rows are
+    zeroed; the two 17x100 masks are appended as channels, giving 70 channels
+    over the 100-point temperature grid. Global mean+max pooling feeds a small
+    classifier. No paired-sensor input or normalization is performed here.
+    """
+
+    def __init__(self, dropout: float = DEFAULT_DROPOUT) -> None:
+        super().__init__()
+        if isinstance(dropout, bool) or not isinstance(dropout, (int, float)):
+            raise TypeError("dropout must be a real number in the interval [0, 1).")
+        dropout = float(dropout)
+        if not math.isfinite(dropout) or not 0.0 <= dropout < 1.0:
+            raise ValueError("dropout must be finite and in the interval [0, 1).")
+        self.use_feature_mask = True
+        self.dropout_probability = dropout
+        self.encoder = nn.Sequential(
+            nn.Conv1d(36 + 2 * 17, 32, kernel_size=5, padding=2),
+            nn.GELU(),
+            nn.Dropout(dropout),
+            nn.Conv1d(32, 16, kernel_size=5, padding=2),
+            nn.GELU(),
+            nn.Dropout(dropout),
+        )
+        self.avg_pool = nn.AdaptiveAvgPool1d(1)
+        self.max_pool = nn.AdaptiveMaxPool1d(1)
+        self.classifier = nn.Linear(16 * 2, CLASS_COUNT)
+
+    @property
+    def architecture(self) -> str:
+        return CNN_MODEL_ARCHITECTURE
+
+    def forward(
+        self,
+        features: torch.Tensor,
+        feature_mask: torch.Tensor | None = None,
+    ) -> torch.Tensor:
+        validate_feature_batch(features)
+        if feature_mask is None:
+            raise ValueError("feature_mask is required for a mask-aware MaskedCNN1D.")
+        validate_feature_mask_batch(feature_mask, features=features, require_support=True)
+        mask_float = feature_mask.to(dtype=features.dtype)
+        masked_signal = features.clone()
+        for direction, signal_rows in (
+            (0, COOLING_SIGNAL_ROWS),
+            (1, HEATING_SIGNAL_ROWS),
+        ):
+            rows = list(signal_rows)
+            masked_signal[:, rows, :] = features[:, rows, :] * mask_float[:, direction]
+        mask_channels = mask_float.flatten(start_dim=1).view(
+            features.shape[0], 2 * 17, features.shape[2]
+        )
+        encoded = self.encoder(torch.cat((masked_signal, mask_channels), dim=1))
+        pooled = torch.cat(
+            (self.avg_pool(encoded).flatten(start_dim=1), self.max_pool(encoded).flatten(start_dim=1)),
+            dim=1,
+        )
+        logits = self.classifier(pooled)
+        if not bool(torch.isfinite(logits).all().item()):
+            raise FloatingPointError("MaskedCNN1D produced non-finite logits.")
+        return logits
+
+
 @torch.inference_mode()
 def predict_classes(
-    model: MLPClassifier,
+    model: MLPClassifier | MaskedCNN1D,
     features: torch.Tensor,
     feature_mask: torch.Tensor | None = None,
 ) -> torch.Tensor:
@@ -140,8 +206,8 @@ def predict_classes(
     Input tensors must already be on the same device as the model parameters.
     A mask-aware model requires the per-channel M_feature batch.
     """
-    if not isinstance(model, MLPClassifier):
-        raise TypeError("model must be an MLPClassifier.")
+    if not isinstance(model, (MLPClassifier, MaskedCNN1D)):
+        raise TypeError("model must be an MLPClassifier or MaskedCNN1D.")
     if not isinstance(features, torch.Tensor):
         raise TypeError("features must be a torch.Tensor.")
 

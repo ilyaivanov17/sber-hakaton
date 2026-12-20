@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import math
 from dataclasses import dataclass
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 
 import torch
 from torch import nn
@@ -17,7 +17,7 @@ from src.torch_native.contracts import (
     validate_label_tensor,
 )
 from src.torch_native.metrics import compute_classification_metrics
-from src.torch_native.model import DEFAULT_DROPOUT, MLPClassifier
+from src.torch_native.model import DEFAULT_DROPOUT, MaskedCNN1D, MLPClassifier
 from src.torch_native.normalization import NormalizerState, apply_normalizer, fit_normalizer
 
 
@@ -73,7 +73,7 @@ class EpochRecord:
 
 @dataclass(frozen=True)
 class TrainingResult:
-    model: MLPClassifier
+    model: MLPClassifier | MaskedCNN1D
     normalizer: NormalizerState
     pack: str
     class_order: tuple[str, ...]
@@ -141,8 +141,9 @@ def train_source_model(
     feature_mask: torch.Tensor | None = None,
     validation_feature_mask: torch.Tensor | None = None,
     device: torch.device | str | None = None,
+    model_factory: Callable[[], nn.Module] | None = None,
 ) -> TrainingResult:
-    """Fit one MLP using source TRAIN only, optionally early-stopping on inner validation.
+    """Fit one model using source TRAIN only, optionally early-stopping on inner validation.
 
     No outer TEST tensor or label is accepted by this API. The normalizer and
     class weights are fitted exclusively from source_train_features/labels.
@@ -155,7 +156,8 @@ def train_source_model(
     are excluded from normalizer statistics and from model input; the model is
     constructed as mask-aware. Every source/validation sample must have at least
     one true M_feature position (no-feature-support measurements belong in
-    diagnostics, not training batches).
+    diagnostics, not training batches). ``model_factory`` is an optional
+    predeclared candidate factory; the default is the mask-aware MLP baseline.
     """
     if not isinstance(config, TrainingConfig):
         raise TypeError("config must be a TrainingConfig.")
@@ -240,10 +242,20 @@ def train_source_model(
     generator = torch.Generator(device="cpu")
     generator.manual_seed(config.seed)
 
-    model = MLPClassifier(
-        dropout=config.dropout,
-        use_feature_mask=train_mask is not None,
-    ).to(target_device)
+    if model_factory is None:
+        model: nn.Module = MLPClassifier(
+            dropout=config.dropout,
+            use_feature_mask=train_mask is not None,
+        )
+    else:
+        if not callable(model_factory):
+            raise TypeError("model_factory must be callable.")
+        model = model_factory()
+        if not isinstance(model, (MLPClassifier, MaskedCNN1D)):
+            raise TypeError("model_factory must return MLPClassifier or MaskedCNN1D.")
+        if train_mask is not None and not getattr(model, "use_feature_mask", False):
+            raise ValueError("Mask-aware training requires a mask-aware model.")
+    model = model.to(target_device)
     criterion = nn.CrossEntropyLoss(weight=_class_weights(train_y))
     optimizer = torch.optim.AdamW(
         model.parameters(),

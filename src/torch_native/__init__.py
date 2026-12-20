@@ -86,6 +86,7 @@ from src.torch_native.source_plan import (
     read_source_train_plans,
 )
 from src.torch_native.model import (
+    CNN_MODEL_ARCHITECTURE,
     DEFAULT_DROPOUT,
     HIDDEN_FEATURES,
     INPUT_FEATURE_COUNT,
@@ -93,6 +94,7 @@ from src.torch_native.model import (
     MASK_AWARE_MODEL_ARCHITECTURE,
     MASK_FEATURE_COUNT,
     MODEL_ARCHITECTURE,
+    MaskedCNN1D,
     MLPClassifier,
     predict_classes,
 )
@@ -190,6 +192,8 @@ __all__ = [
     "INPUT_FEATURE_COUNT",
     "MASK_AWARE_INPUT_FEATURE_COUNT",
     "MASK_AWARE_MODEL_ARCHITECTURE",
+    "CNN_MODEL_ARCHITECTURE",
+    "MaskedCNN1D",
     "MASK_FEATURE_COUNT",
     "MODEL_ARCHITECTURE",
     "MLPClassifier",
