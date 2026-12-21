@@ -2,7 +2,7 @@
 
 ## Актуальный статус проекта — 21.12.2026
 
-**Кодовый baseline:** commit 333829e (P4 runtime/scripts/tests); **публикация P4/P5 отчётов:** commit 5115a4c. **PR #1:** слит в main коммитом e5e8a88861810801e1fe29b648fc7a0901c2476b. После этого пользователь добавил запись 1234.webm через Git LFS; main HEAD на 21.12.2026 — 716e2e5f893e08665ad913712edcc39096898671. Документационная актуализация ответов организаторов находится в PR #2 (ветка docs/organizer-meeting-2026-12-21, head 70bb6ded); PR ещё не слит. Новые документы читать из этой ветки: docs/ORGANIZER_QA_REGISTER_2026-12-21.md, docs/ORGANIZER_MEETING_2026-12-21.md и docs/NEXT_CHAT_HANDOFF_2026-12-21.md.
+**Кодовый baseline:** commit 333829e (P4 runtime/scripts/tests); **публикация P4/P5 отчётов:** commit 5115a4c. **PR #1:** слит в main коммитом e5e8a88861810801e1fe29b648fc7a0901c2476b. После этого пользователь добавил запись 1234.webm через Git LFS; main HEAD на 21.12.2026 — 716e2e5f893e08665ad913712edcc39096898671. Документационная актуализация ответов организаторов находится в PR #2 (ветка docs/organizer-meeting-2026-12-21); PR ещё не слит. Перед чтением проверить актуальный head ветки. Новые документы читать из этой ветки: docs/ORGANIZER_QA_REGISTER_2026-12-21.md, docs/ORGANIZER_MEETING_2026-12-21.md и docs/NEXT_CHAT_HANDOFF_2026-12-21.md.
 **Последний code commit:** 333829e (P4 runtime/scripts/tests); **последний documentation/report commit:** 5115a4c.  
 **PR #1:** merged в main; code baseline и P4/P5 reports доступны в main.
 
