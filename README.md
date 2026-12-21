@@ -7,19 +7,20 @@
 ## Актуальный статус проекта — 21.12.2026
 
 **Кодовый baseline:** commit 333829e (P4 runtime/scripts/tests); **публикация P4/P5 отчётов:** commit 5115a4c; последующие изменения этой ветки — документационная синхронизация. **PR #1:** слит в main (`e5e8a88861810801e1fe29b648fc7a0901c2476b`); текущий main HEAD после добавления записи через Git LFS — `716e2e5f893e08665ad913712edcc39096898671`.
-**Последний code commit:** 333829e (P4 runtime/scripts/tests); **последний P4/P5 report commit:** 5115a4c. Актуализация ответов организаторов находится в [PR #2](https://github.com/ilyaivanov17/sber-hakaton/pull/2) из ветки `docs/organizer-meeting-2026-12-21` и пока не слита.
+**Последний code commit:** 333829e (P4 runtime/scripts/tests); **последний P4/P5 report commit:** 5115a4c. Документационные уточнения встречи 21.12.2026 уже слиты в main коммитом `8761af4`. Сводка ответов и P6/EXP-014 handoff: [единый источник истины](docs/MOX_PROJECT_SOURCE_OF_TRUTH_2026-12-21.md); следующее задание: [P7 для DeepSeek](docs/DEEPSEEK_P7_EXECUTION_BRIEF.md).
 
 - **P4 завершён:** полный 7-class source-domain CV (48 runs) и strict zero-shot transfer evaluation (32 runs), 0 errors. Агрегированные отчёты, метрики, confusion matrices и Pack_4 diagnosis опубликованы в Git.
 - **P5 завершён:** соответствующая официальному минимуму среда Windows 11 x64 + Python 3.12.1 (torch 2.16.0+cpu, NumPy 2.5.5) проверена в clean venv; отдельная дополнительная диагностика также выполнена на Python 3.10.20, но эта версия ниже конкурсного минимума и не считается compliant. Clean evaluation и P4 совпали по метрикам и SHA-256 prediction/summary outputs.
 - **Pack_4:** пять проверенных no-support records теряют общий температурный support на пересечении трёх фаз. Это подтверждённая особенность данных при no-extrapolation policy; preprocessing не ослаблялся.
 - **Модель:** MLP — provisional default по source CV (mean BA 0.4318 против CNN 0.4023), но target transfer остаётся слабым (primary target mean BA около 0.2581); финальный победитель не объявлен.
 - **Локально не коммитятся:** raw CSV/датасеты, feature caches, virtual environments, checkpoints и sample-level prediction CSV. В Git опубликованы code, tests, configs и агрегированные отчёты.
-- **P6 продолжается:** ждём письменные уточнения по BA aggregation, A/B physical mapping и held-out/deferred protocol; timebase/gap и physical phase mapping также остаются инженерными вопросами.
+- **P6 / EXP-014:** пользователь сообщил о завершённой локальной диагностике domain shift (3 seeds, 96 transfer groups); production preprocessing/training/inference не менялись. Подробные результаты, ограничения и открытые вопросы: [единый источник истины](docs/MOX_PROJECT_SOURCE_OF_TRUTH_2026-12-21.md). EXP-014 code/reports остаются локальными и не входят в этот docs-only branch.
+- **Следующий этап — P7:** root-cause analysis phase/temperature/preprocessing и отдельное сравнение разрешённых режимов M0–M5. Задание: [DeepSeek P7 execution brief](docs/DEEPSEEK_P7_EXECUTION_BRIEF.md).
 - **Среда:** локальная разработка и проверки выполняются только в Windows. Официальное Положение: Windows 10–11 или Ubuntu 22.04+, Python >=3.11, x64, RAM до 32 GB; обучение и проверка локальные, внешние сервисы запрещены. Windows 11, Python 3.12.1 и x64 (AMD64) подтверждены артефактами P5. Пользователь подтвердил установленную RAM 32 GB — ровно в пределах официального лимита. Независимый аппаратный inventory ассистентом не выполнялся; пиковое потребление процесса отдельно не измерено. Ubuntu не тестировалась, но это не блокирует выбор разрешённой Windows-среды.
 
 ## Точка входа для нового чата или разработчика
 
-Актуальные ответы встречи 21.12.2026: [единый реестр Q&A](docs/ORGANIZER_QA_REGISTER_2026-12-21.md), [заметки встречи](docs/ORGANIZER_MEETING_2026-12-21.md), [стартовый промт нового чата](docs/NEXT_CHAT_HANDOFF_2026-12-21.md).
+Актуальные ответы встречи 21.12.2026: [единый реестр Q&A](docs/ORGANIZER_QA_REGISTER_2026-12-21.md), [заметки встречи](docs/ORGANIZER_MEETING_2026-12-21.md), [единый источник истины с результатами EXP-014](docs/MOX_PROJECT_SOURCE_OF_TRUTH_2026-12-21.md), [задание P7 для DeepSeek](docs/DEEPSEEK_P7_EXECUTION_BRIEF.md), [стартовый промт нового чата](docs/NEXT_CHAT_HANDOFF_2026-12-21.md).
 
 
 Перед продолжением работы прочитайте:
