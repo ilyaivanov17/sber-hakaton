@@ -1,0 +1,32 @@
+{
+  "schema": "m11_pds_v1",
+  "status": "research_only_negative",
+  "protocol": "cross-Pack PDS calibration transfer; NOT strict zero-shot",
+  "outer_holdout": "leave-one-Pack-out; all 4 Packs in turn; mapping training uses only paired curves from the other 3 Packs; no outer-Pack pairs, labels, or evaluation curves",
+  "primary_input": "temperature-ordered logR curves: pre-purge, analyte, post-purge x cooling/heating x R1/R2; post-purge treated as residual, not clean baseline",
+  "primary_features": "M10 compact features recomputed from transformed curves with R11/R12 masks cleared; R1/R2-only cache data/processed/m11_physics_r12_20261222",
+  "pds": {
+    "window_grid": [3, 5, 7],
+    "ridge_grid": [0.1, 1.0],
+    "min_samples": 5,
+    "boundaries": "truncated at temperature edges",
+    "missing_values": "target window mean-imputed from training column means; source/target at j required valid; fallback to source mean",
+    "directionality": "separate mapping for A->B (B->A curve) and B->A (A->B curve)",
+    "inner_selection": "leave-one-training-Pack-out reconstruction MAE/RMSE using only the 3 mapping-training Packs; no outer Pack; budget-20 blocks"
+  },
+  "budgets": {
+    "pairs_per_training_pack": [2, 5, 10, 20],
+    "total_pairs": [6, 15, 30, 60],
+    "draws": 3,
+    "pair_selection": "label-free timestamp-hash disjoint blocks; nested budgets; no labels/features",
+    "full_pool_reference": true
+  },
+  "controls": {
+    "negative_control": "budget 20; source/target correspondence shuffled within each training Pack; 3 draws; same samples",
+    "contrast_ablation": "full pool; map delta_analyte only or delta_analyte+delta_post; pre target retained; R1/R2"
+  },
+  "classifier": "M10 shrinkage LDA (0.2 covariance shrinkage, equal priors, train-only standardization); trained on evaluated Pack source sensor only; no target labels",
+  "references": {"M0_full_cohort_mean": 0.2581, "M10_full_feature_LDA_mean": 0.2399, "M10_R1R2_LDA_mean": 0.2704, "M1_historical": "0.1243 MLP / 0.1294 CNN"},
+  "result": "NEGATIVE; best PDS phase budget-20 mean 0.1541; 0/24 contexts improved; negative control 0.1520; all budgets below M0/M10",
+  "production_changed": false
+}

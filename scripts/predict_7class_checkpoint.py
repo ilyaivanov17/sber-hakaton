@@ -2,17 +2,21 @@
 # -*- coding: utf-8 -*-
 """Offline 7-class inference from a saved source-only checkpoint (no retraining).
 
+Modes (mutually separate; M0 is the default strict reference):
+  M0  strict zero-shot: source checkpoint + source normalizer; no target statistics/labels
+  M2  unsupervised target-batch z-score (transductive, not strict); no labels/metadata in stats
+  M3  few-shot calibration on one explicit known analyte; calibration rows are excluded
+      from evaluation and only explicit calibration labels are accepted.
+
 Input modes:
   --csv FILE [--csv FILE ...]   raw measurement CSV files (feature pipeline runs here)
   --cache-dir DIR               label-free sensor feature cache
 
-For cache input, only sensor_feature_manifest.csv is read. No paired plan or
-class_label field is accessed. Optional --sample-ids-file restricts inference
-to a newline-delimited set of sample IDs (for reproducible smoke comparisons).
-
-Raw CSV inference follows the currently implemented phase reconstruction and
-therefore requires the phase/cycle annotations expected by that pipeline
-(including UserLabel). No annotation is guessed or reconstructed from labels.
+M3 calibration manifest is a CSV with `sample_id,class_label`; all labels must be
+the single `--calibration-analyte` (default Analyte_1). Cache input reads only
+sensor_feature_manifest.csv plus feature files and never target labels. Optional
+--sample-ids-file restricts cache inference to a newline-delimited ID set.
+BME688 is never required; the existing feature pipeline works without it.
 """
 from __future__ import annotations
 
@@ -36,8 +40,10 @@ from src.torch_native.checkpoint import (  # noqa: E402
     load_training_checkpoint,
     read_training_checkpoint_metadata,
 )
+from src.torch_native.adaptation_protocol import CALIBRATION_ANALYTES  # noqa: E402
 from src.torch_native.checkpoint_inference import predict_with_loaded_checkpoint  # noqa: E402
 from src.torch_native.contracts import pack_class_order  # noqa: E402
+from src.torch_native.p7_inference import run_mode_inference  # noqa: E402
 from src.torch_native.io import (  # noqa: E402
     load_sensor_feature_record_by_reference,
     read_sensor_feature_manifest,
@@ -60,6 +66,11 @@ OUTPUT_FIELDS = (
     "predicted_class",
     "predicted_index",
     "diagnostic_detail",
+    "mode",
+    "calibration_role",
+    "evaluation_included",
+    "calibration_analyte",
+    "batch_statistics_rows",
 )
 MANIFEST_SCHEMA = "p6_checkpoint_manifest_v1"
 
@@ -109,6 +120,29 @@ def _parse_args() -> argparse.Namespace:
             "Sensor of input measurements. For manifest checkpoints it must match "
             "the manifest target sensor; raw input with --checkpoint requires it."
         ),
+    )
+    parser.add_argument(
+        "--mode",
+        choices=("M0", "M2", "M3"),
+        default="M0",
+        help="M0 strict zero-shot (default); M2 unlabeled target-batch z-score; M3 one-analyte few-shot.",
+    )
+    parser.add_argument(
+        "--calibration-manifest",
+        help=(
+            "M3 only: CSV with columns sample_id,class_label. All labels must be the single "
+            "--calibration-analyte. Calibration rows are excluded from evaluation."
+        ),
+    )
+    parser.add_argument(
+        "--calibration-analyte",
+        choices=CALIBRATION_ANALYTES,
+        default="Analyte_1",
+        help="M3 known calibration analyte (default Analyte_1).",
+    )
+    parser.add_argument(
+        "--metadata-out",
+        help="Optional JSON file for mode metadata, calibration/evaluation IDs and sample order.",
     )
     parser.add_argument(
         "--out",
@@ -253,7 +287,7 @@ def _resolve_measurement_sensor(
     return None
 
 
-def _read_sample_ids_file(path: str | None) -> set[str] | None:
+def _read_sample_ids_file(path: str | None) -> tuple[str, ...] | None:
     if path is None:
         return None
     values: list[str] = []
@@ -270,7 +304,7 @@ def _read_sample_ids_file(path: str | None) -> set[str] | None:
         raise ValueError("Sample ID file contains no IDs.")
     if len(values) != len(set(values)):
         raise ValueError("Sample ID file contains duplicate IDs.")
-    return set(values)
+    return tuple(values)
 
 
 def _cache_predictions(
@@ -278,8 +312,8 @@ def _cache_predictions(
     result,
     metadata: dict[str, Any],
     measurement_sensor: str,
-    requested_sample_ids: set[str] | None,
-) -> list[dict[str, Any]]:
+    requested_sample_ids: tuple[str, ...] | None,
+) -> tuple[list[dict[str, Any]], tuple[str, ...], torch.Tensor | None, torch.Tensor | None]:
     cache_dir = Path(args.cache_dir)
     # This is deliberately the sensor-level manifest: it contains no class_label
     # and lets inference work when paired labels/other-sensor rows are absent.
@@ -291,14 +325,15 @@ def _cache_predictions(
     selected.sort(key=lambda row: row["sample_id"])
 
     if requested_sample_ids is not None:
-        present_ids = {row["sample_id"] for row in selected}
-        missing_ids = sorted(requested_sample_ids - present_ids)
+        row_by_id = {row["sample_id"]: row for row in selected}
+        missing_ids = [sample_id for sample_id in requested_sample_ids if sample_id not in row_by_id]
         if missing_ids:
             raise ValueError(
                 "Requested sample IDs are absent from this Pack/sensor cache: "
                 + ", ".join(missing_ids[:10])
             )
-        selected = [row for row in selected if row["sample_id"] in requested_sample_ids]
+        # Preserve the explicit order from --sample-ids-file.
+        selected = [row_by_id[sample_id] for sample_id in requested_sample_ids]
 
     if not selected:
         raise ValueError(
@@ -349,27 +384,9 @@ def _cache_predictions(
         eligible_masks.append(feature_mask)
         output_rows.append(base)
 
-    if eligible_features:
-        prediction = predict_with_loaded_checkpoint(
-            result,
-            torch.stack(eligible_features, dim=0),
-            torch.stack(eligible_masks, dim=0),
-            sample_ids=eligible_ids,
-        )
-        index_by_id = {
-            sample_id: int(index)
-            for sample_id, index in zip(
-                prediction.sample_ids,
-                prediction.predicted_class_indices.tolist(),
-            )
-        }
-        for row in output_rows:
-            if row["sample_id"] in index_by_id:
-                predicted_index = index_by_id[row["sample_id"]]
-                row["status"] = "predicted"
-                row["predicted_class"] = prediction.class_order[predicted_index]
-                row["predicted_index"] = predicted_index
-    return output_rows
+    stacked_features = torch.stack(eligible_features, dim=0) if eligible_features else None
+    stacked_masks = torch.stack(eligible_masks, dim=0) if eligible_masks else None
+    return output_rows, tuple(eligible_ids), stacked_features, stacked_masks
 
 
 def _raw_input_paths(args: argparse.Namespace) -> list[Path]:
@@ -445,22 +462,196 @@ def _raw_predictions(
             eligible_masks.append(build.feature_mask)
         rows.append(row)
 
-    if eligible_features:
-        prediction = predict_with_loaded_checkpoint(
+    stacked_features = torch.stack(eligible_features, dim=0) if eligible_features else None
+    stacked_masks = torch.stack(eligible_masks, dim=0) if eligible_masks else None
+    return (
+        rows,
+        tuple(item["sample_id"] for item in eligible_predictions),
+        stacked_features,
+        stacked_masks,
+    )
+
+
+def _read_calibration_manifest(
+    path: str,
+    *,
+    pack: str,
+    calibration_analyte: str,
+) -> dict[str, str]:
+    """Read M3 calibration labels explicitly; only one known analyte is allowed."""
+    source = Path(path)
+    if not source.is_file():
+        raise FileNotFoundError(f"Calibration manifest not found: {source}")
+    labels: dict[str, str] = {}
+    with source.open("r", encoding="utf-8-sig", newline="") as stream:
+        reader = csv.DictReader(stream)
+        fields = set(reader.fieldnames or [])
+        if not {"sample_id", "class_label"}.issubset(fields):
+            raise ValueError("Calibration manifest must contain sample_id and class_label columns.")
+        for line_number, row in enumerate(reader, start=2):
+            sample_id = (row.get("sample_id") or "").strip()
+            raw_label = (row.get("class_label") or "").strip()
+            if not sample_id or not raw_label:
+                raise ValueError(f"Calibration manifest line {line_number} has an empty sample_id/class_label.")
+            if sample_id in labels:
+                raise ValueError(f"Duplicate calibration sample_id: {sample_id!r}.")
+            if "::" in raw_label:
+                label_pack, class_name = raw_label.split("::", 1)
+                if label_pack != pack:
+                    raise ValueError(
+                        f"Calibration label Pack mismatch for {sample_id!r}: "
+                        f"expected {pack!r}, got {label_pack!r}."
+                    )
+            else:
+                class_name = raw_label
+            if class_name not in CALIBRATION_ANALYTES:
+                raise ValueError(
+                    f"M3 calibration class must be one analyte, got {class_name!r}."
+                )
+            if class_name != calibration_analyte:
+                raise ValueError(
+                    "M3 calibration labels must all equal the single --calibration-analyte "
+                    f"{calibration_analyte!r}; got {class_name!r} for {sample_id!r}."
+                )
+            labels[sample_id] = class_name
+    if not labels:
+        raise ValueError("Calibration manifest contains no rows.")
+    return labels
+
+
+def _finalize_mode_rows(
+    args: argparse.Namespace,
+    result,
+    metadata: dict[str, Any],
+    measurement_sensor: str,
+    rows: list[dict[str, Any]],
+    eligible_ids: tuple[str, ...],
+    eligible_features: torch.Tensor | None,
+    eligible_masks: torch.Tensor | None,
+    calibration_labels: dict[str, str] | None,
+) -> tuple[list[dict[str, Any]], dict[str, Any]]:
+    selected_ids = [row["sample_id"] for row in rows]
+    if len(selected_ids) != len(set(selected_ids)):
+        raise ValueError("Selected input rows contain duplicate sample IDs.")
+    selected_set = set(selected_ids)
+    eligible_set = set(eligible_ids)
+    calibration_set: set[str] = set(calibration_labels or {})
+    if calibration_set:
+        missing = sorted(calibration_set - selected_set)
+        if missing:
+            raise ValueError(
+                "Calibration sample IDs are not present in the selected target batch: "
+                + ", ".join(missing[:10])
+            )
+        ineligible = sorted(calibration_set - eligible_set)
+        if ineligible:
+            raise ValueError(
+                "M3 calibration samples are not eligible feature rows: "
+                + ", ".join(ineligible[:10])
+            )
+    evaluation_ids = [sample_id for sample_id in selected_ids if sample_id not in calibration_set]
+    if calibration_set and not evaluation_ids:
+        raise ValueError("M3 calibration covers the whole target batch; no evaluation rows remain.")
+
+    inference = None
+    if eligible_ids:
+        inference = run_mode_inference(
             result,
-            torch.stack(eligible_features, dim=0),
-            torch.stack(eligible_masks, dim=0),
-            sample_ids=[item["sample_id"] for item in eligible_predictions],
+            eligible_features,
+            eligible_masks,
+            eligible_ids,
+            mode=args.mode,
+            calibration_labels=calibration_labels if args.mode == "M3" else None,
+            calibration_analyte=args.calibration_analyte if args.mode == "M3" else None,
         )
-        for item, predicted_index in zip(
-            eligible_predictions,
-            prediction.predicted_class_indices.tolist(),
+    elif args.mode in ("M2", "M3"):
+        raise ValueError(f"{args.mode} requires at least one eligible feature row in the target batch.")
+
+    predicted_by_id: dict[str, tuple[int, str]] = {}
+    if inference is not None:
+        for sample_id, predicted_index in zip(
+            inference.predicted_ids,
+            inference.predicted_class_indices.tolist(),
         ):
-            target_row = rows[item["row_index"]]
-            target_row["status"] = "predicted"
-            target_row["predicted_class"] = prediction.class_order[predicted_index]
-            target_row["predicted_index"] = predicted_index
-    return rows
+            predicted_by_id[sample_id] = (
+                int(predicted_index),
+                inference.class_order[predicted_index],
+            )
+        if set(inference.predicted_ids) & calibration_set:
+            raise ValueError("Calibration/evaluation overlap detected in mode predictions.")
+
+    for row in rows:
+        sample_id = row["sample_id"]
+        row["mode"] = args.mode
+        row["calibration_role"] = "calibration" if sample_id in calibration_set else "evaluation"
+        row["evaluation_included"] = sample_id not in calibration_set
+        row["calibration_analyte"] = args.calibration_analyte if args.mode == "M3" else ""
+        row["batch_statistics_rows"] = (
+            inference.batch_statistics_rows if inference is not None else 0
+        )
+        if sample_id in calibration_set:
+            row["status"] = "calibration_excluded"
+            row["predicted_class"] = ""
+            row["predicted_index"] = ""
+            row["diagnostic_detail"] = (
+                "M3 calibration row used only for target-batch statistics; excluded from evaluation."
+            )
+        elif sample_id in predicted_by_id:
+            predicted_index, predicted_class = predicted_by_id[sample_id]
+            row["status"] = "predicted"
+            row["predicted_class"] = predicted_class
+            row["predicted_index"] = predicted_index
+
+    evaluation_ids_eligible = list(inference.evaluation_ids) if inference is not None else []
+    mode_metadata = {
+        "schema": "p7_inference_modes_v1",
+        "mode": args.mode,
+        "mode_details": inference.metadata if inference is not None else {
+            "mode": args.mode,
+            "target_statistics_used": False,
+            "target_batch_statistics_rows": 0,
+            "calibration_labels_used": False,
+        },
+        "strict_zero_shot": args.mode == "M0",
+        "input_mode": "cache" if args.cache_dir else "raw",
+        "pack": metadata["pack"],
+        "source_sensor": metadata["sensor"],
+        "measurement_sensor": measurement_sensor,
+        "model_architecture": metadata["model_architecture"],
+        "preprocessing_version": metadata["preprocessing_version"],
+        "class_order": list(pack_class_order(metadata["pack"])),
+        "bme_required": False,
+        "bme_fallback": "No BME688 fields are used; the primary pipeline runs without BME.",
+        "sample_ids_in_order": selected_ids,
+        "evaluation_ids_in_order": [
+            sample_id for sample_id in selected_ids if sample_id not in calibration_set
+        ],
+        "calibration_ids_in_order": [
+            sample_id for sample_id in selected_ids if sample_id in calibration_set
+        ],
+        "eligible_evaluation_ids": evaluation_ids_eligible,
+        "predicted_ids_in_order": list(inference.predicted_ids) if inference is not None else [],
+        "calibration_manifest": str(args.calibration_manifest) if args.calibration_manifest else None,
+        "calibration_analyte": args.calibration_analyte if args.mode == "M3" else None,
+        "target_batch_statistics_rows": (
+            inference.batch_statistics_rows if inference is not None else 0
+        ),
+        "calibration_rows_excluded_from_evaluation": bool(calibration_set),
+        "n_input_rows": len(rows),
+        "n_eligible": len(eligible_ids),
+        "n_calibration": len(calibration_set),
+        "n_evaluation": len(evaluation_ids),
+        "n_evaluation_eligible": len(evaluation_ids_eligible),
+        "n_predicted": len(predicted_by_id),
+    }
+    return rows, mode_metadata
+
+
+def _write_json(path: Path, payload: dict[str, Any], *, overwrite: bool) -> None:
+    if path.exists() and not overwrite:
+        raise FileExistsError(f"Refusing to overwrite existing metadata: {path}")
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
 
 def _write_output(path: Path, rows: list[dict[str, Any]], *, overwrite: bool) -> None:
@@ -483,6 +674,12 @@ def main() -> int:
             raise ValueError("--sample-ids-file can only be used with --cache-dir.")
         if not args.cache_dir and not args.csv and not args.csv_list:
             raise ValueError("An input mode is required: --cache-dir, --csv, or --csv-list.")
+        if args.mode == "M3" and not args.calibration_manifest:
+            raise ValueError("M3 requires --calibration-manifest with explicit one-analyte labels.")
+        if args.mode != "M3" and args.calibration_manifest:
+            raise ValueError(f"{args.mode} does not accept --calibration-manifest; no target labels are used.")
+        if args.metadata_out and Path(args.metadata_out).resolve() == Path(args.out).resolve():
+            raise ValueError("--metadata-out must differ from --out.")
 
         checkpoint_path, metadata, entry = _load_checkpoint_selection(args)
         config = load_feature_pipeline_config(args.config)
@@ -521,9 +718,18 @@ def main() -> int:
             device=args.device,
         )
 
+        calibration_labels = (
+            _read_calibration_manifest(
+                args.calibration_manifest,
+                pack=metadata["pack"],
+                calibration_analyte=args.calibration_analyte,
+            )
+            if args.mode == "M3"
+            else None
+        )
         if args.cache_dir:
             requested_ids = _read_sample_ids_file(args.sample_ids_file)
-            rows = _cache_predictions(
+            rows, eligible_ids, eligible_features, eligible_masks = _cache_predictions(
                 args,
                 result,
                 metadata,
@@ -531,16 +737,29 @@ def main() -> int:
                 requested_ids,
             )
         else:
-            rows = _raw_predictions(
+            rows, eligible_ids, eligible_features, eligible_masks = _raw_predictions(
                 args,
                 result,
                 metadata,
                 measurement_sensor,
                 resolved,
             )
+        rows, mode_metadata = _finalize_mode_rows(
+            args,
+            result,
+            metadata,
+            measurement_sensor,
+            rows,
+            eligible_ids,
+            eligible_features,
+            eligible_masks,
+            calibration_labels,
+        )
 
         output_path = Path(args.out)
         _write_output(output_path, rows, overwrite=args.overwrite)
+        if args.metadata_out:
+            _write_json(Path(args.metadata_out), mode_metadata, overwrite=args.overwrite)
     except Exception as exc:
         print(f"ERROR: {type(exc).__name__}: {exc}", file=sys.stderr)
         return 2
@@ -559,6 +778,15 @@ def main() -> int:
                 "model_architecture": metadata["model_architecture"],
                 "preprocessing_version": metadata["preprocessing_version"],
                 "label_free_cache_manifest": bool(args.cache_dir),
+                "mode": args.mode,
+                "strict_zero_shot": args.mode == "M0",
+                "n_input_rows": mode_metadata["n_input_rows"],
+                "n_eligible": mode_metadata["n_eligible"],
+                "n_calibration": mode_metadata["n_calibration"],
+                "n_evaluation": mode_metadata["n_evaluation"],
+                "n_predicted": mode_metadata["n_predicted"],
+                "target_batch_statistics_rows": mode_metadata["target_batch_statistics_rows"],
+                "metadata_out": str(Path(args.metadata_out)) if args.metadata_out else None,
             },
             ensure_ascii=False,
         ),

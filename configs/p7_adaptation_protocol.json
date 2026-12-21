@@ -1,0 +1,71 @@
+{
+  "schema": "p7_adaptation_protocol_v1",
+  "date": "2026-12-21",
+  "status": "internal_experimental_protocol_not_official_submission",
+  "source_of_truth": "docs/MOX_PROJECT_SOURCE_OF_TRUTH_2026-12-21.md",
+  "modes": {
+    "M0_strict_zero_shot": "source-only model + source normalizer; no target features/statistics before prediction",
+    "M1_cross_pack_unlabeled_affine": "label-free per-channel affine target-to-source map fitted from paired features of the other three Packs only; evaluated Pack excluded; no labels",
+    "M2_target_batch_zscore": "per-channel target-batch mean/std alignment from unlabeled target evaluation features; no labels/metadata in batch statistics; transductive/batch-dependent",
+    "M3_fewshot_one_analyte": "M2-style target-batch statistics computed only from labeled calibration rows of one predeclared analyte; calibration rows excluded from evaluation",
+    "M4_fewshot_multi_analyte": "M2-style target-batch statistics computed only from labeled calibration rows of all six analytes; calibration rows excluded from evaluation",
+    "M5_sync_pair_affine": "per-channel affine target-to-source map fitted from synchronous paired calibration rows of all seven classes; upper-bound/control; calibration rows excluded from evaluation"
+  },
+  "shared_split": {
+    "calibration_pool_per_class": 5,
+    "evaluation_cohort": "complement of reserved calibration pool for a given Pack/direction/repeat",
+    "repeats": 3,
+    "split_seed_rule": "7000 + pack_id*100 + direction_index*10 + repeat",
+    "calibration_pool_stratified_by_class": true,
+    "evaluation_labels_used_only_after_predictions": true
+  },
+  "internal_budgets": {
+    "k_values": [1, 2, 3, 5],
+    "note": "Internal grid only; organizers set no numeric calibration limit. K=1..5 rows per class/analyte; not an official budget."
+  },
+  "m3": {
+    "predeclared_calibration_analyte": "Analyte_1",
+    "note": "One-analyte calibration; other analytes are not calibrated. Analyte choice is an internal experimental decision, not an official rule."
+  },
+  "m4": {
+    "calibration_analytes": ["Analyte_1", "Analyte_2", "Analyte_3", "Analyte_4", "Analyte_5", "Analyte_6"]
+  },
+  "m5": {
+    "calibration_classes": ["air", "Analyte_1", "Analyte_2", "Analyte_3", "Analyte_4", "Analyte_5", "Analyte_6"],
+    "note": "Upper-bound/control; not the default recommendation."
+  },
+  "m1": {
+    "pairs_per_other_pack": 10,
+    "evaluated_pack_excluded": true,
+    "pair_selection": "first 10 paired rows per other Pack in deterministic manifest order; no labels used"
+  },
+  "m2": {
+    "batch_sizes_internal": [16, 32, 64, 128],
+    "batch_compositions": ["full_eval", "random", "support_low", "support_high"],
+    "batch_statistics_columns": "features and M_feature masks only; no labels, sample IDs, dates or metadata",
+    "support_composition_definition": "per-sample target M_feature coverage, label-free; support_low/high take the lowest/highest 64 evaluation rows"
+  },
+  "checkpoints": {
+    "seeds": [42, 43, 44],
+    "architectures": ["mask_aware_mlp_7000_128_64_7_gelu", "cnn1d_70_32_16_7_gelu"],
+    "variants": ["primary_paired", "source_only"],
+    "source_checkpoint_dirs": {
+      "42": "data/processed/p4_transfer_checkpoints_20261221",
+      "43": "data/processed/p6_transfer_checkpoints_seed43_20261221",
+      "44": "data/processed/p6_transfer_checkpoints_seed44_20261221"
+    }
+  },
+  "evaluation": {
+    "class_order_canonical": ["air", "Analyte_1", "Analyte_2", "Analyte_3", "Analyte_4", "Analyte_5", "Analyte_6"],
+    "metrics": ["balanced_accuracy", "macro_f1", "weighted_f1", "air_recall", "air_pred_share", "per_class_precision/recall/f1/support", "confusion_matrix", "prediction_distribution"],
+    "aggregation": "No official BA1/BA2 aggregate; report per Pack/direction/mode/architecture/budget/seed/repeat."
+  },
+  "leakage_guards": [
+    "M2 target-batch statistics function has no label/metadata arguments.",
+    "M1 excludes evaluated Pack and uses no labels.",
+    "M3/M4/M5 calibration rows are drawn only from the reserved pool and excluded from evaluation.",
+    "M3/M4/M5 labels are used only to select calibration rows; calibration features only enter statistics/affine fits.",
+    "Evaluation labels are used only for metrics after predictions.",
+    "Preprocessing and architectures are common across all Packs; no Pack-specific model settings."
+  ]
+}

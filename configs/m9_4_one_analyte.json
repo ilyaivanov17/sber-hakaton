@@ -1,0 +1,46 @@
+{
+  "schema": "m9_4_one_analyte_v1",
+  "status": "research_only_pilot",
+  "protocol": "M9.4 operational one-analyte calibration (no sync pairs, no backbone retraining)",
+  "source_checkpoint_seed": 42,
+  "checkpoint_variant": "primary_paired",
+  "backbone": "mask_aware_mlp_7000_128_64_7_gelu",
+  "packs": ["Pack_2", "Pack_4"],
+  "directions": ["A_to_B", "B_to_A"],
+  "analytes": ["Analyte_1", "Analyte_5"],
+  "calibration": {
+    "ns": [1, 2, 3, 5, 10],
+    "draw_size": 10,
+    "max_draws": 5,
+    "actual_draws": {"Pack_2/Analyte_1": 5, "Pack_2/Analyte_5": 4, "Pack_4/Analyte_1": 5, "Pack_4/Analyte_5": 5},
+    "draw_selection": "chosen-analyte target IDs shuffled by fixed calibration seed; disjoint blocks of 10; nested prefixes",
+    "calibration_seed": 20261222,
+    "calibration_labels_used": "chosen analyte only",
+    "evaluation_labels_used": "scoring only",
+    "evaluation_features_used_in_fit": false,
+    "evaluation_set": "exact complement of calibration subset in the paired target cohort",
+    "sync_pairs_used": false,
+    "pair_ids_used": false
+  },
+  "corrections": {
+    "M0": "source checkpoint, no target calibration",
+    "M3_target_zscore": "existing P7 M3 calibration-only target-batch z-score via adaptation_protocol.target_batch_statistics/align_target_to_source; no source class reference",
+    "global_bias": "1 scalar additive offset; source chosen-analyte reference mean minus target calibration mean",
+    "channel_bias": "34 additive offsets (17 channels x 2 directions); compact row means",
+    "global_affine": "global scalar scale+shift; scale shrunk toward 1, n=1 -> bias-only, clipped [0.5, 2.0]",
+    "channel_affine": "34 per-row scale+bias; scale shrunk toward 1, n=1 -> bias-only, clipped [0.5, 2.0]",
+    "latent_bias": "64-d latent embedding shift; source chosen-analyte mean minus target calibration mean; exploratory compact latent-space correction",
+    "scale_shrinkage": 5.0,
+    "scale_min": 0.5,
+    "scale_max": 2.0,
+    "parameters": "no full feature-wise independent regression; bias-only and compact row/global/latent parameterizations"
+  },
+  "source_reference": "source-sensor normalized features/masks of the chosen analyte; source labels only",
+  "source_train_counterpart_overlap": "expected: source training contains source counterparts of calibration and evaluation IDs by Q3 paired protocol; not hidden, not treated as sync-independent",
+  "old_p7_m3": {
+    "reused_exact": false,
+    "reason": "P7 M3 reserved a 35-row 5/class pool, evaluated its complement, used K=1..5 per chosen analyte and aggregated seeds 42/43/44 x 3 repeats; M9.4 uses seed-42 checkpoint only, same evaluation complement as the n calibration rows, 4-5 disjoint nested draws, n=10, and Analyte_5. P7 M3 values are reference only.",
+    "algorithm_reused": "adapter_protocol.target_batch_statistics + align_target_to_source"
+  },
+  "production_changed": false
+}
