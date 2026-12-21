@@ -38,6 +38,20 @@
 - `build_experiment_comparison.py` — сводная таблица экспериментов и контекстных агрегатов.
 - Конфигурация исследования: `configs/exp014_domain_shift_experiments.json`.
 
+## M6–M12 research entrypoints (22.12.2026)
+
+These scripts reproduce research-only comparisons. They do not change the strict-zero-shot production default or P8 inference.
+
+- `run_m6_supervised_fewshot.py` — supervised few-shot head/prototype evaluation; keep separate from strict zero-shot scores.
+- `run_m7_same_sensor.py`, `run_m7_transfer.py` — compact shape/relative/mask representation controls and transfer evaluation.
+- `run_m8_same_sensor.py`, `run_m8_pair_aware.py` — phase-preserving multi-view pilot; the tested Pack_4 pilot was negative and stopped.
+- `run_m9_4_one_analyte_calibration.py`, `run_m9_uda_comparison.py` — fixed one-analyte corrections and unlabeled adaptation studies.
+- `build_m10_physics_features.py`, `run_m10_physics_benchmark.py` — 255 physics-aware features and same-/cross-sensor baselines.
+- `run_m11_pds_transfer.py` — cross-Pack PDS study (NO-GO in the tested setup).
+- `run_m12_ensemble.py` — seed-42 M0/M7/M10 heterogeneous ensemble audit; requires existing local feature caches, checkpoints and report manifests. Its sample-level audit output is local-only.
+- `run_p7_adaptation_modes.py` — shared P7 loader and adaptation-mode utilities imported by the M12 runner.
+
+The detailed verdicts and protocol caveats are in [EXP-014 M9–M12 research summary](../docs/EXP014_M9_M12_RESEARCH_SUMMARY.md). Do not publish raw data, caches, checkpoints or sample-level audit CSVs.
 ## P7 follow-up entrypoints (21.12.2026)
 
 - `predict_7class_checkpoint.py` — unified offline inference; `--mode M0` (default strict), `M2` (unlabeled target-batch z-score, не strict), `M3` (one-analyte few-shot с явным `--calibration-manifest`); `--metadata-out` сохраняет порядок/IDs/режим; калибровочные строки исключаются из evaluation. Notebook: `notebooks/p7_inference_modes.ipynb`.
