@@ -1,6 +1,6 @@
 # COMPETITION MISSION — Сколтех × Сбер AI Hackathon 2026–2027
 
-**Актуальная сверка:** 21.12.2026. P4/P5 опубликованы в exp011-model-development (code commit 333829e, reports commit 5115a4c); PR #1 в main остаётся Draft. P6 — фиксация official scoring/held-out rules и подготовка submission.
+**Актуальная сверка:** 21.12.2026. P4/P5 code and reports интегрированы в main через PR #1 (merge commit `e5e8a88861810801e1fe29b648fc7a0901c2476b`); main дополнительно содержит LFS pointer записи `1234.webm` (commit `716e2e5f893e08665ad913712edcc39096898671`). P6 — фиксация official scoring/held-out rules, отдельных режимов калибровки и подготовка submission. Актуальные ответы встречи — в `docs/ORGANIZER_QA_REGISTER_2026-12-21.md`.
 **Официальные технические требования (Положение хакатона, PDF в корне репозитория):** Windows 10–11 или Ubuntu 22.04+, Python 3.11+, x64, RAM до 32 GB; локальное обучение и проверка, внешние сервисы запрещены; допускаются PyTorch и/или TensorFlow, готовые модели с локальным inference; обязательны воспроизводимое повторное обучение, seeds, configs и версии библиотек. **Локальная среда проекта по решению пользователя:** только Windows; не устанавливать WSL/Linux/VM/Docker. Ubuntu runtime не проверялся.
 **Главная цель:** получить воспроизводимое конкурсное решение для переноса классификации MOX между сенсорами A и B.  
 **Рабочая ветка:** `exp011-model-development`.  
