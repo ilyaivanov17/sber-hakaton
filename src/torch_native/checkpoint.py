@@ -14,8 +14,10 @@ import torch
 
 from src.torch_native.contracts import INPUT_SHAPE, MASK_ROWS, SIGNAL_ROWS
 from src.torch_native.model import (
+    CNN_MODEL_ARCHITECTURE,
     MASK_AWARE_MODEL_ARCHITECTURE,
     MODEL_ARCHITECTURE,
+    MaskedCNN1D,
     MLPClassifier,
 )
 from src.torch_native.normalization import NormalizerState
@@ -27,6 +29,7 @@ CHECKPOINT_TYPE = "mox_torch_native_inference_checkpoint"
 SUPPORTED_MODEL_ARCHITECTURES = {
     MODEL_ARCHITECTURE: False,
     MASK_AWARE_MODEL_ARCHITECTURE: True,
+    CNN_MODEL_ARCHITECTURE: True,
 }
 PAYLOAD_FIELDS = {"schema_version", "checkpoint_type", "metadata", "model_state", "normalizer_state"}
 METADATA_FIELDS = {
@@ -154,11 +157,21 @@ def _validate_history(
     return serialized
 
 
+def _model_for_architecture(architecture: str, dropout: float):
+    if architecture == CNN_MODEL_ARCHITECTURE:
+        return MaskedCNN1D(dropout=dropout)
+    if architecture == MASK_AWARE_MODEL_ARCHITECTURE:
+        return MLPClassifier(dropout=dropout, use_feature_mask=True)
+    if architecture == MODEL_ARCHITECTURE:
+        return MLPClassifier(dropout=dropout, use_feature_mask=False)
+    raise ValueError("Checkpoint model architecture is not supported.")
+
+
 def _validate_result(result: TrainingResult) -> dict[str, Any]:
     if not isinstance(result, TrainingResult):
         raise TypeError("result must be a TrainingResult.")
-    if not isinstance(result.model, MLPClassifier):
-        raise TypeError("result.model must be an MLPClassifier.")
+    if not isinstance(result.model, (MLPClassifier, MaskedCNN1D)):
+        raise TypeError("result.model must be an MLPClassifier or MaskedCNN1D.")
     if not isinstance(result.config, TrainingConfig):
         raise TypeError("result.config must be a TrainingConfig.")
 
@@ -262,6 +275,39 @@ def _require_exact_keys(value: Any, expected: set[str], context: str) -> dict[st
     return value
 
 
+def read_training_checkpoint_metadata(path: str | Path) -> dict[str, Any]:
+    """Read validated metadata from a weights-only checkpoint load on CPU.
+
+    ``torch.load(..., weights_only=True)`` loads the checkpoint payload, including
+    state-dict tensors, into CPU memory. This helper does not instantiate the model
+    or move its weights to the requested inference device.
+
+    Callers still must pass the returned identity to load_training_checkpoint();
+    this helper is intended for checkpoint selection/inference CLIs.
+    """
+    source = Path(path)
+    if not source.is_file():
+        raise FileNotFoundError(f"Checkpoint not found: {source}")
+    try:
+        payload = torch.load(source, map_location="cpu", weights_only=True)
+    except Exception as exc:
+        raise ValueError(f"Could not safely load checkpoint {source}: {exc}") from exc
+    payload = _require_exact_keys(payload, PAYLOAD_FIELDS, "checkpoint payload")
+    if type(payload["schema_version"]) is not int:
+        raise ValueError("Checkpoint schema_version must be an integer.")
+    if payload["schema_version"] != CHECKPOINT_SCHEMA_VERSION:
+        raise ValueError(f"Unsupported checkpoint schema_version {payload['schema_version']!r}.")
+    if payload["checkpoint_type"] != CHECKPOINT_TYPE:
+        raise ValueError("Checkpoint type is not a supported inference checkpoint.")
+    metadata = _require_exact_keys(payload["metadata"], METADATA_FIELDS, "checkpoint metadata")
+    if metadata["model_architecture"] not in SUPPORTED_MODEL_ARCHITECTURES:
+        raise ValueError("Checkpoint model architecture is not supported.")
+    return {
+        key: (list(value) if isinstance(value, list) else value)
+        for key, value in metadata.items()
+    }
+
+
 def _load_history(value: Any) -> tuple[EpochRecord, ...]:
     if not isinstance(value, list) or not value:
         raise ValueError("Checkpoint metadata history must be a non-empty list.")
@@ -338,7 +384,6 @@ def load_training_checkpoint(
     architecture = metadata["model_architecture"]
     if architecture not in SUPPORTED_MODEL_ARCHITECTURES:
         raise ValueError("Checkpoint model architecture is not supported.")
-    use_feature_mask = SUPPORTED_MODEL_ARCHITECTURES[architecture]
     if (
         metadata["pack"] != expected_pack
         or metadata["class_order"] != list(expected_classes)
@@ -373,13 +418,10 @@ def load_training_checkpoint(
     raw_state = payload["model_state"]
     if not isinstance(raw_state, dict):
         raise ValueError("Checkpoint model_state must be a plain tensor dictionary.")
-    model = MLPClassifier(
-        dropout=float(dropout),
-        use_feature_mask=use_feature_mask,
-    )
+    model = _model_for_architecture(architecture, float(dropout))
     expected_state = model.state_dict()
     if set(raw_state) != set(expected_state):
-        raise ValueError("Checkpoint model_state keys do not match MLPClassifier.")
+        raise ValueError("Checkpoint model_state keys do not match model architecture.")
     safe_state: dict[str, torch.Tensor] = {}
     for name, template in expected_state.items():
         value = raw_state[name]

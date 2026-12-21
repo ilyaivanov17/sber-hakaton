@@ -115,7 +115,12 @@ from src.torch_native.training import (
 from src.torch_native.checkpoint import (
     CHECKPOINT_SCHEMA_VERSION,
     load_training_checkpoint,
+    read_training_checkpoint_metadata,
     save_training_checkpoint,
+)
+from src.torch_native.checkpoint_inference import (
+    CheckpointPrediction,
+    predict_with_loaded_checkpoint,
 )
 
 from src.torch_native.preprocessing import (
@@ -261,7 +266,10 @@ __all__ = [
     "predict_classes",
     "train_source_model",
     "load_training_checkpoint",
+    "read_training_checkpoint_metadata",
     "save_training_checkpoint",
+    "CheckpointPrediction",
+    "predict_with_loaded_checkpoint",
     "save_sensor_tensor",
     "sensor_feature_relative_path",
     "validate_feature_manifest_rows",

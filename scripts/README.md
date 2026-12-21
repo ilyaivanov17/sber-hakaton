@@ -22,7 +22,8 @@
   ```bat
   py scripts\diagnose_pack4_support.py --data-root "<DATASET_ROOT>" --record Pack_4__Analyte_1__20261019_191139:A --record Pack_4__Analyte_1__20261019_191139:B
   ```
-- `run_7class_transfer_eval.py` — source-domain date-blocked CV и strict zero-shot target evaluation для MLP и compact 1D CNN; target features загружаются только после source fit. Полный запуск и артефакты описаны в корневом [README.md](../README.md#7-class-competition-pipeline-20122026).
+- `run_7class_transfer_eval.py` — source-domain date-blocked CV и strict zero-shot target evaluation для MLP и compact 1D CNN; target features загружаются только после source fit. `--save-checkpoints <LOCAL_DIR>` сохраняет transfer checkpoint-ы и `checkpoint_manifest.json` (локально; `.pt` не коммитятся). Полный запуск и артефакты описаны в корневом [README.md](../README.md#7-class-competition-pipeline-20122026).
+- `predict_7class_checkpoint.py` — offline inference без повторного обучения: загрузка MLP/CNN checkpoint + normalizer, проверка Pack/source sensor/canonical class order/preprocessing version, raw CSV (`--csv`/`--csv-list`) или sensor-level feature cache (`--cache-dir`). Raw CSV требует фазовых/цикловых аннотаций, ожидаемых pipeline, включая `UserLabel`; отсутствующие аннотации не угадываются. Cache mode читает только `sensor_feature_manifest.csv`, не читает target labels и по умолчанию выбирает все записи checkpoint Pack + target sensor (не только paired TEST); `--sample-ids-file` ограничивает инференс явно переданным набором ID. Выход — локальный predictions CSV.
 - `build_torch_cache.py` — локальный raw CSV → `.pt` feature cache с `M_feature`, manifests и metadata; `--eligible-only` ограничивает primary CV cohort.
 
 

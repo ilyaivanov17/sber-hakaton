@@ -158,6 +158,18 @@ MLP остаётся **predeclared provisional default** по source-domain CV (
 
 **Открыто/не подтверждено:** формула агрегации BA₁/BA₂ и веса сценариев (Q11/Q15 без ответа); явное соответствие experiment IDs физическим сенсорам A/B; детали формирования source held-out/deferred/hidden test (Q15 без ответа); production Timestamp cadence/gap boundary; mapping UserLabel→physical p1/p2/p3 и repeated/multi-Cycle. По target adaptation организаторы обозначили приоритет strict zero-shot, но не дали исчерпывающий формальный список разрешённых методов. До уточнений официальный aggregate score не рассчитывается, target-side fit/calibration не используется.
 
+### Checkpoint saving и offline inference (21.12.2026)
+
+`run_7class_transfer_eval.py` поддерживает опциональное сохранение transfer-моделей (MLP и CNN), normalizer и метаданных в локальный `.pt` + `checkpoint_manifest.json`; для этого добавьте `--save-checkpoints <LOCAL_DIR>` (например, `data\processed\p4_transfer_checkpoints_20261221`). Checkpoint содержит Pack, source sensor, canonical class order, preprocessing version, training config/history, нормализатор и веса; target labels и target features в checkpoint не попадают. Checkpoints и predictions остаются локальными и не коммитятся.
+
+Инференс без повторного обучения (загрузка checkpoint, проверка identity/preprocessing version, нормализация и predict):
+
+~~~bat
+py scripts\predict_7class_checkpoint.py --checkpoint-manifest data\processed\p4_transfer_checkpoints_20261221\checkpoint_manifest.json --run-id Pack_1_A_to_B_primary_paired_mask_aware_mlp_7000_128_64_7_gelu --config configs\pt004_provisional_pipeline.json --csv "<RAW_CSV>" --measurement-sensor B --out reports\local_predictions.csv
+~~~
+
+Для одного файла можно вместо manifest передать `--checkpoint <path>.pt`. Для инференса по кэшированным признакам передавайте в `--cache-dir` каталог, непосредственно содержащий `sensor_feature_manifest.csv`; по умолчанию CLI выбирает все записи указанного Pack и target sensor, а не только paired TEST. Чтобы ограничить инференс заранее заданной когортой (например, конкретным TEST-набором), передайте `--sample-ids-file` со списком `sample_id` по одному на строку; этот список не интерпретируется автоматически как TEST. Raw input проходит тот же `build_feature_sample_from_csv` и требует ожидаемых pipeline фазовых/цикловых аннотаций, включая `UserLabel`; отсутствующие аннотации не угадываются и не восстанавливаются. Записи со status `no_feature_support`/technical failure не получают prediction и явно отмечаются в выходном CSV. Скрипт не читает target labels, не выполняет fit/calibration/adaptation и поддерживает MLP/CNN checkpoints. Выходной CSV содержит `sample_id`, `input_file`, `pack`, `source_sensor`, `measurement_sensor`, `model_architecture`, `preprocessing_version`, `status`, `predicted_class`, `predicted_index`, `diagnostic_detail`.
+
 ## Важные ограничения
 
 1. Не загружать исходные CSV и локальные NPZ-файлы в GitHub.
