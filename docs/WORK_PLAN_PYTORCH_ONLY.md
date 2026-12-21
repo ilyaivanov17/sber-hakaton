@@ -1,9 +1,9 @@
 # План этапов: PyTorch-only pipeline и журнал работ
 
-**Актуальность:** 21.12.2026. P4 и P5 завершены и опубликованы. EXP-014 (ветка `exp014-domain-shift` от `a8d5fc0`): выполнена диагностика провалов/domain shift и отдельный не-strict target-batch alignment; strict-универсального улучшения нет, MLP остаётся provisional default, production pipeline не менялся; отчёты — `reports/exp014_domain_shift_research_20261221/`. Полный 7-class cache/evaluation: 48 source-CV + 32 strict zero-shot transfer runs, 0 errors; соответствующая требованиям clean venv Windows 11 x64 / Python 3.12.1 воспроизвела результаты. Python 3.10.20 также проверен только как дополнительная диагностика, но ниже конкурсного минимума. Полный свежий suite после публикации: 276/276 OK (14.995 s), py_compile и git diff --check — exit 0 (пользовательский запуск DeepSeek). Установленная RAM — 32 GB по подтверждению пользователя; это укладывается в лимит. Peak memory процесса отдельно не измерен. MLP остаётся provisional default по source CV, не окончательный победитель; preprocessing остаётся provisional reconstruction, official numerical parity не заявлена; BA aggregation и физический sensor A/B mapping остаются не полностью уточнены.
+**Актуальность:** 22.12.2026. P4 и P5 завершены и опубликованы. EXP-014 (ветка `exp014-domain-shift` от `a8d5fc0`): выполнена диагностика провалов/domain shift и отдельный не-strict target-batch alignment; strict-универсального улучшения нет, MLP остаётся provisional default, production pipeline не менялся; отчёты — `reports/exp014_domain_shift_research_20261221/`. Полный 7-class cache/evaluation: 48 source-CV + 32 strict zero-shot transfer runs, 0 errors; соответствующая требованиям clean venv Windows 11 x64 / Python 3.12.1 воспроизвела результаты. Python 3.10.20 также проверен только как дополнительная диагностика, но ниже конкурсного минимума. Полный свежий suite после публикации: 276/276 OK (14.995 s), py_compile и git diff --check — exit 0 (пользовательский запуск DeepSeek). Установленная RAM — 32 GB по подтверждению пользователя; это укладывается в лимит. Peak memory процесса отдельно не измерен. MLP остаётся provisional default по source CV, не окончательный победитель; preprocessing остаётся provisional reconstruction, official numerical parity не заявлена; BA aggregation и физический sensor A/B mapping остаются не полностью уточнены.
 
 **Репозиторий:** ilyaivanov17/sber-hakaton
-**Рабочая ветка:** exp011-model-development
+**Рабочая ветка:** exp014-domain-shift (PR #3 Draft; main не изменяется)
 **Исторический PT-004H code checkpoint:** 539accb56fc8f307be5d3ec599839358eafa6099. Последний code commit: 333829e; публикация P4/P5-отчётов: 5115a4c; последующие коммиты этой ветки синхронизируют только документацию.
 
 **Статус этапов:** P1/P2 grouped segmentation, PT-004 raw→feature pipeline, P3 seven-class manifests, P4 full baseline/evaluation и P5 Windows reproducibility выполнены. P4/P5 code, regression tests, scripts, зависимости и агрегированные outputs опубликованы. Raw data, feature caches, venv и sample-level predictions остаются локальными. Конфиг configs/pt004_provisional_pipeline.json и preprocessing — provisional reconstruction, не доказательство numerical parity с закрытым organizer transform code. Официальный baseline определяет compensation air−p2 и interpolation cubic R(T) → G=1/R. **Текущий этап — P6:** зафиксировать точные scoring/held-out rules, физический A/B mapping и оставить target adaptation выключенной в primary strict zero-shot.
@@ -11,11 +11,22 @@
 > **Этот файл — единственная точка правды о текущем этапе инженерной миграции.**
 > docs/PROJECT_STATUS.md остаётся источником фактов о завершённых исследованиях и метриках. Этот файл отвечает на вопросы: что делаем сейчас, что уже завершили, что заблокировано, что делать следующим и какие правила нельзя нарушать.
 
+## EXP-014 research track — состояние на 22.12.2026
+
+- M6/M7: supervised few-shot и compact representation показали частичный прирост, но остаются отдельно маркированными non-strict режимами; strict M7 standalone хуже исходного M0.
+- M8: phase-preserving multi-view pilot отрицательный; остановлен по stopping rule.
+- M9: протокольные/leakage audits выполнены; tested UDA и fixed one-analyte corrections не дали универсального улучшения.
+- M10: 255 physics-aware features; same-sensor LDA `0.5901`, full cross-sensor `0.2399` против M0 `0.2581`; R1/R2-only `0.2704` с Air recall trade-off.
+- M11: cross-Pack PDS NO-GO (`0.1541`, shuffled control `0.1520`, `0/24` contexts improved).
+- M12: best soft M0+M10 `0.2832` vs common-cohort M0 `0.2577`, but misses +0.03 GO threshold and A5 preservation; no production change.
+- Текущая инженерная задача: M12 OOF/ID/probability hardening and local-only sample audit; full M12 rerun without retraining; thereafter branch reconciliation with current `main`.
+- См. `docs/EXP014_M9_M12_RESEARCH_SUMMARY.md` and `docs/PROJECT_STATUS.md` for detailed findings. Do not publish sample-level audit, predictions, checkpoints, caches or raw inputs.
+
 ## 1. Как не терять контекст между сессиями
 
 ### В начале каждой рабочей сессии
 
-1. Проверить, что работа ведётся в `exp011-model-development`, не в `main`.
+1. Проверить, что работа ведётся в `exp014-domain-shift`, не в `main`; актуальный remote HEAD и статус PR #3 сверять перед Git-операциями.
 2. Прочитать `AGENTS.md`, этот файл, `docs/PROJECT_STATUS.md` и `docs/CHATGPT_HANDOFF.md`.
 3. Прочитать исходный код и тесты, относящиеся к **текущей задаче**.
 4. Продолжать только задачу, указанную в разделе «Текущая задача». Не начинать параллельно следующий этап, пока критерии текущего этапа не выполнены или явно не зафиксирован блокер.
