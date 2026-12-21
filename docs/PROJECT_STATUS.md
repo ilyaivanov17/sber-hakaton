@@ -1,5 +1,19 @@
 # Текущий статус проекта
 
+## Актуальный статус EXP-014 — 22.12.2026
+
+**Рабочая ветка:** `exp014-domain-shift`; код и M6–M12 research modules опубликованы отдельной веткой. **PR #3:** Draft, target `main`; не слит. На момент проверки branch head `46d917e`, `main` — `8761af4`; ветка содержит 2 коммита сверх общей точки и отстаёт от `main` на 19 коммитов. Нужна отдельная безопасная синхронизация до merge.
+
+- **M9:** metadata/leakage audit не выявил сильного metadata-only shortcut; tested UDA и fixed one-analyte corrections не дали принятого универсального strict-zero-shot улучшения. M6 остаётся отдельным supervised few-shot режимом.
+- **M10:** 255 physics-aware features повышают same-sensor date-OOF LDA до `0.5901`, но full strict cross-sensor LDA даёт `0.2399` против M0 `0.2581`. R1/R2-only `0.2704` сопровождается снижением Air recall до `0.413` против `0.819` у M0. Research-only.
+- **M11:** cross-Pack PDS best mean `0.1541`; shuffled-pair control `0.1520`; `0/24` контекстов лучше M10 baseline. NO-GO для проверенной постановки.
+- **M12:** M0+M10 equal-weight soft voting достиг `0.2832` на общей выборке (`+0.0255` к M0 `0.2577`), улучшил `7/8` контекстов, но снизил mean A5 recall на `0.060`. Ни один ансамбль не проходит заранее заданный GO-критерий. M7 soft probabilities отсутствуют; one-hot fallback является только диагностическим.
+- **M12 audit caveats:** oracle `0.505` относится только к label-aware выбору среди готовых hard argmax и не ограничивает soft probability fusion. Полнота OOF и независимая оценка temperature должны быть проверены nested date-held-out процедурой; текущая полная проверка M12 на локальном cache после hardening ещё не выполнена.
+- **Production:** M0 остаётся primary strict zero-shot baseline; production preprocessing, checkpoints, P8 default и inference не менялись. Raw measurements, caches, checkpoints и sample-level predictions остаются локальными.
+- **Следующий шаг:** завершить M12 code hardening, прогнать focused tests в Windows clean venv, затем выполнить детерминированный M12 inference/audit без retraining. После этого отдельно синхронизировать exp014 с актуальным main.
+
+Подробная сводка и ограничения: `docs/EXP014_M9_M12_RESEARCH_SUMMARY.md`.
+
 ## Актуальный статус проекта — 21.12.2026
 
 **Кодовый baseline:** commit 333829e (P4 runtime/scripts/tests); **публикация P4/P5 отчётов:** commit 5115a4c; последующие изменения этой ветки — документационная синхронизация. **PR #1:** открыт как Draft из exp011-model-development в main; main не обновлялась.
