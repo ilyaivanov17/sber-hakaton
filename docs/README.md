@@ -2,13 +2,17 @@
 
 ## Восстановление текущего контекста — читать в этом порядке
 
-1. [CHATGPT_HANDOFF.md](CHATGPT_HANDOFF.md) — актуальная точка переноса контекста: текущий HEAD, PT-004H acceptance, открытые organizer questions и следующий шаг.
-2. [WORK_PLAN_PYTORCH_ONLY.md](WORK_PLAN_PYTORCH_ONLY.md) — единственная точка правды по текущей задаче, gate и очередности работ.
-3. [PROJECT_STATUS.md](PROJECT_STATUS.md) — актуальные технические статусы, результаты пользовательских проверок и история экспериментов.
-4. [PROJECT_CONTEXT.md](PROJECT_CONTEXT.md) — устойчивый технический контекст, протокол оценки, preprocessing и ограничения.
-5. [ORGANIZER_FOLLOWUP_QUESTIONS_2026-12-19.md](ORGANIZER_FOLLOWUP_QUESTIONS_2026-12-19.md) — шесть открытых вопросов и готовый, но не отправленный draft письма.
-6. [PT004_PREPROCESSING_DECISION_REGISTER.md](PT004_PREPROCESSING_DECISION_REGISTER.md) — статусы preprocessing decisions; provisional/unknown choices и gate перед cache/training.
-7. [../AGENTS.md](../AGENTS.md) — обязательные правила для AI-ассистентов и разработчиков.
+1. [NEXT_CHAT_HANDOFF_2026-12-21.md](NEXT_CHAT_HANDOFF_2026-12-21.md) — актуальный стартовый промт для нового чата; сверять его с текущим Git HEAD и рабочим планом.
+2. [ORGANIZER_QA_REGISTER_2026-12-21.md](ORGANIZER_QA_REGISTER_2026-12-21.md) — единый актуальный реестр вопросов 1–34 и дополнительного устного вопроса о составе TEST.
+3. [ORGANIZER_MEETING_2026-12-21.md](ORGANIZER_MEETING_2026-12-21.md) — разбор менторской встречи и практические выводы.
+4. [CHATGPT_HANDOFF.md](CHATGPT_HANDOFF.md) — предыдущая техническая точка переноса; исторические детали сверять с новыми документами.
+5. [WORK_PLAN_PYTORCH_ONLY.md](WORK_PLAN_PYTORCH_ONLY.md) — план этапов, текущий gate и очередность работ.
+6. [PROJECT_STATUS.md](PROJECT_STATUS.md) — технические статусы, результаты запусков и история экспериментов.
+7. [PROJECT_CONTEXT.md](PROJECT_CONTEXT.md) — устойчивый технический контекст, данные, протоколы, preprocessing и ограничения.
+8. [ORGANIZER_FOLLOWUP_QUESTIONS_2026-12-19.md](ORGANIZER_FOLLOWUP_QUESTIONS_2026-12-19.md) — только оставшиеся вопросы организаторам; закрытые вопросы перечислены в конце файла.
+9. [ORGANIZER_CLARIFICATIONS_2026-12-18.md](ORGANIZER_CLARIFICATIONS_2026-12-18.md) — историческая запись ответов вводной конференции; новые уточнения 21.12 находятся в Q&A register.
+10. [PT004_PREPROCESSING_DECISION_REGISTER.md](PT004_PREPROCESSING_DECISION_REGISTER.md) — статусы preprocessing decisions; provisional/unknown choices и gate перед cache/training.
+11. [../AGENTS.md](../AGENTS.md) — обязательные правила для AI-ассистентов и разработчиков.
 
 Остальные разделы:
 - [official/](official/) — официальные документы хакатона; исходные PDF находятся в корне репозитория и доступны по ссылкам из official/README.md.
@@ -22,4 +26,5 @@
 - Разделять smoke-test и full-run.
 - Для каждого результата фиксировать параметры, число measurements/folds/predictions и ошибки.
 - Отличать измеренные результаты от гипотез и рекомендаций.
+- Ответы устных встреч хранить с датой и пометкой, если использована ASR-расшифровка.
 - После каждого существенного эксперимента обновлять PROJECT_STATUS.md и соответствующий файл в experiments/.
