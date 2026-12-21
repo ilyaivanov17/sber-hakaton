@@ -4,7 +4,16 @@
 
 > **Главный приоритет разработки:** [docs/COMPETITION_MISSION.md](docs/COMPETITION_MISSION.md). Каждый разработчик и AI coding agent обязан прочитать его до начала работы. Документ фиксирует цель хакатона, семь классов, strict zero-shot protocol, ограничения, этапы P1–P6 и критерии готовности.
 
-## Актуальный статус проекта — 21.12.2026
+## Актуальный статус — 22.12.2026
+
+**Рабочая ветка:** `exp014-domain-shift`; **PR #3:** Draft в `main`, не слит. Опубликованы offline checkpoint inference и исследовательские модули M6–M12 с конфигурациями, tests и агрегированными M10/M11/M12 reports.
+
+- M0 остаётся primary strict zero-shot production baseline; M6/M2/M3/UDA — отдельные non-strict варианты.
+- M10 показывает повышение same-sensor separability, но не решает общий sensor transfer; M11 PDS и M12 ensemble не прошли production GO criteria.
+- Production preprocessing, M0 weights, checkpoint inference default и P8 submission не менялись.
+- Raw data, feature caches, checkpoints и sample-level predictions/audits остаются локальными и не публикуются.
+- Подробности: [EXP-014 M9–M12 research summary](docs/EXP014_M9_M12_RESEARCH_SUMMARY.md), [Project status](docs/PROJECT_STATUS.md), [PR #3](https://github.com/ilyaivanov17/sber-hakaton/pull/3).
+## Historical baseline status — 21.12.2026 (P4/P5)
 
 **Кодовый baseline:** commit 333829e (P4 runtime/scripts/tests); **публикация P4/P5 отчётов:** commit 5115a4c; последующие изменения этой ветки — документационная синхронизация. **PR #1:** открыт как Draft из exp011-model-development в main; main не обновлялась.
 **Последний code commit:** 333829e (P4 runtime/scripts/tests); **последний documentation/report commit:** 5115a4c.  
