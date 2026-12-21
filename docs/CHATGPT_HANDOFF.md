@@ -1,12 +1,14 @@
 # ChatGPT handoff — Sber hackathon MOX
 
+> **Актуальный handoff:** для нового чата в первую очередь использовать `docs/NEXT_CHAT_HANDOFF_2026-12-21.md`; этот файл сохранён как прежняя техническая сводка и должен сверяться с новыми organizer Q&A документами.
+
 **Актуальность:** 21.12.2026  
 **Репозиторий:** ilyaivanov17/sber-hakaton  
 **Рабочая ветка:** exp011-model-development  
 **Кодовый baseline:** 333829e  
 **P4/P5 reports publication:** 5115a4c  
 **Documentation:** последующие docs-only updates синхронизируют актуальный P4/P5 статус и ответы организаторов.  
-**PR #1:** открыт в Draft из exp011-model-development в main; merge не выполнялся.
+**PR #1:** слит в main коммитом `e5e8a88861810801e1fe29b648fc7a0901c2476b`; текущий main HEAD после добавления Git LFS pointer `1234.webm` — `716e2e5f893e08665ad913712edcc39096898671`. Более новые ответы встречи 21.12.2026 находятся в `docs/ORGANIZER_QA_REGISTER_2026-12-21.md` и `docs/ORGANIZER_MEETING_2026-12-21.md`; они уточняют нижеследующие исторические сведения.
 
 ## Актуальная точка восстановления контекста — 21.12.2026
 

@@ -2,13 +2,12 @@
 
 Проект по переносу классификации между двумя экземплярами MOX-газовых сенсоров.
 
-> **Главный приоритет разработки:** [docs/COMPETITION_MISSION.md](docs/COMPETITION_MISSION.md). Каждый разработчик и AI coding agent обязан прочитать его до начала работы. Документ фиксирует цель хакатона, семь классов, strict zero-shot protocol, ограничения, этапы P1–P6 и критерии готовности.
+> **Главный приоритет разработки:** [docs/COMPETITION_MISSION.md](docs/COMPETITION_MISSION.md). Каждый разработчик и AI coding agent обязан прочитать его до начала работы. Документ фиксирует цель хакатона, семь классов, приоритет strict zero-shot и отдельные разрешённые режимы калибровки, ограничения, этапы P1–P6 и критерии готовности.
 
 ## Актуальный статус проекта — 21.12.2026
 
-**Кодовый baseline:** commit 333829e (P4 runtime/scripts/tests); **публикация P4/P5 отчётов:** commit 5115a4c; последующие изменения этой ветки — документационная синхронизация. **PR #1:** открыт как Draft из exp011-model-development в main; main не обновлялась.
-**Последний code commit:** 333829e (P4 runtime/scripts/tests); **последний documentation/report commit:** 5115a4c.  
-**PR #1:** открыт как Draft из exp011-model-development в main; main пока не обновлялась.
+**Кодовый baseline:** commit 333829e (P4 runtime/scripts/tests); **публикация P4/P5 отчётов:** commit 5115a4c; последующие изменения этой ветки — документационная синхронизация. **PR #1:** слит в main (`e5e8a88861810801e1fe29b648fc7a0901c2476b`); текущий main HEAD после добавления записи через Git LFS — `716e2e5f893e08665ad913712edcc39096898671`.
+**Последний code commit:** 333829e (P4 runtime/scripts/tests); **последний P4/P5 report commit:** 5115a4c. Актуализация ответов организаторов находится в [PR #2](https://github.com/ilyaivanov17/sber-hakaton/pull/2) из ветки `docs/organizer-meeting-2026-12-21` и пока не слита.
 
 - **P4 завершён:** полный 7-class source-domain CV (48 runs) и strict zero-shot transfer evaluation (32 runs), 0 errors. Агрегированные отчёты, метрики, confusion matrices и Pack_4 diagnosis опубликованы в Git.
 - **P5 завершён:** соответствующая официальному минимуму среда Windows 11 x64 + Python 3.12.1 (torch 2.16.0+cpu, NumPy 2.5.5) проверена в clean venv; отдельная дополнительная диагностика также выполнена на Python 3.10.20, но эта версия ниже конкурсного минимума и не считается compliant. Clean evaluation и P4 совпали по метрикам и SHA-256 prediction/summary outputs.
@@ -20,15 +19,20 @@
 
 ## Точка входа для нового чата или разработчика
 
+Актуальные ответы встречи 21.12.2026: [единый реестр Q&A](docs/ORGANIZER_QA_REGISTER_2026-12-21.md), [заметки встречи](docs/ORGANIZER_MEETING_2026-12-21.md), [стартовый промт нового чата](docs/NEXT_CHAT_HANDOFF_2026-12-21.md).
+
+
 Перед продолжением работы прочитайте:
-1. [docs/COMPETITION_MISSION.md](docs/COMPETITION_MISSION.md) — обязательный главный контракт проекта и приоритет P1–P6.
-2. [AGENTS.md](AGENTS.md) — обязательные правила работы с проектом и экспериментами.
-2. [docs/PROJECT_CONTEXT.md](docs/PROJECT_CONTEXT.md) — цель, архитектура, данные, протоколы, результаты и технические ограничения.
-3. [docs/PROJECT_STATUS.md](docs/PROJECT_STATUS.md) — актуальный статус и следующий приоритетный шаг.
-4. [docs/WORK_PLAN_PYTORCH_ONLY.md](docs/WORK_PLAN_PYTORCH_ONLY.md) — единый план этапов, текущая задача и журнал выполненной работы.
-5. [docs/CHATGPT_HANDOFF.md](docs/CHATGPT_HANDOFF.md) — подробный промт для нового чата и локальный handoff.
-6. [docs/ORGANIZER_CLARIFICATIONS_2026-12-18.md](docs/ORGANIZER_CLARIFICATIONS_2026-12-18.md) — ответы вводной конференции: air как 7-й класс, paired zero-shot TEST и оценка обоих направлений.
-7. [configs/competition_transfer_protocol.json](configs/competition_transfer_protocol.json) — отдельная конкурсная конфигурация; исторический baseline config не изменён.
+1. [AGENTS.md](AGENTS.md) — обязательные правила работы с проектом.
+2. [docs/COMPETITION_MISSION.md](docs/COMPETITION_MISSION.md) — цель, конкурсный протокол, режимы переноса и ограничения.
+3. [docs/NEXT_CHAT_HANDOFF_2026-12-21.md](docs/NEXT_CHAT_HANDOFF_2026-12-21.md) — стартовый промт нового чата.
+4. [docs/ORGANIZER_QA_REGISTER_2026-12-21.md](docs/ORGANIZER_QA_REGISTER_2026-12-21.md) — полный реестр ответов организаторов.
+5. [docs/ORGANIZER_MEETING_2026-12-21.md](docs/ORGANIZER_MEETING_2026-12-21.md) — разбор менторской встречи.
+6. [docs/ORGANIZER_FOLLOWUP_QUESTIONS_2026-12-19.md](docs/ORGANIZER_FOLLOWUP_QUESTIONS_2026-12-19.md) — открытые вопросы для следующего контакта.
+7. [docs/PROJECT_STATUS.md](docs/PROJECT_STATUS.md) — результаты экспериментов и текущие технические риски.
+8. [docs/WORK_PLAN_PYTORCH_ONLY.md](docs/WORK_PLAN_PYTORCH_ONLY.md) — текущий план и очередность работ.
+9. [docs/PROJECT_CONTEXT.md](docs/PROJECT_CONTEXT.md) — устойчивый технический контекст.
+10. [configs/competition_transfer_protocol.json](configs/competition_transfer_protocol.json) — конфигурация primary competition protocol.
 
 ## Цель
 
