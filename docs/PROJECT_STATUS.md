@@ -2,16 +2,16 @@
 
 ## Актуальный статус проекта — 21.12.2026
 
-**Кодовый baseline:** commit 333829e (P4 runtime/scripts/tests); **публикация P4/P5 отчётов:** commit 5115a4c; последующие изменения этой ветки — документационная синхронизация. **PR #1:** открыт как Draft из exp011-model-development в main; main не обновлялась.
+**Кодовый baseline:** commit 333829e (P4 runtime/scripts/tests); **публикация P4/P5 отчётов:** commit 5115a4c. **PR #1:** слит в main коммитом e5e8a88861810801e1fe29b648fc7a0901c2476b. После этого пользователь добавил запись 1234.webm через Git LFS; main HEAD на 21.12.2026 — 716e2e5f893e08665ad913712edcc39096898671. Текущие organizer Q&A обновлены в docs/ORGANIZER_QA_REGISTER_2026-12-21.md.
 **Последний code commit:** 333829e (P4 runtime/scripts/tests); **последний documentation/report commit:** 5115a4c.  
-**PR #1:** открыт как Draft из exp011-model-development в main; main пока не обновлялась.
+**PR #1:** merged в main; code baseline и P4/P5 reports доступны в main.
 
 - **P4 завершён:** полный 7-class source-domain CV (48 runs) и strict zero-shot transfer evaluation (32 runs), 0 errors. Агрегированные отчёты, метрики, confusion matrices и Pack_4 diagnosis опубликованы в Git.
 - **P5 завершён:** compliant clean venv Windows 11 x64 + Python 3.12.1 (torch 2.16.0+cpu, NumPy 2.5.5) прошёл проверки; Python 3.10.20 — только дополнительная диагностика ниже официального минимума. Clean evaluation и P4 совпали по метрикам и SHA-256 prediction/summary outputs.
 - **Pack_4:** пять проверенных no-support records теряют общий температурный support на пересечении трёх фаз. Это подтверждённая особенность данных при no-extrapolation policy; preprocessing не ослаблялся.
 - **Модель:** MLP — provisional default по source CV (mean BA 0.4318 против CNN 0.4023), но target transfer остаётся слабым (primary target mean BA около 0.2581); финальный победитель не объявлен.
 - **Локально не коммитятся:** raw CSV/датасеты, feature caches, virtual environments, checkpoints и sample-level prediction CSV. В Git опубликованы code, tests, configs и агрегированные отчёты.
-- **P6 продолжается:** ждём письменные уточнения по BA aggregation, A/B physical mapping и held-out/deferred protocol; timebase/gap и physical phase mapping также остаются инженерными вопросами.
+- **P6 продолжается:** BA aggregation (Q11), точный source held-out/target calibration/evaluation split (Q15), A/B physical mapping, TEST composition, timebase/gap и UserLabel→p1/p2/p3 остаются открытыми. Встреча 21.12 подтвердила разрешение target unsupervised data/few-shot calibration как отдельных режимов; см. актуальный Q&A register.
 - **Среда:** P5 зафиксировал Windows 11 x64 и Python 3.12.1 — обе характеристики соответствуют допустимой среде и минимуму Python. Обучение/проверка выполняются локально, внешние сервисы запрещены. Пользователь подтвердил установленную RAM 32 GB — ровно в пределах официального лимита. Ассистент не выполнял независимый hardware inventory; peak memory процесса отдельно не измерен. Ubuntu runtime не проверялся; Linux не обязателен, так как Windows разрешён.
 
 ## Исторические инженерные checkpoints — 20.12.2026
