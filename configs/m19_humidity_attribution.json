@@ -1,0 +1,26 @@
+{
+  "schema": "m19_humidity_attribution_v1",
+  "date": "2026-12-23",
+  "status": "predeclared_before_source_cv_and_target",
+  "stage": "M19 research; strict zero-shot; production unchanged",
+  "baselines": {"M13_M0": {"target_bacc": 0.301011, "source_cv_bacc": 0.47840695833333335}, "M18_M0": {"target_bacc": 0.406691, "source_cv_bacc": 0.610169}},
+  "q33": "UserLabel will be present in validation files; organizers recommend identifying phases by temperature. Existing production segmentation was inspected: no deterministic temperature-based phase-boundary segmentation exists; UserLabel blocks define phases and temperature selects longest directional sweep inside each labeled phase. Temperature alone cannot uniquely separate gas phases because each phase spans the full thermocycle range; no arbitrary temperature boundaries were invented. Temperature-segmentation sensitivity is therefore not established; UserLabel phases remain required for H_delta. This is a limitation, not a positive/negative result.",
+  "candidates": {
+    "M13": {"features": [], "description": "MOX only; M13 baseline"},
+    "M18": {"features": ["h_delta", "h_air_baseline", "h_analyte", "h_pre_air", "h_post_air", "h_pre_post_diff", "h_within_analyte_std", "h_within_air_std", "h_purge_coverage", "h_analyte_coverage", "h_air_coverage", "h_overall_coverage", "h_reliability", "h_available"], "description": "full current M18 humidity branch"},
+    "Delta-only": {"features": ["h_delta", "h_available", "h_reliability"], "description": "H_delta + availability/reliability"},
+    "Absolute-H-control": {"features": ["h_air_baseline", "h_analyte", "h_pre_air", "h_post_air", "h_within_analyte_std", "h_within_air_std", "h_purge_coverage", "h_analyte_coverage", "h_air_coverage", "h_overall_coverage", "h_reliability", "h_available"], "description": "absolute phase humidity statistics without H_delta and without pre-post difference"}
+  },
+  "architecture": {"mox_encoder": "M13 mask-aware 7000->128->64 GELU/dropout 0.2; unchanged", "humidity_branch": "candidate features -> Linear(32) -> GELU -> Dropout(0.2) -> Linear(16) -> GELU; fusion 64+16 -> 7; for M13 no branch 64 -> 7", "forbidden": ["BME688_T/P as model features", "thermal branch", "hard-pair loss", "channel dropout", "PDS", "ensemble", "additional feature candidates"]},
+  "source_cv": {"fixed_folds": "12 existing M13 Pack+date folds; M13 and M18 existing 72-run outputs reused; Delta-only and Absolute-H-control run fresh", "date_heldout_folds": {"groups": {"G1": ["2026-10-06", "2026-10-07", "2026-10-08"], "G2": ["2026-10-12", "2026-10-13"], "G3": ["2026-10-16", "2026-10-17", "2026-10-18", "2026-10-19", "2026-10-20", "2026-10-21"]}, "rule": "hold out all source samples whose measurement_date is in the group across all Packs; train on other date groups; group overlap zero; require all 7 classes in validation", "models": ["M13", "M18", "Delta-only", "Absolute-H-control"]}, "seeds": [42, 43, 44], "group_overlap": 0, "target_used": false},
+  "source_gate_and_selection": {
+    "predeclared": true,
+    "eligible_if": ["M13-fold source CV BACC >= M18 source CV BACC - 0.01", "source CV BACC > M13 source CV", "A2/A4/A5 source class recall not lower than M18 by more than 0.05", "humidity extraction stable across dates and Packs (H availability 100%; H_delta definition fixed; no missing phases)", "M13 fallback structurally available"],
+    "selection": "highest eligible M13-fold source BACC; if candidates within 0.005 BACC, prefer Delta-only (parsimony), then Absolute-H-control; M18 full is not a new candidate unless selected; if none eligible, NO-GO and M18 remains baseline",
+    "target_used": false
+  },
+  "training": {"optimizer": "AdamW lr=0.001 wd=0.0001", "batch_size": 128, "max_epochs": 30, "patience": 6, "min_delta": 0.0, "dropout": 0.2, "loss": "existing M13 class-weighted CE", "seeds": [42, 43, 44], "directions": ["A_to_B", "B_to_A"], "source_data": "same M13 pooled source; source sensor only; four Packs", "target_models": 6, "target_runs": 24, "fallback": "M13 fallback when humidity unavailable/reliability <0.5; selected candidate uses its own branch when usable; no target statistics"},
+  "new_baseline_criteria": {"predeclared_before_target_results": true, "target_bacc_min": 0.3967, "both_directions_above_m13": true, "packs_above_m13_min": 3, "macro_f1_not_worse_than_m18_by_more_than": 0.01, "fallback_all_tests": true, "if_not_met": "M18 remains research baseline"},
+  "fallback_tests": ["all available", "BME688_H absent", "all humidity missing", "all-zero HTP", "constant H", "partial coverage 0.25", "partial coverage 0.75", "all BME absent"],
+  "leakage_controls": {"source_only_fit": true, "target_labels_after_predictions_hash": true, "target_labels_in_predictions": false, "target_statistics_used": false, "feature_definition_fixed_before_target": true, "no_target_feature_selection": true, "temperature_segmentation_not_invented": true, "M18_not_modified": true, "M13_not_modified": true}
+}

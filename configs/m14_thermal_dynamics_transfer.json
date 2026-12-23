@@ -1,0 +1,115 @@
+{
+  "schema": "m14_thermal_dynamics_transfer_v1",
+  "date": "2026-12-22",
+  "status": "predeclared_before_target_evaluation",
+  "stage": "M14 research; strict zero-shot primary; production unchanged",
+  "hypothesis": "A small per-file thermal-dynamics context branch, fused with the existing mask-aware MOX MLP representation, improves strict-zero-shot paired target BACC over M13 M0 without using paired A-B temperatures, target statistics, target labels, Pack ID, or unverified chip/bench identity.",
+  "baseline": {
+    "model": "M13_M0 pooled source-only mask-aware MLP",
+    "mean_target_bacc": 0.301011,
+    "direction_means": {"A_to_B": 0.322943, "B_to_A": 0.27908},
+    "context_means": {
+      "Pack_1|A_to_B": 0.400646, "Pack_1|B_to_A": 0.311076,
+      "Pack_2|A_to_B": 0.335056, "Pack_2|B_to_A": 0.219048,
+      "Pack_3|A_to_B": 0.369287, "Pack_3|B_to_A": 0.349432,
+      "Pack_4|A_to_B": 0.186784, "Pack_4|B_to_A": 0.236762
+    },
+    "source_cv_overall_mean": 0.47840695833333335,
+    "source_cv_per_pack_mlp_mean": 0.431817375,
+    "target_goal": 0.90
+  },
+  "mapping_preflight": {
+    "physical_A_B_bench_chip_mapping_proven": false,
+    "confirmed_experiment_pairs": {"Pack_1": ["exp150", "exp151"], "Pack_2": ["exp161", "exp165"], "Pack_3": ["exp167", "exp168"], "Pack_4": ["exp171", "exp172"]},
+    "identity_features_used": false,
+    "policy": "Use logical file roles A and B; direction-specific A->B and B->A only; no chip/bench/experiment/Pack identity features; no inference of physical chip identity from exp numbers."
+  },
+  "architecture": {
+    "name": "M14_thermal_dynamics_aware_mlp",
+    "mox_encoder": "existing mask-aware 7000-input MLP encoder: flatten(masked X + M_feature) -> 128 GELU Dropout(0.2) -> 64 GELU Dropout(0.2); same as M13 encoder",
+    "thermal_branch": "27 thermal features -> Linear(32) -> GELU -> Dropout(0.2) -> Linear(16) -> GELU",
+    "fusion": "concatenate MOX 64-d representation and thermal 16-d representation before classification head",
+    "head": "Linear(80 -> 7)",
+    "dropout": 0.2,
+    "thermal_features": [
+      "valid_t0_frac", "valid_t1_frac", "valid_both_frac",
+      "mean_T0", "mean_T1", "mean_Tmean", "std_Tmean", "min_Tmean", "max_Tmean", "range_Tmean",
+      "mean_T0_minus_T1", "std_T0_minus_T1",
+      "mean_dTdt", "std_dTdt", "mean_abs_dTdt", "p90_abs_dTdt",
+      "heating_fraction", "cooling_fraction", "mean_heating_rate", "mean_cooling_rate",
+      "frac_lt200", "frac_200_250", "frac_250_300", "frac_300_350", "frac_ge350",
+      "median_cadence_ms", "gap_fraction_gt_3x_median"
+    ],
+    "thermal_feature_source": "Own raw file only: Timestamp, Chip_T0_C, Chip_T1_C; unique timestamps; actual adjacent intervals; no UserLabel; no paired A-B temperatures; no target statistics; no target labels",
+    "thermal_preprocessing": "source-training-only mean/std standardization; missing values imputed to source-training mean; target uses source scaler only",
+    "mox_preprocessing": "existing source-training-only normalizer (fit on source train); target uses source normalizer only; no M2 target-batch statistics in primary",
+    "forbidden_inputs": ["A_minus_B paired temperatures", "source/target paired temperature statistics", "target evaluation labels", "Pack ID", "bench/chip identity", "experiment ID", "target statistics"],
+    "parameters": "preserve M13 MOX encoder; add only the small thermal branch and widen the head; no per-Pack or per-class model"
+  },
+  "training": {
+    "source_directions": {"A_to_B": "sensor A source only -> sensor B target", "B_to_A": "sensor B source only -> sensor A target"},
+    "source_data": "same pooled source batches as M13 M0, all four Packs, source sensor only; unpaired source permitted by protocol but M13-compatible source batches use paired cached source records only",
+    "target_sensor_in_source_training": false,
+    "sensor_mixing": "forbidden",
+    "seeds": [42, 43, 44],
+    "max_epochs": 30,
+    "batch_size": 128,
+    "learning_rate": 0.001,
+    "weight_decay": 0.0001,
+    "dropout": 0.2,
+    "patience": 6,
+    "min_delta": 0.0,
+    "loss": "existing class-weighted cross-entropy",
+    "optimizer": "AdamW",
+    "target_model_training": "all pooled source data; no validation; exactly 30 epochs, same as M13",
+    "source_cv_training": "all pooled source data from all Packs except held-out Pack-date group; early stopping on source validation only",
+    "source_cv": {"folds": 12, "group": "Pack+measurement_date fixed fold_assignments.csv", "seeds": [42, 43, 44], "all_seven_classes_in_validation": true, "group_overlap": 0},
+    "target_models": 6,
+    "target_runs": 24,
+    "thermal_configuration_selection": "single predeclared thermal feature configuration; no feature/architecture sweep; source CV is used for sanity/leakage and reported, target results are not used for thermal-feature or hyperparameter selection",
+    "target_metric_tuning": false
+  },
+  "evaluation": {
+    "evaluation_ids": "exact P5/M13 evaluation IDs (split=evaluation, repeat=0; 5154 rows; 8 Pack-direction contexts)",
+    "modes": {"M0": "source-only normalizer + own target thermal context; strict zero-shot", "M2": "not run in M14 primary; excluded from primary decision; M2 remains separate M13 transductive result"},
+    "primary_comparison": "M14 M0 vs M13 M0 on identical evaluation IDs, Packs, directions, seeds",
+    "metrics": ["balanced_accuracy", "accuracy", "macro_f1", "per_class_recall", "per_class_f1", "confusion_matrix", "support", "per-seed mean/std", "per-Pack", "per-direction"],
+    "aggregation": "report each Pack and direction separately; mean over 8 Pack x direction contexts; no single pooled score without breakdown",
+    "target_labels": "used only for scoring after predictions are written, hashed, and verified to contain no target labels",
+    "M2_in_primary_decision": false
+  },
+  "go_criteria": {
+    "predeclared_before_target_results": true,
+    "mean_bacc_gain_min": 0.02,
+    "positive_packs_min": 2,
+    "positive_both_directions": true,
+    "positive_seeds_min": 2,
+    "positive_contexts_min": 5,
+    "A2_A5_not_both_worse": true,
+    "no_new_catastrophic_class_collapse": "no class with M14 mean recall < 0.05 while M13 mean recall >= 0.05; and no class mean recall drop > 0.10 vs M13 M0",
+    "target_bacc_goal": 0.90,
+    "production_go": "not automatic even if research criteria pass; separate validation required",
+    "M2_excluded": true
+  },
+  "leakage_controls": {
+    "source_only_fit": true,
+    "target_labels_in_training": false,
+    "target_labels_in_prediction_artifact": false,
+    "target_thermal_statistics_used": false,
+    "paired_target_temperatures_used": false,
+    "target_batch_normalization": false,
+    "threshold_or_model_selection_on_target": false,
+    "context_exclusion_on_target": false,
+    "pack_id_feature": false,
+    "sensor_identity_features": false,
+    "predictions_written_before_scoring": true
+  },
+  "limitations": [
+    "Physical A/B chip/bench identity is not proven; results are direction-specific in file-role terms only.",
+    "Thermal context is derived from Chip_T0_C/Chip_T1_C, not direct MOX sensing-material temperature.",
+    "Source and target domains are paired experimental data; unpaired source not used because M13-compatible cache features are paired only.",
+    "No architecture/feature sweep; single predeclared configuration may be suboptimal, but this is a controlled hypothesis test.",
+    "M2 transductive adaptation not included in primary; M13 M2 remains separate.",
+    "Target BACC 0.90 is an internal KPI; even a positive M14 result does not imply production readiness."
+  ]
+}
