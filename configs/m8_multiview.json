@@ -1,0 +1,18 @@
+{
+  "schema": "m8_phase_multiview_v1",
+  "status": "research_only_negative_pilot_stopped",
+  "scope": "Pack_4 only; stopped after same-sensor screening; transfer/few-shot not run",
+  "phase_views": ["purge", "analyte", "air_post_purge", "heating", "cooling"],
+  "active_channels": ["R1", "R2", "R11", "R12"],
+  "raw_source": "existing raw parsing, production sweep selection and temperature alignment; no compensation in phase views",
+  "model": "M8MultiViewNet: 5 Conv1d phase-view encoders + compensated X/mask encoder + M7 shape/relative encoder + M7 mask encoder + fusion MLP + 7-class head",
+  "learning_modes": {
+    "ce": "cross-entropy",
+    "supcon": {"weight": 0.3, "temperature": 0.2},
+    "metric": {"loss": "triplet margin", "weight": 0.3, "margin": 0.2},
+    "pair_aware": {"loss": "cosine A/B pair consistency", "weight": 0.3, "training": "synchronized training-date pairs only"}
+  },
+  "same_sensor_validation": {"folds": "Pack_4 date folds 2026-10-19/20/21", "sample_id_overlap": 0, "seeds": {"A": 442, "B": 452, "pair_aware": 519}},
+  "result": "all M8 modes below baseline; negative; stopped",
+  "production_changed": false
+}

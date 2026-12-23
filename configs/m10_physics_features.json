@@ -1,0 +1,55 @@
+{
+  "schema": "m10_physics_features_v1",
+  "status": "research_only",
+  "feature_cache": "data/processed/m10_physics_20261222",
+  "phase_sources": {
+    "Pack_1_to_3": "data/processed/m10_phase_20261222 (M8 phase extraction, raw phase curves; no compensation)",
+    "Pack_4": "data/processed/m8_phase_20261221 (existing M8 phase cache; raw phase curves; no compensation)"
+  },
+  "physical_definition": {
+    "phases": ["pre-purge", "analyte", "post-purge"],
+    "reference": "pre-purge",
+    "delta_analyte": "logR_analyte(T) - logR_pre(T)",
+    "delta_post": "logR_post(T) - logR_pre(T), treated as residual/memory signal, NOT an equivalent clean baseline",
+    "logR": "-log(conductance); signs learned from data and reported per Pack/sensor/channel/direction",
+    "temperature_grid": {"min_c": 168.0, "max_c": 395.0, "points": 100},
+    "active_channels": ["R1", "R2", "R11", "R12"],
+    "feature_count": 255,
+    "no_per_temperature_point_raw_features": true
+  },
+  "feature_groups": {
+    "A_absolute_phase": "absolute logR phase means (pre/analyte/post) per direction/channel",
+    "A_response_contrast": "delta_analyte amplitude, area, positive/negative areas, shape, temperature extremum/centroid/width/slope/half-max span",
+    "B_residual_response": "delta_post amplitude, area, positive/negative areas, recovery ratio, post slope",
+    "C_temperature_response": "temperature extremum/centroid/width/slope/half-max span embedded in A/B; union indices reported",
+    "D_hysteresis": "heating-cooling analyte delta difference, signed mean, abs area per channel",
+    "E_channel_interactions": "pairwise channel differences of analyte/post delta means for R1/R2/R11/R12",
+    "E_masks": "per-curve common coverage and global support/active-channel masks"
+  },
+  "bme688": {
+    "used": false,
+    "reason": "M10 phase caches contain the four active resistance channels and temperature grid only; no BME688 fields. Optional BME ablation not run; BME is never mandatory."
+  },
+  "classifiers": {
+    "MLP_compact": "existing src.torch_native.m7_features CompactMLP (d-128-64-7 GELU; 30 epochs; batch 128; Adam lr 1e-3; wd 1e-4; dropout 0.2; train-only standardization)",
+    "Linear_L2": "multinomial logistic regression, L2, class-balanced CE, standardized features; fixed lr/epochs",
+    "RBF_SVM_RFF": "RBF random-Fourier-feature approximation (D=256, gamma=1/(2d), fixed seed) + one-vs-rest linear SVM hinge loss with L2 and class weights; exact kernel SVM unavailable without sklearn",
+    "LDA_shrinkage": "multiclass linear discriminant with pooled covariance shrunk 0.2 toward diagonal (equal priors); standardized features",
+    "kNN": "distance-weighted k=5 Euclidean nearest neighbors; standardized features (compact tabular baseline alternative; ExtraTrees unavailable without sklearn)"
+  },
+  "evaluation": {
+    "same_sensor": "existing source-CV leave-one-date-out folds; all 4 Packs x both sensors; train=other dates; 3 seeds 42/43/44; pooled OOF",
+    "cross_sensor": "strict paired same-date M0: source sensor train -> target sensor eval; all 4 Packs x A->B/B->A; 3 seeds 42/43/44; target labels scoring only",
+    "seeds": [42, 43, 44],
+    "standardization": "fit on training rows only (same-sensor training dates or source sensor rows); no target/eval statistics",
+    "feature_selection_or_tuning": "none; fixed a priori; no evaluation-label tuning",
+    "comparison_references": {"M7_same_sensor_mean_BA": 0.4705, "M7_strict_M0_mean_BA": 0.2067, "P7_M0_MLP_mean_BA": 0.2553}
+  },
+  "leakage_guards": {
+    "target_labels_used_for_training": false,
+    "target_calibration_used": false,
+    "evaluation_features_used_for_fit": false,
+    "target_pack_cross_training": false,
+    "production_changed": false
+  }
+}

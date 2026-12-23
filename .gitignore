@@ -58,3 +58,15 @@ Thumbs.db
 # P4/P5 sample-level local predictions (metrics/report/confusion matrices are committed)
 /reports/competition_transfer_7class_eval_20261220/*_predictions.csv
 /reports/p5_eval_clean_venv_20261220/*_predictions.csv
+
+# Large generated observation-level diagnostics (keep local)
+/artifacts/adc_policy_audit_fast_20261222_run01/cross_pack_thermal_audit/pack_runs/Pack_1/observations/observations_Pack_1.csv
+/artifacts/adc_policy_audit_fast_20261222_run01/cross_pack_thermal_audit/pack_runs/Pack_2/observations/observations_Pack_2.csv
+/artifacts/adc_policy_audit_fast_20261222_run01/cross_pack_thermal_audit/pack_runs/Pack_3/observations/observations_Pack_3.csv
+/artifacts/adc_policy_audit_fast_20261222_run01/cross_pack_thermal_audit/pack_runs/Pack_4/observations/observations_Pack_4.csv
+/artifacts/adc_policy_audit_fast_20261222_run01/temperature_timing_decomposition/common_time_aligned_observations.csv
+/artifacts/adc_policy_audit_fast_20261222_run01/paired_temperature_audit*/aligned_timestamp_records.csv
+/reports/pack4_trace_diagnostics/run_candidates_med11_t005.csv
+
+# M18/M19 sample-level prediction outputs (keep local)
+/artifacts/m18_optional_humidity_transfer_20261223/evaluation/m18_missing_humidity_predictions.csv

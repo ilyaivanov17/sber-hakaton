@@ -1,0 +1,29 @@
+{
+  "schema": "m7_representation_v1",
+  "status": "research_only_not_production",
+  "source_features": "existing production cache X[36,100] + M_feature[2,17,100]; no raw/preprocessing change",
+  "common_channels": ["R1", "R2", "R11", "R12"],
+  "directions": ["cooling", "heating"],
+  "grid": {"min_c": 168.0, "max_c": 395.0, "points": 100},
+  "groups": {
+    "shape": {"dimensions": 96, "content": "support mean/std/abs_mean/max/min/absmax, peak temperature, temperature span, slope, endpoint delta, weighted centroid, half-max width per channel-direction"},
+    "relative": {"dimensions": 86, "content": "compensated difference mean, normalized mean/peak, Fisher log-ratio, positive/negative area log-ratio, log1p amplitude, relative std, positive-negative balance; heating/cooling and channel ratios"},
+    "mask": {"dimensions": 68, "content": "support fraction, temperature span, segment count, longest run, gap count/longest gap, low/high-third coverage + global support aggregates"},
+    "all": {"dimensions": 250, "content": "shape + relative + mask"}
+  },
+  "note": "Cache stores compensated response, not absolute background/analyte phase levels; 'relative' log-ratios are computed on the compensated response and its positive/negative parts. No Pack-specific constants or preprocessing.",
+  "same_sensor_validation": {
+    "folds": "existing date fold test dates; train = other paired dates, eval = held-out date",
+    "sample_id_overlap": 0,
+    "model": "compact MLP d-128-64-7 GELU dropout 0.2; 30 epochs; batch 128; Adam lr 1e-3; wd 1e-4",
+    "variants": ["shape", "relative", "mask", "all"]
+  },
+  "transfer_check": {
+    "feature_variant": "all",
+    "protocol": "same P7/M6 calibration/eval splits; 5/class pool; K=3,5; 3 repeats; seeds 42/43/44",
+    "baselines": ["M0_strict_zero_shot", "M6_head", "M6_prototypes"],
+    "target_statistics": "calibration rows only",
+    "evaluation_labels": "metrics only",
+    "production_changed": false
+  }
+}

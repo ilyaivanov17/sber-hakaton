@@ -1,0 +1,69 @@
+{
+  "schema": "exp014_domain_shift_experiments_v1",
+  "date": "2026-12-21",
+  "status": "research_only_not_official_submission",
+  "scope": "Post-hoc seven-class failure/domain-shift diagnosis and exploratory strict/adaptation experiments on existing caches/checkpoints.",
+  "data": {
+    "packs": ["Pack_1", "Pack_2", "Pack_3", "Pack_4"],
+    "directions": ["A_to_B", "B_to_A"],
+    "models": ["mask_aware_mlp_7000_128_64_7_gelu", "cnn1d_70_32_16_7_gelu"],
+    "variants": ["primary_paired", "source_only"],
+    "train_seeds": [42, 43, 44],
+    "cache_root": "data/processed/pt004_7class_{pack}_20261220",
+    "target_cohorts": {"Pack_1": 793, "Pack_2": 415, "Pack_3": 1024, "Pack_4": 485},
+    "preprocessing": "unchanged PT-004 provisional (fingerprint 41179faef66aae98cf3b6d6034b6d9d69193210896fbfca99c976075f187f76d)"
+  },
+  "source_reports": {
+    "seed_42": "reports/competition_transfer_7class_eval_20261220",
+    "seed_43": "reports/p6_allpack_transfer_seed43_20261221",
+    "seed_44": "reports/p6_allpack_transfer_seed44_20261221",
+    "p6_aggregate": "reports/p6_allpack_transfer_seed_aggregate_20261221"
+  },
+  "label_policy": {
+    "strict_zero_shot": "Source TRAIN only for fitting; target labels used only post-hoc for scoring/diagnosis; no target statistics in feature transform/model selection.",
+    "adaptation": "Target-batch mean/std alignment uses unlabeled target TEST features and is a separate transductive mode; never mixed with strict zero-shot claims and requires organizer permission/unlabeled target batch at inference."
+  },
+  "hypotheses": {
+    "H1": "Strong sensor domain shift (feature mean/scale/support differences).",
+    "H2": "Preprocessing/feature representation degrades class information.",
+    "H3": "Feature-support sparsity causes errors.",
+    "H4": "Class imbalance/collapse dominates errors.",
+    "H5": "Architecture limitations explain transfer failure.",
+    "H6": "Phase/cycle/gap reconstruction errors explain transfer failure.",
+    "H7": "Class/ID/mapping bug explains transfer failure."
+  },
+  "experiments": {
+    "failure_analysis": {
+      "script": "scripts/analyze_7class_transfer_failures.py",
+      "outputs": "reports/exp014_domain_shift_research_20261221/",
+      "uses": "existing seed 42/43/44 transfer predictions/metrics; no fitting"
+    },
+    "domain_shift": {
+      "script": "scripts/analyze_7class_domain_shift.py",
+      "outputs": "reports/exp014_domain_shift_research_20261221/domain_shift_analysis/",
+      "uses": "local caches; label-free statistics plus clearly separated post-hoc class/error diagnostics"
+    },
+    "strict_feature_transform_screen": {
+      "script": "scripts/explore_strict_feature_transforms.py",
+      "modes": ["identity", "zscore", "center", "l2", "minmax", "robust", "rank"],
+      "selection_rule": "Screening only: any candidate must also pass source-domain date-LODO validation across all Packs/seeds before being proposed; target labels are not used to select a strict transform.",
+      "outputs": "reports/exp014_domain_shift_research_20261221/strict_feature_transforms/"
+    },
+    "target_batch_alignment": {
+      "script": "scripts/evaluate_target_batch_alignment.py",
+      "modes": ["baseline", "mean", "zscore", "std_only"],
+      "separate_mode": true,
+      "uses": "saved seed 42/43/44 checkpoints from data/processed/*checkpoints*; unlabeled target TEST batch statistics; no retraining",
+      "outputs": "reports/exp014_domain_shift_research_20261221/target_alignment/"
+    }
+  },
+  "metric_policy": {
+    "primary": "balanced accuracy (macro recall) per Pack/direction, separately; macro F1, per-class recall/precision/F1, confusion matrices, prediction distributions.",
+    "aggregation": "Not an official BA1/BA2 score; report per-context and clearly marked means; no four-scenario weights until organizer clarification.",
+    "caveats": [
+      "A→B and B→A are separate tasks.",
+      "Target-batch alignment is not strict zero-shot.",
+      "Official aggregation and hidden/deferred protocol remain unknown."
+    ]
+  }
+}

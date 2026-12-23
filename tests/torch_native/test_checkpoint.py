@@ -10,10 +10,18 @@ from src.torch_native.checkpoint import (
     CHECKPOINT_SCHEMA_VERSION,
     CHECKPOINT_TYPE,
     load_training_checkpoint,
+    read_training_checkpoint_metadata,
     save_training_checkpoint,
 )
-from src.torch_native.contracts import CLASS_COUNT, CLASS_NAMES, INPUT_SHAPE, MASK_ROWS, SIGNAL_ROWS
-from src.torch_native.model import predict_classes
+from src.torch_native.contracts import (
+    CLASS_COUNT,
+    CLASS_NAMES,
+    FEATURE_MASK_SHAPE,
+    INPUT_SHAPE,
+    MASK_ROWS,
+    SIGNAL_ROWS,
+)
+from src.torch_native.model import CNN_MODEL_ARCHITECTURE, MaskedCNN1D, predict_classes
 from src.torch_native.normalization import apply_normalizer
 from src.torch_native.training import TrainingConfig, train_source_model
 
@@ -205,6 +213,36 @@ class TestTorchCheckpointIO(unittest.TestCase):
 
         with self.assertRaisesRegex(ValueError, "strictly positive"):
             load_training_checkpoint(self.path, **expected_identity())
+
+    def test_cnn_checkpoint_round_trip_preserves_architecture_and_predictions(self) -> None:
+        features, labels = make_batch()
+        masks = torch.ones((features.shape[0], *FEATURE_MASK_SHAPE), dtype=torch.bool)
+        config = TrainingConfig(max_epochs=2, batch_size=6, seed=991, dropout=0.0)
+        result = train_source_model(
+            features,
+            labels,
+            pack=PACK,
+            class_order=CLASS_ORDER,
+            sensor=SENSOR,
+            preprocessing_version=PREPROCESSING_VERSION,
+            config=config,
+            feature_mask=masks,
+            model_factory=lambda: MaskedCNN1D(dropout=config.dropout),
+        )
+        save_training_checkpoint(self.path, result)
+        metadata = read_training_checkpoint_metadata(self.path)
+        self.assertEqual(metadata["model_architecture"], CNN_MODEL_ARCHITECTURE)
+        self.assertEqual(metadata["pack"], PACK)
+        self.assertEqual(metadata["sensor"], SENSOR)
+        restored = load_training_checkpoint(self.path, **expected_identity())
+        self.assertIsInstance(restored.model, MaskedCNN1D)
+        self.assertEqual(restored.model.architecture, CNN_MODEL_ARCHITECTURE)
+        original_normalized = apply_normalizer(features, result.normalizer, feature_mask=masks)
+        restored_normalized = apply_normalizer(features, restored.normalizer, feature_mask=masks)
+        self.assertTrue(torch.equal(original_normalized, restored_normalized))
+        original_predictions = predict_classes(result.model, original_normalized, feature_mask=masks)
+        restored_predictions = predict_classes(restored.model, restored_normalized, feature_mask=masks)
+        self.assertTrue(torch.equal(original_predictions, restored_predictions))
 
     @unittest.skipUnless(torch.cuda.is_available(), "CUDA is not available.")
     def test_cuda_checkpoint_round_trip_returns_model_and_normalizer_on_cuda(self) -> None:

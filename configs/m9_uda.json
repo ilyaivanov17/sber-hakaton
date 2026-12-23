@@ -1,0 +1,44 @@
+{
+  "schema": "m9_uda_v1",
+  "status": "research_only_pilot",
+  "protocol": "M9.2 controlled unsupervised domain adaptation",
+  "packs": ["Pack_2", "Pack_4"],
+  "directions": ["A_to_B", "B_to_A"],
+  "seed": 42,
+  "checkpoint_seed": 42,
+  "backbone": "mask_aware_mlp_7000_128_64_7_gelu",
+  "checkpoint_variant": "primary_paired",
+  "target_calibration": {
+    "size_per_pack": 70,
+    "selection": "SHA-256 of measurement_date|measurement_time; label-free, feature-free, no label stratification; evaluation is the exact complement",
+    "m6_m7_pool_used": false,
+    "evaluation_features_used_for_stats": false
+  },
+  "source": {
+    "train": "all paired source-sensor cohort of the Pack (same as M0/M2 paired protocol; Q3)",
+    "labels": "source labels only"
+  },
+  "methods": {
+    "M0": "source checkpoint inference only; strict zero-shot reference",
+    "M2": "target-batch z-score statistics computed from unlabeled calibration subset only (old P7 M2 used full evaluation cohort and is not used here)",
+    "Deep_CORAL": "source CE + covariance alignment between source embeddings and unlabeled target calibration embeddings",
+    "DANN": "source CE + domain discriminator with gradient reversal on source and unlabeled target calibration embeddings"
+  },
+  "training": {
+    "epochs": 20,
+    "source_batch_size": 128,
+    "learning_rate": 0.0003,
+    "weight_decay": 0.0001,
+    "coral_weight": 1.0,
+    "dann_domain_weight": 0.5,
+    "dann_warmup_epochs": 3,
+    "discriminator_hidden": 32
+  },
+  "evaluation": {
+    "split": "evaluation is complement of label-free calibration in paired cohort",
+    "metrics": ["balanced_accuracy", "per_class_recall", "confusion_matrix", "source_balanced_accuracy", "domain_discriminator_accuracy", "training_history"],
+    "evaluation_labels_used_for_training": false,
+    "evaluation_labels_used_for_selection": false
+  },
+  "production_changed": false
+}

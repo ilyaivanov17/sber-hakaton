@@ -1,0 +1,79 @@
+{
+  "schema": "m17_structured_support_robustness_v1",
+  "date": "2026-12-23",
+  "status": "predeclared_before_source_cv_and_target",
+  "stage": "M17 research; strict zero-shot; production unchanged",
+  "baseline": {"model": "M13 M0", "target_bacc": 0.301011, "source_cv_bacc": 0.47840695833333335, "source_cv_macro_f1": 0.436466},
+  "hypothesis": "Training-only structured channel dropout (p=0.20, exactly one available resistance channel per augmented training exposure) improves robustness to sensor-specific channel support loss and strict-zero-shot target transfer without changing architecture, features, preprocessing, sampling, optimizer, budget, seeds or evaluation IDs.",
+  "preflight": {
+    "feature_tensor": "[N,36,100]; rows 0-16 = cooling R1-R17; rows 17 and 35 = shared temperature-support mask rows; rows 18-34 = heating R1-R17",
+    "feature_mask": "bool[N,2,17,100] in (cooling,heating) x R1-R17 x temperature grid; mask-true positions hold finite features; mask-false signal rows must be zero sentinel",
+    "missing_value": "mask-false signal cells must be exactly zero; shared support rows 17/35 are binary and unchanged by channel dropout",
+    "model_input": "masked signal X flattened (3600) + mask flattened (3400) = 7000; existing M13 mask-aware MLP",
+    "channel_dropout_mechanism": "for a chosen channel c: set feature rows c (cooling) and 18+c (heating) to 0 over all 100 grid points; set mask[:,c,:]=False for both directions; leave shared support rows, other channels and labels unchanged; validate with validate_feature_batch/validate_feature_mask_batch",
+    "no_cache_change": true
+  },
+  "intervention": {
+    "name": "structured_channel_dropout",
+    "application": "training batches only; validation and target inference use original features/masks",
+    "probability": 0.20,
+    "selection": "uniform among resistance channels with any mask-true support in that source sample; only if at least 2 channels are available; skip sample if fewer than 2; never hide all channels",
+    "scope": "one channel globally (all temperature bins, both cooling and heating segments)",
+    "label_pack_target_independent": true,
+    "seed_control": "dedicated augmentation generator; independent of model-init/permutation generator",
+    "phase": "per training batch exposure; each epoch can re-sample; validation/target never augmented",
+    "fixed_probability": true,
+    "no_extra_changes": ["no feature noise", "no feature scaling", "no temperature augmentation", "no hard-pair loss", "no class-balanced sampling", "no architecture change", "no preprocessing change"]
+  },
+  "training": {
+    "architecture": "M13 mask-aware MLP 7000->128->64->7, GELU, dropout 0.20",
+    "optimizer": "AdamW, lr=0.001, weight_decay=0.0001",
+    "batch_size": 128,
+    "max_epochs": 30,
+    "patience": 6,
+    "min_delta": 0.0,
+    "loss": "existing M13 class-weighted CE; unchanged",
+    "seeds": [42, 43, 44],
+    "directions": ["A_to_B", "B_to_A"],
+    "source_data": "same M13 pooled source batches; source sensor only; all four Packs; no target sensor mixing",
+    "source_cv": {"folds": 12, "seeds": [42, 43, 44], "runs": 72, "group_overlap": 0, "baseline": "M13 source CV outputs reused; not rerun"},
+    "target_models": 6,
+    "target_runs": 24
+  },
+  "source_gate": {
+    "predeclared": true,
+    "stop_before_target_if": "mean source CV BACC < M13 - 0.005 OR any class recall drop > 0.05 OR mean source macro-F1 < M13 - 0.01; then report NO-GO without target final runs",
+    "interpretation": "augmentation must not substantially degrade source-only validation",
+    "target_used": false
+  },
+  "go_criteria": {
+    "predeclared_before_target_results": true,
+    "mean_bacc_gain_min": 0.02,
+    "positive_packs_min": 2,
+    "positive_both_directions": true,
+    "positive_contexts_min": 5,
+    "positive_seeds_min": 2,
+    "A2_not_worse": "A2 mean target recall delta >= 0.0 vs M13",
+    "A4_drop_max": 0.05,
+    "A5_A6_no_new_collapse": "no A5/A6 recall drop > 0.10 and no new A5/A6 class recall < 0.05",
+    "macro_f1_not_worse": "M17 mean macro-F1 >= M13 mean macro-F1",
+    "target_090": "separate KPI; production GO never automatic"
+  },
+  "leakage_controls": {
+    "source_only_fit": true,
+    "target_labels_after_predictions_hash": true,
+    "target_labels_in_predictions": false,
+    "target_statistics_for_augmentation_or_norm": false,
+    "augmentation_on_target": false,
+    "pack_or_class_dependent_augmentation": false,
+    "target_sensor_in_source_training": false,
+    "m16_objective_not_used": true,
+    "m14_thermal_not_used": true
+  },
+  "limitations": [
+    "Physical A/B chip/bench identity remains unproven; file-role directions only.",
+    "Channel dropout may remove R1/R2/R11/R12 information; source validation and channel-drop diagnostics are reported.",
+    "Source-only augmentation cannot simulate all target domain shifts (e.g. feature mean shifts without support loss, Pack_4 severe support loss).",
+    "Target 0.90 remains internal KPI; even research GO does not imply production readiness."
+  ]
+}

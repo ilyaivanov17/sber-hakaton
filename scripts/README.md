@@ -22,8 +22,42 @@
   ```bat
   py scripts\diagnose_pack4_support.py --data-root "<DATASET_ROOT>" --record Pack_4__Analyte_1__20261019_191139:A --record Pack_4__Analyte_1__20261019_191139:B
   ```
-- `run_7class_transfer_eval.py` — source-domain date-blocked CV и strict zero-shot target evaluation для MLP и compact 1D CNN; target features загружаются только после source fit. Полный запуск и артефакты описаны в корневом [README.md](../README.md#7-class-competition-pipeline-20122026).
+- `run_7class_transfer_eval.py` — source-domain date-blocked CV и strict zero-shot target evaluation для MLP и compact 1D CNN; target features загружаются только после source fit. `--save-checkpoints <LOCAL_DIR>` сохраняет transfer checkpoint-ы и `checkpoint_manifest.json` (локально; `.pt` не коммитятся). Полный запуск и артефакты описаны в корневом [README.md](../README.md#7-class-competition-pipeline-20122026).
+- `predict_7class_checkpoint.py` — offline inference без повторного обучения: загрузка MLP/CNN checkpoint + normalizer, проверка Pack/source sensor/canonical class order/preprocessing version, raw CSV (`--csv`/`--csv-list`) или sensor-level feature cache (`--cache-dir`). Raw CSV требует фазовых/цикловых аннотаций, ожидаемых pipeline, включая `UserLabel`; отсутствующие аннотации не угадываются. Cache mode читает только `sensor_feature_manifest.csv`, не читает target labels и по умолчанию выбирает все записи checkpoint Pack + target sensor (не только paired TEST); `--sample-ids-file` ограничивает инференс явно переданным набором ID. Выход — локальный predictions CSV.
 - `build_torch_cache.py` — локальный raw CSV → `.pt` feature cache с `M_feature`, manifests и metadata; `--eligible-only` ограничивает primary CV cohort.
+
+## exp014 failure / domain-shift research (21.12.2026)
+
+Новые read-only/reproducible скрипты (подробности и фактические команды — в `reports/exp014_domain_shift_research_20261221/README.md`):
+
+- `analyze_7class_transfer_failures.py` — confusion matrices, prediction distributions, per-class metrics и seed-error stability по существующим seed 42/43/44 prediction CSV.
+- `analyze_7class_domain_shift.py` — label-free feature/mask/temperature shift + post-hoc class-conditional/separability/support-error diagnostics по локальным кэшам.
+- `explore_strict_feature_transforms.py` — strict zero-shot screening label-free per-sample transforms (identity/zscore/center/l2/minmax/robust/rank) с обучением только на source.
+- `evaluate_target_batch_alignment.py` — **отдельный не-strict режим** transductive target-batch mean/std alignment на сохранённых checkpoint-ах; не смешивать со strict zero-shot.
+- `evaluate_label_free_ensembles.py` — majority-vote ансамбли seed/model по существующим predictions; label-free, без target fitting.
+- `build_experiment_comparison.py` — сводная таблица экспериментов и контекстных агрегатов.
+- Конфигурация исследования: `configs/exp014_domain_shift_experiments.json`.
+
+## M6–M12 research entrypoints (22.12.2026)
+
+These scripts reproduce research-only comparisons. They do not change the strict-zero-shot production default or P8 inference.
+
+- `run_m6_supervised_fewshot.py` — supervised few-shot head/prototype evaluation; keep separate from strict zero-shot scores.
+- `run_m7_same_sensor.py`, `run_m7_transfer.py` — compact shape/relative/mask representation controls and transfer evaluation.
+- `run_m8_same_sensor.py`, `run_m8_pair_aware.py` — phase-preserving multi-view pilot; the tested Pack_4 pilot was negative and stopped.
+- `run_m9_4_one_analyte_calibration.py`, `run_m9_uda_comparison.py` — fixed one-analyte corrections and unlabeled adaptation studies.
+- `build_m10_physics_features.py`, `run_m10_physics_benchmark.py` — 255 physics-aware features and same-/cross-sensor baselines.
+- `run_m11_pds_transfer.py` — cross-Pack PDS study (NO-GO in the tested setup).
+- `run_m12_ensemble.py` — seed-42 M0/M7/M10 heterogeneous ensemble audit; requires existing local feature caches, checkpoints and report manifests. Its sample-level audit output is local-only.
+- `run_p7_adaptation_modes.py` — shared P7 loader and adaptation-mode utilities imported by the M12 runner.
+
+The detailed verdicts and protocol caveats are in [EXP-014 M9–M12 research summary](../docs/EXP014_M9_M12_RESEARCH_SUMMARY.md). Do not publish raw data, caches, checkpoints or sample-level audit CSVs.
+## P7 follow-up entrypoints (21.12.2026)
+
+- `predict_7class_checkpoint.py` — unified offline inference; `--mode M0` (default strict), `M2` (unlabeled target-batch z-score, не strict), `M3` (one-analyte few-shot с явным `--calibration-manifest`); `--metadata-out` сохраняет порядок/IDs/режим; калибровочные строки исключаются из evaluation. Notebook: `notebooks/p7_inference_modes.ipynb`.
+- `p7_followup_adc_ablation.py` — контролируемое сравнение `exclude_points` vs `clip` для Pack_2/Pack_4 (support, temperature coverage, separability, BA, per-class recall).
+- `p7_followup_raw_cache_consistency.py` — raw→cache rebuild consistency на существующих sample IDs и объяснение расхождения raw eta² vs cache eta².
+- `configs/p7_adc_exclude.json` — диагностический config исключения ADC out-of-range; production config не изменён.
 
 
 ## Полная строгая проверка

@@ -4,7 +4,16 @@
 
 > **Главный приоритет разработки:** [docs/COMPETITION_MISSION.md](docs/COMPETITION_MISSION.md). Каждый разработчик и AI coding agent обязан прочитать его до начала работы. Документ фиксирует цель хакатона, семь классов, приоритет strict zero-shot и отдельные разрешённые режимы калибровки, ограничения, этапы P1–P6 и критерии готовности.
 
-## Актуальный статус проекта — 21.12.2026
+## Актуальный статус — 22.12.2026
+
+**Рабочая ветка:** `exp014-domain-shift`; **PR #3:** Draft в `main`, не слит. Опубликованы offline checkpoint inference и исследовательские модули M6–M12 с конфигурациями, tests и агрегированными M10/M11/M12 reports.
+
+- M0 остаётся primary strict zero-shot production baseline; M6/M2/M3/UDA — отдельные non-strict варианты.
+- M10 показывает повышение same-sensor separability, но не решает общий sensor transfer; M11 PDS и M12 ensemble не прошли production GO criteria.
+- Production preprocessing, M0 weights, checkpoint inference default и P8 submission не менялись.
+- Raw data, feature caches, checkpoints и sample-level predictions/audits остаются локальными и не публикуются.
+- Подробности: [EXP-014 M9–M12 research summary](docs/EXP014_M9_M12_RESEARCH_SUMMARY.md), [Project status](docs/PROJECT_STATUS.md), [PR #3](https://github.com/ilyaivanov17/sber-hakaton/pull/3).
+## Historical baseline status — 21.12.2026 (P4/P5)
 
 **Кодовый baseline:** commit 333829e (P4 runtime/scripts/tests); **публикация P4/P5 отчётов:** commit 5115a4c; последующие изменения этой ветки — документационная синхронизация. **PR #1:** слит в main (`e5e8a88861810801e1fe29b648fc7a0901c2476b`); текущий main HEAD после добавления записи через Git LFS — `716e2e5f893e08665ad913712edcc39096898671`.
 **Последний code commit:** 333829e (P4 runtime/scripts/tests); **последний P4/P5 report commit:** 5115a4c. Актуализация ответов организаторов находится в [PR #2](https://github.com/ilyaivanov17/sber-hakaton/pull/2) из ветки `docs/organizer-meeting-2026-12-21` и пока не слита.
@@ -161,6 +170,38 @@ py scripts\run_7class_transfer_eval.py --cache-root "data\processed\pt004_7class
 MLP остаётся **predeclared provisional default** по source-domain CV (mean BA 0.432 vs CNN 0.402; 6/8 контекстов), но **не объявляется окончательным победителем**: target-сравнение смешанное (диагностический mean 0.2581 vs 0.2541; MLP лучше в 5/8 primary contexts; CNN ниже MAD, но нестабилен в source-only Pack_3 A→B = 0.145). Выбор по target был бы test-set selection; target adaptation/calibration/pseudo-labeling не использовались. Новых экспериментов в P5/P6 не запускалось.
 
 **Открыто/не подтверждено:** формула агрегации BA₁/BA₂ и веса сценариев (Q11/Q15 без ответа); явное соответствие experiment IDs физическим сенсорам A/B; детали формирования source held-out/deferred/hidden test (Q15 без ответа); production Timestamp cadence/gap boundary; mapping UserLabel→physical p1/p2/p3 и repeated/multi-Cycle. По target adaptation организаторы обозначили приоритет strict zero-shot, но не дали исчерпывающий формальный список разрешённых методов. До уточнений официальный aggregate score не рассчитывается, target-side fit/calibration не используется.
+
+### Checkpoint saving и offline inference (21.12.2026)
+
+`run_7class_transfer_eval.py` поддерживает опциональное сохранение transfer-моделей (MLP и CNN), normalizer и метаданных в локальный `.pt` + `checkpoint_manifest.json`; для этого добавьте `--save-checkpoints <LOCAL_DIR>` (например, `data\processed\p4_transfer_checkpoints_20261221`). Checkpoint содержит Pack, source sensor, canonical class order, preprocessing version, training config/history, нормализатор и веса; target labels и target features в checkpoint не попадают. Checkpoints и predictions остаются локальными и не коммитятся.
+
+Инференс без повторного обучения (загрузка checkpoint, проверка identity/preprocessing version, нормализация и predict):
+
+~~~bat
+py scripts\predict_7class_checkpoint.py --checkpoint-manifest data\processed\p4_transfer_checkpoints_20261221\checkpoint_manifest.json --run-id Pack_1_A_to_B_primary_paired_mask_aware_mlp_7000_128_64_7_gelu --config configs\pt004_provisional_pipeline.json --csv "<RAW_CSV>" --measurement-sensor B --out reports\local_predictions.csv
+~~~
+
+Для одного файла можно вместо manifest передать `--checkpoint <path>.pt`. Для инференса по кэшированным признакам передавайте в `--cache-dir` каталог, непосредственно содержащий `sensor_feature_manifest.csv`; по умолчанию CLI выбирает все записи указанного Pack и target sensor, а не только paired TEST. Чтобы ограничить инференс заранее заданной когортой (например, конкретным TEST-набором), передайте `--sample-ids-file` со списком `sample_id` по одному на строку; этот список не интерпретируется автоматически как TEST. Raw input проходит тот же `build_feature_sample_from_csv` и требует ожидаемых pipeline фазовых/цикловых аннотаций, включая `UserLabel`; отсутствующие аннотации не угадываются и не восстанавливаются. Записи со status `no_feature_support`/technical failure не получают prediction и явно отмечаются в выходном CSV. Скрипт не читает target labels, не выполняет fit/calibration/adaptation и поддерживает MLP/CNN checkpoints. Выходной CSV содержит `sample_id`, `input_file`, `pack`, `source_sensor`, `measurement_sensor`, `model_architecture`, `preprocessing_version`, `status`, `predicted_class`, `predicted_index`, `diagnostic_detail`.
+
+### EXP-014: диагностика domain shift и эксперименты (21.12.2026)
+
+Исследование на ветке `exp014-domain-shift` (от `a8d5fc0`); production preprocessing/model/inference не менялись; все артефакты — в [reports/exp014_domain_shift_research_20261221/](reports/exp014_domain_shift_research_20261221/README.md).
+
+- **Причины:** сильный class-specific domain shift; `air` сенсорно-стабилен (mean |SMD| 0.96, recall 0.81), analytes сдвигаются сильнее (|SMD| 1.25–1.92, recall 0.06–0.28); активны только R1/R2/R11/R12 (Pack_1 A также R16/R17); class separability (heating R1/R2) падает в Pack_2 B и Pack_4; support Pack_4 — 1.6–1.7% M_feature и 2.4% common temperature support.
+- **Strict zero-shot:** 3-seed primary mean BA MLP 0.2555 / CNN 0.2421; лучшего универсального strict-улучшения не найдено. Per-sample transforms, clipping, ensembles и source-only не дали устойчивого выигрыша; MLP остаётся provisional default, окончательный выбор не сделан.
+- **Отдельный не-strict режим:** unsupervised target-batch zscore даёт CNN primary mean BA 0.2958 (+5.37 pp, 7/8 контекстов) и source-only CNN 0.3011 (+6.56 pp, 7/8), но ухудшает Pack_2 A→B и требует unlabeled target batch + разрешения организаторов; со strict zero-shot не смешивать.
+- Полный отчёт, команды, ограничения и следующие шаги: [final_recommendations.md](reports/exp014_domain_shift_research_20261221/final_recommendations.md), [failure_analysis_report.md](reports/exp014_domain_shift_research_20261221/failure_analysis_report.md), [domain_shift_report.md](reports/exp014_domain_shift_research_20261221/domain_shift_analysis/domain_shift_report.md).
+
+### P7: root-cause Pack_2 B/Pack_4 и M0–M5 (21.12.2026)
+
+Отдельный отчёт: [reports/p7_root_cause_adaptation_20261221/](reports/p7_root_cause_adaptation_20261221/README.md). Ответы организаторов (адаптация разрешена в отдельных режимах; M0 strict — основной reference; M1–M5 — отдельные режимы) и P7-протокол — в remote-ветке `docs/p7-source-of-truth-2026-12-21`.
+
+- **P7-A:** 1 800 raw-файлов Pack_2/Pack_4: порядок фаз purge→analyte→air во всех файлах; дубликаты Timestamp в Pack_2 ~49.9% (production dedup keep_first); R11/R12 missing Pack_2 B ~70% vs A 32–37%, Pack_4 100%; R1/R2 выше ADC: Pack_2 B ~9–11%, Pack_4 3–12%; сырая phase-compensated heating separability Pack_2 A .29/.32 vs B .07/.07 (совпадает с cache); для Pack_4 raw/cache расходятся — причина physical vs preprocessing/alignment не разделена; петли ~295–300 °C подтверждены как trace-феномен, физическая причина неизвестна (Q28/40).
+- **P7-B:** тот же cohort 758/380/989/450; M0 strict mean BA MLP .2553/CNN .2419; M2 (target-batch z-score, не strict) .2860/.2947; M4 multi-analyte K=2–3 — knee (MLP source-only .2957–.2970); M3 one-analyte `Analyte_1` K=3–5 ~.279–.284; M1 cross-Pack affine провалился (~.12–.13); M5 pair-affine не upper bound (.264–.270). Pack_2 A→B под M2 деградирует (air recall MLP .941→.176, CNN .794→.029) — там применять только M0. Полный протокол/таблицы: [adaptation_modes_report.md](reports/p7_root_cause_adaptation_20261221/adaptation_modes_report.md), [final_recommendations.md](reports/p7_root_cause_adaptation_20261221/final_recommendations.md).
+
+**P7 follow-up (21.12.2026):** единый CPU inference entrypoint `scripts/predict_7class_checkpoint.py --mode M0|M2|M3` (+ notebook `notebooks/p7_inference_modes.ipynb`); ADC `exclude_points` vs `clip` ablation (Pack_2/Pack_4) и raw→cache consistency test. Отчёты и артефакты — [reports/p7_followup_adc_inference_20261221/](reports/p7_followup_adc_inference_20261221/README.md). ADC exclude не дал устойчивого BA-выигрыша и снизил support Pack_2 на ~18–23%; production config не менялся. Raw→cache rebuild exact 112/112; расхождение raw/cache eta² объясняется разной агрегацией (unaligned all-row vs selected-sweep masked grid), а не каналами/фазами/сеткой/масками.
+
+**P8 Competition Submission (21.12.2026):** пакет [submission/](submission/README.md): финальный notebook `submission/P8_SUBMISSION.ipynb` (M0 default; M2/M3 явные опции; optional training или existing checkpoint → raw files → transfer → predictions CSV + metadata), Windows CMD wrappers, `SUBMISSION_READINESS_REPORT.md` и verification logs. Production preprocessing/ADC/model/inference не менялись; commit/push не выполнялись.
 
 ## Важные ограничения
 

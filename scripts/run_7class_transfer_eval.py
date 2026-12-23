@@ -32,6 +32,7 @@ PROJECT_ROOT = Path(__file__).resolve().parents[1]
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
+from src.torch_native.checkpoint import save_training_checkpoint  # noqa: E402
 from src.torch_native.contracts import CLASS_COUNT, CLASS_NAMES, pack_class_order  # noqa: E402
 from src.torch_native.dataset import SourceTrainBatch, load_sensor_source_train_batch  # noqa: E402
 from src.torch_native.metrics import compute_classification_metrics  # noqa: E402
@@ -79,6 +80,14 @@ def _parse_args() -> argparse.Namespace:
     parser.add_argument("--protocol", default="configs/competition_transfer_protocol.json")
     parser.add_argument("--out", required=True, help="New output directory for metrics, predictions and report.")
     parser.add_argument("--mode", choices=("both", "source-cv", "transfer"), default="both")
+    parser.add_argument(
+        "--save-checkpoints",
+        default=None,
+        help=(
+            "Optional new/empty local directory for transfer-model inference "
+            "checkpoints + checkpoint_manifest.json (never committed; .pt ignored)."
+        ),
+    )
     parser.add_argument("--variants", choices=("all", "primary", "source-only"), default="all")
     parser.add_argument("--models", nargs="+", choices=tuple(MODEL_SPECS), default=list(MODEL_SPECS))
     parser.add_argument("--packs", nargs="+", choices=PACKS, default=list(PACKS))
@@ -259,6 +268,21 @@ def _transfer_row(
     return _metrics_record(metrics, pack, prefix)
 
 
+def _validate_checkpoint_output_dir(path: str | Path) -> Path:
+    """Require a checkpoint output directory to be new or empty."""
+    checkpoint_dir = Path(path)
+    if checkpoint_dir.exists():
+        if not checkpoint_dir.is_dir():
+            raise FileExistsError(
+                f"Checkpoint output path exists and is not a directory: {checkpoint_dir}"
+            )
+        if any(checkpoint_dir.iterdir()):
+            raise FileExistsError(
+                f"Checkpoint output directory must be new or empty: {checkpoint_dir}"
+            )
+    return checkpoint_dir
+
+
 def _run_transfer(
     args: argparse.Namespace,
     protocol: dict[str, Any],
@@ -275,6 +299,12 @@ def _run_transfer(
     metric_rows: list[dict[str, Any]] = []
     prediction_rows: list[dict[str, Any]] = []
     run_notes: list[dict[str, Any]] = []
+    checkpoint_rows: list[dict[str, Any]] = []
+    checkpoint_dir: Path | None = None
+    if args.save_checkpoints:
+        checkpoint_dir = _validate_checkpoint_output_dir(args.save_checkpoints)
+        if not checkpoint_dir.exists():
+            checkpoint_dir.mkdir(parents=True, exist_ok=False)
     pack_index = {pack: index for index, pack in enumerate(PACKS)}
 
     for pack in args.packs:
@@ -364,6 +394,26 @@ def _run_transfer(
                     row["n_source_plan"] = n_source_plan
                     row["run_id"] = f"{pack}_{direction}_{variant}_{model_name}"
                     row["elapsed_seconds"] = round(time.perf_counter() - started, 3)
+                    if checkpoint_dir is not None:
+                        checkpoint_path = checkpoint_dir / f"{row['run_id']}.pt"
+                        save_training_checkpoint(checkpoint_path, result.training_result)
+                        checkpoint_rows.append(
+                            {
+                                "run_id": row["run_id"],
+                                "checkpoint_file": checkpoint_path.name,
+                                "pack": pack,
+                                "direction": direction,
+                                "source_sensor": source_sensor,
+                                "target_sensor": target_sensor,
+                                "variant": variant,
+                                "model": model_name,
+                                "model_architecture": result.training_result.model.architecture,
+                                "preprocessing_version": version,
+                                "pipeline_fingerprint": fingerprint,
+                                "seed": seed,
+                                "checkpoint_sha256": None,
+                            }
+                        )
                     metric_rows.append(row)
                     class_order = _class_order(pack)
                     for sample_id, true_label, predicted_index in zip(
@@ -399,6 +449,25 @@ def _run_transfer(
                         f"elapsed={row['elapsed_seconds']:.1f}s",
                         flush=True,
                     )
+    if checkpoint_dir is not None:
+        import hashlib
+
+        for entry in checkpoint_rows:
+            checkpoint_path = checkpoint_dir / entry["checkpoint_file"]
+            entry["checkpoint_sha256"] = hashlib.sha256(checkpoint_path.read_bytes()).hexdigest()
+        (checkpoint_dir / "checkpoint_manifest.json").write_text(
+            json.dumps(
+                {
+                    "schema": "p6_checkpoint_manifest_v1",
+                    "created_at_utc": datetime.now(timezone.utc).isoformat(),
+                    "checkpoints": checkpoint_rows,
+                },
+                ensure_ascii=False,
+                indent=2,
+            )
+            + "\n",
+            encoding="utf-8",
+        )
     return metric_rows, prediction_rows, run_notes
 
 
@@ -762,6 +831,22 @@ def _write_report(
 def main() -> int:
     args = _parse_args()
     out = Path(args.out)
+    if args.save_checkpoints and args.mode in ("both", "transfer"):
+        try:
+            checkpoint_dir = _validate_checkpoint_output_dir(args.save_checkpoints)
+            out_resolved = out.resolve()
+            checkpoint_resolved = checkpoint_dir.resolve()
+            if (
+                checkpoint_resolved == out_resolved
+                or checkpoint_resolved in out_resolved.parents
+                or out_resolved in checkpoint_resolved.parents
+            ):
+                raise ValueError(
+                    "Checkpoint output directory must be separate from the run --out directory."
+                )
+        except (OSError, ValueError) as exc:
+            print(f"ERROR: {exc}", file=sys.stderr)
+            return 2
     if out.exists() and any(out.iterdir()):
         print(f"ERROR: output directory already exists and is non-empty: {out}", file=sys.stderr)
         return 2

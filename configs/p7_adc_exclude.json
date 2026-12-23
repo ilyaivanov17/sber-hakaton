@@ -1,0 +1,42 @@
+{
+  "schema_version": 1,
+  "identifier": "pt004_p7_adc_exclude_v1",
+  "gap_cutoff_policy": "provisional_diagnostic_10x_cadence",
+  "max_timestamp_gap_ms": null,
+  "max_timestamp_gap_ms_by_pack": {
+    "Pack_1": 1000.0,
+    "Pack_2": 1000.0,
+    "Pack_3": 1000.0,
+    "Pack_4": 500.0
+  },
+  "missing_resistance_policy": "exclude_points",
+  "out_of_range_policy": "exclude_points",
+  "preprocessing_spec": {
+    "schema_version": 2,
+    "identifier": "mox_written_pipeline_v2",
+    "channel_count": 17,
+    "adc_min_ohm": 1.0,
+    "adc_max_ohm": 10400000.0,
+    "direction_threshold_c": 0.2,
+    "sweep_tie_break_policy": "earliest",
+    "grid_min_c": 168.0,
+    "grid_max_c": 395.0,
+    "grid_points": 100,
+    "butterworth_order": 1,
+    "filter_sample_rate_hz": 40.0,
+    "filter_cutoff_hz": 1.0,
+    "filter_application": "zero_phase_filtfilt",
+    "short_filter_policy": "skip",
+    "filter_min_samples": 6,
+    "filter_edge_policy": "steady_state",
+    "filter_pad_length": null,
+    "interpolation_kind": "cubic",
+    "interpolation_boundary_condition": "not_a_knot",
+    "interpolation_min_points": 4,
+    "interpolation_domain": "resistance",
+    "monotonicity_policy": "drop_non_increasing",
+    "compensation_direction": "air_minus_cycle2",
+    "csv_repair_policy": "reject_malformed",
+    "channel_validity_policy": "per_channel_feature_mask"
+  }
+}

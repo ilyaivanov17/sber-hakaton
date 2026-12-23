@@ -1,0 +1,58 @@
+{
+  "schema": "m12_ensemble_v1.1",
+  "status": "research_only_seed42",
+  "protocol": "strict zero-shot heterogeneous ensemble; no Few-Shot; no backbone training",
+  "seed": 42,
+  "m7_repeat": 0,
+  "packs": [
+    "Pack_1",
+    "Pack_2",
+    "Pack_3",
+    "Pack_4"
+  ],
+  "directions": [
+    "A_to_B",
+    "B_to_A"
+  ],
+  "experts": {
+    "M0": "original mask-aware MLP; full-cohort saved class predictions + seed-42 checkpoint softmax probabilities",
+    "M7": "compact shape+relative+mask MLP; saved seed-42 repeat-0 M0_strict_zero_shot predictions; probabilities/model checkpoints unavailable -> one-hot fallback in soft voting",
+    "M10": "physics R1/R2 shrinkage LDA; deterministic scores; source-date OOF temperature scaling; probabilities recomputed from R1/R2 cache"
+  },
+  "common_eval_ids": "sample_id intersection across M0, M7 (seed42 repeat0), M10; M0/M10 full-cohort predictions restricted by sample_id; no index-based alignment",
+  "ensembles": [
+    "M0",
+    "M7",
+    "M10",
+    "M0+M7",
+    "M0+M10",
+    "M7+M10",
+    "M0+M7+M10"
+  ],
+  "methods": [
+    "hard voting",
+    "soft voting equal-weight"
+  ],
+  "hard_tie_break": "M0 > M10 > M7",
+  "soft_probabilities": {
+    "M0": "checkpoint softmax (raw; source OOF probabilities unavailable; source-train reliability diagnostic only)",
+    "M10": "source-OOF temperature-scaled LDA softmax (target labels not used for fit)",
+    "M7": "one-hot pseudo-probability; uncalibrated diagnostic fallback"
+  },
+  "fusion_weights": "equal only; global source-side weights not fitted because source-side OOF probabilities are unavailable for M0/M7 and retraining is prohibited; no target-label weight tuning",
+  "calibration": "M10 final target temperature fitted on complete source-date OOF scores; post-fit metrics on those same scores are apparent only; nested outer-held-date calibration is reported separately when estimable",
+  "oracle": "label-aware ceiling for selecting among existing expert hard argmax predictions only; not an upper bound for soft probability fusion",
+  "few_shot": "excluded from main table; no M6 training",
+  "production_changed": false,
+  "validation_contracts": {
+    "sample_ids": "reject duplicate keys; M7 repeat-0 cohort must be completely covered by M0 and M10; no silent intersection shrinkage",
+    "source_oof": "all source dates covered; each source row scored exactly once; all seven classes represented in each OOF training fold; finite scores only",
+    "probabilities": "finite, non-negative 2-D matrices with row sums equal to 1 within 1e-6",
+    "nested_calibration": "outer held-out date excluded from both inner temperature fit and outer classifier fit; report not_estimable where date count/class support is insufficient"
+  },
+  "outputs": {
+    "aggregate": "standard M12 aggregate result CSV/JSON outputs",
+    "sample_audit": "m12_sample_audit_LOCAL_ONLY.csv",
+    "sample_audit_policy": "local only; includes sample IDs, labels, predictions and M0/M10 probabilities; do not stage, commit, or publish"
+  }
+}

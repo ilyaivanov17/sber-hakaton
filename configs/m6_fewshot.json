@@ -1,0 +1,34 @@
+{
+  "schema": "m6_supervised_fewshot_v1",
+  "status": "research_only_not_production",
+  "packs_tested": ["Pack_1", "Pack_2", "Pack_3", "Pack_4"],
+  "directions": ["A_to_B", "B_to_A"],
+  "models": ["mask_aware_mlp_7000_128_64_7_gelu"],
+  "checkpoint_seeds": [42, 43, 44],
+  "variants": ["M6_head", "M6_prototypes", "M6_last_block"],
+  "calibration": {
+    "classes": ["air", "Analyte_1", "Analyte_2", "Analyte_3", "Analyte_4", "Analyte_5", "Analyte_6"],
+    "ks": [1, 3, 5],
+    "k_max_pool_per_class": 5,
+    "repeats": 3,
+    "split_seed_formula": "7000 + pack_id*100 + direction_index*10 + repeat",
+    "calibration_eval_disjoint": true,
+    "target_statistics_fitted_on": "calibration rows only"
+  },
+  "m6_config": {
+    "source_per_class": 20,
+    "head_epochs": 60,
+    "head_lr": 0.005,
+    "head_weight_decay": 0.0001,
+    "head_anchor": 0.01,
+    "last_block_epochs": 10,
+    "last_block_lr": 0.0002,
+    "last_block_weight_decay": 0.0001,
+    "last_block_anchor": 0.01,
+    "source_domain_weight": 0.5
+  },
+  "selection": "fixed configurations before evaluation; no evaluation-label tuning; all variants/K reported",
+  "evaluation_labels": "used only for metrics; never passed to fitting",
+  "source_labels": "paired source-sensor labels from existing primary checkpoints/training protocol",
+  "production_changed": false
+}

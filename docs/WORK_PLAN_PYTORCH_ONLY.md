@@ -1,9 +1,9 @@
 # План этапов: PyTorch-only pipeline и журнал работ
 
-**Актуальность:** 21.12.2026. P4 и P5 завершены и опубликованы. Полный 7-class cache/evaluation: 48 source-CV + 32 strict zero-shot transfer runs, 0 errors; соответствующая требованиям clean venv Windows 11 x64 / Python 3.12.1 воспроизвела результаты. Python 3.10.20 также проверен только как дополнительная диагностика, но ниже конкурсного минимума. Полный свежий suite после публикации: 276/276 OK (14.995 s), py_compile и git diff --check — exit 0 (пользовательский запуск DeepSeek). Установленная RAM — 32 GB по подтверждению пользователя; это укладывается в лимит. Peak memory процесса отдельно не измерен. MLP остаётся provisional default по source CV, не окончательный победитель; preprocessing остаётся provisional reconstruction, official numerical parity не заявлена; BA aggregation и физический sensor A/B mapping остаются не полностью уточнены.
+**Актуальность:** 22.12.2026. P4 и P5 завершены и опубликованы. EXP-014 (ветка `exp014-domain-shift` от `a8d5fc0`): выполнена диагностика провалов/domain shift и отдельный не-strict target-batch alignment; strict-универсального улучшения нет, MLP остаётся provisional default, production pipeline не менялся; отчёты — `reports/exp014_domain_shift_research_20261221/`. Полный 7-class cache/evaluation: 48 source-CV + 32 strict zero-shot transfer runs, 0 errors; соответствующая требованиям clean venv Windows 11 x64 / Python 3.12.1 воспроизвела результаты. Python 3.10.20 также проверен только как дополнительная диагностика, но ниже конкурсного минимума. Полный свежий suite после публикации: 276/276 OK (14.995 s), py_compile и git diff --check — exit 0 (пользовательский запуск DeepSeek). Установленная RAM — 32 GB по подтверждению пользователя; это укладывается в лимит. Peak memory процесса отдельно не измерен. MLP остаётся provisional default по source CV, не окончательный победитель; preprocessing остаётся provisional reconstruction, official numerical parity не заявлена; BA aggregation и физический sensor A/B mapping остаются не полностью уточнены.
 
 **Репозиторий:** ilyaivanov17/sber-hakaton
-**Рабочая ветка:** exp011-model-development
+**Рабочая ветка:** exp014-domain-shift (PR #3 Draft; main не изменяется)
 **Исторический PT-004H code checkpoint:** 539accb56fc8f307be5d3ec599839358eafa6099. Последний code commit: 333829e; публикация P4/P5-отчётов: 5115a4c; последующие коммиты этой ветки синхронизируют только документацию.
 
 **Статус этапов:** P1/P2 grouped segmentation, PT-004 raw→feature pipeline, P3 seven-class manifests, P4 full baseline/evaluation и P5 Windows reproducibility выполнены. P4/P5 code, regression tests, scripts, зависимости и агрегированные outputs опубликованы. Raw data, feature caches, venv и sample-level predictions остаются локальными. Конфиг configs/pt004_provisional_pipeline.json и preprocessing — provisional reconstruction, не доказательство numerical parity с закрытым organizer transform code. Официальный baseline определяет compensation air−p2 и interpolation cubic R(T) → G=1/R. **Текущий этап — P6:** зафиксировать точные scoring/held-out rules, физический A/B mapping и оставить target adaptation выключенной в primary strict zero-shot.
@@ -11,11 +11,22 @@
 > **Этот файл — единственная точка правды о текущем этапе инженерной миграции.**
 > docs/PROJECT_STATUS.md остаётся источником фактов о завершённых исследованиях и метриках. Этот файл отвечает на вопросы: что делаем сейчас, что уже завершили, что заблокировано, что делать следующим и какие правила нельзя нарушать.
 
+## EXP-014 research track — состояние на 22.12.2026
+
+- M6/M7: supervised few-shot и compact representation показали частичный прирост, но остаются отдельно маркированными non-strict режимами; strict M7 standalone хуже исходного M0.
+- M8: phase-preserving multi-view pilot отрицательный; остановлен по stopping rule.
+- M9: протокольные/leakage audits выполнены; tested UDA и fixed one-analyte corrections не дали универсального улучшения.
+- M10: 255 physics-aware features; same-sensor LDA `0.5901`, full cross-sensor `0.2399` против M0 `0.2581`; R1/R2-only `0.2704` с Air recall trade-off.
+- M11: cross-Pack PDS NO-GO (`0.1541`, shuffled control `0.1520`, `0/24` contexts improved).
+- M12: best soft M0+M10 `0.2832` vs common-cohort M0 `0.2577`, but misses +0.03 GO threshold and A5 preservation; no production change.
+- Текущая инженерная задача: M12 OOF/ID/probability hardening and local-only sample audit; full M12 rerun without retraining; thereafter branch reconciliation with current `main`.
+- См. `docs/EXP014_M9_M12_RESEARCH_SUMMARY.md` and `docs/PROJECT_STATUS.md` for detailed findings. Do not publish sample-level audit, predictions, checkpoints, caches or raw inputs.
+
 ## 1. Как не терять контекст между сессиями
 
 ### В начале каждой рабочей сессии
 
-1. Проверить, что работа ведётся в `exp011-model-development`, не в `main`.
+1. Проверить, что работа ведётся в `exp014-domain-shift`, не в `main`; актуальный remote HEAD и статус PR #3 сверять перед Git-операциями.
 2. Прочитать `AGENTS.md`, этот файл, `docs/PROJECT_STATUS.md` и `docs/CHATGPT_HANDOFF.md`.
 3. Прочитать исходный код и тесты, относящиеся к **текущей задаче**.
 4. Продолжать только задачу, указанную в разделе «Текущая задача». Не начинать параллельно следующий этап, пока критерии текущего этапа не выполнены или явно не зафиксирован блокер.
@@ -50,7 +61,7 @@
 
 ## 3. Неизменяемые ограничения
 
-1. Работать только в `exp011-model-development`; `main` не менять.
+1. Текущая рабочая ветка — `exp014-domain-shift`; PR #3 открыт в Draft. `main` не менять; перед интеграцией выполнить отдельную проверку ancestry и privacy.
 2. Исторические EXP-001–013 не переписывать. В частности, EXP-012 и EXP-013 остаются архивными PyTorch/NumPy research runs и не объявляются полностью PyTorch-only.
 3. Не менять `src/preprocessing.py`, существующий baseline NPZ cache и результаты старых экспериментов до отдельного parity-протокола и решения о миграции.
 4. Организаторы 18.12.2026 подтвердили, что example_run.ipynb и код transform-классов не планируется предоставлять. Нужно самостоятельно воспроизвести processing по письменному описанию. Текущая реконструкция не считается официальной; parity требует проверки.
@@ -78,7 +89,9 @@
 
 **Важно:** этап 4 активен как инженерная реконструкция по письменному описанию. Official parity заблокирована отсутствием исходного notebook/transform code и нерешёнными вопросами из PT-004 audit. Не подменять отсутствие оригинала предположением, что реконструкция совпадает; provisional behavior должен быть явно версионирован.
 
-## 5. Текущая задача — P6: зафиксировать официальный протокол и подготовить submission
+## 5. Исторический этап P6 — зафиксировать официальный протокол и подготовить submission
+> Этот раздел сохраняет план P6 на момент его актуальности. Текущая инженерная задача после M9–M12 — M12 audit hardening, Windows verification и последующая безопасная синхронизация `exp014-domain-shift`; см. раздел EXP-014 выше и `docs/EXP014_M9_M12_RESEARCH_SUMMARY.md`.
+
 
 **P4/P5 завершены.** Full 7-class cache построен; source-domain LODO CV — 48 runs, strict zero-shot transfer — 32 runs, 0 errors. P5 подтвердил воспроизводимость на чистых Windows CPU-only venv Python 3.12.1 и 3.10.20; все агрегированные результаты опубликованы в GitHub. В локальном P5 suite выполнено 266 тестов, ещё 10 CUDA-only тестов skipped; отдельный свежий post-publication run сообщил 276/276 OK.
 
@@ -98,6 +111,16 @@
 - Mapping UserLabel=purge/analyte/air на физические p1/p2/p3, repeated phases и multi-Cycle behavior.
 
 **Текущая работа:** не запускать массовые эксперименты и не объединять BA в официальный score до ответов. Сохранить per-Pack × direction результаты, подготовить целевые вопросы организаторам, после ответов закрепить протокол, а затем сделать финальную pre-submission проверку.
+
+**P7 follow-up — root-cause закрыт (21.12.2026, ветка `exp014-domain-shift`, HEAD `a8d5fc0`):** temperature-aligned sweep-matched raw analysis на всех eligible sample IDs Pack_2/Pack_4 (900 пар, 1800 raw-файлов; те же production sweeps, grid 168–395/100 и masks). `raw_all_row_p7` точно воспроизводит P7-A; raw на тех же sweeps/grid/masks совпадает с cache по eta² (Δ≤0.0023 heating R1/R2) и sample-level Pearson 0.9986–0.99997. Вывод: расхождение raw/cache — **preprocessing/alignment effect** (выбор sweeps + temperature alignment + общие masks), не физическая инверсия сенсоров, не Butterworth/cubic и не ADC; на matched production-сегментах порядок сенсоров сохраняется (Pack_2 A≫B, Pack_4 A>B). Production preprocessing/ADC/model/inference не менялись; M0 остаётся default, M2/M3 — отдельные не-strict режимы. Отчёт: [reports/p7_followup_sweep_matched_20261221/report.md](../reports/p7_followup_sweep_matched_20261221/report.md). **Следующий шаг:** закрыть root-cause и перейти к финализации submission (без новых диагностик).
+
+**P8 Competition Submission (21.12.2026, та же ветка):** собран пакет `submission/`: `P8_SUBMISSION.ipynb` (загрузка checkpoint или optional training → raw files → transfer → CSV/metadata; M0 default, M2/M3 явные опции), `run_p8_inference.cmd`, `run_p8_training.cmd`, `README.md`, `SUBMISSION_READINESS_REPORT.md`, `verification/`. Реальный CPU smoke в clean venv Python 3.12.1/torch 2.16.0+cpu, offline (unroutable proxy + `PIP_NO_INDEX=1`): notebook code cells выполнены последовательным cell runner (Jupyter не установлен — это не Jupyter-kernel execution); default M0 14/14; optional full 2-epoch Pack_2 MLP training + M0 14/14, M2 14/14, M3 12 (+2 calibration excluded); multi-run M0 A/B 14/14; CMD M0/M2/M3, training и inference с новым manifest — exit 0. Production preprocessing/ADC/model/inference не менялись; commit/push не выполнялись. Финальный audit (`submission/P8_FINAL_AUDIT.md`): raw smoke 4 Packs × 2 directions 8/8 (112 rows, 0 baseline mismatches), training→source-only checkpoint/class order и sample-ID uniqueness/metadata checks PASS; **Jupyter-kernel compatibility NOT VERIFIED** — Jupyter tooling отсутствует локально, notebook code cells проверены только sequential cell runner. Следующий шаг — финализация submission; новых исследований не требуется.
+
+**M6 supervised few-shot stage (21.12.2026, та же ветка):** Stage 1 ceiling: same-sensor LODO OOF BACC 0.25–0.61 (max Pack_3 B MLP 0.605; Pack_4 0.25–0.35); cross-sensor ниже target-sensor ceiling на 4–34 pp → и feature/classifier ceiling, и sensor domain shift. Stage 2 M6 (MLP, all 4 Packs, K=1/3/5 всех 7 классов включая air, 3 calibration repeats, seeds 42/43/44 для head/prototypes): `M6_head` K=5 лучший — mean BACC 0.3498 vs M0 0.2553 (+9.45 pp), 7/8 контекстов положительны, 6/8 контекстов улучшены во всех 9 seed×repeat; weak classes A1/A2/A3/A4/A6 растут, A5 падает; Pack_4 B→A не улучшен; prototypes second (0.3301), last_block слабый (0.2999, seed42 only). M4 K5 .2912 / M5 K5 .2701; 0.8 не достигнут (same-sensor ceiling ≤.605); production/P8 не менялись, M0 default, M6 — только отдельный supervised few-shot non-strict вариант. Отчёты: `reports/m6_supervised_fewshot_20261221/`; код: `scripts/run_m6_supervised_fewshot.py`, `src/torch_native/m6_fewshot.py`, `configs/m6_fewshot.json`; commit/push не выполнялись. Следующий шаг — решить, принимать ли M6_head K=5 как optional non-strict режим, и/или работать над feature representation (текущий потолок ~.6, цель .8 недостижима адаптацией классификатора).
+
+**M7 Feature Representation Improvement (21.12.2026, та же ветка):** компактное представление из существующих cache X/M (250 features: shape 96 + relative 86 + mask 68; общие правила для всех Pack, без production changes). Same-sensor date-grouped OOF (24 folds, 0 sample-ID overlap): `all` mean 0.4705 vs baseline MLP 0.4400/CNN 0.4070 (+3.05 pp; best Pack_3 B .690 vs .605); Pack_4 mean 0.290 vs 0.298 (neutral); Analyte_5 mean .324 vs .219, Pack_4 A5 .340 vs .115; A3/A4 slight drops (−.055/−.031). Transfer `all` на тех же P7/M6 splits (K=3/5, 3 repeats, seeds 42/43/44): M7+M6_head K5 mean **0.3825** vs old M6 0.3498 (+3.27 pp; 6/8 contexts better), **Pack_4 A→B .323 (+.062), B→A .307 (+.140)**; A5 .162→.206 (+.044), A1 .347→.240 (−.107); strict M7 M0 .2067 vs old M0 .2553 (−4.86 pp). 0.8 не достигнут; Pack_4 same-sensor остаётся нейтральным; вердикт — partial improvement, M7 research-only, production/P8 не менялись, M0 default; commit/push нет. Отчёты: `reports/m7_representation_20261221/`; код: `src/torch_native/m7_features.py`, `scripts/run_m7_same_sensor.py`, `scripts/run_m7_transfer.py`, `configs/m7_representation.json`.
+
+**M8 phase-preserving multi-view (21.12.2026, та же ветка): NEGATIVE pilot, stopped.** Pack_4 only: raw phase views (purge/analyte/air-post-purge/heating/cooling) from existing raw parsing/sweeps/temperature alignment + multi-view model (raw phase encoders + compensated + M7 shape/relative/mask) tested on 3 date folds (6 same-sensor folds, 0 overlap). CE .258 mean (A .233/B .282), SupCon .231, metric .250, pair-aware .207 — все ниже M7 .290/MLP .298; Analyte_5 вырос (.404–.436 vs .115/.340), но A1/A2/A4 collapse; transfer и M6 K=5/10/20 не запускались по stopping rule; production/P8 не менялись, commit/push нет. Отчёты: `reports/m8_phase_multiview_20261221/`; код: `scripts/build_m8_phase_features.py`, `src/torch_native/m8_multiview.py`, `scripts/run_m8_same_sensor.py`, `scripts/run_m8_pair_aware.py`, `configs/m8_multiview.json`.
 
 Локальная разработка по решению пользователя ведётся только в Windows; Не устанавливать Linux/WSL/VM/Docker без отдельного разрешения пользователя. Официально допустимы Windows 10–11 и Ubuntu 22.04+; фактическая локальная верификация пока только Windows.
 
