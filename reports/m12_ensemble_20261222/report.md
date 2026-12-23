@@ -86,3 +86,14 @@ Not evaluated here: no M6 Head training, no K=3/5, no M7+M6 few-shot; these are 
 
 - `reports/m12_ensemble_20261222/`: `report.md`, `m12_pairwise_predictions.csv`, `m12_error_complementarity.csv`, `m12_hard_voting_results.csv`, `m12_soft_voting_results.csv`, `m12_ensemble_summary.csv`, `m12_comparison_vs_M0.csv`, `m12_go_no_go.csv`, `m12_oracle_results.csv`, `m12_target_calibration.csv`, `m12_reliability_bins.csv`, `m12_source_calibration.csv`, `m12_m10_temperatures.csv`, `m12_checks.json`, `m12_metadata.json`; code `scripts/run_m12_ensemble.py`, `configs/m12_ensemble.json`, `tests/torch_native/test_m12_ensemble.py`.
 - Checks: M0 checkpoint argmax mismatch 0; common IDs 758/758/380/380/989/989/450/450; no target labels in calibration/weights; M7 probability unavailable and documented; no backbone training; no production/P8/M0–M11 changes; no commit/push. M13 not started.
+
+---
+
+## Review clarification — 22.12.2026
+
+This addendum narrows two interpretations in the original seed-42 report. The reported aggregate scores and confusion matrices above are not changed.
+
+1. **Oracle scope.** The reported BACC `.505` / accuracy `.520` is a label-aware ceiling for selecting among the existing M0/M7/M10 hard `argmax` predictions only. It is not an upper bound for soft probability fusion. A soft average can select a class that is not the hard `argmax` of any individual expert. The statement that the oracle bounds all voting/fusion methods is therefore withdrawn. The `46.2%` all-three-hard-experts-wrong rate remains valid for the saved predictions.
+2. **M10 source calibration metrics.** The old `source_oof_*_cal` values were computed on the same OOF score matrix used to fit the final temperature. They are apparent/post-fit metrics, not independent calibration validation. The final target temperature remains source-only, but an independent source-side calibration estimate requires outer-held-date validation with the temperature itself fitted on inner dates that exclude the outer date.
+
+A hardening patch has been prepared but **has not yet been run on the user's Windows clone or on the real M12 caches**. It adds complete OOF and sample-ID coverage guards, nested outer-held-date calibration diagnostics (explicitly `not_estimable` when dates/classes are insufficient), probability validation, and `m12_sample_audit_LOCAL_ONLY.csv`. That audit file is intentionally local-only and must not be added to public GitHub. The previous report's metrics should not be presented as if they were produced by the hardened runner until the deterministic M12 audit has been rerun and checked.
