@@ -39,7 +39,7 @@
 
 ## Реализация I-02 — nested Source CV для M13/M18 (24.12.2026)
 
-**Кодовая ветка:** `fix/audit-corrections-20261224`; PR #5 остаётся Draft. M13 Nested Source CV завершён и прошёл post-run audit; M18 Nested Source CV запущен непосредственно на подключённом Windows PC через P5 clean venv. Local run сохраняет каждый fold/seed отдельным JSON record; отдельный local orchestrator ожидает завершения source CV, проверяет matrix/gates и условно запускает M18 Final только при полном GO. Target labels не используются на source этапе.
+**Кодовая ветка:** `fix/audit-corrections-20261224`; PR #5 остаётся Draft. M13 Nested Source CV завершён и прошёл post-run audit; M18 Nested Source CV запущен непосредственно на подключённом Windows PC через P5 clean venv. Local run сохраняет каждый fold/seed отдельным JSON record; отдельный local orchestrator ожидает завершения source CV, проверяет matrix/gates и условно запускает M18 Final только при полном GO. Target labels не используются на source этапе. Активный process был загружен до logging-only фикса raw `train_humidity_available_fraction`: его `history` поле может показывать 0 из-за стандартизации постоянного `h_available=1`; это не участвует в training, H-gate, metrics или fallback. Обновлённая функция считает исходный availability flag; `py_compile` и `test_m18_humidity.py` 9/9 повторно прошли.
 
 ### Единый протокол
 
@@ -98,7 +98,7 @@
 - M18 Final/target evaluation remains blocked until M18 nested source gate passes and the separate I-01 feature-schema/checkpoint-compatibility gate is explicitly closed. Do not reuse historical M18 checkpoints or historical non-nested metrics.
 - Focused validation by owner: `py_compile` OK; `test_nested_source_cv.py` 5/5, `test_target_label_access.py` 8/8, `test_m18_humidity.py` **9/9**; `git diff --check` OK. The latest one-line availability-diagnostic correction was separately recompiled and the 9-test suite passed again. M0 production/reference baseline, production preprocessing and P8 defaults unchanged. M0 production/reference baseline, production preprocessing and P8 defaults unchanged. Raw data, feature caches, checkpoints and sample-level predictions are not committed.
 
-**Текущий локальный процесс:** M18 Nested Source CV выполняется; каждый завершённый fold/seed сохраняется атомарно в `source_cv/runs/`. `m18_autonomous_pipeline_20261224.ps1` ожидает завершения процесса, независимо проверяет 72/72 metric keys и prediction IDs, 216 inner rows и H/source gates. При source NO-GO Final пропускается; при GO builder rebuild выполняется в отдельной validation directory, сравнивается SHA-256 humidity CSV, versioned schema переносится только при exact hash match, после чего запускается M18 Final. Скрипт локальный/untracked, не включать в Git.
+**Текущий локальный процесс:** M18 Nested Source CV выполняется; каждый завершённый fold/seed сохраняется атомарно в `source_cv/runs/`. `m18_autonomous_pipeline_20261224.ps1` ожидает завершения процесса, независимо проверяет 72/72 metric keys, prediction ID parity и inner-metric coverage (ровно 3 inner rows на каждый gate-positive direction/fold/seed; gate-negative runs не обучаются и inner rows не создают). Он также проверяет H/source gates. При source NO-GO Final пропускается; при GO builder rebuild выполняется в отдельной validation directory, сравнивается SHA-256 humidity CSV, versioned schema переносится только при exact hash match, после чего запускается M18 Final. Скрипт локальный/untracked, не включать в Git.
 
 ---
 
