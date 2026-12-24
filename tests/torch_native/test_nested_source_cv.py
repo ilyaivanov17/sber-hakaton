@@ -88,11 +88,13 @@ class NestedSourceCVTests(unittest.TestCase):
             ("Pack_1", "2026-10-06", range(6)),
             ("Pack_1", "2026-10-07", range(7)),
             ("Pack_2", "2026-10-12", range(7)),
+            ("Pack_3", "2026-10-16", range(7)),
         ]
         sample_ids, labels, group_keys = make_grouped_samples(specs)
-        outer_train = tuple(range(len(sample_ids)))
+        outer_test = tuple(i for i, key in enumerate(group_keys) if key == ("Pack_3", "2026-10-16"))
+        outer_train = tuple(i for i, key in enumerate(group_keys) if key != ("Pack_3", "2026-10-16"))
         plan = build_nested_source_cv_plan(
-            sample_ids, labels, group_keys, outer_train, (), fold_count=3
+            sample_ids, labels, group_keys, outer_train, outer_test, fold_count=3
         )
         self.assertFalse(plan.uses_inner_cv)
         self.assertEqual(plan.folds, ())
