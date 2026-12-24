@@ -122,7 +122,7 @@ M18 ранее показала mean target BACC 0.406691 против M13 0.301
 - M13: `artifacts/m13_nested_source_cv_20261224/`;
 - M18 humidity + Source CV + последующий Final: `artifacts/m18_optional_humidity_transfer_20261224_nested_cv/`.
 
-**Готово, когда:** focused tests/compile проходят; M13 nested Source CV успешно пересчитан; M18 подтверждает идентичность splits, выполняет fold-local H gate и nested Source CV; M13/M18 имеют одинаковые metric keys. До этих подтверждений full M18 Final / target evaluation не запускать.
+**Готово, когда:** focused tests/compile проходят; M13 nested Source CV успешно пересчитан; M18 подтверждает идентичность splits, выполняет fold-local H gate и nested Source CV; M13/M18 имеют одинаковые metric keys. Для research GO требуется полный matrix: 12 outer folds × 2 directions × 3 seeds = 72 metric rows, run mode `full`; smoke/частичный run не допускает M18 Final. До этих подтверждений full M18 Final / target evaluation не запускать.
 
 ### I-03. Повторить M18 research experiment
 
