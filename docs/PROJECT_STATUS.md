@@ -1,5 +1,41 @@
 # Текущий статус проекта
 
+## Обновление I-01 — M18 humidity feature contract (24.12.2026)
+
+**Кодовая ветка:** `fix/audit-corrections-20261224`; PR #5 открыт как Draft. Реализация опубликована двумя commits: `df03bcb` (единый CSV/parser contract и integration test) и `78aeabc` (полная inventory-запись при missing raw file).
+
+### Что изменено
+
+- `src/torch_native/m18_humidity.py`: добавлен общий `humidity_values_from_row()`; parser требует `h_available` и `humidity_available`, проверяет бинарные значения 0/1 и их согласованность; stale/malformed CSV отклоняется с явной ошибкой.
+- `scripts/build_m18_humidity_features.py`: builder записывает `h_available` в обычные и fallback-строки, включая missing raw file; inventory missing-file path теперь задаёт все три `column_present_H/T/P=False`.
+- `scripts/run_m18_source_cv.py` и `scripts/run_m18_final.py`: обе реализации `humv()` делегируют общий parser.
+- `tests/torch_native/test_m18_humidity.py`: добавлен integration test builder → serialized CSV → оба runner parser → 14-value vector → humidity tensor. Проверяются доступные H-данные, отсутствующие BME688 columns, all-zero H/T/P и missing sensor files; отдельно проверяется fail-closed поведение для stale/inconsistent schema.
+- Сохранён порядок и размерность `HUMIDITY_FEATURES`: 14 признаков, `h_available` находится на индексе 13. Production M0/defaults не менялись.
+
+### Локальная проверка владельца
+
+Окружение: P5 clean venv, Python 3.12.1, PyTorch 2.16.0+cpu, Windows.
+
+- `py_compile` пяти изменённых Python-файлов — успешно.
+- `python -m unittest discover -s tests/torch_native -p "test_m18_humidity.py" -v` — **8/8 passed**.
+- `git diff --check` — успешно.
+- Первый integration-test запуск выявил неполную inventory-запись missing-file path; исправление опубликовано в `78aeabc`, повторный запуск прошёл.
+
+### Пересборка реальных humidity features
+
+Пользователь локально запустил builder на manifest из `reports/competition_transfer_7class/measurement_manifest.csv` и raw data из локального каталога датасетов. Успешный запуск: 2 876 manifest samples/pairs, 5 752 sensor files/feature rows; Pack_1 — 1 586 sensor rows, Pack_2 — 830, Pack_3 — 2 050, Pack_4 — 1 286. Все 5 752 строки имеют `h_available=1` и `humidity_available=1`; missing/invalid availability rows — 0; duplicate (sample_id, sensor) keys — 0; A/B — по 2 876 строк. Builder inventory: все H/T/P columns присутствуют, 5 752 numeric-H records, all-zero/constant-H/disabled-sensor candidates — 0. Отчёт builder показал `H_delta_eta2=0.36601`; это descriptive feature diagnostic, не оценка predictive transfer performance.
+
+Локальный output: `artifacts/m18_optional_humidity_transfer_20261224_i01_contract/`. Raw data и generated artifacts не добавлялись в Git; в Git фиксируется только агрегированная сводка.
+
+### Статус и ограничения
+
+**I-01 implementation и integration validation выполнены.** Перед признанием всего I-01 окончательно закрытым требуется отдельная проверка/фиксация feature-schema version и явной несовместимости старых M18 checkpoints с изменившейся семантикой 14-го входа. Сохранение формы 14 само по себе не доказывает семантическую совместимость старых весов. Старые M18 checkpoints и historical BACC 0.406691 не переиспользовать как подтверждение исправленной реализации.
+
+**Следующий этап по плану:** I-02 — nested Source CV для M13 и M18 с одинаковыми outer folds/seeds; outer TEST не использовать для early stopping, scaler fitting или model selection. До закрытия I-02 не запускать corrected M18 Final/target evaluation. M0 остаётся production/reference baseline.
+
+---
+
+
 ## Актуальный статус EXP-014 — 22.12.2026
 
 **Рабочая ветка:** `exp014-domain-shift`; код и M6–M12 research modules опубликованы отдельной веткой. **PR #3:** Draft, target `main`; не слит. На момент проверки branch head `46d917e`, `main` — `8761af4`; ветка содержит 2 коммита сверх общей точки и отстаёт от `main` на 19 коммитов. Нужна отдельная безопасная синхронизация до merge.
