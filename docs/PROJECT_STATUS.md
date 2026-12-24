@@ -36,6 +36,52 @@
 ---
 
 
+## Реализация I-02 — nested Source CV для M13/M18 (24.12.2026)
+
+**Кодовая ветка:** `fix/audit-corrections-20261224`; PR #5 остаётся Draft. Реализация подготовлена в GitHub; локальные compile/focused tests владельцем ещё не подтверждены. Полный Source CV / M18 Final не запускались.
+
+### Единый протокол
+
+Версия: `nested_pack_date_grouped_3fold_v1`.
+
+- Outer folds сохраняют существующие 12 групп `(Pack, measurement_date)`. Для каждого fold все sample IDs held-out Pack/date образуют outer TEST, остальные source IDs — outer TRAIN.
+- Внутри outer TRAIN строятся три deterministic inner folds по целым `(Pack, measurement_date)` groups: сортировка групп, round-robin назначение в validation buckets; sample-level random split не используется.
+- Inner validation применяется только для early stopping / определения best epoch. Normalizer, class weights и M18 humidity scaler fit только на соответствующем inner TRAIN.
+- При валидных трёх inner folds с полными семью классами выбирается lower median из трёх `best_epoch`.
+- Если валидные inner folds построить нельзя (менее трёх групп или неполный класс в inner TRAIN/validation), используется predeclared fixed fallback **30 epochs**; причина записывается. Outer TEST не используется для выбора fallback.
+- Модель переинициализируется и refit на полном outer TRAIN ровно выбранное число эпох; outer TEST не передаётся в training API и используется один раз после refit для scoring.
+- M13/M18 используют одинаковые outer/inner group assignments и seeds. M18 повторно строит split и сравнивает его с M13 nested plan; mismatch останавливает запуск.
+- M18 H_delta gate вычисляется отдельно на каждом outer TRAIN. Если gate не проходит, M18 не fit-ится на этом fold, а для этой outer TEST группы используется corrected M13 prediction. Global H diagnostic не влияет на nested fold selection; all-source gate сохраняется для допуска последующего all-source M18 Final.
+- M13 runner откладывает загрузку target cohorts до завершения nested Source CV и all-source M13 fitting. M18 Final откладывает target cohort loading до завершения source-only M18 fitting.
+
+### Изменённые файлы
+
+- `src/torch_native/nested_source_cv.py` — protocol constants, deterministic grouped splitter, validation/fallback metadata, lower-median epoch selector.
+- `tests/torch_native/test_nested_source_cv.py` — проверки group integrity, отсутствия outer TEST в inner splits, deterministic assignment, incomplete-class fallback, epoch selector и invalid partitions.
+- `scripts/run_m13_multipack_source_training.py` — Pack/date metadata, outer/inner plan manifest, inner tuning, lower-median epoch selection, outer TRAIN refit, untouched outer TEST scoring; target loading deferred until after source fitting.
+- `scripts/run_m18_source_cv.py` — same split protocol as M13, split/key parity guards, per-outer-TRAIN H gate, nested M18 tuning/refit/scoring, fail-closed rejection of stale non-nested run JSON, explicit all-source Final gate artifact.
+- `scripts/run_m18_final.py` — requires M13 `nested_cv_plan.json` with expected protocol version and points to new M13 output directory by default; target loading is deferred until M18 source fit/checkpoints are complete.
+- `scripts/build_m18_humidity_features.py` — supports explicit `--out` and defaults to the new nested M18 output directory.
+- `configs/m13_multipack_source_training.json`, `configs/m18_optional_humidity_transfer.json` — nested protocol and gate policy predeclared; historical non-nested M18/M13 Source CV values labelled non-independent and excluded from corrected baseline comparison.
+
+### Новые output directories (локальные, не добавлять в Git)
+
+- M13: `artifacts/m13_nested_source_cv_20261224/`
+- M18 humidity + Source CV + subsequent Final: `artifacts/m18_optional_humidity_transfer_20261224_nested_cv/`
+
+### Проверка / ограничения
+
+- Implementation commits опубликованы в PR #5; последняя локальная проверка пользователем ещё не выполнялась.
+- Не утверждать, что py_compile или новые тесты прошли, пока не получен PowerShell output.
+- Не запускать full M13/M18 Source CV до прохождения focused tests.
+- Не запускать M18 Final/target evaluation до review nested Source CV результатов и отдельного закрытия I-01 schema-version/checkpoint-compatibility gate.
+- Historical M13/M18 Source CV scores, полученные с early stopping на оцениваемом fold, не являются независимыми outer-fold оценками и не должны использоваться как nested baseline.
+- M0 production/reference baseline, production preprocessing и P8 defaults не менялись. Raw data, feature caches, checkpoints и sample-level predictions не добавлялись в Git.
+
+**Следующий шаг:** получить локальный compile + focused test results в P5 clean venv; только после успешных проверок запускать новый M13 nested Source CV output.
+
+---
+
 ## Актуальный статус EXP-014 — 22.12.2026
 
 **Рабочая ветка:** `exp014-domain-shift`; код и M6–M12 research modules опубликованы отдельной веткой. **PR #3:** Draft, target `main`; не слит. На момент проверки branch head `46d917e`, `main` — `8761af4`; ветка содержит 2 коммита сверх общей точки и отстаёт от `main` на 19 коммитов. Нужна отдельная безопасная синхронизация до merge.
