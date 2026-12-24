@@ -15,6 +15,7 @@ from src.torch_native.contracts import CLASS_NAMES
 def read_measurement_metadata_without_labels(path: str | Path) -> list[dict[str, str]]:
     """Read raw-file paths and measurement metadata without extracting class_label."""
     required = ("sample_id", "pack", "measurement_date", "file_A", "file_B")
+    optional = ("primary_cv_eligible", "excluded_reason")
     with Path(path).open("r", encoding="utf-8-sig", newline="") as handle:
         reader = csv.reader(handle)
         try:
@@ -24,13 +25,14 @@ def read_measurement_metadata_without_labels(path: str | Path) -> list[dict[str,
         missing = [field for field in required if field not in header]
         if missing:
             raise RuntimeError(f"Measurement manifest is missing fields: {missing}")
-        positions = {field: header.index(field) for field in required}
+        selected_fields = required + tuple(field for field in optional if field in header)
+        positions = {field: header.index(field) for field in selected_fields}
         rows = []
         seen = set()
         for values in reader:
             if len(values) != len(header):
                 raise RuntimeError("Measurement manifest contains a malformed row.")
-            row = {field: values[positions[field]] for field in required}
+            row = {field: values[positions[field]] for field in selected_fields}
             sample_id = row["sample_id"]
             if not sample_id or sample_id in seen:
                 raise RuntimeError(f"Measurement manifest has an empty or duplicate sample_id: {sample_id!r}")
@@ -42,6 +44,51 @@ def read_measurement_metadata_without_labels(path: str | Path) -> list[dict[str,
         raise RuntimeError("Measurement manifest contains no rows.")
     return rows
 
+
+
+def read_source_measurement_rows(
+    path: str | Path,
+    *,
+    expected_source_ids: set[str],
+) -> list[dict[str, str]]:
+    """Extract run_type labels only for the already-selected source sample IDs."""
+    if not expected_source_ids:
+        raise ValueError("expected_source_ids must not be empty.")
+    required = ("sample_id", "pack", "run_type", "measurement_date")
+    optional = ("primary_cv_eligible", "excluded_reason")
+    with Path(path).open("r", encoding="utf-8-sig", newline="") as handle:
+        reader = csv.reader(handle)
+        try:
+            header = next(reader)
+        except StopIteration:
+            raise RuntimeError(f"Measurement manifest is empty: {path}") from None
+        missing = [field for field in required if field not in header]
+        if missing:
+            raise RuntimeError(f"Measurement manifest is missing fields: {missing}")
+        selected_fields = required + tuple(field for field in optional if field in header)
+        positions = {field: header.index(field) for field in selected_fields}
+        found: dict[str, dict[str, str]] = {}
+        for values in reader:
+            if len(values) != len(header):
+                raise RuntimeError("Measurement manifest contains a malformed row.")
+            sample_id = values[positions["sample_id"]]
+            if sample_id not in expected_source_ids:
+                continue
+            if sample_id in found:
+                raise RuntimeError(f"Duplicate source measurement row for {sample_id!r}.")
+            row = {field: values[positions[field]] for field in selected_fields}
+            if row["run_type"] not in CLASS_NAMES:
+                raise RuntimeError(
+                    f"Source measurement {sample_id!r} has unknown run_type {row['run_type']!r}."
+                )
+            found[sample_id] = row
+    missing_ids = expected_source_ids - set(found)
+    if missing_ids:
+        raise RuntimeError(
+            f"Measurement manifest is missing {len(missing_ids)} selected source rows; "
+            f"examples={sorted(missing_ids)[:5]}"
+        )
+    return [found[sample_id] for sample_id in sorted(found)]
 
 def read_eval_ids_only(path: str | Path) -> list[dict[str, str]]:
     """Read evaluation identifiers/metadata without materializing class labels."""
