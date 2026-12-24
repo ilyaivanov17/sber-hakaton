@@ -74,6 +74,7 @@
 - Implementation commits опубликованы в PR #5; последняя локальная проверка пользователем ещё не выполнялась.
 - Не утверждать, что py_compile или новые тесты прошли, пока не получен PowerShell output.
 - Не запускать full M13/M18 Source CV до прохождения focused tests.
+- M13 nested plan records `run_mode` and the expected 72 rows (12 outer folds × 2 directions × 3 seeds); M18 source gate requires a complete matching M13/M18 metric matrix. M18 Final explicitly rejects smoke/partial runs and historical non-nested outputs.
 - Не запускать M18 Final/target evaluation до review nested Source CV результатов и отдельного закрытия I-01 schema-version/checkpoint-compatibility gate.
 - Historical M13/M18 Source CV scores, полученные с early stopping на оцениваемом fold, не являются независимыми outer-fold оценками и не должны использоваться как nested baseline.
 - M0 production/reference baseline, production preprocessing и P8 defaults не менялись. Raw data, feature caches, checkpoints и sample-level predictions не добавлялись в Git.
