@@ -189,6 +189,16 @@ def load_pooled_source() -> tuple[dict[tuple[str, str], dict[str, Any]], list[di
             expected_source_ids=primary_ids,
         )
         source_labels_by_id = {row["sample_id"]: row for row in source_label_rows}
+        metadata_by_id = {row["sample_id"]: row for row in primary_metadata}
+        for sample_id, source_row in source_labels_by_id.items():
+            metadata_row = metadata_by_id[sample_id]
+            if (
+                source_row["pack"] != metadata_row["pack"]
+                or source_row["measurement_date"] != metadata_row["measurement_date"]
+            ):
+                raise RuntimeError(
+                    f"Measurement metadata/label record mismatch for {sample_id!r}."
+                )
         primary_measurements = [
             {**row, **source_labels_by_id[row["sample_id"]]}
             for row in primary_metadata
