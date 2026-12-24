@@ -97,7 +97,7 @@
 - M18 Final/target evaluation remains blocked until M18 nested source gate passes and the separate I-01 feature-schema/checkpoint-compatibility gate is explicitly closed. Do not reuse historical M18 checkpoints or historical non-nested metrics.
 - Focused validation by owner: `py_compile` OK; `test_nested_source_cv.py` 5/5, `test_target_label_access.py` 8/8, `test_m18_humidity.py` 8/8; `git diff --check` and `git diff --check origin/main...HEAD` OK. M0 production/reference baseline, production preprocessing and P8 defaults unchanged. Raw data, feature caches, checkpoints and sample-level predictions are not committed.
 
-**Следующий шаг:** независимо пересчитать M13 prediction hash через `$predictionPath = Join-Path $root 'predictions\\m13_predictions_fixed.csv'` и затем пересобрать humidity features в новый M18 nested output directory. После проверки 5 752 humidity rows / уникальности `(sample_id, sensor)` / availability contract запускать full `python scripts/run_m18_source_cv.py --threads 8` без сокращения seeds/folds.
+**Следующий шаг:** независимо пересчитать M13 prediction hash через `$predictionPath = Join-Path $root 'predictions\m13_predictions_fixed.csv'` и затем пересобрать humidity features в новый M18 nested output directory. После проверки 5 752 humidity rows / уникальности `(sample_id, sensor)` / availability contract запускать full `python scripts/run_m18_source_cv.py --threads 8` без сокращения seeds/folds.
 
 ---
 
