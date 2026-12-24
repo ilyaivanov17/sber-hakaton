@@ -214,7 +214,16 @@ def train_m18(x, y, mask, hum_rows, *, seed, max_epochs=30, batch_size=128, lr=1
                 if par.grad is not None and not bool(torch.isfinite(par.grad).all().item()):
                     raise FloatingPointError("non-finite gradient")
             opt.step(); bs = by.numel(); processed += bs; loss_sum += float(loss.detach().item()) * bs
-            avail_count += int((bh[:, -1] > 0.5).sum().item())
+            # Availability is metadata, not a standardized model-space value.
+            # Count the raw h_available flag before humidity scaling; otherwise
+            # an all-available source cohort centers to zero and is misreported.
+            avail_count += sum(
+                1
+                for position in idx.tolist()
+                if hum_rows[position][-1] is not None
+                and math.isfinite(float(hum_rows[position][-1]))
+                and float(hum_rows[position][-1]) > 0.5
+            )
         train_loss = loss_sum / processed; val_ba = None; val_rec = None
         if val_x_n is not None:
             model.eval()
