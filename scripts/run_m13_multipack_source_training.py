@@ -58,6 +58,11 @@ from src.torch_native.source_plan import (  # noqa: E402
     build_source_train_plan_from_measurements,
     read_measurement_manifest,
 )
+from src.torch_native.target_eval import (  # noqa: E402
+    read_eval_ids_only,
+    read_eval_labels_posthash,
+    read_target_feature_rows_without_labels,
+)
 from src.torch_native.training import TrainingConfig, train_source_model  # noqa: E402
 
 PACKS = ("Pack_1", "Pack_2", "Pack_3", "Pack_4")
@@ -222,123 +227,6 @@ def stack_batches(items: list[dict[str, Any]]) -> dict[str, Any]:
     if labels.shape[0] != features.shape[0] or len(sample_ids) != labels.shape[0] or len(group_keys) != labels.shape[0]:
         raise RuntimeError("Pooled source alignment mismatch.")
     return {"features": features, "masks": masks, "sample_ids": sample_ids, "canonical_labels": canonical_labels, "labels": labels, "group_keys": group_keys}
-
-
-def read_eval_ids_only(path: Path) -> list[dict[str, str]]:
-    """Read evaluation identifiers/metadata without materializing class labels."""
-    with path.open("r", encoding="utf-8-sig", newline="") as handle:
-        reader = csv.reader(handle)
-        try:
-            header = next(reader)
-        except StopIteration:
-            raise RuntimeError(f"Evaluation ID file is empty: {path}") from None
-        required = (
-            "split", "repeat", "pack", "direction", "sample_id", "eval_cohort_id"
-        )
-        missing = [name for name in required if name not in header]
-        if missing:
-            raise RuntimeError(f"Evaluation ID file is missing required columns: {missing}")
-        positions = {name: header.index(name) for name in required}
-        rows = []
-        seen = set()
-        for values in reader:
-            if len(values) != len(header):
-                raise RuntimeError("Evaluation ID CSV contains a malformed row.")
-            if values[positions["split"]] != "evaluation" or values[positions["repeat"]] != "0":
-                continue
-            row = {name: values[positions[name]] for name in required if name != "split" and name != "repeat"}
-            key = (row["pack"], row["direction"], row["sample_id"])
-            if not all(key) or key in seen:
-                raise RuntimeError(f"Evaluation ID CSV contains an empty or duplicate key: {key!r}")
-            seen.add(key)
-            rows.append(row)
-    if not rows:
-        raise RuntimeError("No evaluation/repeat=0 rows found in P5 evaluation ID file.")
-    return rows
-
-
-def read_eval_labels_posthash(path: Path, expected_keys: set[tuple[str, str, str]]) -> dict[tuple[str, str, str], int]:
-    """Open target truth labels only after prediction files have been fixed and hashed."""
-    if not expected_keys:
-        raise ValueError("expected_keys must not be empty.")
-    labels = {}
-    with path.open("r", encoding="utf-8-sig", newline="") as handle:
-        reader = csv.DictReader(handle)
-        required = {"split", "repeat", "pack", "direction", "sample_id", "class"}
-        if not reader.fieldnames or not required.issubset(set(reader.fieldnames)):
-            raise RuntimeError("P5 evaluation ID file lacks the required post-hash scoring columns.")
-        for row in reader:
-            if row["split"] != "evaluation" or row["repeat"] != "0":
-                continue
-            key = (row["pack"], row["direction"], row["sample_id"])
-            if key not in expected_keys:
-                continue
-            if key in labels:
-                raise RuntimeError(f"Duplicate target-label key after prediction hashing: {key!r}")
-            class_name = row["class"]
-            if class_name not in CLASS_NAMES:
-                raise RuntimeError(f"Unknown target class for {key!r}: {class_name!r}")
-            labels[key] = CLASS_NAMES.index(class_name)
-    missing = expected_keys - set(labels)
-    if missing:
-        raise RuntimeError(
-            f"Missing {len(missing)} target labels after prediction hashing; "
-            f"examples={sorted(missing)[:5]}"
-        )
-    return labels
-
-
-def read_target_feature_rows_without_labels(
-    path: Path,
-    *,
-    expected_pack: str,
-    expected_sample_ids: set[str],
-) -> list[dict[str, str]]:
-    """Read only target tensor metadata for requested IDs; never extract class_label."""
-    if not expected_sample_ids:
-        raise ValueError("expected_sample_ids must not be empty.")
-    required = (
-        "sample_id",
-        "pack",
-        "measurement_date",
-        "feature_file_A",
-        "feature_file_B",
-        "preprocessing_version",
-        "status",
-    )
-    with path.open("r", encoding="utf-8-sig", newline="") as handle:
-        reader = csv.reader(handle)
-        try:
-            header = next(reader)
-        except StopIteration:
-            raise RuntimeError(f"Target feature manifest is empty: {path}") from None
-        missing = [field for field in required if field not in header]
-        if missing:
-            raise RuntimeError(f"Target feature manifest is missing fields: {missing}")
-        positions = {field: header.index(field) for field in required}
-        found = {}
-        for values in reader:
-            if len(values) != len(header):
-                raise RuntimeError("Target feature manifest contains a malformed row.")
-            sample_id = values[positions["sample_id"]]
-            if sample_id not in expected_sample_ids:
-                continue
-            if sample_id in found:
-                raise RuntimeError(f"Duplicate target feature manifest sample_id: {sample_id!r}")
-            row = {field: values[positions[field]] for field in required}
-            if row["pack"] != expected_pack:
-                raise RuntimeError(
-                    f"Target feature manifest Pack mismatch for {sample_id!r}: "
-                    f"{row['pack']!r} != {expected_pack!r}"
-                )
-            found[sample_id] = row
-    missing_ids = expected_sample_ids - set(found)
-    if missing_ids:
-        raise RuntimeError(
-            f"Target feature manifest is missing {len(missing_ids)} evaluation IDs; "
-            f"examples={sorted(missing_ids)[:5]}"
-        )
-    return [found[sample_id] for sample_id in sorted(found)]
 
 
 def target_cohorts() -> dict[tuple[str, str], dict[str, Any]]:
