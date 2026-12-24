@@ -239,7 +239,7 @@ def main():
     ck_rows = []; models = {}; histories = {}
     for direction in DIRECTIONS:
         data = pooled[direction]; sensor = direction.split("_")[0]
-        tr_h = [humv(source_hf[(sid, sensor)]) for sid in data["sample_ids"]]
+        tr_h = [humv(source_target_hf[(sid, sensor)]) for sid in data["sample_ids"]]
         for seed in SEEDS:
             t0 = time.perf_counter()
             selected_final_epochs = final_refit_epochs[(direction, seed)]
@@ -274,7 +274,7 @@ def main():
     for pack in PACKS:
         for direction in DIRECTIONS:
             cohort = cohorts[(pack, direction)]; ts = direction.split("_")[2]; sensor = ts
-            rows_h = [target_hf[(sid, sensor)] for sid in cohort["eval_ids"]]; target_h_dict[(pack, direction)] = rows_h
+            rows_h = [target_target_hf[(sid, sensor)] for sid in cohort["eval_ids"]]; target_h_dict[(pack, direction)] = rows_h
             target_h[(pack, direction)] = [humv(hr) for hr in rows_h]
             for sid, hr in zip(cohort["eval_ids"], rows_h):
                 available_rows.append({"pack": pack, "direction": direction, "target_sensor": sensor, "sample_id": sid, "humidity_available": int(usable(hr)), "h_reliability": float(hr.get("h_reliability", 0) or 0), "h_delta": None if hr.get("h_delta") in ("", None) else float(hr["h_delta"]), "availability_reason": hr.get("fallback_reason", "")})
@@ -295,7 +295,7 @@ def main():
     # primary fallback: M18 when usable else M13
     fallback_rows = []
     for r in m18_rows:
-        k = (r["pack"], r["direction"], r["seed"], r["sample_id"]); hr = hf[(r["sample_id"], r["direction"].split("_")[2])]
+        k = (r["pack"], r["direction"], r["seed"], r["sample_id"]); hr = target_hf[(r["sample_id"], r["direction"].split("_")[2])]
         pred = r["predicted_class"] if usable(hr) else m13_map[k]
         fallback_rows.append({**r, "fallback": "M18" if usable(hr) else "M13", "predicted_class": pred})
     # Save fixed predictions and hash before labels.
@@ -350,7 +350,7 @@ def main():
             focus.append({"model": name, "pair": f"{t}->{pr}", "count": pairs[(t, pr)], "true_support": sup[t], "rate": round(pairs[(t, pr)] / sup[t], 6)})
     write_csv(out / "evaluation/m18_focus_error_pairs.csv", focus)
     # available/unavailable breakdown
-    avail_counts = Counter((r["pack"], r["direction"], int(usable(hf[(r["sample_id"], r["direction"].split("_")[2])]))) for r in m18_rows)
+    avail_counts = Counter((r["pack"], r["direction"], int(usable(target_hf[(r["sample_id"], r["direction"].split("_")[2])]))) for r in m18_rows)
     write_csv(out / "evaluation/m18_target_humidity_breakdown.csv", [{"pack": k[0], "direction": k[1], "humidity_available": k[2], "n_predictions": v} for k, v in sorted(avail_counts.items())])
     # ---------- missing-humidity tests + fallback ----------
     variants = ["all_available", "H_column_missing", "all_humidity_values_missing", "all_zero_bme_pattern", "constant_humidity", "partial_coverage_0.25", "partial_coverage_0.75", "all_BME_absent"]
@@ -392,7 +392,7 @@ def main():
             for d in DIRECTIONS:
                 ts = d.split("_")[2]; ids = cohorts[(pk, d)]["eval_ids"]
                 for i, sid in enumerate(ids):
-                    if variant == "all_available": u = usable(hf[(sid, ts)])
+                    if variant == "all_available": u = usable(target_hf[(sid, ts)])
                     elif variant in ("H_column_missing", "all_humidity_values_missing", "all_BME_absent", "all_zero_bme_pattern", "constant_humidity"): u = False
                     elif variant == "partial_coverage_0.25": u = False
                     elif variant == "partial_coverage_0.75": u = True
