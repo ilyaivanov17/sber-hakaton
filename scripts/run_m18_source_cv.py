@@ -227,6 +227,21 @@ def main():
         (row["direction"], row["fold_id"], int(row["seed"]), row["sample_id"]): row["predicted_class"]
         for row in m13_cv_pred
     }
+    m13_metric_keys = {
+        (row["direction"], row["fold_id"], int(row["seed"]))
+        for row in m13_fold_metrics
+    }
+    if len(m13_metric_keys) != len(m13_fold_metrics):
+        raise RuntimeError("M13 nested Source CV contains duplicate direction/fold/seed metric keys.")
+    cv_seeds = tuple(sorted({seed for _direction, _fold, seed in m13_metric_keys}))
+    if not cv_seeds:
+        raise RuntimeError("M13 nested Source CV contains no completed metric rows.")
+    expected_m13_prediction_keys = {
+        (row["direction"], row["fold_id"], int(row["seed"]), row["sample_id"])
+        for row in m13_cv_pred
+    }
+    if len(expected_m13_prediction_keys) != len(m13_cv_pred):
+        raise RuntimeError("M13 nested Source CV contains duplicate outer-test prediction keys.")
     m13_nested_plan = json.loads((m13_out / "source_cv/nested_cv_plan.json").read_text(encoding="utf-8"))
     if m13_nested_plan.get("protocol_version") != NESTED_SOURCE_CV_PROTOCOL:
         raise RuntimeError("M13 output does not use the required nested Source CV protocol.")
@@ -239,8 +254,10 @@ def main():
                 f"Stale pre-nested M18 run found at {path}; use a fresh --out directory."
             )
         runs[(record["direction"], record["fold_id"], int(record["seed"]))] = record
-    total_runs = 72
-    print(f"nested source CV total={total_runs} existing={len(runs)}", flush=True)
+    total_runs = len(m13_metric_keys)
+    if set(runs) - m13_metric_keys:
+        raise RuntimeError("M18 output contains runs that are absent from the current M13 nested Source CV.")
+    print(f"nested source CV total={total_runs} existing={len(runs)} seeds={cv_seeds}", flush=True)
     signal_gates = []
     m18_inner_rows = []
 
@@ -329,15 +346,22 @@ def main():
             te_h = [humv(hf[(sid, sensor)]) for sid in te_ids]
             usable = [h_available(hf[(sid, sensor)]) for sid in te_ids]
 
-            for seed in SEEDS:
+            fold_seeds = tuple(
+                seed for seed in cv_seeds if (direction, fold, seed) in m13_metric_keys
+            )
+            for seed in fold_seeds:
                 key = (direction, fold, seed)
                 if key in runs:
                     continue
                 t0 = time.perf_counter()
-                baseline_by_id = {
-                    sid: CLASS_NAMES.index(m13_cv_map[(direction, fold, seed, sid)])
-                    for sid in te_ids
-                }
+                baseline_by_id = {}
+                for sid in te_ids:
+                    prediction_key = (direction, fold, seed, sid)
+                    if prediction_key not in m13_cv_map:
+                        raise RuntimeError(
+                            f"M13 outer-test prediction missing for {prediction_key}."
+                        )
+                    baseline_by_id[sid] = CLASS_NAMES.index(m13_cv_map[prediction_key])
                 baseline_predictions = [baseline_by_id[sid] for sid in te_ids]
                 inner_best_epochs = []
                 inner_validation_scores = []
@@ -520,6 +544,20 @@ def main():
 
     write_csv(out / "source_cv/m18_nested_inner_metrics.csv", m18_inner_rows)
     write_csv(out / "source_gate/outer_train_h_signal_gates.csv", signal_gates)
+    # This all-source signal gate is reserved for the later all-source M18 Final
+    # refit. It is not used to fit, tune or score any nested outer fold.
+    final_h_signal_gate = {
+        "created_at_utc": now(),
+        "scope": "all_source_train_for_final_refit_after_nested_cv",
+        "criterion": "H_delta eta2 across seven classes >= 0.01",
+        "eta2_overall": eta_overall,
+        "pass": bool(eta_overall is not None and eta_overall >= 0.01),
+        "used_for_outer_fold_training_or_selection": False,
+        "outer_fold_gates_artifact": "source_gate/outer_train_h_signal_gates.csv",
+        "target_used": False,
+        "note": "The all-source gate is evaluated only after nested Source CV and only controls the later full-source M18 refit. Outer-fold M18 fits use their own outer-TRAIN-only signal gates.",
+    }
+    write_json(out / "source_gate/h_signal_gate.json", final_h_signal_gate)
     recs = list(runs.values()); mrows = [r["metrics"] for r in recs]; prows = [{"direction": r["direction"], "fold_id": r["fold_id"], "seed": r["seed"], **p} for r in recs for p in r["predictions"]]
     mrows.sort(key=lambda r: (r["direction"], r["fold_id"], int(r["seed"]))); prows.sort(key=lambda r: (r["direction"], r["fold_id"], int(r["seed"]), r["sample_id"]))
     write_csv(out / "source_cv/m18_source_cv_metrics.csv", mrows); write_csv(out / "source_cv/m18_source_cv_predictions.csv", prows)
@@ -530,6 +568,19 @@ def main():
     b = summarize(m13_cv); m = summarize(mrows)
     fb = [r["fallback_balanced_accuracy"] for r in mrows]
     drops = [b["per_class_recall_mean"][i] - m["per_class_recall_mean"][i] for i in range(7)]
+    m13_metric_key_set = {
+        (row["direction"], row["fold_id"], int(row["seed"]))
+        for row in m13_cv
+    }
+    m18_metric_key_set = {
+        (row["direction"], row["fold_id"], int(row["seed"]))
+        for row in mrows
+    }
+    if m18_metric_key_set != m13_metric_key_set:
+        raise RuntimeError(
+            "M13/M18 nested Source CV metric keys differ: "
+            f"M13={len(m13_metric_key_set)}, M18={len(m18_metric_key_set)}."
+        )
     gate = {"baseline_m13_source_cv": b, "m18_source_cv": m, "fallback_mean_bacc": round(sum(fb) / len(fb), 6), "delta_bacc": round(m["mean_bacc"] - b["mean_bacc"], 6), "delta_macro_f1": round(m["mean_macro_f1"] - b["mean_macro_f1"], 6), "max_class_recall_drop": round(max(drops), 6), "largest_drop_class": CLASS_NAMES[drops.index(max(drops))], "humidity_available_fraction_mean": round(sum(float(r["humidity_available_fraction"]) for r in mrows) / len(mrows), 6), "fallback_frequency_mean": round(sum(float(r["fallback_frequency"]) for r in mrows) / len(mrows), 6), "thresholds": {"mean_bacc_min": round(b["mean_bacc"] - 0.005, 6), "class_drop_max": 0.05, "macro_f1_min": round(b["mean_macro_f1"] - 0.01, 6)}, "pass": bool(m["mean_bacc"] >= b["mean_bacc"] - 0.005 and max(drops) <= 0.05 and m["mean_macro_f1"] >= b["mean_macro_f1"] - 0.01), "target_used": False, "h_signal_diagnostic": h_signal_diagnostic, "outer_train_signal_gates": signal_gates}
     write_json(out / "source_cv/source_gate.json", gate); write_json(out / "source_gate/source_gate.json", gate)
     append_progress(progress, {"stage": "source_cv_and_gate", "timestamp": now(), "completed_runs": len(mrows), "mean_source_bacc": m["mean_bacc"], "baseline": b["mean_bacc"], "delta": gate["delta_bacc"], "fallback_mean_bacc": gate["fallback_mean_bacc"], "pass": gate["pass"]})
