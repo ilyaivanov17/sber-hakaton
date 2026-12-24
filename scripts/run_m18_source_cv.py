@@ -19,7 +19,15 @@ import torch
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from src.torch_native.contracts import CLASS_NAMES, CLASS_COUNT  # noqa: E402
-from src.torch_native.m18_humidity import HUMIDITY_FEATURES, humidity_usable, humidity_values_from_row, predict_m18, train_m18  # noqa: E402
+from src.torch_native.m18_humidity import (  # noqa: E402
+    HUMIDITY_FEATURE_SCHEMA_VERSION,
+    HUMIDITY_FEATURES,
+    humidity_usable,
+    humidity_values_from_row,
+    predict_m18,
+    train_m18,
+    validate_humidity_feature_schema,
+)
 from src.torch_native.nested_source_cv import (  # noqa: E402
     FIXED_EPOCH_FALLBACK,
     INNER_FOLD_COUNT,
@@ -156,6 +164,10 @@ def main():
         (out / d).mkdir(parents=True, exist_ok=True)
     progress = out / "m18_progress.jsonl"
     config = json.loads((ROOT / "configs/m18_optional_humidity_transfer.json").read_text(encoding="utf-8"))
+    schema_path = out / "humidity/humidity_feature_definitions.json"
+    if not schema_path.is_file():
+        raise FileNotFoundError(f"M18 humidity feature schema file is missing: {schema_path}")
+    validate_humidity_feature_schema(json.loads(schema_path.read_text(encoding="utf-8")))
     min_h_gate_folds = int(config["source_gate"]["minimum_outer_train_h_signal_gate_pass_folds_per_direction"])
     if min_h_gate_folds < 1 or min_h_gate_folds > 12:
         raise ValueError("minimum_outer_train_h_signal_gate_pass_folds_per_direction must be between 1 and 12.")
