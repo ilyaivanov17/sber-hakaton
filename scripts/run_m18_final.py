@@ -21,7 +21,18 @@ import torch
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from src.torch_native.contracts import CLASS_NAMES, CLASS_COUNT  # noqa: E402
-from src.torch_native.m18_humidity import HUMIDITY_FEATURES, humidity_usable, humidity_values_from_row, predict_m18, train_m18  # noqa: E402
+from src.torch_native.m18_humidity import (  # noqa: E402
+    HUMIDITY_FEATURE_SCHEMA_VERSION,
+    M18_CHECKPOINT_SCHEMA,
+    M18_ARCHITECTURE,
+    HUMIDITY_FEATURES,
+    humidity_usable,
+    humidity_values_from_row,
+    predict_m18,
+    train_m18,
+    validate_humidity_feature_schema,
+    validate_m18_checkpoint_metadata,
+)
 from src.torch_native.metrics import compute_classification_metrics  # noqa: E402
 from src.torch_native.model import MLPClassifier  # noqa: E402
 from src.torch_native.normalization import NormalizerState, apply_normalizer  # noqa: E402
@@ -234,6 +245,10 @@ def main():
         f"{direction}|seed{seed}": meta
         for (direction, seed), meta in sorted(final_refit_epoch_meta.items())
     })
+    schema_path = out / "humidity/humidity_feature_definitions.json"
+    if not schema_path.is_file():
+        raise FileNotFoundError(f"M18 humidity feature schema file is missing: {schema_path}")
+    validate_humidity_feature_schema(json.loads(schema_path.read_text(encoding="utf-8")))
     config = json.loads(CONFIG.read_text(encoding="utf-8"))
     m13 = m13_module(); batches, exclusions, protocol = m13.load_pooled_source()
     pooled = {}
@@ -255,7 +270,7 @@ def main():
             selected_final_epochs = final_refit_epochs[(direction, seed)]
             epoch_meta = final_refit_epoch_meta[(direction, seed)]
             res = train_m18(data["features"], data["labels"], data["masks"], tr_h, seed=seed, max_epochs=selected_final_epochs, batch_size=128, lr=1e-3, wd=1e-4, dropout=0.2, patience=6, validation=None)
-            ckpt = {"schema": "m18_optional_humidity_checkpoint_v2_nested_source_cv", "architecture": "m18_mask_aware_mlp_7000_128_64_humidity32_16_7_gelu", "direction": direction, "source_sensor": sensor, "target_sensor": direction.split("_")[2], "seed": seed, "humidity_features": HUMIDITY_FEATURES, "model_state": {k: v.detach().cpu().clone() for k, v in res.model.state_dict().items()}, "normalizer_state": {"means": res.normalizer.means.cpu(), "scales": res.normalizer.scales.cpu(), "valid_counts": res.normalizer.valid_counts.cpu()}, "humidity_means": torch.tensor(res.hum_means, dtype=torch.float32), "humidity_scales": torch.tensor(res.hum_scales, dtype=torch.float32), "training_config": {"max_epochs": selected_final_epochs, "batch_size": 128, "learning_rate": 0.001, "weight_decay": 0.0001, "dropout": 0.2, "patience": 6, "min_delta": 0.0, "seed": seed, "epoch_selection_method": epoch_meta["selection_method"], "outer_folds_used": epoch_meta["outer_folds_used"], "outer_fold_refit_epochs": epoch_meta["outer_fold_refit_epochs"]}, "history": res.history, "best_epoch": res.best_epoch, "best_validation_balanced_accuracy": res.best_validation_balanced_accuracy, "source_n": int(data["labels"].numel()), "preprocessing_version": "pooled:pt004_provisional_pipeline_v1:6c55bad8b1480dee|Pack_4:394fc1d76feeed76"}
+            ckpt = {"schema": M18_CHECKPOINT_SCHEMA, "humidity_feature_schema_version": HUMIDITY_FEATURE_SCHEMA_VERSION, "architecture": M18_ARCHITECTURE, "direction": direction, "source_sensor": sensor, "target_sensor": direction.split("_")[2], "seed": seed, "humidity_features": HUMIDITY_FEATURES, "model_state": {k: v.detach().cpu().clone() for k, v in res.model.state_dict().items()}, "normalizer_state": {"means": res.normalizer.means.cpu(), "scales": res.normalizer.scales.cpu(), "valid_counts": res.normalizer.valid_counts.cpu()}, "humidity_means": torch.tensor(res.hum_means, dtype=torch.float32), "humidity_scales": torch.tensor(res.hum_scales, dtype=torch.float32), "training_config": {"max_epochs": selected_final_epochs, "batch_size": 128, "learning_rate": 0.001, "weight_decay": 0.0001, "dropout": 0.2, "patience": 6, "min_delta": 0.0, "seed": seed, "epoch_selection_method": epoch_meta["selection_method"], "outer_folds_used": epoch_meta["outer_folds_used"], "outer_fold_refit_epochs": epoch_meta["outer_fold_refit_epochs"]}, "history": res.history, "best_epoch": res.best_epoch, "best_validation_balanced_accuracy": res.best_validation_balanced_accuracy, "source_n": int(data["labels"].numel()), "preprocessing_version": "pooled:pt004_provisional_pipeline_v1:6c55bad8b1480dee|Pack_4:394fc1d76feeed76"}
             path = out / f"checkpoints/M18_{direction}_seed{seed}.pt"; torch.save(ckpt, path); models[(direction, seed)] = res; histories[(direction, seed)] = res.history
             ck_rows.append({"direction": direction, "source_sensor": sensor, "target_sensor": direction.split("_")[2], "seed": seed, "n_source": int(data["labels"].numel()), "epochs_run": len(res.history), "selected_final_refit_epochs": selected_final_epochs, "final_epoch_selection_method": epoch_meta["selection_method"], "outer_folds_used_for_epoch_selection": json.dumps(epoch_meta["outer_folds_used"]), "final_train_loss": res.history[-1]["train_loss"], "train_humidity_available_fraction": round(sum(h["train_humidity_available_fraction"] for h in res.history) / len(res.history), 6), "checkpoint_path": str(path), "checkpoint_sha256": sha256(path), "elapsed_seconds": round(time.perf_counter() - t0, 3)})
             print(f"model {direction} seed{seed}: {time.perf_counter()-t0:.1f}s", flush=True)
@@ -540,6 +555,7 @@ def main():
     # ---------- robustness / checks ----------
     # Reload one checkpoint; compare.
     dtest, stest = "A_to_B", 42; ck = torch.load(out / f"checkpoints/M18_{dtest}_seed{stest}.pt", map_location="cpu")
+    validate_m18_checkpoint_metadata(ck)
     from src.torch_native.m18_humidity import HumidityAwareMLP
     model = HumidityAwareMLP(dropout=0.2); model.load_state_dict(ck["model_state"]); model.eval(); ns = ck["normalizer_state"]; norm = NormalizerState(means=ns["means"], scales=ns["scales"], valid_counts=ns["valid_counts"]); hm = ck["humidity_means"].tolist(); hs = ck["humidity_scales"].tolist()
     reload_map = {}
