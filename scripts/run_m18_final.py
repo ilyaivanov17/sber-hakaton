@@ -25,7 +25,11 @@ from src.torch_native.m18_humidity import HUMIDITY_FEATURES, humidity_usable, hu
 from src.torch_native.metrics import compute_classification_metrics  # noqa: E402
 from src.torch_native.model import MLPClassifier  # noqa: E402
 from src.torch_native.normalization import NormalizerState, apply_normalizer  # noqa: E402
-from src.torch_native.nested_source_cv import NESTED_SOURCE_CV_PROTOCOL  # noqa: E402
+from src.torch_native.nested_source_cv import (  # noqa: E402
+    FIXED_EPOCH_FALLBACK,
+    NESTED_SOURCE_CV_PROTOCOL,
+    select_refit_epoch,
+)
 
 OUT = ROOT / "artifacts/m18_optional_humidity_transfer_20261224_nested_cv"
 M13 = ROOT / "artifacts/m13_nested_source_cv_20261224"
@@ -153,6 +157,7 @@ def main():
         gate.get("protocol_version") != NESTED_SOURCE_CV_PROTOCOL
         or gate.get("run_mode") != "full"
         or not gate.get("metric_matrix_complete")
+        or not gate.get("h_gate_coverage_pass")
         or len(m18_source_metrics) != expected_metric_rows
         or any(
             row.get("nested_cv_protocol") != NESTED_SOURCE_CV_PROTOCOL
@@ -162,8 +167,46 @@ def main():
     ):
         raise RuntimeError("M18 Final requires a complete, validated nested M18 Source CV run.")
     if (not hsg.get("pass")) or (gate.get("stage") == "H_SIGNAL_NO_GO") or (not gate.get("pass")):
-        stop = {"stage": "M18", "status": "NO_GO_SOURCE_GATE", "timestamp": now(), "reason": "H_delta signal gate or source CV gate failed", "h_signal_gate": hsg, "source_gate": gate, "target_models_trained": 0, "target_runs": 0, "verdict": "NO-GO"}
+        stop = {"stage": "M18", "status": "NO_GO_SOURCE_GATE", "timestamp": now(), "reason": "H_delta signal gate, outer-fold coverage or nested source CV gate failed", "h_signal_gate": hsg, "source_gate": gate, "target_models_trained": 0, "target_runs": 0, "verdict": "NO-GO"}
         write_json(out / "go_no_go_decision.json", stop); write_json(out / "audit_summary.json", {**stop, "research_go": False, "production_go": False, "m17_target_bacc": None}); write_json(out / "experiment_manifest.json", {"stage": "M18", "status": "NO_GO_SOURCE_GATE", "source_gate": gate, "h_signal_gate": hsg}); append_progress(progress, {"stage": "final", "timestamp": now(), "status": "NO_GO_SOURCE_GATE", "target_models_trained": 0}); print(json.dumps(stop, indent=2)); return 0
+    min_h_gate_folds = int(gate["minimum_h_gate_pass_folds_per_direction"])
+    if any(int(gate["h_gate_pass_fold_counts"].get(direction, 0)) < min_h_gate_folds for direction in DIRECTIONS):
+        raise RuntimeError("M18 Final H-signal gate coverage is below the predeclared per-direction minimum.")
+    final_refit_epochs = {}
+    final_refit_epoch_meta = {}
+    for direction in DIRECTIONS:
+        for seed in SEEDS:
+            eligible_rows = [
+                row for row in m18_source_metrics
+                if row["direction"] == direction
+                and int(row["seed"]) == seed
+                and str(row.get("outer_train_h_signal_gate_pass", "")).casefold() == "true"
+                and row.get("refit_epochs") not in ("", None)
+            ]
+            distinct_folds = sorted({row["fold_id"] for row in eligible_rows})
+            if len(distinct_folds) < min_h_gate_folds:
+                raise RuntimeError(
+                    f"Insufficient nested M18 epoch evidence for final refit {direction} seed {seed}: "
+                    f"{len(distinct_folds)} folds; need {min_h_gate_folds}."
+                )
+            epoch_values = [int(row["refit_epochs"]) for row in eligible_rows]
+            selected_epoch, selection_method = select_refit_epoch(
+                epoch_values,
+                fallback_epochs=FIXED_EPOCH_FALLBACK,
+            )
+            key = (direction, seed)
+            final_refit_epochs[key] = selected_epoch
+            final_refit_epoch_meta[key] = {
+                "selected_epochs": selected_epoch,
+                "selection_method": selection_method,
+                "outer_fold_refit_epochs": epoch_values,
+                "outer_folds_used": distinct_folds,
+                "selection_source": "outer-fold refit epochs selected only by inner validation; no outer TEST metric or target data",
+            }
+    write_json(out / "source_cv/final_all_source_refit_epochs.json", {
+        f"{direction}|seed{seed}": meta
+        for (direction, seed), meta in sorted(final_refit_epoch_meta.items())
+    })
     config = json.loads(CONFIG.read_text(encoding="utf-8"))
     hf = {(r["sample_id"], r["sensor"]): r for r in read_csv(out / "humidity/humidity_features.csv")}
     m13 = m13_module(); batches, exclusions, protocol = m13.load_pooled_source()
@@ -177,10 +220,12 @@ def main():
         tr_h = [humv(hf[(sid, sensor)]) for sid in data["sample_ids"]]
         for seed in SEEDS:
             t0 = time.perf_counter()
-            res = train_m18(data["features"], data["labels"], data["masks"], tr_h, seed=seed, max_epochs=30, batch_size=128, lr=1e-3, wd=1e-4, dropout=0.2, patience=6, validation=None)
-            ckpt = {"schema": "m18_optional_humidity_checkpoint_v1", "architecture": "m18_mask_aware_mlp_7000_128_64_humidity32_16_7_gelu", "direction": direction, "source_sensor": sensor, "target_sensor": direction.split("_")[2], "seed": seed, "humidity_features": HUMIDITY_FEATURES, "model_state": {k: v.detach().cpu().clone() for k, v in res.model.state_dict().items()}, "normalizer_state": {"means": res.normalizer.means.cpu(), "scales": res.normalizer.scales.cpu(), "valid_counts": res.normalizer.valid_counts.cpu()}, "humidity_means": torch.tensor(res.hum_means, dtype=torch.float32), "humidity_scales": torch.tensor(res.hum_scales, dtype=torch.float32), "training_config": {"max_epochs": 30, "batch_size": 128, "learning_rate": 0.001, "weight_decay": 0.0001, "dropout": 0.2, "patience": 6, "min_delta": 0.0, "seed": seed}, "history": res.history, "best_epoch": res.best_epoch, "best_validation_balanced_accuracy": res.best_validation_balanced_accuracy, "source_n": int(data["labels"].numel()), "preprocessing_version": "pooled:pt004_provisional_pipeline_v1:6c55bad8b1480dee|Pack_4:394fc1d76feeed76"}
+            selected_final_epochs = final_refit_epochs[(direction, seed)]
+            epoch_meta = final_refit_epoch_meta[(direction, seed)]
+            res = train_m18(data["features"], data["labels"], data["masks"], tr_h, seed=seed, max_epochs=selected_final_epochs, batch_size=128, lr=1e-3, wd=1e-4, dropout=0.2, patience=6, validation=None)
+            ckpt = {"schema": "m18_optional_humidity_checkpoint_v2_nested_source_cv", "architecture": "m18_mask_aware_mlp_7000_128_64_humidity32_16_7_gelu", "direction": direction, "source_sensor": sensor, "target_sensor": direction.split("_")[2], "seed": seed, "humidity_features": HUMIDITY_FEATURES, "model_state": {k: v.detach().cpu().clone() for k, v in res.model.state_dict().items()}, "normalizer_state": {"means": res.normalizer.means.cpu(), "scales": res.normalizer.scales.cpu(), "valid_counts": res.normalizer.valid_counts.cpu()}, "humidity_means": torch.tensor(res.hum_means, dtype=torch.float32), "humidity_scales": torch.tensor(res.hum_scales, dtype=torch.float32), "training_config": {"max_epochs": selected_final_epochs, "batch_size": 128, "learning_rate": 0.001, "weight_decay": 0.0001, "dropout": 0.2, "patience": 6, "min_delta": 0.0, "seed": seed, "epoch_selection_method": epoch_meta["selection_method"], "outer_folds_used": epoch_meta["outer_folds_used"], "outer_fold_refit_epochs": epoch_meta["outer_fold_refit_epochs"]}, "history": res.history, "best_epoch": res.best_epoch, "best_validation_balanced_accuracy": res.best_validation_balanced_accuracy, "source_n": int(data["labels"].numel()), "preprocessing_version": "pooled:pt004_provisional_pipeline_v1:6c55bad8b1480dee|Pack_4:394fc1d76feeed76"}
             path = out / f"checkpoints/M18_{direction}_seed{seed}.pt"; torch.save(ckpt, path); models[(direction, seed)] = res; histories[(direction, seed)] = res.history
-            ck_rows.append({"direction": direction, "source_sensor": sensor, "target_sensor": direction.split("_")[2], "seed": seed, "n_source": int(data["labels"].numel()), "epochs_run": len(res.history), "final_train_loss": res.history[-1]["train_loss"], "train_humidity_available_fraction": round(sum(h["train_humidity_available_fraction"] for h in res.history) / len(res.history), 6), "checkpoint_path": str(path), "checkpoint_sha256": sha256(path), "elapsed_seconds": round(time.perf_counter() - t0, 3)})
+            ck_rows.append({"direction": direction, "source_sensor": sensor, "target_sensor": direction.split("_")[2], "seed": seed, "n_source": int(data["labels"].numel()), "epochs_run": len(res.history), "selected_final_refit_epochs": selected_final_epochs, "final_epoch_selection_method": epoch_meta["selection_method"], "outer_folds_used_for_epoch_selection": json.dumps(epoch_meta["outer_folds_used"]), "final_train_loss": res.history[-1]["train_loss"], "train_humidity_available_fraction": round(sum(h["train_humidity_available_fraction"] for h in res.history) / len(res.history), 6), "checkpoint_path": str(path), "checkpoint_sha256": sha256(path), "elapsed_seconds": round(time.perf_counter() - t0, 3)})
             print(f"model {direction} seed{seed}: {time.perf_counter()-t0:.1f}s", flush=True)
     write_csv(out / "checkpoints/m18_target_checkpoints.csv", ck_rows); write_json(out / "checkpoints/m18_target_checkpoints.json", {"entries": ck_rows}); write_json(out / "train_logs/m18_target_training_history.json", {f"{d}_seed{s}": h for (d, s), h in histories.items()})
     append_progress(progress, {"stage": "final_training", "timestamp": now(), "status": "completed", "models": 6})
