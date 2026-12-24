@@ -1,8 +1,8 @@
 """Label-free target inference metadata and explicit post-hash scoring access.
 
-The pre-inference readers only extract identifiers and tensor paths. They never
-materialize the class column. Target truth is exposed by a separate function
-that callers must invoke after all prediction artifacts have been hashed.
+The pre-inference readers return identifiers and technical metadata only; they
+do not extract, retain or return target class fields. Target truth is exposed by
+a separate function intended for post-hash scoring.
 """
 from __future__ import annotations
 
@@ -71,6 +71,12 @@ def read_eval_ids_only(path: str | Path) -> list[dict[str, str]]:
                 if name not in {"split", "repeat"}
             }
             key = (row["pack"], row["direction"], row["sample_id"])
+            if row["pack"] not in {"Pack_1", "Pack_2", "Pack_3", "Pack_4"}:
+                raise RuntimeError("Evaluation ID CSV contains an unknown Pack.")
+            if row["direction"] not in {"A_to_B", "B_to_A"}:
+                raise RuntimeError("Evaluation ID CSV contains an unknown direction.")
+            if not row["eval_cohort_id"]:
+                raise RuntimeError("Evaluation ID CSV contains an empty eval_cohort_id.")
             if not all(key) or key in seen:
                 raise RuntimeError(f"Evaluation ID CSV contains an empty or duplicate key: {key!r}")
             seen.add(key)
