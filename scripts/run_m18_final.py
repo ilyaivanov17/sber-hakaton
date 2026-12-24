@@ -141,12 +141,7 @@ def main():
     pooled = {}
     for direction in DIRECTIONS:
         sensor = direction.split("_")[0]; pooled[direction] = m13.stack_batches([batches[(pk, sensor)] for pk in PACKS if (pk, sensor) in batches])
-    p5 = read_csv(P5_EVAL); eval_rows = [r for r in p5 if r["split"] == "evaluation" and r["repeat"] == "0"]
-    if len(eval_rows) != 5154: raise RuntimeError("bad eval IDs")
-    eval_class = {(r["pack"], r["direction"], r["sample_id"]): r["class"] for r in eval_rows}
-    write_csv(out / "evaluation/m18_evaluation_ids.csv", [{"pack": r["pack"], "direction": r["direction"], "repeat": r["repeat"], "eval_cohort_id": r["eval_cohort_id"], "split": r["split"], "sample_id": r["sample_id"]} for r in eval_rows])
-    cohorts = m13.target_cohorts()
-    # ---------- 6 models ----------
+    # ---------- 6 source-only M18 models ----------
     ck_rows = []; models = {}; histories = {}
     for direction in DIRECTIONS:
         data = pooled[direction]; sensor = direction.split("_")[0]
@@ -160,6 +155,15 @@ def main():
             print(f"model {direction} seed{seed}: {time.perf_counter()-t0:.1f}s", flush=True)
     write_csv(out / "checkpoints/m18_target_checkpoints.csv", ck_rows); write_json(out / "checkpoints/m18_target_checkpoints.json", {"entries": ck_rows}); write_json(out / "train_logs/m18_target_training_history.json", {f"{d}_seed{s}": h for (d, s), h in histories.items()})
     append_progress(progress, {"stage": "final_training", "timestamp": now(), "status": "completed", "models": 6})
+
+    # Load P5 evaluation IDs/labels and paired target cohorts only after all
+    # source-only M18 models have been fitted and checkpointed.
+    p5 = read_csv(P5_EVAL); eval_rows = [r for r in p5 if r["split"] == "evaluation" and r["repeat"] == "0"]
+    if len(eval_rows) != 5154: raise RuntimeError("bad eval IDs")
+    eval_class = {(r["pack"], r["direction"], r["sample_id"]): r["class"] for r in eval_rows}
+    write_csv(out / "evaluation/m18_evaluation_ids.csv", [{"pack": r["pack"], "direction": r["direction"], "repeat": r["repeat"], "eval_cohort_id": r["eval_cohort_id"], "split": r["split"], "sample_id": r["sample_id"]} for r in eval_rows])
+    cohorts = m13.target_cohorts()
+
     # ---------- baseline M13 predictions (fixed, existing) ----------
     m13_pred = [r for r in read_csv(m13_out / "predictions/m13_predictions_fixed.csv") if r["mode"] == "M0"]
     m13_map = {(r["pack"], r["direction"], int(r["checkpoint_seed"]), r["sample_id"]): r["predicted_class"] for r in m13_pred}
