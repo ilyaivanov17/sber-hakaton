@@ -165,6 +165,16 @@ def main():
         for row in m13_source_metrics
     ):
         raise RuntimeError("M18 Final requires 72 valid independent nested M13 outer-test metric rows.")
+    m13_prediction_path = m13_out / "predictions/m13_predictions_fixed.csv"
+    m13_label_audit_path = m13_out / "predictions/m13_target_label_access_audit.json"
+    if not m13_prediction_path.is_file() or not m13_label_audit_path.is_file():
+        raise RuntimeError("M18 Final requires corrected M13 target predictions and post-hash label-access audit.")
+    m13_label_audit = json.loads(m13_label_audit_path.read_text(encoding="utf-8"))
+    if (
+        m13_label_audit.get("target_labels_loaded_after_prediction_hash") is not True
+        or m13_label_audit.get("prediction_sha256") != sha256(m13_prediction_path)
+    ):
+        raise RuntimeError("M18 Final refuses M13 predictions without a matching post-hash target-label audit.")
     for d in ("configs", "checkpoints", "predictions", "metrics", "evaluation", "train_logs", "environment", "tests", "source_gate"):
         (out / d).mkdir(parents=True, exist_ok=True)
     hsg = json.loads((out / "source_gate/h_signal_gate.json").read_text(encoding="utf-8"))
