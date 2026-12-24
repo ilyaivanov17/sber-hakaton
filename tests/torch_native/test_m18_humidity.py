@@ -138,7 +138,7 @@ class M18CsvContractTests(unittest.TestCase):
                 mock.patch.object(humidity_builder, "MANIFEST", manifest_path),
                 mock.patch.object(humidity_builder, "OUT", output_root),
             ):
-                self.assertEqual(humidity_builder.main(), 0)
+                self.assertEqual(humidity_builder.main([]), 0)
 
             feature_path = output_root / "humidity" / "humidity_features.csv"
             with feature_path.open("r", encoding="utf-8-sig", newline="") as stream:
