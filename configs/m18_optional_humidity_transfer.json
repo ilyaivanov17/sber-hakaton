@@ -1,13 +1,33 @@
 {
-  "schema": "m18_optional_humidity_transfer_v1",
+  "schema": "m18_optional_humidity_transfer_v2_nested_source_cv",
   "date": "2026-12-23",
   "status": "predeclared_before_source_cv_and_target",
   "stage": "M18 research; strict zero-shot; production unchanged",
-  "baseline": {"model": "M13 M0", "target_bacc": 0.301011, "source_cv_bacc": 0.47840695833333335, "source_cv_macro_f1": 0.436466, "target_goal": 0.90},
+  "baseline": {
+    "model": "M13 M0",
+    "target_bacc": 0.301011,
+    "source_cv_bacc": null,
+    "source_cv_macro_f1": null,
+    "target_goal": 0.9,
+    "historical_source_cv_bacc_non_nested": 0.47840695833333335,
+    "historical_source_cv_macro_f1_non_nested": 0.436466
+  },
   "hypothesis": "Optional BME688_H humidity context (H_delta plus compact H statistics and availability/reliability) improves strict-zero-shot MOX cross-sensor transfer over M13 M0, while M13 checkpoint provides a safe fallback when humidity is unavailable.",
   "preflight": {
-    "columns": ["BME688_H", "BME688_T", "BME688_P", "BME688_GasRes", " BME688_heaterTemp", " BME688_heaterControl", "BME688_timestamp"],
-    "phase_mapping": {"pre_air": "purge", "analyte": "analyte", "post_air": "air/post-purge"},
+    "columns": [
+      "BME688_H",
+      "BME688_T",
+      "BME688_P",
+      "BME688_GasRes",
+      " BME688_heaterTemp",
+      " BME688_heaterControl",
+      "BME688_timestamp"
+    ],
+    "phase_mapping": {
+      "pre_air": "purge",
+      "analyte": "analyte",
+      "post_air": "air/post-purge"
+    },
     "H_delta": "median(H in analyte) - (median(H in pre_air/purge) + median(H in post_air/air))/2",
     "H_pre_post_difference": "median(H purge) - median(H air)",
     "phase_order": "purge -> analyte -> air (existing production UserLabel phases; no new Pack-specific segmentation)",
@@ -16,37 +36,98 @@
     "reliability_fallback_threshold": 0.5,
     "no_cache_preprocessing_change": true
   },
-  "humidity_features": ["h_delta", "h_air_baseline", "h_analyte", "h_pre_air", "h_post_air", "h_pre_post_diff", "h_within_analyte_std", "h_within_air_std", "h_purge_coverage", "h_analyte_coverage", "h_air_coverage", "h_overall_coverage", "h_reliability", "h_available"],
+  "humidity_features": [
+    "h_delta",
+    "h_air_baseline",
+    "h_analyte",
+    "h_pre_air",
+    "h_post_air",
+    "h_pre_post_diff",
+    "h_within_analyte_std",
+    "h_within_air_std",
+    "h_purge_coverage",
+    "h_analyte_coverage",
+    "h_air_coverage",
+    "h_overall_coverage",
+    "h_reliability",
+    "h_available"
+  ],
   "humidity_signal_gate": {
     "predeclared": true,
     "source_only": true,
-    "criterion": "source-only H_delta eta^2 across 7 classes >= 0.01 (M13 source samples); if below, report negative H_delta signal and do not run full training/target",
+    "criterion": "H_delta eta^2 across seven classes >= 0.01",
+    "outer_cv_policy": "calculate independently on outer TRAIN only for each direction/fold; outer TEST must not contribute; when gate fails, the fold uses corrected M13 outer-test predictions and does not fit M18",
+    "final_refit_policy": "after nested Source CV is complete, the all-source H_delta diagnostic/gate may control eligibility of the later all-source M18 Final refit; this gate is not used to select or score any outer fold",
     "no_target_labels": true
   },
   "architecture": {
     "mox_encoder": "existing M13 mask-aware 7000 -> 128 -> 64 GELU/dropout 0.2; unchanged features/masks",
     "humidity_branch": "14 humidity features -> Linear(32) -> GELU -> Dropout(0.2) -> Linear(16) -> GELU",
     "fusion": "concatenate MOX 64-d and humidity 16-d -> head 80 -> 7",
-    "forbidden": ["thermal branch", "hard-pair loss", "structured channel dropout", "PDS", "ensemble", "extra environmental modalities"]
+    "forbidden": [
+      "thermal branch",
+      "hard-pair loss",
+      "structured channel dropout",
+      "PDS",
+      "ensemble",
+      "extra environmental modalities"
+    ]
   },
   "fallback": {
     "available": "if humidity_usable = h_available=1 AND h_reliability >= 0.5 -> use M18 model",
     "unavailable": "if humidity_usable=0 -> use M13 M0 checkpoint/path",
-    "trigger_conditions": ["H column missing", "all humidity values missing", "all-zero HTP suspected disabled", "constant H", "low reliability <0.5 / partial coverage", "all BME data absent"],
+    "trigger_conditions": [
+      "H column missing",
+      "all humidity values missing",
+      "all-zero HTP suspected disabled",
+      "constant H",
+      "low reliability <0.5 / partial coverage",
+      "all BME data absent"
+    ],
     "target_batch_calibration": false,
     "no_other_target_files": true,
     "check_same_sample_ids": true
   },
   "training": {
-    "optimizer": "AdamW lr=0.001 wd=0.0001", "batch_size": 128, "max_epochs": 30, "patience": 6, "min_delta": 0.0, "dropout": 0.2, "loss": "existing M13 class-weighted CE",
-    "seeds": [42, 43, 44], "directions": ["A_to_B", "B_to_A"], "source_data": "same M13 pooled source batches; source sensor only; all four Packs",
-    "source_cv": {"folds": 12, "runs": 72, "group_overlap": 0, "baseline": "M13 source CV reused; not rerun"},
-    "target_models": 6, "target_runs": 24,
+    "optimizer": "AdamW lr=0.001 wd=0.0001",
+    "batch_size": 128,
+    "max_epochs": 30,
+    "patience": 6,
+    "min_delta": 0,
+    "dropout": 0.2,
+    "loss": "existing M13 class-weighted CE",
+    "seeds": [
+      42,
+      43,
+      44
+    ],
+    "directions": [
+      "A_to_B",
+      "B_to_A"
+    ],
+    "source_data": "same M13 pooled source batches; source sensor only; all four Packs",
+    "source_cv": {
+      "protocol": "nested_pack_date_grouped_3fold_v1",
+      "outer_folds": 12,
+      "inner_folds": 3,
+      "inner_group_key": [
+        "pack",
+        "measurement_date"
+      ],
+      "split_assignments": "identical to M13; M18 runner recomputes and compares exact inner validation groups",
+      "epoch_selection": "lower median of inner best_epoch values",
+      "refit": "reinitialize and refit on all outer TRAIN; fit MOX normalizer and humidity scaler on outer TRAIN only",
+      "fallback": "fixed 30 epochs if inner grouped folds cannot meet seven-class conditions",
+      "h_signal_gate": "H_delta eta2 >= 0.01 calculated using only the respective outer TRAIN",
+      "scoring": "outer TEST used once after refit; M13 fallback predictions must be from the matching corrected M13 outer TEST model"
+    },
+    "target_models": 6,
+    "target_runs": 24,
     "humidity_augmentation": false
   },
   "source_gate": {
     "predeclared": true,
-    "stop_if": "mean source CV BACC < M13 - 0.005 OR macro-F1 < M13 - 0.01 OR any class recall drop > 0.05; then NO-GO, no full target training/evaluation",
+    "stop_if": "mean nested outer-test BACC < corrected nested M13 BACC - 0.005 OR macro-F1 < corrected nested M13 - 0.01 OR any mean class-recall drop > 0.05; then NO-GO, no full M18 Final/target evaluation.",
     "target_used": false
   },
   "go_criteria": {
@@ -61,17 +142,33 @@
     "fallback_works_all_missing_tests": true,
     "target_090": "separate KPI; production GO not automatic"
   },
-  "missing_humidity_tests": ["all BME columns available", "BME688_H missing", "all humidity values missing", "all-zero BME688 HTP pattern (primary fallback; alternative M18 sensitivity)", "constant humidity", "partial humidity coverage", "all BME688 data absent"],
+  "missing_humidity_tests": [
+    "all BME columns available",
+    "BME688_H missing",
+    "all humidity values missing",
+    "all-zero BME688 HTP pattern (primary fallback; alternative M18 sensitivity)",
+    "constant humidity",
+    "partial humidity coverage",
+    "all BME688 data absent"
+  ],
   "leakage_controls": {
-    "source_only_fit": true, "target_labels_after_predictions_hash": true, "target_labels_in_predictions": false, "target_statistics_used": false,
-    "target_batch_calibration": false, "other_target_files_used": false, "fallback_derived_from_target_metrics": false,
-    "humidity_feature_definition_fixed": true, "no_target_feature_selection": true, "m13_fallback_checkpoint": true
+    "source_only_fit": true,
+    "target_labels_after_predictions_hash": true,
+    "target_labels_in_predictions": false,
+    "target_statistics_used": false,
+    "target_batch_calibration": false,
+    "other_target_files_used": false,
+    "fallback_derived_from_target_metrics": false,
+    "humidity_feature_definition_fixed": true,
+    "no_target_feature_selection": true,
+    "m13_fallback_checkpoint": true
   },
   "limitations": [
     "BME688_H is ambient/board humidity; not necessarily MOX sensing-material humidity.",
     "All-zero HTP handling is a predeclared policy, not an official Q44 sentinel.",
     "Only H branch added; T/P kept diagnostic; no extra modalities.",
     "Physical A/B chip/bench identity remains unproven.",
-    "Target 0.90 remains internal KPI; research GO not production GO."
+    "Target 0.90 remains internal KPI; research GO not production GO.",
+    "Historical M13/M18 Source CV scores that used the held-out fold for early stopping are not independent outer-fold estimates and must not be used as the nested baseline."
   ]
 }
