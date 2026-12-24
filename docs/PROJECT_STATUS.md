@@ -69,6 +69,13 @@
 - M13: `artifacts/m13_nested_source_cv_20261224/`
 - M18 humidity + Source CV + subsequent Final: `artifacts/m18_optional_humidity_transfer_20261224_nested_cv/`
 
+### Дополнительные safeguards I-02
+
+- Final all-source M13 model per direction/seed is refit for the lower median of that direction/seed's nested outer-fold `refit_epochs`; these epoch counts originated from inner validation only. The previous unconditional 30-epoch all-source refit is no longer used (30 epochs remains only the declared fallback for invalid inner CV).
+- M18 Final follows the same selection rule using outer folds whose outer-TRAIN H gate passed; the selected epochs and contributing fold IDs are written to `source_cv/final_all_source_refit_epochs.json` and checkpoint metadata.
+- M18 source GO additionally requires available/reliable H-signal eta-squared to pass on at least 6 of 12 outer TRAIN folds independently for A→B and B→A. The eta calculation excludes unavailable or low-reliability humidity rows. The all-source Final H gate is also checked separately by direction.
+- The historical per-Pack Source CV mean is now retained as a descriptive diagnostic only; it is no longer compared against nested Source CV to decide M13 GO.
+
 ### Проверка / ограничения
 
 - Implementation commits опубликованы в PR #5; последняя локальная проверка пользователем ещё не выполнялась.
