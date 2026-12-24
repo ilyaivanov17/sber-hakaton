@@ -585,11 +585,6 @@ def main() -> int:
     write_csv(out / "source_cv/m13_source_cv_metrics.csv", source_cv_rows)
     write_csv(out / "source_cv/m13_source_cv_predictions.csv", source_cv_prediction_rows)
 
-    # Target evaluation cohort is deliberately loaded only after nested source CV
-    # has completed, keeping the source-only CV phase isolated from target data.
-    cohorts = target_cohorts()
-    logger.log("P5 evaluation cohorts loaded after source CV by exact sample_id")
-
     # Target models: all pooled source data; no validation; exactly 30 epochs (existing source-only recipe).
     for direction in target_directions:
         pooled_data = pooled[direction]
@@ -620,6 +615,11 @@ def main() -> int:
             logger.log(f"Target model {direction} seed {seed}: n_source={pooled_data['labels'].numel()} trained in {time.perf_counter()-t0:.1f}s")
     write_csv(out / "checkpoints/m13_target_checkpoints.csv", target_checkpoints)
     write_json(out / "checkpoints/m13_target_checkpoints.json", {"entries": target_checkpoints, "note": "M13 pooled source-only MLP checkpoints; existing P5 checkpoints not retrained."})
+
+    # Load target evaluation cohorts only after both nested CV and all-source M13
+    # model fitting are complete.
+    cohorts = target_cohorts()
+    logger.log("P5 evaluation cohorts loaded after source model fitting by exact sample_id")
 
     # Predictions on exact P5 evaluation cohort; M2 uses the same P5 target-batch z-score.
     prediction_rows = []
