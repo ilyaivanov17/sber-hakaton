@@ -132,13 +132,13 @@ M18 ранее показала mean target BACC 0.406691 против M13 0.301
 - M13: `artifacts/m13_nested_source_cv_20261224/`;
 - M18 humidity + Source CV + последующий Final: `artifacts/m18_optional_humidity_transfer_20261224_nested_cv/`.
 
-**Execution order:** first run `python scripts/preflight_m13_nested_source_cv.py` in the P5 clean environment. It must report `PREFLIGHT_PASS`, 24 valid direction/fold plans, complete seven-class outer TEST and 72 expected metric rows; it must not read target labels or load target feature tensors. Only then run the full M13 runner without `--smoke`.
+**Execution order:** (1) run `python scripts/preflight_m13_nested_source_cv.py` in the P5 clean environment; it must report `PREFLIGHT_PASS`, 24 valid direction/fold plans, complete seven-class outer TEST and 72 expected metric rows, without target feature/label access; (2) run the full M13 runner without `--smoke`; (3) after M13 full-matrix audit, rebuild humidity features with `python scripts/build_m18_humidity_features.py --out artifacts/m18_optional_humidity_transfer_20261224_nested_cv`; validate 5,752 unique `(sample_id, sensor)` feature rows and the availability/schema contract; (4) run `python scripts/run_m18_source_cv.py --threads 8` without reducing folds/seeds. M18 runner must verify exact M13/M18 metric-key, inner-split and per-sample outer-test prediction parity before accepting the source gate.
 
-**Готово, когда:** focused tests/compile проходят; preflight reports `PREFLIGHT_PASS`; M13 nested Source CV успешно пересчитан; M18 подтверждает идентичность splits, выполняет fold-local H gate и nested Source CV; M13/M18 имеют одинаковые metric keys. Для research GO требуется полный matrix: 12 outer folds × 2 directions × 3 seeds = 72 metric rows, run mode `full`; smoke/частичный run не допускает M18 Final. До этих подтверждений full M18 Final / target evaluation не запускать.
+**Готово, когда:** focused tests/compile проходят; M13 preflight reports `PREFLIGHT_PASS`; M13 run is `COMPLETE` with 72 outer + 216 inner rows and clean protocol/label-isolation audit; M18 confirms identical splits, runs its fold-local H gate and nested Source CV, and matches M13 metric keys and per-sample prediction IDs. M13 pooled research GO is evaluated independently: its current result is NO-GO (M2 gain below +0.02 and both A2/A5 recall slightly below P5), but this does not block the separately predeclared M18 source-only hypothesis test. M18 Final / target evaluation remains blocked until complete M18 source gate and the separate I-01 feature-schema/checkpoint-compatibility gate pass. Smoke/partial matrices never permit M18 Final.
 
 ### I-03. Повторить M18 research experiment
 
-Запускать только после закрытия I-01 и I-02.
+Source-only Nested CV можно запускать после успешной I-01 builder/parser integration validation и полного M13 Nested Source CV из I-02: он обучает новые M18 models from scratch и не использует historical M18 checkpoints. **M18 Final / target inference запускать только после отдельного закрытия I-01 feature-schema/checkpoint-compatibility gate и успешного M18 source gate.**
 
 - заново сформировать humidity features по зафиксированной схеме;
 - выполнить nested Source CV и проверить заранее объявленный source gate;
@@ -333,11 +333,11 @@ M18 остаётся research-only, пока одновременно не вы�
 |---|---|---|---|---|---|
 | 2026-12-24 | Начальный план работ опубликован как draft PR | Ilya | См. PR с этим документом | GitHub main inspected; документ создан отдельно от main | In review |
 | 2026-12-24 | I-01 M18 feature contract: общий parser, builder CSV contract, оба runner и integration test; real-data rebuild 5,752 rows | Ilya | PR #5; commits `df03bcb`, `78aeabc` | P5 `py_compile`; M18 tests 8/8; `git diff --check`; real CSV: 5,752 rows, 0 invalid, 0 duplicate keys, h_available=1 во всех строках | Implementation validated; schema-version/checkpoint compatibility gate remains |
-| 2026-12-24 | I-02 nested Source CV M13/M18: shared 3-fold Pack/date splitter, lower-median epoch selection, outer TRAIN refit, outer TEST scoring; M18 fold-local H gate + label isolation | Ilya | PR #5; implementation + `scripts/preflight_m13_nested_source_cv.py` on `fix/audit-corrections-20261224` | `py_compile` OK; focused tests 5/5 + 8/8 + 8/8; both diff checks OK | Code/tests validated; no full Source CV run yet; M13 preflight pending |
+| 2026-12-24 | I-02 nested Source CV M13/M18: shared 3-fold Pack/date splitter, lower-median epoch selection, outer TRAIN refit, outer TEST scoring; M18 fold-local H gate + label isolation | Ilya | PR #5; `fix/audit-corrections-20261224` | `py_compile` OK; focused tests 5/5 + 8/8 + 8/8; M13 preflight PASS; full M13 72 outer + 216 inner metrics; post-run protocol and target-label audit clean | M13 complete; pooled research NO-GO (M2 gain +0.0084 < +0.02; A2/A5 both slightly lower); M18 Nested Source CV next |
 | — | M14 index fix | `oayaivaivb` | — | — | Not started |
 | — | M16 dead-code cleanup | `oayaivaivb` | — | — | Not started |
 | — | Target isolation/path audit | `oayaivaivb` | — | — | Not started |
-| — | Corrected M18 re-evaluation | Ilya | — | — | Blocked by I-02 and schema-version/checkpoint compatibility gate |
+| 2026-12-24 | Corrected M18 Nested Source CV | Ilya | PR #5; run output remains local/untracked | Rebuild current humidity contract in nested output directory; full 72-run source-only CV; verify M13 split/metric/prediction parity and H gate | Ready to run; M18 Final remains blocked by source gate + schema-version/checkpoint compatibility gate |
 
 ---
 
