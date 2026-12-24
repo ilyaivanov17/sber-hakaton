@@ -55,6 +55,23 @@ def read_csv(p):
     with p.open("r", encoding="utf-8-sig", newline="") as f: return list(csv.DictReader(f))
 
 
+def read_humidity_subset(path, wanted_keys):
+    wanted = set(wanted_keys)
+    found = {}
+    with path.open("r", encoding="utf-8-sig", newline="") as f:
+        for row in csv.DictReader(f):
+            key = (row["sample_id"], row["sensor"])
+            if key in wanted:
+                found[key] = row
+    missing = wanted - set(found)
+    if missing:
+        preview = sorted(missing)[:5]
+        raise RuntimeError(
+            f"M18 humidity CSV is missing {len(missing)} required rows; examples={preview}"
+        )
+    return found
+
+
 def write_csv(p, rows):
     p.parent.mkdir(parents=True, exist_ok=True)
     if not rows: p.write_text("", encoding="utf-8"); return
@@ -208,16 +225,21 @@ def main():
         for (direction, seed), meta in sorted(final_refit_epoch_meta.items())
     })
     config = json.loads(CONFIG.read_text(encoding="utf-8"))
-    hf = {(r["sample_id"], r["sensor"]): r for r in read_csv(out / "humidity/humidity_features.csv")}
     m13 = m13_module(); batches, exclusions, protocol = m13.load_pooled_source()
     pooled = {}
     for direction in DIRECTIONS:
         sensor = direction.split("_")[0]; pooled[direction] = m13.stack_batches([batches[(pk, sensor)] for pk in PACKS if (pk, sensor) in batches])
+    source_humidity_keys = {
+        (sample_id, direction.split("_")[0])
+        for direction, data in pooled.items()
+        for sample_id in data["sample_ids"]
+    }
+    source_hf = read_humidity_subset(out / "humidity/humidity_features.csv", source_humidity_keys)
     # ---------- 6 source-only M18 models ----------
     ck_rows = []; models = {}; histories = {}
     for direction in DIRECTIONS:
         data = pooled[direction]; sensor = direction.split("_")[0]
-        tr_h = [humv(hf[(sid, sensor)]) for sid in data["sample_ids"]]
+        tr_h = [humv(source_hf[(sid, sensor)]) for sid in data["sample_ids"]]
         for seed in SEEDS:
             t0 = time.perf_counter()
             selected_final_epochs = final_refit_epochs[(direction, seed)]
@@ -237,6 +259,12 @@ def main():
     eval_class = {(r["pack"], r["direction"], r["sample_id"]): r["class"] for r in eval_rows}
     write_csv(out / "evaluation/m18_evaluation_ids.csv", [{"pack": r["pack"], "direction": r["direction"], "repeat": r["repeat"], "eval_cohort_id": r["eval_cohort_id"], "split": r["split"], "sample_id": r["sample_id"]} for r in eval_rows])
     cohorts = m13.target_cohorts()
+    target_humidity_keys = {
+        (sample_id, direction.split("_")[2])
+        for (_pack, direction), cohort in cohorts.items()
+        for sample_id in cohort["eval_ids"]
+    }
+    target_hf = read_humidity_subset(out / "humidity/humidity_features.csv", target_humidity_keys)
 
     # ---------- baseline M13 predictions (fixed, existing) ----------
     m13_pred = [r for r in read_csv(m13_out / "predictions/m13_predictions_fixed.csv") if r["mode"] == "M0"]
@@ -246,7 +274,7 @@ def main():
     for pack in PACKS:
         for direction in DIRECTIONS:
             cohort = cohorts[(pack, direction)]; ts = direction.split("_")[2]; sensor = ts
-            rows_h = [hf[(sid, sensor)] for sid in cohort["eval_ids"]]; target_h_dict[(pack, direction)] = rows_h
+            rows_h = [target_hf[(sid, sensor)] for sid in cohort["eval_ids"]]; target_h_dict[(pack, direction)] = rows_h
             target_h[(pack, direction)] = [humv(hr) for hr in rows_h]
             for sid, hr in zip(cohort["eval_ids"], rows_h):
                 available_rows.append({"pack": pack, "direction": direction, "target_sensor": sensor, "sample_id": sid, "humidity_available": int(usable(hr)), "h_reliability": float(hr.get("h_reliability", 0) or 0), "h_delta": None if hr.get("h_delta") in ("", None) else float(hr["h_delta"]), "availability_reason": hr.get("fallback_reason", "")})
