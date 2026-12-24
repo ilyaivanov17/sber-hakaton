@@ -310,6 +310,10 @@ def main() -> int:
     fold_id_rows = []
     nested_plan_payload: dict[str, Any] = {
         "protocol_version": NESTED_SOURCE_CV_PROTOCOL,
+        "run_mode": "smoke" if args.smoke else "full",
+        "expected_outer_fold_ids": folds,
+        "scored_outer_fold_ids": folds[:1] if args.smoke else folds,
+        "expected_metric_rows": len(folds) * 2 * len(SEEDS),
         "inner_fold_count": INNER_FOLD_COUNT,
         "fixed_epoch_fallback": FIXED_EPOCH_FALLBACK,
         "group_key": ["pack", "measurement_date"],
