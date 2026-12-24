@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import csv
+import json
 import tempfile
 import unittest
 from pathlib import Path
@@ -12,13 +13,19 @@ import torch
 
 from src.torch_native.m18_humidity import (
     HUMIDITY_FEATURES,
+    HUMIDITY_FEATURE_SCHEMA_VERSION,
+    M18_ARCHITECTURE,
+    M18_CHECKPOINT_SCHEMA,
     HumidityAwareMLP,
+    fit_humidity_scaler,
     humidity_tensor,
     humidity_usable,
+    humidity_values_from_row,
     predict_m18,
     train_m18,
+    validate_humidity_feature_schema,
+    validate_m18_checkpoint_metadata,
 )
-from src.torch_native.m18_humidity import fit_humidity_scaler, humidity_values_from_row
 from scripts import build_m18_humidity_features as humidity_builder
 from scripts import run_m18_final, run_m18_source_cv
 from src.torch_native.model import MLPClassifier
@@ -43,6 +50,43 @@ def make_hum(n, available=True):
 
 
 class M18CsvContractTests(unittest.TestCase):
+    def test_feature_schema_version_and_checkpoint_compatibility_fail_closed(self):
+        feature_schema = {
+            "schema_version": HUMIDITY_FEATURE_SCHEMA_VERSION,
+            "features": list(HUMIDITY_FEATURES),
+            "definitions": {"h_available": "1 iff the current availability contract passes"},
+        }
+        validate_humidity_feature_schema(feature_schema)
+
+        stale_feature_schema = {
+            **feature_schema,
+            "schema_version": "m18_humidity_feature_schema_v1_legacy",
+        }
+        with self.assertRaisesRegex(ValueError, "schema version mismatch"):
+            validate_humidity_feature_schema(stale_feature_schema)
+
+        reordered_feature_schema = {
+            **feature_schema,
+            "features": list(reversed(HUMIDITY_FEATURES)),
+        }
+        with self.assertRaisesRegex(ValueError, "feature order/names differ"):
+            validate_humidity_feature_schema(reordered_feature_schema)
+
+        current_checkpoint = {
+            "schema": M18_CHECKPOINT_SCHEMA,
+            "humidity_feature_schema_version": HUMIDITY_FEATURE_SCHEMA_VERSION,
+            "humidity_features": list(HUMIDITY_FEATURES),
+            "architecture": M18_ARCHITECTURE,
+        }
+        validate_m18_checkpoint_metadata(current_checkpoint)
+
+        legacy_checkpoint = {
+            **current_checkpoint,
+            "schema": "m18_optional_humidity_checkpoint_v2_nested_source_cv",
+        }
+        with self.assertRaisesRegex(ValueError, "historical/unversioned checkpoints"):
+            validate_m18_checkpoint_metadata(legacy_checkpoint)
+
     def test_builder_csv_contract_reaches_both_runners_and_tensor(self):
         with tempfile.TemporaryDirectory() as temp_dir:
             temp = Path(temp_dir)
@@ -139,6 +183,12 @@ class M18CsvContractTests(unittest.TestCase):
                 mock.patch.object(humidity_builder, "OUT", output_root),
             ):
                 self.assertEqual(humidity_builder.main([]), 0)
+
+            definitions_path = output_root / "humidity" / "humidity_feature_definitions.json"
+            definitions = json.loads(definitions_path.read_text(encoding="utf-8"))
+            self.assertEqual(definitions["schema_version"], HUMIDITY_FEATURE_SCHEMA_VERSION)
+            self.assertEqual(definitions["features"], HUMIDITY_FEATURES)
+            validate_humidity_feature_schema(definitions)
 
             feature_path = output_root / "humidity" / "humidity_features.csv"
             with feature_path.open("r", encoding="utf-8-sig", newline="") as stream:
