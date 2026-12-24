@@ -109,7 +109,7 @@ def outer_train_h_signal_eta(data, humidity_rows, sensor, indices):
     for index in indices:
         sample_id = data["sample_ids"][index]
         row = humidity_rows.get((sample_id, sensor))
-        if row is None:
+        if row is None or not h_available(row):
             continue
         raw = row.get("h_delta")
         if raw in ("", None):
@@ -643,16 +643,30 @@ def main():
     # This all-source signal gate is reserved for the later all-source M18 Final
     # refit. It is deliberately written only after the nested metric parity
     # check and never participates in outer-fold fit/selection/scoring.
+    final_h_signal_eta2_by_direction = {}
+    for direction in DIRECTIONS:
+        data = pooled[direction]
+        sensor = direction.split("_")[0]
+        final_h_signal_eta2_by_direction[direction] = outer_train_h_signal_eta(
+            data, hf, sensor, range(len(data["sample_ids"]))
+        )
     final_h_signal_gate = {
         "created_at_utc": now(),
         "scope": "all_source_train_for_final_refit_after_nested_cv",
-        "criterion": "H_delta eta2 across seven classes >= 0.01",
-        "eta2_overall": eta_overall,
-        "pass": bool(eta_overall is not None and eta_overall >= 0.01),
+        "criterion": "usable/reliable H_delta eta2 across seven classes >= 0.01 independently for each direction",
+        "eta2_by_direction": final_h_signal_eta2_by_direction,
+        "threshold": 0.01,
+        "minimum_outer_train_h_signal_gate_pass_folds_per_direction": min_h_gate_folds,
+        "outer_fold_h_gate_pass_folds_by_direction": h_gate_pass_folds_by_direction,
+        "pass": bool(all(
+            value is not None and value >= 0.01
+            for value in final_h_signal_eta2_by_direction.values()
+        )),
+        "uses_only_available_reliable_humidity_rows": True,
         "used_for_outer_fold_training_or_selection": False,
         "outer_fold_gates_artifact": "source_gate/outer_train_h_signal_gates.csv",
         "target_used": False,
-        "note": "The all-source gate is evaluated only after nested Source CV and only controls the later full-source M18 refit. Outer-fold M18 fits use their own outer-TRAIN-only signal gates.",
+        "note": "The per-direction all-source gate is evaluated only after nested Source CV and only controls the later full-source M18 refit. Outer-fold M18 fits use their own outer-TRAIN-only gate; gate eta excludes unavailable or low-reliability humidity rows.",
     }
     write_json(out / "source_gate/h_signal_gate.json", final_h_signal_gate)
     append_progress(progress, {"stage": "source_cv_and_gate", "timestamp": now(), "completed_runs": len(mrows), "mean_source_bacc": m["mean_bacc"], "baseline": b["mean_bacc"], "delta": gate["delta_bacc"], "fallback_mean_bacc": gate["fallback_mean_bacc"], "pass": gate["pass"]})
