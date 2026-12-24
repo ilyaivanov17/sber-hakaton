@@ -50,6 +50,44 @@ class TargetLabelAccessTests(unittest.TestCase):
                 {"sample_id", "pack", "measurement_date", "file_A", "file_B"},
             )
 
+    def test_metadata_reader_exposes_eligibility_without_class_fields(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "measurement_manifest.csv"
+            self.write_csv(
+                path,
+                [
+                    "sample_id",
+                    "pack",
+                    "measurement_date",
+                    "file_A",
+                    "file_B",
+                    "primary_cv_eligible",
+                    "excluded_reason",
+                    "run_type",
+                    "class_label",
+                ],
+                [
+                    {
+                        "sample_id": "source-001",
+                        "pack": "Pack_1",
+                        "measurement_date": "2026-10-06",
+                        "file_A": "raw/a.csv",
+                        "file_B": "raw/b.csv",
+                        "primary_cv_eligible": "true",
+                        "excluded_reason": "",
+                        "run_type": "Analyte_2",
+                        "class_label": "Pack_1::Analyte_2",
+                    }
+                ],
+            )
+
+            rows = read_measurement_metadata_without_labels(path)
+
+            self.assertEqual(rows[0]["primary_cv_eligible"], "true")
+            self.assertEqual(rows[0]["excluded_reason"], "")
+            self.assertNotIn("run_type", rows[0])
+            self.assertNotIn("class_label", rows[0])
+
     def test_source_measurement_labels_are_extracted_only_for_selected_source_ids(self):
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "measurement_manifest.csv"
