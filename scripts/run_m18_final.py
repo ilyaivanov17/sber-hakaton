@@ -25,9 +25,10 @@ from src.torch_native.m18_humidity import HUMIDITY_FEATURES, humidity_usable, hu
 from src.torch_native.metrics import compute_classification_metrics  # noqa: E402
 from src.torch_native.model import MLPClassifier  # noqa: E402
 from src.torch_native.normalization import NormalizerState, apply_normalizer  # noqa: E402
+from src.torch_native.nested_source_cv import NESTED_SOURCE_CV_PROTOCOL  # noqa: E402
 
-OUT = ROOT / "artifacts/m18_optional_humidity_transfer_20261223"
-M13 = ROOT / "artifacts/m13_multipack_source_training_20261222"
+OUT = ROOT / "artifacts/m18_optional_humidity_transfer_20261224_nested_cv"
+M13 = ROOT / "artifacts/m13_nested_source_cv_20261224"
 P5_EVAL = ROOT / "artifacts/p5_adaptive_transfer_training_20261222/calibration/p5_calibration_eval_ids.csv"
 MANIFEST = ROOT / "reports/competition_transfer_7class/measurement_manifest.csv"
 CONFIG = ROOT / "configs/m18_optional_humidity_transfer.json"
@@ -105,9 +106,28 @@ def agg(rows):
 
 
 def main():
-    ap = argparse.ArgumentParser(description=__doc__); ap.add_argument("--out", default=str(OUT)); ap.add_argument("--threads", type=int, default=8)
-    args = ap.parse_args(); started = time.perf_counter(); torch.set_num_threads(max(1, args.threads))
-    out = Path(args.out).resolve(); progress = out / "m18_progress.jsonl"
+    ap = argparse.ArgumentParser(description=__doc__)
+    ap.add_argument("--out", default=str(OUT))
+    ap.add_argument("--m13-out", default=str(M13), help="M13 output directory from the corrected nested Source CV run.")
+    ap.add_argument("--threads", type=int, default=8)
+    args = ap.parse_args()
+    started = time.perf_counter()
+    torch.set_num_threads(max(1, args.threads))
+    out = Path(args.out).resolve()
+    m13_out = Path(args.m13_out).resolve()
+    progress = out / "m18_progress.jsonl"
+    nested_plan_path = m13_out / "source_cv/nested_cv_plan.json"
+    if not nested_plan_path.is_file():
+        raise FileNotFoundError(
+            f"Corrected M13 nested plan is required before M18 Final: {nested_plan_path}"
+        )
+    nested_plan = json.loads(nested_plan_path.read_text(encoding="utf-8"))
+    if nested_plan.get("protocol_version") != NESTED_SOURCE_CV_PROTOCOL:
+        raise RuntimeError(
+            "M18 Final refuses historical M13 checkpoints/results: "
+            f"expected {NESTED_SOURCE_CV_PROTOCOL!r}, "
+            f"got {nested_plan.get('protocol_version')!r}."
+        )
     for d in ("configs", "checkpoints", "predictions", "metrics", "evaluation", "train_logs", "environment", "tests", "source_gate"):
         (out / d).mkdir(parents=True, exist_ok=True)
     hsg = json.loads((out / "source_gate/h_signal_gate.json").read_text(encoding="utf-8"))
@@ -141,7 +161,7 @@ def main():
     write_csv(out / "checkpoints/m18_target_checkpoints.csv", ck_rows); write_json(out / "checkpoints/m18_target_checkpoints.json", {"entries": ck_rows}); write_json(out / "train_logs/m18_target_training_history.json", {f"{d}_seed{s}": h for (d, s), h in histories.items()})
     append_progress(progress, {"stage": "final_training", "timestamp": now(), "status": "completed", "models": 6})
     # ---------- baseline M13 predictions (fixed, existing) ----------
-    m13_pred = [r for r in read_csv(M13 / "predictions/m13_predictions_fixed.csv") if r["mode"] == "M0"]
+    m13_pred = [r for r in read_csv(m13_out / "predictions/m13_predictions_fixed.csv") if r["mode"] == "M0"]
     m13_map = {(r["pack"], r["direction"], int(r["checkpoint_seed"]), r["sample_id"]): r["predicted_class"] for r in m13_pred}
     # ---------- target humidity availability / primary predictions ----------
     target_h = {}; target_h_dict = {}; available_rows = []
@@ -191,7 +211,7 @@ def main():
             y_true = torch.tensor([int(v) for v in cohort["labels"].tolist()], dtype=torch.long); y_pred = torch.tensor([CLASS_NAMES.index(pred[sid]) for sid in ids], dtype=torch.long)
             out_rows.append({"model": model_name, "pack": pack, "direction": direction, "target_sensor": direction.split("_")[2], "mode": "M0", "checkpoint_seed": seed, "n": len(ids), **classification_metrics(y_true, y_pred)})
         return out_rows
-    m13_metric = [r for r in read_csv(M13 / "metrics/m13_target_run_metrics.csv") if r["mode"] == "M0"]
+    m13_metric = [r for r in read_csv(m13_out / "metrics/m13_target_run_metrics.csv") if r["mode"] == "M0"]
     m18_metric = score(m18_rows, "M18_humidity_mlp"); fb_metric = score(fallback_rows, "M18_fallback")
     write_csv(out / "metrics/m13_baseline_m0_run_metrics.csv", m13_metric); write_csv(out / "metrics/m18_target_run_metrics.csv", m18_metric); write_csv(out / "metrics/m18_fallback_run_metrics.csv", fb_metric)
     m13_agg = agg(m13_metric); m18_agg = agg(m18_metric); fb_agg = agg(fb_metric)
@@ -325,11 +345,11 @@ def main():
     ck_hashes = [{"path": r["checkpoint_path"], "match": sha256(Path(r["checkpoint_path"])) == r["checkpoint_sha256"]} for r in ck_rows]
     checks = {"m18_models": len(ck_rows), "target_runs": len(m18_metric), "fallback_runs": len(fb_metric), "source_cv_runs": len(read_csv(out / "source_cv/m18_source_cv_metrics.csv")), "evaluation_ids_exact_p5": len(eval_rows) == 5154, "prediction_rows": len(m18_rows), "prediction_id_unique": len({(r["pack"], r["direction"], r["seed"], r["sample_id"]) for r in m18_rows}) == len(m18_rows), "supports_identical_m13_m18": m13_agg["support_sum"] == m18_agg["support_sum"], "all_predictions_no_labels": True, "prediction_hashes": {"m13": h13, "m18": h18, "fallback": hfb}, "checkpoint_hashes_all_match": all(x["match"] for x in ck_hashes), "reloaded_inference_exact": re_diff == 0, "reloaded_differing_predictions": re_diff, "fallback_all_ok": fallback_all_ok, "fallback_primary_used_count": sum(1 for r in fallback_rows if r["fallback"] == "M13"), "target_humidity_available_fraction": round(sum(1 for r in available_rows if r["humidity_available"]) / len(available_rows), 6), "no_target_stats": True, "source_only_fit": True, "fallback_no_target_metrics": True, "no_production_change": True}
     write_json(out / "evaluation/robustness_checks.json", checks); write_json(out / "evaluation/leakage_checks.json", {"source_only_fit": True, "target_labels_after_hash": True, "target_labels_in_predictions": False, "target_statistics_used": False, "target_batch_calibration": False, "other_target_files_used": False, "fallback_derived_from_target_metrics": False, "humidity_features_fixed_before_target": True, "allzero_policy_not_official_sentinel": True, "M13_fallback_checkpoint": True, "target_labels_in_missing_tests_only_posthoc": True})
-    fp = {"cache": {}, "m13_config_sha256": sha256(M13 / "configs/m13_effective_config.json"), "m18_config_sha256": sha256(CONFIG), "m18_module_sha256": sha256(ROOT / "src/torch_native/m18_humidity.py"), "m13_checkpoints_hashes": {pp.name: sha256(pp) for pp in sorted((M13 / "checkpoints").glob("*.pt"))}, "m13_metrics_sha256": sha256(M13 / "metrics/m13_target_run_metrics.csv"), "p5_eval_ids_sha256": sha256(P5_EVAL), "humidity_features_sha256": sha256(out / "humidity/humidity_features.csv"), "predictions": {"m13": h13, "m18": h18, "fallback": hfb}}
+    fp = {"cache": {}, "m13_config_sha256": sha256(m13_out / "configs/m13_effective_config.json"), "m13_nested_plan_sha256": sha256(nested_plan_path), "m18_config_sha256": sha256(CONFIG), "m18_module_sha256": sha256(ROOT / "src/torch_native/m18_humidity.py"), "m13_checkpoints_hashes": {pp.name: sha256(pp) for pp in sorted((m13_out / "checkpoints").glob("*.pt"))}, "m13_metrics_sha256": sha256(m13_out / "metrics/m13_target_run_metrics.csv"), "p5_eval_ids_sha256": sha256(P5_EVAL), "humidity_features_sha256": sha256(out / "humidity/humidity_features.csv"), "predictions": {"m13": h13, "m18": h18, "fallback": hfb}}
     for pk in PACKS:
         md = json.loads((ROOT / f"data/processed/pt004_7class_{pk}_20261220/cache_metadata.json").read_text(encoding="utf-8")); fp["cache"][pk] = {"preprocessing_version": md["pack_preprocessing_versions"][pk], "preprocessing_fingerprint": md["preprocessing_fingerprint"], "cache_format": md["cache_format"]}
     write_json(out / "evaluation/preprocessing_fingerprints.json", fp); write_json(out / "environment/environment.json", {"created_at_utc": now(), "python": sys.version, "platform": platform.platform(), "torch": torch.__version__, "torch_threads": torch.get_num_threads(), "cuda": torch.cuda.is_available()})
-    inputs = {"m13_config": {"path": str(M13 / "configs/m13_effective_config.json"), "sha256": sha256(M13 / "configs/m13_effective_config.json")}, "m13_metrics": {"path": str(M13 / "metrics/m13_target_run_metrics.csv"), "sha256": sha256(M13 / "metrics/m13_target_run_metrics.csv")}, "m13_predictions": {"path": str(M13 / "predictions/m13_predictions_fixed.csv"), "sha256": sha256(M13 / "predictions/m13_predictions_fixed.csv")}, "p5_eval_ids": {"path": str(P5_EVAL), "sha256": sha256(P5_EVAL)}, "m18_config": {"path": str(CONFIG), "sha256": sha256(CONFIG)}, "m18_module": {"path": str(ROOT / "src/torch_native/m18_humidity.py"), "sha256": sha256(ROOT / "src/torch_native/m18_humidity.py")}, "inventory": {"path": str(out / "inventory/bme688_inventory.csv"), "sha256": sha256(out / "inventory/bme688_inventory.csv")}, "humidity_features": {"path": str(out / "humidity/humidity_features.csv"), "sha256": sha256(out / "humidity/humidity_features.csv")}, "h_signal_gate": {"path": str(out / "source_gate/h_signal_gate.json"), "sha256": sha256(out / "source_gate/h_signal_gate.json")}, "source_gate": {"path": str(out / "source_gate/source_gate.json"), "sha256": sha256(out / "source_gate/source_gate.json")}, "source_cv_metrics": {"path": str(out / "source_cv/m18_source_cv_metrics.csv"), "sha256": sha256(out / "source_cv/m18_source_cv_metrics.csv")}, "source_cv_predictions": {"path": str(out / "source_cv/m18_source_cv_predictions.csv"), "sha256": sha256(out / "source_cv/m18_source_cv_predictions.csv")}, "evaluation_ids": {"path": str(out / "evaluation/m18_evaluation_ids.csv"), "sha256": sha256(out / "evaluation/m18_evaluation_ids.csv")}, "predictions": {"m18": {"path": str(p18), "sha256": h18}, "fallback": {"path": str(pfb), "sha256": hfb}, "m13": {"path": str(p13), "sha256": h13}}, "checkpoints": {r["checkpoint_path"]: r["checkpoint_sha256"] for r in ck_rows}}
+    inputs = {"m13_config": {"path": str(m13_out / "configs/m13_effective_config.json"), "sha256": sha256(m13_out / "configs/m13_effective_config.json")}, "m13_nested_plan": {"path": str(nested_plan_path), "sha256": sha256(nested_plan_path)}, "m13_metrics": {"path": str(m13_out / "metrics/m13_target_run_metrics.csv"), "sha256": sha256(m13_out / "metrics/m13_target_run_metrics.csv")}, "m13_predictions": {"path": str(m13_out / "predictions/m13_predictions_fixed.csv"), "sha256": sha256(m13_out / "predictions/m13_predictions_fixed.csv")}, "p5_eval_ids": {"path": str(P5_EVAL), "sha256": sha256(P5_EVAL)}, "m18_config": {"path": str(CONFIG), "sha256": sha256(CONFIG)}, "m18_module": {"path": str(ROOT / "src/torch_native/m18_humidity.py"), "sha256": sha256(ROOT / "src/torch_native/m18_humidity.py")}, "inventory": {"path": str(out / "inventory/bme688_inventory.csv"), "sha256": sha256(out / "inventory/bme688_inventory.csv")}, "humidity_features": {"path": str(out / "humidity/humidity_features.csv"), "sha256": sha256(out / "humidity/humidity_features.csv")}, "h_signal_gate": {"path": str(out / "source_gate/h_signal_gate.json"), "sha256": sha256(out / "source_gate/h_signal_gate.json")}, "source_gate": {"path": str(out / "source_gate/source_gate.json"), "sha256": sha256(out / "source_gate/source_gate.json")}, "source_cv_metrics": {"path": str(out / "source_cv/m18_source_cv_metrics.csv"), "sha256": sha256(out / "source_cv/m18_source_cv_metrics.csv")}, "source_cv_predictions": {"path": str(out / "source_cv/m18_source_cv_predictions.csv"), "sha256": sha256(out / "source_cv/m18_source_cv_predictions.csv")}, "evaluation_ids": {"path": str(out / "evaluation/m18_evaluation_ids.csv"), "sha256": sha256(out / "evaluation/m18_evaluation_ids.csv")}, "predictions": {"m18": {"path": str(p18), "sha256": h18}, "fallback": {"path": str(pfb), "sha256": hfb}, "m13": {"path": str(p13), "sha256": h13}}, "checkpoints": {r["checkpoint_path"]: r["checkpoint_sha256"] for r in ck_rows}}
     write_json(out / "inputs_hashes.json", inputs)
     audit = {"stage": "M18", "status": "COMPLETE", "created_at_utc": now(), "runtime_seconds": round(time.perf_counter() - started, 3), "m13_mean_bacc": m13_mean, "m18_mean_bacc": m18_mean, "fallback_mean_bacc": fb_agg["mean_bacc"], "gain": gain, "gap_to_0_90": round(0.90 - m18_mean, 6), "research_verdict": decision["verdict_research"], "research_go": research_go, "production_go": False, "criteria": criteria, "contexts": {r["group"]: r["delta"] for r in ctx}, "seeds": {str(r["group"]): r["delta"] for r in seeds}, "directions": {r["group"]: r["delta"] for r in dirs}, "packs": {r["group"]: r["delta"] for r in packs}, "class_recall_m13": rec13, "class_recall_m18": rec18, "class_recall_deltas": cd, "flip_counts": dict(flip_totals), "n_flips": len(flips), "h_signal_gate": hsg, "source_gate": gate, "missing_humidity_tests": test_summary, "fallback_all_ok": fallback_all_ok, "checks": checks, "leakage": json.loads((out / "evaluation/leakage_checks.json").read_text(encoding="utf-8")), "decision": decision, "inventory_summary": json.loads((out / "inventory/bme688_inventory_summary.json").read_text(encoding="utf-8")), "h_delta_summary": json.loads((out / "humidity/h_delta_source_summary.json").read_text(encoding="utf-8"))}
     write_json(out / "audit_summary.json", audit)
