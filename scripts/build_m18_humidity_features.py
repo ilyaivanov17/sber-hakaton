@@ -67,10 +67,10 @@ def phase_of(label):
     return ph, cycle or None
 
 
-def main():
+def main(argv: list[str] | None = None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--out", default=str(OUT), help="Output directory for inventory and humidity feature artifacts.")
-    args = parser.parse_args()
+    args = parser.parse_args(argv)
     out = Path(args.out).resolve()
     started = time.perf_counter()
     (out / "inventory").mkdir(parents=True, exist_ok=True)
