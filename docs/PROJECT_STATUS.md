@@ -63,6 +63,7 @@
 - `scripts/run_m18_final.py` — requires M13 `nested_cv_plan.json` with expected protocol version and points to new M13 output directory by default; target loading is deferred until M18 source fit/checkpoints are complete.
 - `scripts/build_m18_humidity_features.py` — supports explicit `--out`, defaults to the new nested M18 output directory, and does not read class labels during feature extraction.
 - `src/torch_native/target_eval.py` — label-free target IDs/feature metadata and explicit post-hash target-label reader.
+- `scripts/preflight_m13_nested_source_cv.py` — no-training local preflight of source batches, 24 outer plans, inner folds, P5 ID inventory and 72-row expected matrix.
 - `tests/torch_native/test_target_label_access.py` — covers label-free ID/feature-metadata outputs, exact post-hash label mapping and fail-closed missing/unknown labels.
 - `configs/m13_multipack_source_training.json`, `configs/m18_optional_humidity_transfer.json` — nested protocol and gate policy predeclared; historical non-nested M18/M13 Source CV values labelled non-independent and excluded from corrected baseline comparison.
 
@@ -83,15 +84,17 @@
 
 ### Проверка / ограничения
 
-- Первый локальный прогон владельца: `py_compile` прошёл; nested splitter tests 5/5; target-label isolation tests 8/8. M18 humidity tests завершились 7/8: integration test поймал, что builder `argparse` читает аргументы родительского `unittest` процесса. Исправлено коммитами `7ccb59d` и `d6c8049`: builder принимает явный `argv`, integration test вызывает `main([])`. Повторный запуск M18 humidity tests ожидается.
-- До повторного успешного M18 humidity test не запускать full M13/M18 Source CV и не считать I-02 локально валидированным.
+- Локальная проверка владельца после фикса argparse: `py_compile` изменённых M13/M18/test-файлов — успешно; `test_nested_source_cv.py` — **5/5 passed**; `test_target_label_access.py` — **8/8 passed**; `test_m18_humidity.py` — **8/8 passed**; `git diff --check` и `git diff --check origin/main...HEAD` — успешно.
+- Ошибка первого M18 integration-test запуска устранена: builder принимает явный `argv`, тест вызывает `main([])` (commits `7ccb59d`, `d6c8049`).
+- Добавлен `scripts/preflight_m13_nested_source_cv.py`: локально проверяет source cache/manifest availability, source tensor/metadata alignment, все 24 direction/fold plans, outer TEST class coverage, inner-fold validity/fallback, 72 expected metrics и P5 evaluation ID inventory. Он не обучает модель, не загружает target features и не читает target labels.
+- Полный M13 Nested Source CV ещё не запускался. Следующий шаг — выполнить preflight в P5; только при `PREFLIGHT_PASS` запускать полный M13 runner без `--smoke`.
 - Не запускать full M13/M18 Source CV до прохождения focused tests.
 - M13 nested plan records `run_mode` and the expected 72 rows (12 outer folds × 2 directions × 3 seeds); M18 source gate requires a complete matching M13/M18 metric matrix. M18 Final explicitly rejects smoke/partial runs and historical non-nested outputs.
 - Не запускать M18 Final/target evaluation до review nested Source CV результатов и отдельного закрытия I-01 schema-version/checkpoint-compatibility gate.
 - Historical M13/M18 Source CV scores, полученные с early stopping на оцениваемом fold, не являются независимыми outer-fold оценками и не должны использоваться как nested baseline.
 - M0 production/reference baseline, production preprocessing и P8 defaults не менялись. Raw data, feature caches, checkpoints и sample-level predictions не добавлялись в Git.
 
-**Следующий шаг:** получить локальный compile + focused test results в P5 clean venv; только после успешных проверок запускать новый M13 nested Source CV output.
+**Следующий шаг:** выполнить `python scripts/preflight_m13_nested_source_cv.py` в P5 clean venv. При `PREFLIGHT_PASS` и отсутствии output-dir конфликтов запускать `python scripts/run_m13_multipack_source_training.py --threads 8` без `--smoke`.
 
 ---
 
