@@ -31,14 +31,14 @@
 
 **I-01 implementation и integration validation выполнены.** Перед признанием всего I-01 окончательно закрытым требуется отдельная проверка/фиксация feature-schema version и явной несовместимости старых M18 checkpoints с изменившейся семантикой 14-го входа. Сохранение формы 14 само по себе не доказывает семантическую совместимость старых весов. Старые M18 checkpoints и historical BACC 0.406691 не переиспользовать как подтверждение исправленной реализации.
 
-**Следующий этап по плану:** I-02 — nested Source CV для M13 и M18 с одинаковыми outer folds/seeds; outer TEST не использовать для early stopping, scaler fitting или model selection. До закрытия I-02 не запускать corrected M18 Final/target evaluation. M0 остаётся production/reference baseline.
+**Статус I-02:** полный M13 Nested Source CV и аудит завершены; матрица валидна (72 outer + 216 inner rows). Следующий этап — M18 Nested Source CV на том же M13 split protocol. M18 Final/target evaluation остаются заблокированы до закрытия отдельного I-01 feature-schema/checkpoint-compatibility gate. M0 остаётся production/reference baseline.
 
 ---
 
 
 ## Реализация I-02 — nested Source CV для M13/M18 (24.12.2026)
 
-**Кодовая ветка:** `fix/audit-corrections-20261224`; PR #5 остаётся Draft. Реализация подготовлена в GitHub; локальные compile/focused tests владельцем ещё не подтверждены. Полный Source CV / M18 Final не запускались.
+**Кодовая ветка:** `fix/audit-corrections-20261224`; PR #5 остаётся Draft. Реализация проверена владельцем в P5 clean venv: focused tests проходят. Полный M13 Nested Source CV завершён и прошёл post-run audit; M18 Nested Source CV ещё не запускался. M18 Final/target evaluation не запускались.
 
 ### Единый протокол
 
@@ -87,14 +87,17 @@
 - Локальная проверка владельца после фикса argparse: `py_compile` изменённых M13/M18/test-файлов — успешно; `test_nested_source_cv.py` — **5/5 passed**; `test_target_label_access.py` — **8/8 passed**; `test_m18_humidity.py` — **8/8 passed**; `git diff --check` и `git diff --check origin/main...HEAD` — успешно.
 - Ошибка первого M18 integration-test запуска устранена: builder принимает явный `argv`, тест вызывает `main([])` (commits `7ccb59d`, `d6c8049`).
 - Добавлен `scripts/preflight_m13_nested_source_cv.py`: локально проверяет source cache/manifest availability, source tensor/metadata alignment, все 24 direction/fold plans, outer TEST class coverage, inner-fold validity/fallback, 72 expected metrics и P5 evaluation ID inventory. Он не обучает модель, не загружает target features и не читает target labels.
-- Полный M13 Nested Source CV ещё не запускался. Следующий шаг — выполнить preflight в P5; только при `PREFLIGHT_PASS` запускать полный M13 runner без `--smoke`.
-- Не запускать full M13/M18 Source CV до прохождения focused tests.
-- M13 nested plan records `run_mode` and the expected 72 rows (12 outer folds × 2 directions × 3 seeds); M18 source gate requires a complete matching M13/M18 metric matrix. M18 Final explicitly rejects smoke/partial runs and historical non-nested outputs.
-- Не запускать M18 Final/target evaluation до review nested Source CV результатов и отдельного закрытия I-01 schema-version/checkpoint-compatibility gate.
-- Historical M13/M18 Source CV scores, полученные с early stopping на оцениваемом fold, не являются независимыми outer-fold оценками и не должны использоваться как nested baseline.
-- M0 production/reference baseline, production preprocessing и P8 defaults не менялись. Raw data, feature caches, checkpoints и sample-level predictions не добавлялись в Git.
+- Preflight владельца: **`PREFLIGHT_PASS`**; 12 outer folds, 24 direction/fold plans, 3 inner folds на каждый план, 0 fixed-epoch fallbacks; source rows A→B — 2 730, B→A — 2 849; P5 evaluation IDs — 5 154.
+- Полный M13 run: **COMPLETE**, `smoke=false`, runtime 1 783.108 s; outer metrics — **72/72**, inner metrics — **216/216**. Directional source BACC: A→B **0.414893**, B→A **0.460313**, overall **0.437603**.
+- Post-run protocol audit: duplicate metric keys — 0; invalid protocol rows — 0; `outer_test_used_for_selection=true` — 0; fallback rows — 0. Target-label audit: 5 154/5 154 labels, 30 924/30 924 prediction rows, `target_labels_loaded_after_prediction_hash=true`, target labels absent from prediction CSV.
+- Predictions SHA-256 recorded by runner: `8a9e4adee6661e2211652053c923ca18c4c4c2a3213e49124c5267fd4c5da99d`. Independent PowerShell re-hash is pending: Windows PowerShell 5.1 decoded UTF-8-without-BOM JSON path as ANSI; re-hash using a path composed from the local `$root`, not `labels.prediction_path`.
+- M13 target comparison: M0 BACC **0.297723** vs P5 **0.260567** (Δ **+0.037156**); M2 BACC **0.300779** vs P5 **0.292416** (Δ **+0.008363**). M0: positive across 3/3 seeds and 5/8 contexts, both directions, all four Packs; worst class-recall delta **−0.070208**. `Analyte_2` (−0.005740) and `Analyte_5` (−0.018821) are both slightly below P5 M0. Predeclared M13 research GO is **NO-GO** because M2 gain is below +0.02 and A2/A5 are both worse; production GO remains false. M13 M0 result remains a useful research comparator, not a production change.
+- M13 pooled source loading has asymmetric exclusions worth retaining in interpretation: Pack_3 B — 1/1 025 unsupported; Pack_4 A — 138/635 excluded (137 `no_feature_support`, 1 absent manifest row); Pack_4 B — 18/635 unsupported. All 24 outer plans still retained seven classes.
+- M18 Nested Source CV may proceed as a separately predeclared test of whether humidity improves the corrected M13 baseline; it does not require M13's pooled-research GO to be true. Rebuild humidity features into `artifacts/m18_optional_humidity_transfer_20261224_nested_cv/` using the current builder, then run `scripts/run_m18_source_cv.py --threads 8`. M18 runner filters the humidity CSV to the exact source `(sample_id, sensor)` set before diagnostics/fitting and verifies M13/M18 split and prediction-key parity.
+- M18 Final/target evaluation remains blocked until M18 nested source gate passes and the separate I-01 feature-schema/checkpoint-compatibility gate is explicitly closed. Do not reuse historical M18 checkpoints or historical non-nested metrics.
+- Focused validation by owner: `py_compile` OK; `test_nested_source_cv.py` 5/5, `test_target_label_access.py` 8/8, `test_m18_humidity.py` 8/8; `git diff --check` and `git diff --check origin/main...HEAD` OK. M0 production/reference baseline, production preprocessing and P8 defaults unchanged. Raw data, feature caches, checkpoints and sample-level predictions are not committed.
 
-**Следующий шаг:** выполнить `python scripts/preflight_m13_nested_source_cv.py` в P5 clean venv. При `PREFLIGHT_PASS` и отсутствии output-dir конфликтов запускать `python scripts/run_m13_multipack_source_training.py --threads 8` без `--smoke`.
+**Следующий шаг:** независимо пересчитать M13 prediction hash через `$predictionPath = Join-Path $root 'predictions\\m13_predictions_fixed.csv'` и затем пересобрать humidity features в новый M18 nested output directory. После проверки 5 752 humidity rows / уникальности `(sample_id, sensor)` / availability contract запускать full `python scripts/run_m18_source_cv.py --threads 8` без сокращения seeds/folds.
 
 ---
 
