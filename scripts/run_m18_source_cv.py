@@ -30,7 +30,7 @@ from src.torch_native.nested_source_cv import (  # noqa: E402
 from src.torch_native.metrics import compute_classification_metrics  # noqa: E402
 
 OUT = ROOT / "artifacts/m18_optional_humidity_transfer_20261224_nested_cv"
-M13 = ROOT / "artifacts/m13_multipack_source_training_20261222"
+M13 = ROOT / "artifacts/m13_nested_source_cv_20261224"
 PACKS = ("Pack_1", "Pack_2", "Pack_3", "Pack_4")
 DIRECTIONS = ("A_to_B", "B_to_A")
 SEEDS = (42, 43, 44)
