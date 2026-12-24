@@ -352,6 +352,15 @@ def main():
             expected_status = "nested_inner_cv" if plan.uses_inner_cv else "fixed_epoch_fallback"
             if saved_plan.get("status") != expected_status:
                 raise RuntimeError(f"M13/M18 nested status mismatch for {plan_key}.")
+            if (
+                int(saved_plan.get("candidate_group_count", -1)) != plan.candidate_group_count
+                or saved_plan.get("fallback_reason") != plan.fallback_reason
+            ):
+                raise RuntimeError(
+                    f"M13/M18 nested fallback metadata mismatch for {plan_key}: "
+                    f"M13={saved_plan.get('fallback_reason')!r}, "
+                    f"M18={plan.fallback_reason!r}."
+                )
             actual_groups = [
                 [
                     {"pack": pack, "measurement_date": date}
