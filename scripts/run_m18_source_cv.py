@@ -139,6 +139,9 @@ def main():
         (out / d).mkdir(parents=True, exist_ok=True)
     progress = out / "m18_progress.jsonl"
     config = json.loads((ROOT / "configs/m18_optional_humidity_transfer.json").read_text(encoding="utf-8"))
+    min_h_gate_folds = int(config["source_gate"]["minimum_outer_train_h_signal_gate_pass_folds_per_direction"])
+    if min_h_gate_folds < 1 or min_h_gate_folds > 12:
+        raise ValueError("minimum_outer_train_h_signal_gate_pass_folds_per_direction must be between 1 and 12.")
     hf = {(r["sample_id"], r["sensor"]): r for r in read_csv(out / "humidity/humidity_features.csv")}
     m13 = m13_module(); batches, exclusions, protocol = m13.load_pooled_source()
     pooled = {}
@@ -620,7 +623,22 @@ def main():
         and len(m13_metric_key_set) == expected_metric_rows
         and len(m18_metric_key_set) == expected_metric_rows
     )
-    gate = {"protocol_version": NESTED_SOURCE_CV_PROTOCOL, "run_mode": run_mode, "expected_metric_rows": expected_metric_rows, "observed_m13_metric_rows": len(m13_metric_key_set), "observed_m18_metric_rows": len(m18_metric_key_set), "metric_matrix_complete": metric_matrix_complete, "baseline_m13_source_cv": b, "m18_source_cv": m, "fallback_mean_bacc": round(sum(fb) / len(fb), 6), "delta_bacc": round(m["mean_bacc"] - b["mean_bacc"], 6), "delta_macro_f1": round(m["mean_macro_f1"] - b["mean_macro_f1"], 6), "max_class_recall_drop": round(max(drops), 6), "largest_drop_class": CLASS_NAMES[drops.index(max(drops))], "humidity_available_fraction_mean": round(sum(float(r["humidity_available_fraction"]) for r in mrows) / len(mrows), 6), "fallback_frequency_mean": round(sum(float(r["fallback_frequency"]) for r in mrows) / len(mrows), 6), "thresholds": {"mean_bacc_min": round(b["mean_bacc"] - 0.005, 6), "class_drop_max": 0.05, "macro_f1_min": round(b["mean_macro_f1"] - 0.01, 6)}, "pass": bool(metric_matrix_complete and m["mean_bacc"] >= b["mean_bacc"] - 0.005 and max(drops) <= 0.05 and m["mean_macro_f1"] >= b["mean_macro_f1"] - 0.01), "target_used": False, "h_signal_diagnostic": h_signal_diagnostic, "outer_train_signal_gates": signal_gates}
+    h_gate_pass_folds_by_direction = {
+        direction: sorted({
+            row["fold_id"] for row in signal_gates
+            if row["direction"] == direction and bool(row["pass"])
+        })
+        for direction in DIRECTIONS
+    }
+    h_gate_pass_fold_counts = {
+        direction: len(folds_passed)
+        for direction, folds_passed in h_gate_pass_folds_by_direction.items()
+    }
+    h_gate_coverage_pass = all(
+        h_gate_pass_fold_counts[direction] >= min_h_gate_folds
+        for direction in DIRECTIONS
+    )
+    gate = {"protocol_version": NESTED_SOURCE_CV_PROTOCOL, "run_mode": run_mode, "expected_metric_rows": expected_metric_rows, "observed_m13_metric_rows": len(m13_metric_key_set), "observed_m18_metric_rows": len(m18_metric_key_set), "metric_matrix_complete": metric_matrix_complete, "minimum_h_gate_pass_folds_per_direction": min_h_gate_folds, "h_gate_pass_folds_by_direction": h_gate_pass_folds_by_direction, "h_gate_pass_fold_counts": h_gate_pass_fold_counts, "h_gate_coverage_pass": h_gate_coverage_pass, "baseline_m13_source_cv": b, "m18_source_cv": m, "fallback_mean_bacc": round(sum(fb) / len(fb), 6), "delta_bacc": round(m["mean_bacc"] - b["mean_bacc"], 6), "delta_macro_f1": round(m["mean_macro_f1"] - b["mean_macro_f1"], 6), "max_class_recall_drop": round(max(drops), 6), "largest_drop_class": CLASS_NAMES[drops.index(max(drops))], "humidity_available_fraction_mean": round(sum(float(r["humidity_available_fraction"]) for r in mrows) / len(mrows), 6), "fallback_frequency_mean": round(sum(float(r["fallback_frequency"]) for r in mrows) / len(mrows), 6), "thresholds": {"mean_bacc_min": round(b["mean_bacc"] - 0.005, 6), "class_drop_max": 0.05, "macro_f1_min": round(b["mean_macro_f1"] - 0.01, 6)}, "pass": bool(metric_matrix_complete and h_gate_coverage_pass and m["mean_bacc"] >= b["mean_bacc"] - 0.005 and max(drops) <= 0.05 and m["mean_macro_f1"] >= b["mean_macro_f1"] - 0.01), "target_used": False, "h_signal_diagnostic": h_signal_diagnostic, "outer_train_signal_gates": signal_gates}
     write_json(out / "source_cv/source_gate.json", gate); write_json(out / "source_gate/source_gate.json", gate)
     # This all-source signal gate is reserved for the later all-source M18 Final
     # refit. It is deliberately written only after the nested metric parity
