@@ -228,8 +228,8 @@ def stack_batches(items: list[dict[str, Any]]) -> dict[str, Any]:
 
 
 def target_cohorts() -> dict[tuple[str, str], dict[str, Any]]:
-    # This file is parsed for identifiers only. The class column is deliberately
-    # not materialized until read_eval_labels_posthash() is called after hashes.
+    # Only evaluation identifiers/metadata are extracted here; class values
+    # are not accessed or returned before prediction hashes are fixed.
     eval_rows = read_eval_ids_only(P5_EVAL_IDS)
     eval_ids: dict[tuple[str, str], list[str]] = defaultdict(list)
     for row in eval_rows:
@@ -719,6 +719,26 @@ def main() -> int:
     prediction_hash = sha256_file(prediction_path)
     logger.log(f"M13 predictions fixed before scoring: rows={len(prediction_rows)} sha256={prediction_hash}")
 
+    expected_prediction_keys = {
+        (pack, direction, seed, mode, sample_id)
+        for (pack, direction), cohort in cohorts.items()
+        for seed in target_seeds
+        for mode in ("M0", "M2")
+        for sample_id in cohort["eval_ids"]
+    }
+    actual_prediction_keys = {
+        (row["pack"], row["direction"], int(row["checkpoint_seed"]), row["mode"], row["sample_id"])
+        for row in prediction_rows
+    }
+    if len(actual_prediction_keys) != len(prediction_rows) or actual_prediction_keys != expected_prediction_keys:
+        missing_predictions = expected_prediction_keys - actual_prediction_keys
+        extra_predictions = actual_prediction_keys - expected_prediction_keys
+        raise RuntimeError(
+            "M13 prediction coverage mismatch before target-label access: "
+            f"missing={len(missing_predictions)}, extra={len(extra_predictions)}, "
+            f"duplicate_rows={len(prediction_rows) - len(actual_prediction_keys)}."
+        )
+
     expected_target_keys = {
         (pack, direction, sample_id)
         for (pack, direction), cohort in cohorts.items()
@@ -731,6 +751,9 @@ def main() -> int:
         "prediction_sha256": prediction_hash,
         "expected_target_label_rows": len(expected_target_keys),
         "loaded_target_label_rows": len(target_label_by_key),
+        "expected_prediction_rows": len(expected_prediction_keys),
+        "actual_prediction_rows": len(actual_prediction_keys),
+        "prediction_coverage_validated_before_label_access": True,
         "target_labels_in_prediction_file": False,
     })
 
