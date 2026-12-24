@@ -775,6 +775,21 @@ def main() -> int:
     prediction_hash = sha256_file(prediction_path)
     logger.log(f"M13 predictions fixed before scoring: rows={len(prediction_rows)} sha256={prediction_hash}")
 
+    expected_target_keys = {
+        (pack, direction, sample_id)
+        for (pack, direction), cohort in cohorts.items()
+        for sample_id in cohort["eval_ids"]
+    }
+    target_label_by_key = read_eval_labels_posthash(P5_EVAL_IDS, expected_target_keys)
+    write_json(out / "predictions/m13_target_label_access_audit.json", {
+        "target_labels_loaded_after_prediction_hash": True,
+        "prediction_path": str(prediction_path),
+        "prediction_sha256": prediction_hash,
+        "expected_target_label_rows": len(expected_target_keys),
+        "loaded_target_label_rows": len(target_label_by_key),
+        "target_labels_in_prediction_file": False,
+    })
+
     # Target labels are now used for scoring only.
     grouped_pred: dict[tuple[str, str, str, int], dict[str, Any]] = {}
     for row in prediction_rows:
@@ -786,7 +801,10 @@ def main() -> int:
     for (model_name, pack, direction, seed), entry in sorted(grouped_pred.items()):
         cohort = cohorts[(pack, direction)]
         eval_ids = cohort["eval_ids"]
-        y_true = torch.tensor([int(v) for v in cohort["labels"].tolist()], dtype=torch.long)
+        y_true = torch.tensor(
+            [target_label_by_key[(pack, direction, sample_id)] for sample_id in eval_ids],
+            dtype=torch.long,
+        )
         for mode in ("M0", "M2"):
             predictions_map = entry["by_mode"][mode]
             if any(sid not in predictions_map for sid in eval_ids):
