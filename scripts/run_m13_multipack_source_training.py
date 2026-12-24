@@ -56,11 +56,12 @@ from src.torch_native.paired_transfer import (  # noqa: E402
 )
 from src.torch_native.source_plan import (  # noqa: E402
     build_source_train_plan_from_measurements,
-    read_measurement_manifest,
 )
 from src.torch_native.target_eval import (  # noqa: E402
     read_eval_ids_only,
     read_eval_labels_posthash,
+    read_measurement_metadata_without_labels,
+    read_source_measurement_rows,
     read_target_feature_rows_without_labels,
 )
 from src.torch_native.training import TrainingConfig, train_source_model  # noqa: E402
@@ -167,7 +168,8 @@ def classification_metrics(y_true: torch.Tensor, y_pred: torch.Tensor) -> dict[s
 def load_pooled_source() -> tuple[dict[tuple[str, str], dict[str, Any]], list[dict[str, Any]], list[dict[str, Any]]]:
     protocol = json.loads(PROTOCOL_PATH.read_text(encoding="utf-8"))
     excluded_by_pack = protocol.get("exclude_dates_from_primary_cv", {})
-    measurements = read_measurement_manifest(MANIFEST_PATH)
+    # Read all measurement IDs/paths/date/eligibility metadata without extracting labels.
+    measurement_metadata = read_measurement_metadata_without_labels(MANIFEST_PATH)
     batches: dict[tuple[str, str], dict[str, Any]] = {}
     exclusion_rows: list[dict[str, Any]] = []
     for pack in PACKS:
@@ -176,7 +178,21 @@ def load_pooled_source() -> tuple[dict[tuple[str, str], dict[str, Any]], list[di
         version = metadata["pack_preprocessing_versions"][pack]
         sensor_rows = read_sensor_feature_manifest(cache_root / "sensor_feature_manifest.csv")
         excluded_dates = tuple(str(value) for value in excluded_by_pack.get(pack, []))
-        primary_measurements = [row for row in measurements if row.get("pack") == pack and str(row.get("primary_cv_eligible", "")).strip().lower() == "true"]
+        primary_metadata = [
+            row for row in measurement_metadata
+            if row.get("pack") == pack
+            and str(row.get("primary_cv_eligible", "")).strip().lower() == "true"
+        ]
+        primary_ids = {row["sample_id"] for row in primary_metadata}
+        source_label_rows = read_source_measurement_rows(
+            MANIFEST_PATH,
+            expected_source_ids=primary_ids,
+        )
+        source_labels_by_id = {row["sample_id"]: row for row in source_label_rows}
+        primary_measurements = [
+            {**row, **source_labels_by_id[row["sample_id"]]}
+            for row in primary_metadata
+        ]
         source_plan = build_source_train_plan_from_measurements(primary_measurements, pack=pack, excluded_dates=excluded_dates)
         plan_ids = set(source_plan.train_sample_ids)
         status_by_id = {(row["sample_id"], row["sensor"]): row.get("status", "") for row in sensor_rows}
