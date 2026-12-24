@@ -19,6 +19,43 @@ HUMIDITY_FEATURES = ["h_delta", "h_air_baseline", "h_analyte", "h_pre_air", "h_p
                      "h_within_analyte_std", "h_within_air_std", "h_purge_coverage", "h_analyte_coverage", "h_air_coverage",
                      "h_overall_coverage", "h_reliability", "h_available"]
 HUMIDITY_RELIABILITY_FALLBACK_THRESHOLD = 0.5
+HUMIDITY_FEATURE_SCHEMA_VERSION = "m18_humidity_feature_schema_v2_h_available_contract"
+M18_CHECKPOINT_SCHEMA = "m18_optional_humidity_checkpoint_v3_feature_schema_v2"
+M18_ARCHITECTURE = "m18_mask_aware_mlp_7000_128_64_humidity32_16_7_gelu"
+
+
+def validate_humidity_feature_schema(payload: Mapping[str, Any]) -> None:
+    """Fail closed unless feature order and h_available semantics are versioned."""
+    if payload.get("schema_version") != HUMIDITY_FEATURE_SCHEMA_VERSION:
+        raise ValueError(
+            "M18 humidity feature schema version mismatch: expected "
+            f"{HUMIDITY_FEATURE_SCHEMA_VERSION!r}; rebuild humidity_features.csv "
+            "and humidity_feature_definitions.json with the current builder."
+        )
+    if payload.get("features") != HUMIDITY_FEATURES:
+        raise ValueError(
+            "M18 humidity feature schema mismatch: feature order/names differ "
+            "from the versioned 14-feature contract."
+        )
+    definitions = payload.get("definitions")
+    if not isinstance(definitions, Mapping) or not isinstance(definitions.get("h_available"), str):
+        raise ValueError("M18 humidity feature schema is missing the h_available definition.")
+
+
+def validate_m18_checkpoint_metadata(checkpoint: Mapping[str, Any]) -> None:
+    """Reject historical M18 weights trained before the h_available contract."""
+    if checkpoint.get("schema") != M18_CHECKPOINT_SCHEMA:
+        raise ValueError(
+            "Incompatible M18 checkpoint schema: historical/unversioned checkpoints "
+            "are not reusable after the h_available input-semantic correction; "
+            "train a new checkpoint with the current humidity feature schema."
+        )
+    if checkpoint.get("humidity_feature_schema_version") != HUMIDITY_FEATURE_SCHEMA_VERSION:
+        raise ValueError("M18 checkpoint humidity feature schema version mismatch.")
+    if checkpoint.get("humidity_features") != HUMIDITY_FEATURES:
+        raise ValueError("M18 checkpoint humidity feature order/names mismatch.")
+    if checkpoint.get("architecture") != M18_ARCHITECTURE:
+        raise ValueError("M18 checkpoint architecture mismatch.")
 
 
 def humidity_values_from_row(row: Mapping[str, Any]) -> list[float | None]:
