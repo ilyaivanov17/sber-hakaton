@@ -239,7 +239,7 @@ def main():
     ck_rows = []; models = {}; histories = {}
     for direction in DIRECTIONS:
         data = pooled[direction]; sensor = direction.split("_")[0]
-        tr_h = [humv(source_target_hf[(sid, sensor)]) for sid in data["sample_ids"]]
+        tr_h = [humv(source_hf[(sid, sensor)]) for sid in data["sample_ids"]]
         for seed in SEEDS:
             t0 = time.perf_counter()
             selected_final_epochs = final_refit_epochs[(direction, seed)]
@@ -274,7 +274,7 @@ def main():
     for pack in PACKS:
         for direction in DIRECTIONS:
             cohort = cohorts[(pack, direction)]; ts = direction.split("_")[2]; sensor = ts
-            rows_h = [target_target_hf[(sid, sensor)] for sid in cohort["eval_ids"]]; target_h_dict[(pack, direction)] = rows_h
+            rows_h = [target_hf[(sid, sensor)] for sid in cohort["eval_ids"]]; target_h_dict[(pack, direction)] = rows_h
             target_h[(pack, direction)] = [humv(hr) for hr in rows_h]
             for sid, hr in zip(cohort["eval_ids"], rows_h):
                 available_rows.append({"pack": pack, "direction": direction, "target_sensor": sensor, "sample_id": sid, "humidity_available": int(usable(hr)), "h_reliability": float(hr.get("h_reliability", 0) or 0), "h_delta": None if hr.get("h_delta") in ("", None) else float(hr["h_delta"]), "availability_reason": hr.get("fallback_reason", "")})
