@@ -45,6 +45,23 @@ def read_csv(p):
         return list(csv.DictReader(f))
 
 
+def read_humidity_subset(path, wanted_keys):
+    wanted = set(wanted_keys)
+    found = {}
+    with path.open("r", encoding="utf-8-sig", newline="") as f:
+        for row in csv.DictReader(f):
+            key = (row["sample_id"], row["sensor"])
+            if key in wanted:
+                found[key] = row
+    missing = wanted - set(found)
+    if missing:
+        preview = sorted(missing)[:5]
+        raise RuntimeError(
+            f"M18 humidity CSV is missing {len(missing)} required source rows; examples={preview}"
+        )
+    return found
+
+
 def write_csv(p, rows):
     p.parent.mkdir(parents=True, exist_ok=True)
     if not rows:
@@ -142,12 +159,17 @@ def main():
     min_h_gate_folds = int(config["source_gate"]["minimum_outer_train_h_signal_gate_pass_folds_per_direction"])
     if min_h_gate_folds < 1 or min_h_gate_folds > 12:
         raise ValueError("minimum_outer_train_h_signal_gate_pass_folds_per_direction must be between 1 and 12.")
-    hf = {(r["sample_id"], r["sensor"]): r for r in read_csv(out / "humidity/humidity_features.csv")}
     m13 = m13_module(); batches, exclusions, protocol = m13.load_pooled_source()
     pooled = {}
     for direction in DIRECTIONS:
         sensor = direction.split("_")[0]
         pooled[direction] = m13.stack_batches([batches[(pk, sensor)] for pk in PACKS if (pk, sensor) in batches])
+    source_humidity_keys = {
+        (sample_id, direction.split("_")[0])
+        for direction, data in pooled.items()
+        for sample_id in data["sample_ids"]
+    }
+    hf = read_humidity_subset(out / "humidity/humidity_features.csv", source_humidity_keys)
     # ---------- H_delta source-only diagnostics (source samples only) ----------
     diag_rows = []; hd_by_class = defaultdict(list); hd_by_pack_class = defaultdict(list); hd_by_date = defaultdict(list); source_h_delta = {}
     for direction in DIRECTIONS:
