@@ -81,35 +81,48 @@ M18 ранее показала mean target BACC 0.406691 против M13 0.301
 
 ### I-02. Реализовать независимый nested Source CV для M13 и M18
 
+**Protocol version:** `nested_pack_date_grouped_3fold_v1`.
+
 **Файлы в области задачи:**
 
-- `scripts/run_m13_multipack_source_training.py`
-- `scripts/run_m18_source_cv.py`
-- `src/torch_native/m18_humidity.py`
-- соответствующие модули и тесты `tests/torch_native/`
+- `src/torch_native/nested_source_cv.py` — общий детерминированный splitter и epoch selector;
+- `scripts/run_m13_multipack_source_training.py`;
+- `scripts/run_m18_source_cv.py`;
+- `scripts/run_m18_final.py` — fail-closed guard против исторического M13 output;
+- `scripts/build_m18_humidity_features.py` — явный `--out` для изолированного нового run;
+- `configs/m13_multipack_source_training.json`;
+- `configs/m18_optional_humidity_transfer.json`;
+- `tests/torch_native/test_nested_source_cv.py`.
 
-**Целевая процедура:**
+**Зафиксированная процедура:**
 
-1. Разбить source samples на outer folds по заранее зафиксированному Pack/date protocol.
-2. Полностью исключить outer test date/fold из подбора эпох, hyperparameters и preprocessing fit.
-3. Внутри outer TRAIN построить date-grouped inner validation folds. Все семь классов должны быть представлены согласно заранее определённой проверке пригодности.
-4. Использовать inner validation только для выбора эпохи/конфигурации по заранее зафиксированному правилу.
-5. После выбора эпохи переинициализировать модель и обучить её на полном outer TRAIN фиксированное число эпох; normalization и humidity scaler fit только на outer TRAIN.
-6. Один раз оценить полученную модель на ранее не использованном outer TEST.
-7. Повторить один и тот же протокол для M13 и M18 с одинаковыми outer folds/seeds.
+1. Сохранить существующие 12 outer groups `(Pack, measurement_date)` из `fold_assignments.csv`; для конкретного outer run все sample IDs этой группы составляют outer TEST, все остальные source IDs — outer TRAIN.
+2. Только внутри outer TRAIN отсортировать уникальные `(Pack, measurement_date)` groups и детерминированно распределить их round-robin по трём inner validation buckets. Group целиком остаётся в одном bucket; случайное sample-level разбиение запрещено.
+3. Для каждого inner fold обучать модель на inner TRAIN; inner validation используется только для early stopping / выбора best epoch. Normalizer, class weights и M18 humidity scaler fit только на соответствующем inner TRAIN.
+4. Если все три inner folds валидны и в каждом inner TRAIN и validation есть все семь классов, выбрать **lower median** из трёх `best_epoch`.
+5. Если inner split невозможно валидировать (менее трёх outer-TRAIN groups или неполный набор классов в любом inner train/validation), использовать заранее объявленный фиксированный fallback — **30 epochs**. Причина fallback сохраняется в run metadata; outer TEST не используется для выбора fallback.
+6. Переинициализировать модель и refit на полном outer TRAIN ровно выбранное число эпох; normalization и humidity scaler fit заново только на полном outer TRAIN. Не передавать outer TEST в training API.
+7. Один раз выполнить inference и scoring на outer TEST после refit. Сохранить per-sample outer predictions и метрики по direction, Pack/date fold, seed и class.
+8. M13 и M18 используют одинаковые outer/inner group assignments и seeds. M18 runner повторно строит split и сравнивает его с M13 manifest; расхождение останавливает запуск.
+9. M18 `H_delta` signal gate для каждого outer fold вычисляется только на соответствующем outer TRAIN. При fail M18 не обучается на этом fold, а outer-test prediction берётся из соответствующего corrected M13 model. Полный all-source H diagnostic не участвует в nested outer-fold training/selection; all-source gate сохраняется отдельно для допуска будущего M18 Final после окончания Source CV.
 
-**Если inner split невозможен:** использовать только заранее объявленный deterministic fallback (например, фиксированное число эпох/правило), не подбирать его по outer TEST. Зафиксировать причину fallback в результатах. Не заменять date split случайным sample split.
+**Обязательные тесты и проверки:**
 
-**Обязательные тесты:**
+- outer TEST IDs не попадают в inner train/validation и остаются неизменными до финального scoring;
+- все inner splits group-disjoint, детерминированы и полностью лежат внутри outer TRAIN;
+- outer TEST не передаётся в early stopping / fit preprocessing / scaler / class weights;
+- refit использует новый model instance и только outer TRAIN;
+- M13/M18 имеют одинаковые outer fold, inner validation groups и seeds;
+- invalid inner splits используют только predeclared 30-epoch fallback;
+- M18 fail-closed отклоняет M13 artifacts без версии `nested_pack_date_grouped_3fold_v1`;
+- M18 source metric keys совпадают с corrected M13 metric keys.
 
-- outer TEST IDs не попадают в inner train/validation;
-- outer TEST не передаётся в early stopping;
-- normalizer и humidity scaler обучаются только на outer TRAIN;
-- после выбора epoch выполняется refit по фиксированному epoch count;
-- M13 и M18 используют одинаковые outer fold assignments и seeds;
-- неполные по классам inner folds обрабатываются по явному fail-closed/fallback правилу.
+**Ожидаемые локальные output directories (не коммитить):**
 
-**Готово, когда:** outer fold остаётся полностью нетронутым до итогового scoring; результаты M13 и M18 получены на одинаковых независимых folds.
+- M13: `artifacts/m13_nested_source_cv_20261224/`;
+- M18 humidity + Source CV + последующий Final: `artifacts/m18_optional_humidity_transfer_20261224_nested_cv/`.
+
+**Готово, когда:** focused tests/compile проходят; M13 nested Source CV успешно пересчитан; M18 подтверждает идентичность splits, выполняет fold-local H gate и nested Source CV; M13/M18 имеют одинаковые metric keys. До этих подтверждений full M18 Final / target evaluation не запускать.
 
 ### I-03. Повторить M18 research experiment
 
@@ -308,7 +321,7 @@ M18 остаётся research-only, пока одновременно не вы�
 |---|---|---|---|---|---|
 | 2026-12-24 | Начальный план работ опубликован как draft PR | Ilya | См. PR с этим документом | GitHub main inspected; документ создан отдельно от main | In review |
 | 2026-12-24 | I-01 M18 feature contract: общий parser, builder CSV contract, оба runner и integration test; real-data rebuild 5,752 rows | Ilya | PR #5; commits `df03bcb`, `78aeabc` | P5 `py_compile`; M18 tests 8/8; `git diff --check`; real CSV: 5,752 rows, 0 invalid, 0 duplicate keys, h_available=1 во всех строках | Implementation validated; schema-version/checkpoint compatibility gate remains |
-| — | Nested Source CV M13/M18 | Ilya | — | — | Not started |
+| 2026-12-24 | I-02 nested Source CV M13/M18: общий 3-fold Pack/date splitter, lower-median epoch selection, outer TRAIN refit, outer TEST scoring; M18 fold-local H gate + M13 protocol guard | Ilya | PR #5; implementation commits on `fix/audit-corrections-20261224` | Automated local verification pending; no full Source CV run started | Implementation committed; verification pending |
 | — | M14 index fix | `oayaivaivb` | — | — | Not started |
 | — | M16 dead-code cleanup | `oayaivaivb` | — | — | Not started |
 | — | Target isolation/path audit | `oayaivaivb` | — | — | Not started |
