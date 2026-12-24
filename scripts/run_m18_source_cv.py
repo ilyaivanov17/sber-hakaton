@@ -562,6 +562,8 @@ def main():
     mrows.sort(key=lambda r: (r["direction"], r["fold_id"], int(r["seed"]))); prows.sort(key=lambda r: (r["direction"], r["fold_id"], int(r["seed"]), r["sample_id"]))
     write_csv(out / "source_cv/m18_source_cv_metrics.csv", mrows); write_csv(out / "source_cv/m18_source_cv_predictions.csv", prows)
     m13_cv = read_csv(m13_out / "source_cv/m13_source_cv_metrics.csv")
+    if not mrows or not m13_cv:
+        raise RuntimeError("Nested M13/M18 Source CV produced no comparable metric rows.")
     def summarize(rows):
         per = [sum(float(json.loads(r["per_class_recall"])[i]) for r in rows) / len(rows) for i in range(7)]
         return {"n_runs": len(rows), "mean_bacc": round(sum(float(r["balanced_accuracy"]) for r in rows) / len(rows), 6), "std_bacc": round((sum((float(r["balanced_accuracy"]) - sum(float(x["balanced_accuracy"]) for x in rows) / len(rows)) ** 2 for r in rows) / len(rows)) ** 0.5, 6), "mean_macro_f1": round(sum(float(r["macro_f1"]) for r in rows) / len(rows), 6), "per_class_recall_mean": [round(v, 6) for v in per], "by_pack": {pk: round(sum(float(r["balanced_accuracy"]) for r in rows if r["pack"] == pk) / len([r for r in rows if r["pack"] == pk]), 6) for pk in PACKS if any(r["pack"] == pk for r in rows)}, "by_direction": {d: round(sum(float(r["balanced_accuracy"]) for r in rows if r["direction"] == d) / len([r for r in rows if r["direction"] == d]), 6) for d in DIRECTIONS}, "by_seed": {str(s): round(sum(float(r["balanced_accuracy"]) for r in rows if int(r["seed"]) == s) / len([r for r in rows if int(r["seed"]) == s]), 6) for s in SEEDS}}
