@@ -307,12 +307,12 @@ M18 остаётся research-only, пока одновременно не вы�
 | Дата | Задача | Ответственный | PR/commit | Проверки | Статус |
 |---|---|---|---|---|---|
 | 2026-12-24 | Начальный план работ опубликован как draft PR | Ilya | См. PR с этим документом | GitHub main inspected; документ создан отдельно от main | In review |
-| — | M18 feature contract | Ilya | — | — | Not started |
+| 2026-12-24 | I-01 M18 feature contract: общий parser, builder CSV contract, оба runner и integration test; real-data rebuild 5,752 rows | Ilya | PR #5; commits `df03bcb`, `78aeabc` | P5 `py_compile`; M18 tests 8/8; `git diff --check`; real CSV: 5,752 rows, 0 invalid, 0 duplicate keys, h_available=1 во всех строках | Implementation validated; schema-version/checkpoint compatibility gate remains |
 | — | Nested Source CV M13/M18 | Ilya | — | — | Not started |
 | — | M14 index fix | `oayaivaivb` | — | — | Not started |
 | — | M16 dead-code cleanup | `oayaivaivb` | — | — | Not started |
 | — | Target isolation/path audit | `oayaivaivb` | — | — | Not started |
-| — | Corrected M18 re-evaluation | Ilya | — | — | Blocked by I-01/I-02 |
+| — | Corrected M18 re-evaluation | Ilya | — | — | Blocked by I-02 and schema-version/checkpoint compatibility gate |
 
 ---
 
