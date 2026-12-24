@@ -83,8 +83,8 @@
 
 ### Проверка / ограничения
 
-- Implementation commits опубликованы в PR #5; последняя локальная проверка пользователем ещё не выполнялась.
-- Не утверждать, что py_compile или новые тесты прошли, пока не получен PowerShell output.
+- Первый локальный прогон владельца: `py_compile` прошёл; nested splitter tests 5/5; target-label isolation tests 8/8. M18 humidity tests завершились 7/8: integration test поймал, что builder `argparse` читает аргументы родительского `unittest` процесса. Исправлено коммитами `7ccb59d` и `d6c8049`: builder принимает явный `argv`, integration test вызывает `main([])`. Повторный запуск M18 humidity tests ожидается.
+- До повторного успешного M18 humidity test не запускать full M13/M18 Source CV и не считать I-02 локально валидированным.
 - Не запускать full M13/M18 Source CV до прохождения focused tests.
 - M13 nested plan records `run_mode` and the expected 72 rows (12 outer folds × 2 directions × 3 seeds); M18 source gate requires a complete matching M13/M18 metric matrix. M18 Final explicitly rejects smoke/partial runs and historical non-nested outputs.
 - Не запускать M18 Final/target evaluation до review nested Source CV результатов и отдельного закрытия I-01 schema-version/checkpoint-compatibility gate.
