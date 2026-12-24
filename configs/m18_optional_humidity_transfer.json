@@ -55,9 +55,9 @@
   "humidity_signal_gate": {
     "predeclared": true,
     "source_only": true,
-    "criterion": "H_delta eta^2 across seven classes >= 0.01",
-    "outer_cv_policy": "calculate independently on outer TRAIN only for each direction/fold; outer TEST must not contribute; when gate fails, the fold uses corrected M13 outer-test predictions and does not fit M18",
-    "final_refit_policy": "after nested Source CV is complete, the all-source H_delta diagnostic/gate may control eligibility of the later all-source M18 Final refit; this gate is not used to select or score any outer fold",
+    "criterion": "usable/reliable H_delta eta^2 across all seven classes >= 0.01; rows with humidity_available=0 or h_reliability<0.5 are excluded",
+    "outer_cv_policy": "calculate independently on each direction's outer TRAIN only using available/reliable humidity rows; outer TEST must not contribute; when gate fails, that fold uses corrected M13 outer-test predictions and does not fit M18",
+    "final_refit_policy": "after nested Source CV, calculate all-source usable/reliable H_delta eta^2 separately by direction; both directions must pass >=0.01, and at least 6 of 12 outer TRAIN fold gates per direction must pass before M18 Final",
     "no_target_labels": true
   },
   "architecture": {
@@ -119,7 +119,8 @@
       "refit": "reinitialize and refit on all outer TRAIN; fit MOX normalizer and humidity scaler on outer TRAIN only",
       "fallback": "fixed 30 epochs if inner grouped folds cannot meet seven-class conditions",
       "h_signal_gate": "H_delta eta2 >= 0.01 calculated using only the respective outer TRAIN",
-      "scoring": "outer TEST used once after refit; M13 fallback predictions must be from the matching corrected M13 outer TEST model"
+      "scoring": "outer TEST used once after refit; M13 fallback predictions must be from the matching corrected M13 outer TEST model",
+      "final_all_source_refit_epochs": "for each direction/seed, lower median of refit_epochs among the outer folds whose outer-TRAIN H gate passed; each epoch was selected only on inner validation. Require at least 6 eligible folds per direction."
     },
     "target_models": 6,
     "target_runs": 24,
@@ -129,7 +130,7 @@
   },
   "source_gate": {
     "predeclared": true,
-    "stop_if": "mean nested outer-test BACC < corrected nested M13 BACC - 0.005 OR macro-F1 < corrected nested M13 - 0.01 OR any mean class-recall drop > 0.05; then NO-GO, no full M18 Final/target evaluation.",
+    "stop_if": "NO-GO if fewer than 6/12 outer-TRAIN H-signal gates pass in either direction, OR mean nested outer-test BACC < corrected nested M13 BACC - 0.005, OR macro-F1 < corrected nested M13 - 0.01, OR any mean class-recall drop > 0.05; no full M18 Final/target evaluation.",
     "target_used": false,
     "minimum_outer_train_h_signal_gate_pass_folds_per_direction": 6,
     "minimum_outer_train_h_signal_gate_pass_fraction_per_direction": 0.5
@@ -165,7 +166,9 @@
     "fallback_derived_from_target_metrics": false,
     "humidity_feature_definition_fixed": true,
     "no_target_feature_selection": true,
-    "m13_fallback_checkpoint": true
+    "m13_fallback_checkpoint": true,
+    "source_humidity_rows_only_before_fit": true,
+    "target_humidity_rows_loaded_after_source_fit": true
   },
   "limitations": [
     "BME688_H is ambient/board humidity; not necessarily MOX sensing-material humidity.",
