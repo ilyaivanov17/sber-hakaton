@@ -288,6 +288,59 @@ def read_eval_labels_posthash(path: Path, expected_keys: set[tuple[str, str, str
     return labels
 
 
+def read_target_feature_rows_without_labels(
+    path: Path,
+    *,
+    expected_pack: str,
+    expected_sample_ids: set[str],
+) -> list[dict[str, str]]:
+    """Read only target tensor metadata for requested IDs; never extract class_label."""
+    if not expected_sample_ids:
+        raise ValueError("expected_sample_ids must not be empty.")
+    required = (
+        "sample_id",
+        "pack",
+        "measurement_date",
+        "feature_file_A",
+        "feature_file_B",
+        "preprocessing_version",
+        "status",
+    )
+    with path.open("r", encoding="utf-8-sig", newline="") as handle:
+        reader = csv.reader(handle)
+        try:
+            header = next(reader)
+        except StopIteration:
+            raise RuntimeError(f"Target feature manifest is empty: {path}") from None
+        missing = [field for field in required if field not in header]
+        if missing:
+            raise RuntimeError(f"Target feature manifest is missing fields: {missing}")
+        positions = {field: header.index(field) for field in required}
+        found = {}
+        for values in reader:
+            if len(values) != len(header):
+                raise RuntimeError("Target feature manifest contains a malformed row.")
+            sample_id = values[positions["sample_id"]]
+            if sample_id not in expected_sample_ids:
+                continue
+            if sample_id in found:
+                raise RuntimeError(f"Duplicate target feature manifest sample_id: {sample_id!r}")
+            row = {field: values[positions[field]] for field in required}
+            if row["pack"] != expected_pack:
+                raise RuntimeError(
+                    f"Target feature manifest Pack mismatch for {sample_id!r}: "
+                    f"{row['pack']!r} != {expected_pack!r}"
+                )
+            found[sample_id] = row
+    missing_ids = expected_sample_ids - set(found)
+    if missing_ids:
+        raise RuntimeError(
+            f"Target feature manifest is missing {len(missing_ids)} evaluation IDs; "
+            f"examples={sorted(missing_ids)[:5]}"
+        )
+    return [found[sample_id] for sample_id in sorted(found)]
+
+
 def target_cohorts() -> dict[tuple[str, str], dict[str, Any]]:
     # This file is parsed for identifiers only. The class column is deliberately
     # not materialized until read_eval_labels_posthash() is called after hashes.
@@ -300,28 +353,33 @@ def target_cohorts() -> dict[tuple[str, str], dict[str, Any]]:
         cache_root = CACHE_ROOT / f"pt004_7class_{pack}_20261220"
         metadata = json.loads((cache_root / "cache_metadata.json").read_text(encoding="utf-8"))
         version = metadata["pack_preprocessing_versions"][pack]
-        feature_rows = read_feature_manifest(cache_root / "feature_manifest.csv")
         for source_sensor, target_sensor in DIRECTIONS:
             direction = f"{source_sensor}_to_{target_sensor}"
             ids = eval_ids[(pack, direction)]
             if not ids:
                 raise RuntimeError(f"Missing P5 evaluation IDs for {pack} {direction}.")
+            feature_rows = read_target_feature_rows_without_labels(
+                cache_root / "feature_manifest.csv",
+                expected_pack=pack,
+                expected_sample_ids=set(ids),
+            )
             plan = PairedTransferPlan(
                 pack=pack,
                 source_sensor=source_sensor,
                 target_sensor=target_sensor,
-                sample_ids=tuple(ids),
+                sample_ids=tuple(sorted(ids)),
                 source_class_labels=(),
                 preprocessing_version=version,
             )
             target_batch = load_paired_target_test_batch(cache_root, feature_rows, plan)
-            if target_batch.sample_ids != tuple(ids):
+            sorted_ids = sorted(ids)
+            if target_batch.sample_ids != tuple(sorted_ids):
                 raise RuntimeError(f"Target batch order mismatch for {pack} {direction}.")
-            indices = torch.arange(len(ids), dtype=torch.long)
+            indices = torch.arange(len(sorted_ids), dtype=torch.long)
             cohorts[(pack, direction)] = {
                 "plan": plan,
                 "target_batch": target_batch,
-                "eval_ids": ids,
+                "eval_ids": sorted_ids,
                 "indices": indices,
                 "features": target_batch.features,
                 "masks": target_batch.feature_masks,
