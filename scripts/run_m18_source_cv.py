@@ -19,7 +19,7 @@ import torch
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from src.torch_native.contracts import CLASS_NAMES, CLASS_COUNT  # noqa: E402
-from src.torch_native.m18_humidity import HUMIDITY_FEATURES, humidity_usable, predict_m18, train_m18  # noqa: E402
+from src.torch_native.m18_humidity import HUMIDITY_FEATURES, humidity_usable, humidity_values_from_row, predict_m18, train_m18  # noqa: E402
 from src.torch_native.metrics import compute_classification_metrics  # noqa: E402
 
 OUT = ROOT / "artifacts/m18_optional_humidity_transfer_20261223"
@@ -65,14 +65,7 @@ def m13_module():
 
 
 def humv(row):
-    vals = []
-    for f in HUMIDITY_FEATURES:
-        v = row.get(f, "")
-        if v in ("", None): vals.append(None)
-        else:
-            try: vals.append(float(v))
-            except ValueError: vals.append(None)
-    return vals
+    return humidity_values_from_row(row)
 
 
 def h_available(row):

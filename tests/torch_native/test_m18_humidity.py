@@ -2,7 +2,11 @@
 """Targeted tests for M18 optional humidity branch and fallback helper."""
 from __future__ import annotations
 
+import csv
+import tempfile
 import unittest
+from pathlib import Path
+from unittest import mock
 
 import torch
 
@@ -14,7 +18,9 @@ from src.torch_native.m18_humidity import (
     predict_m18,
     train_m18,
 )
-from src.torch_native.m18_humidity import fit_humidity_scaler
+from src.torch_native.m18_humidity import fit_humidity_scaler, humidity_values_from_row
+from scripts import build_m18_humidity_features as humidity_builder
+from scripts import run_m18_final, run_m18_source_cv
 from src.torch_native.model import MLPClassifier
 
 
@@ -34,6 +40,159 @@ def make_hum(n, available=True):
         vals[-1] = 1.0 if available else 0.0
         rows.append(vals)
     return rows
+
+
+class M18CsvContractTests(unittest.TestCase):
+    def test_builder_csv_contract_reaches_both_runners_and_tensor(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            temp = Path(temp_dir)
+            data_root = temp / "data"
+            data_root.mkdir()
+            manifest_path = temp / "manifest.csv"
+            output_root = temp / "output"
+
+            raw_fields = [
+                "Timestamp", "UserLabel", "BME688_H", "BME688_T",
+                "BME688_P", "BME688_GasRes",
+            ]
+
+            def write_raw(filename, fields, rows):
+                path = data_root / filename
+                with path.open("w", encoding="utf-8", newline="") as stream:
+                    writer = csv.DictWriter(stream, fieldnames=fields)
+                    writer.writeheader()
+                    writer.writerows(rows)
+
+            phase_rows = [
+                ("purge", "40.0"), ("purge", "41.0"),
+                ("analyte", "45.0"), ("analyte", "46.0"),
+                ("air", "39.0"), ("air", "40.0"),
+            ]
+            valid_rows = [
+                {
+                    "Timestamp": str(index),
+                    "UserLabel": f"{phase}, 1",
+                    "BME688_H": humidity,
+                    "BME688_T": "25.0",
+                    "BME688_P": "1000.0",
+                    "BME688_GasRes": "1200.0",
+                }
+                for index, (phase, humidity) in enumerate(phase_rows)
+            ]
+            write_raw("valid.csv", raw_fields, valid_rows)
+
+            no_bme_fields = ["Timestamp", "UserLabel"]
+            no_bme_rows = [
+                {"Timestamp": str(index), "UserLabel": f"{phase}, 1"}
+                for index, (phase, _humidity) in enumerate(phase_rows)
+            ]
+            write_raw("no_bme_columns.csv", no_bme_fields, no_bme_rows)
+
+            zero_rows = [
+                {
+                    "Timestamp": str(index),
+                    "UserLabel": f"{phase}, 1",
+                    "BME688_H": "0",
+                    "BME688_T": "0",
+                    "BME688_P": "0",
+                    "BME688_GasRes": "0",
+                }
+                for index, (phase, _humidity) in enumerate(phase_rows)
+            ]
+            write_raw("all_zero.csv", raw_fields, zero_rows)
+
+            manifest_rows = [
+                {
+                    "sample_id": "sample_valid",
+                    "pack": "Pack_1",
+                    "class_label": "Analyte_1",
+                    "measurement_date": "2026-12-24",
+                    "file_A": "valid.csv",
+                    "file_B": "missing_valid_B.csv",
+                },
+                {
+                    "sample_id": "sample_no_columns",
+                    "pack": "Pack_1",
+                    "class_label": "Analyte_2",
+                    "measurement_date": "2026-12-24",
+                    "file_A": "no_bme_columns.csv",
+                    "file_B": "missing_no_columns_B.csv",
+                },
+                {
+                    "sample_id": "sample_all_zero",
+                    "pack": "Pack_1",
+                    "class_label": "Analyte_3",
+                    "measurement_date": "2026-12-24",
+                    "file_A": "all_zero.csv",
+                    "file_B": "missing_all_zero_B.csv",
+                },
+            ]
+            manifest_fields = list(manifest_rows[0])
+            with manifest_path.open("w", encoding="utf-8", newline="") as stream:
+                writer = csv.DictWriter(stream, fieldnames=manifest_fields)
+                writer.writeheader()
+                writer.writerows(manifest_rows)
+
+            with (
+                mock.patch.object(humidity_builder, "DATA", data_root),
+                mock.patch.object(humidity_builder, "MANIFEST", manifest_path),
+                mock.patch.object(humidity_builder, "OUT", output_root),
+            ):
+                self.assertEqual(humidity_builder.main(), 0)
+
+            feature_path = output_root / "humidity" / "humidity_features.csv"
+            with feature_path.open("r", encoding="utf-8-sig", newline="") as stream:
+                feature_rows = list(csv.DictReader(stream))
+
+            self.assertEqual(
+                humidity_builder.HUMIDITY_FEATURES,
+                HUMIDITY_FEATURES,
+            )
+            self.assertEqual(HUMIDITY_FEATURES.index("h_available"), 13)
+            by_key = {
+                (row["sample_id"], row["sensor"]): row
+                for row in feature_rows
+            }
+            expected = {
+                ("sample_valid", "A"): 1,
+                ("sample_valid", "B"): 0,
+                ("sample_no_columns", "A"): 0,
+                ("sample_no_columns", "B"): 0,
+                ("sample_all_zero", "A"): 0,
+                ("sample_all_zero", "B"): 0,
+            }
+            self.assertEqual(set(by_key), set(expected))
+
+            parsed_rows = []
+            for key, expected_flag in expected.items():
+                csv_row = by_key[key]
+                self.assertEqual(int(csv_row["h_available"]), expected_flag)
+                self.assertEqual(int(csv_row["humidity_available"]), expected_flag)
+
+                source_values = run_m18_source_cv.humv(csv_row)
+                final_values = run_m18_final.humv(csv_row)
+                self.assertEqual(source_values, final_values)
+                self.assertEqual(len(source_values), 14)
+                self.assertEqual(source_values[13], float(expected_flag))
+                parsed_rows.append(source_values)
+
+            means, scales = fit_humidity_scaler(parsed_rows)
+            humidity = humidity_tensor(parsed_rows, means, scales)
+            self.assertEqual(tuple(humidity.shape), (len(expected), 14))
+            self.assertTrue(torch.isfinite(humidity).all())
+            self.assertGreater(float(humidity[0, 13].item()), float(humidity[1, 13].item()))
+
+    def test_parser_rejects_stale_or_inconsistent_availability_schema(self):
+        with self.assertRaisesRegex(ValueError, "missing required 'h_available'"):
+            humidity_values_from_row({"humidity_available": "1"})
+
+        inconsistent = {
+            **{feature: "" for feature in HUMIDITY_FEATURES},
+            "h_available": "1",
+            "humidity_available": "0",
+        }
+        with self.assertRaisesRegex(ValueError, "disagree"):
+            humidity_values_from_row(inconsistent)
 
 
 class M18HumidityTests(unittest.TestCase):

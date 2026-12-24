@@ -81,7 +81,7 @@ def main():
             path = DATA / r["file_" + sensor].replace("\\", "/")
             row = {"sample_id": sid, "pack": p, "sensor": sensor, "class": cls, "measurement_date": date, "file": r["file_" + sensor], "file_exists": path.exists()}
             if not path.exists():
-                inv_rows.append({**row, "column_present_H": False}); feat_rows.append({"sample_id": sid, "pack": p, "sensor": sensor, "humidity_available": 0, "fallback_reason": "file_missing"}); continue
+                inv_rows.append({**row, "column_present_H": False}); feat_rows.append({"sample_id": sid, "pack": p, "sensor": sensor, "humidity_available": 0, "h_available": 0, "fallback_reason": "file_missing"}); continue
             with path.open("r", encoding="utf-8-sig", newline="") as f:
                 reader = csv.DictReader(f)
                 cols = reader.fieldnames or []
@@ -144,7 +144,7 @@ def main():
                              "h_pre_post_difference": h_pre_post, "H_delta": h_delta, "sensitivity_alt_allzero_available": bool(has["BME688_H"] and h_vals and pre_h is not None and ana_h is not None and post_h is not None)})
             reliability = min(cov["purge"], cov["analyte"], cov["air"]) * (1.0 if not h_const else 0.0)
             feat_rows.append({"sample_id": sid, "pack": p, "sensor": sensor, "humidity_available": 1 if availability else 0,
-                              "fallback_reason": ";".join(reasons), "h_delta": h_delta, "h_air_baseline": air_base, "h_analyte": ana_h, "h_pre_air": pre_h, "h_post_air": post_h,
+                              "h_available": 1 if availability else 0, "fallback_reason": ";".join(reasons), "h_delta": h_delta, "h_air_baseline": air_base, "h_analyte": ana_h, "h_pre_air": pre_h, "h_post_air": post_h,
                               "h_pre_post_diff": h_pre_post, "h_within_analyte_std": stdev(phase_h.get("analyte", [])), "h_within_air_std": stdev(phase_h.get("air", [])),
                               "h_purge_coverage": round(cov["purge"], 6), "h_analyte_coverage": round(cov["analyte"], 6), "h_air_coverage": round(cov["air"], 6),
                               "h_overall_coverage": round(overall_cov, 6), "h_reliability": round(reliability, 6), "h_constant": 1 if h_const else 0,
