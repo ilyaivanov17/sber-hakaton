@@ -51,7 +51,7 @@ from src.torch_native.nested_source_cv import (  # noqa: E402
 )
 from src.torch_native.normalization import apply_normalizer  # noqa: E402
 from src.torch_native.paired_transfer import (  # noqa: E402
-    build_paired_transfer_plan,
+    PairedTransferPlan,
     load_paired_target_test_batch,
 )
 from src.torch_native.source_plan import (  # noqa: E402
@@ -224,12 +224,77 @@ def stack_batches(items: list[dict[str, Any]]) -> dict[str, Any]:
     return {"features": features, "masks": masks, "sample_ids": sample_ids, "canonical_labels": canonical_labels, "labels": labels, "group_keys": group_keys}
 
 
+def read_eval_ids_only(path: Path) -> list[dict[str, str]]:
+    """Read evaluation identifiers/metadata without materializing class labels."""
+    with path.open("r", encoding="utf-8-sig", newline="") as handle:
+        reader = csv.reader(handle)
+        try:
+            header = next(reader)
+        except StopIteration:
+            raise RuntimeError(f"Evaluation ID file is empty: {path}") from None
+        required = (
+            "split", "repeat", "pack", "direction", "sample_id", "eval_cohort_id"
+        )
+        missing = [name for name in required if name not in header]
+        if missing:
+            raise RuntimeError(f"Evaluation ID file is missing required columns: {missing}")
+        positions = {name: header.index(name) for name in required}
+        rows = []
+        seen = set()
+        for values in reader:
+            if len(values) != len(header):
+                raise RuntimeError("Evaluation ID CSV contains a malformed row.")
+            if values[positions["split"]] != "evaluation" or values[positions["repeat"]] != "0":
+                continue
+            row = {name: values[positions[name]] for name in required if name != "split" and name != "repeat"}
+            key = (row["pack"], row["direction"], row["sample_id"])
+            if not all(key) or key in seen:
+                raise RuntimeError(f"Evaluation ID CSV contains an empty or duplicate key: {key!r}")
+            seen.add(key)
+            rows.append(row)
+    if not rows:
+        raise RuntimeError("No evaluation/repeat=0 rows found in P5 evaluation ID file.")
+    return rows
+
+
+def read_eval_labels_posthash(path: Path, expected_keys: set[tuple[str, str, str]]) -> dict[tuple[str, str, str], int]:
+    """Open target truth labels only after prediction files have been fixed and hashed."""
+    if not expected_keys:
+        raise ValueError("expected_keys must not be empty.")
+    labels = {}
+    with path.open("r", encoding="utf-8-sig", newline="") as handle:
+        reader = csv.DictReader(handle)
+        required = {"split", "repeat", "pack", "direction", "sample_id", "class"}
+        if not reader.fieldnames or not required.issubset(set(reader.fieldnames)):
+            raise RuntimeError("P5 evaluation ID file lacks the required post-hash scoring columns.")
+        for row in reader:
+            if row["split"] != "evaluation" or row["repeat"] != "0":
+                continue
+            key = (row["pack"], row["direction"], row["sample_id"])
+            if key not in expected_keys:
+                continue
+            if key in labels:
+                raise RuntimeError(f"Duplicate target-label key after prediction hashing: {key!r}")
+            class_name = row["class"]
+            if class_name not in CLASS_NAMES:
+                raise RuntimeError(f"Unknown target class for {key!r}: {class_name!r}")
+            labels[key] = CLASS_NAMES.index(class_name)
+    missing = expected_keys - set(labels)
+    if missing:
+        raise RuntimeError(
+            f"Missing {len(missing)} target labels after prediction hashing; "
+            f"examples={sorted(missing)[:5]}"
+        )
+    return labels
+
+
 def target_cohorts() -> dict[tuple[str, str], dict[str, Any]]:
-    eval_rows = read_csv(P5_EVAL_IDS)
+    # This file is parsed for identifiers only. The class column is deliberately
+    # not materialized until read_eval_labels_posthash() is called after hashes.
+    eval_rows = read_eval_ids_only(P5_EVAL_IDS)
     eval_ids: dict[tuple[str, str], list[str]] = defaultdict(list)
     for row in eval_rows:
-        if row["split"] == "evaluation" and row["repeat"] == "0":
-            eval_ids[(row["pack"], row["direction"])].append(row["sample_id"])
+        eval_ids[(row["pack"], row["direction"])].append(row["sample_id"])
     cohorts = {}
     for pack in PACKS:
         cache_root = CACHE_ROOT / f"pt004_7class_{pack}_20261220"
@@ -238,23 +303,28 @@ def target_cohorts() -> dict[tuple[str, str], dict[str, Any]]:
         feature_rows = read_feature_manifest(cache_root / "feature_manifest.csv")
         for source_sensor, target_sensor in DIRECTIONS:
             direction = f"{source_sensor}_to_{target_sensor}"
-            plan = build_paired_transfer_plan(
-                feature_rows, pack=pack, source_sensor=source_sensor, target_sensor=target_sensor,
-                expected_preprocessing_version=version,
-            )
-            target_batch = load_paired_target_test_batch(cache_root, feature_rows, plan)
             ids = eval_ids[(pack, direction)]
             if not ids:
                 raise RuntimeError(f"Missing P5 evaluation IDs for {pack} {direction}.")
-            index_by_id = {sid: i for i, sid in enumerate(target_batch.sample_ids)}
-            if any(sid not in index_by_id for sid in ids):
-                raise RuntimeError(f"P5 evaluation IDs not present in target batch for {pack} {direction}.")
-            indices = torch.tensor([index_by_id[sid] for sid in ids], dtype=torch.long)
+            plan = PairedTransferPlan(
+                pack=pack,
+                source_sensor=source_sensor,
+                target_sensor=target_sensor,
+                sample_ids=tuple(ids),
+                source_class_labels=(),
+                preprocessing_version=version,
+            )
+            target_batch = load_paired_target_test_batch(cache_root, feature_rows, plan)
+            if target_batch.sample_ids != tuple(ids):
+                raise RuntimeError(f"Target batch order mismatch for {pack} {direction}.")
+            indices = torch.arange(len(ids), dtype=torch.long)
             cohorts[(pack, direction)] = {
-                "plan": plan, "target_batch": target_batch, "eval_ids": ids, "indices": indices,
-                "features": target_batch.features.index_select(0, indices),
-                "masks": target_batch.feature_masks.index_select(0, indices),
-                "labels": torch.tensor([CLASS_NAMES.index(label.split("::", 1)[1]) for label in plan.source_class_labels], dtype=torch.long).index_select(0, indices),
+                "plan": plan,
+                "target_batch": target_batch,
+                "eval_ids": ids,
+                "indices": indices,
+                "features": target_batch.features,
+                "masks": target_batch.feature_masks,
             }
     return cohorts
 
