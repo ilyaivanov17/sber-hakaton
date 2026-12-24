@@ -16,6 +16,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
+from src.torch_native.m18_humidity import HUMIDITY_FEATURES, HUMIDITY_FEATURE_SCHEMA_VERSION  # noqa: E402
 from src.torch_native.preprocessing.normalization import PHASE_ALIASES  # noqa: E402
 from src.torch_native.target_eval import read_measurement_metadata_without_labels  # noqa: E402
 
@@ -23,9 +24,6 @@ OUT = ROOT / "artifacts/m18_optional_humidity_transfer_20261224_nested_cv"
 MANIFEST = ROOT / "reports/competition_transfer_7class/measurement_manifest.csv"
 DATA = Path(r"C:\Users\User\Desktop\Датасеты для хакатона")
 PACKS = ("Pack_1", "Pack_2", "Pack_3", "Pack_4")
-HUMIDITY_FEATURES = ["h_delta", "h_air_baseline", "h_analyte", "h_pre_air", "h_post_air", "h_pre_post_diff",
-                     "h_within_analyte_std", "h_within_air_std", "h_purge_coverage", "h_analyte_coverage", "h_air_coverage",
-                     "h_overall_coverage", "h_reliability", "h_available"]
 PHASE_MAP = {"pre_air": "purge", "analyte": "analyte", "post_air": "air"}
 
 
@@ -154,7 +152,7 @@ def main(argv: list[str] | None = None):
                               "cycle_count": len(cycles), "cycle_delta_consistency_std": cycle_consistency})
     write_csv(out / "inventory/bme688_inventory.csv", inv_rows)
     write_csv(out / "humidity/humidity_features.csv", feat_rows)
-    write_json(out / "humidity/humidity_feature_definitions.json", {"features": HUMIDITY_FEATURES, "definitions": {"h_delta": "H_analyte - (H_pre_air + H_post_air)/2; medians from raw UserLabel phases; pre_air=purge, post_air=air", "h_air_baseline": "(H_pre_air+H_post_air)/2", "h_pre_post_diff": "H_pre_air - H_post_air", "h_within_analyte_std": "population std of H within analyte phase", "h_within_air_std": "population std of H within air/post-purge phase", "h_purge_coverage": "valid H rows / rows in purge", "h_analyte_coverage": "valid H rows / rows in analyte", "h_air_coverage": "valid H rows / rows in air", "h_overall_coverage": "valid H rows / all rows", "h_reliability": "min phase H coverage, zero if H constant", "h_available": "1 iff H column present, numeric H present, not all-zero HTP, nonconstant H, all three phase medians and coverage >0"}, "source": "own raw file; Timestamp/UserLabel/BME688_H/T/P; class_label is not read; no target class labels; no paired target data; no cache/preprocessing changes", "phase_order": "purge (pre_air) -> analyte -> air (post_air)", "q44_policy": "all-zero HTP is flagged suspected_disabled_sensor and primary availability=0; sensitivity flag retained; not declared official sentinel"})
+    write_json(out / "humidity/humidity_feature_definitions.json", {"schema_version": HUMIDITY_FEATURE_SCHEMA_VERSION, "features": HUMIDITY_FEATURES, "definitions": {"h_delta": "H_analyte - (H_pre_air + H_post_air)/2; medians from raw UserLabel phases; pre_air=purge, post_air=air", "h_air_baseline": "(H_pre_air+H_post_air)/2", "h_pre_post_diff": "H_pre_air - H_post_air", "h_within_analyte_std": "population std of H within analyte phase", "h_within_air_std": "population std of H within air/post-purge phase", "h_purge_coverage": "valid H rows / rows in purge", "h_analyte_coverage": "valid H rows / rows in analyte", "h_air_coverage": "valid H rows / rows in air", "h_overall_coverage": "valid H rows / all rows", "h_reliability": "min phase H coverage, zero if H constant", "h_available": "1 iff H column present, numeric H present, not all-zero HTP, nonconstant H, all three phase medians and coverage >0"}, "source": "own raw file; Timestamp/UserLabel/BME688_H/T/P; class_label is not read; no target class labels; no paired target data; no cache/preprocessing changes", "phase_order": "purge (pre_air) -> analyte -> air (post_air)", "q44_policy": "all-zero HTP is flagged suspected_disabled_sensor and primary availability=0; sensitivity flag retained; not declared official sentinel"})
     # Inventory summary.
     def count(pred): return sum(1 for r in inv_rows if pred(r))
     inv_summary = {"created_at_utc": now(), "files": len(inv_rows), "pairs": len(manifest), "packs": {p: count(lambda r, p=p: r["pack"] == p) for p in PACKS}, "sensors": {s: count(lambda r, s=s: r["sensor"] == s) for s in ("A", "B")},
