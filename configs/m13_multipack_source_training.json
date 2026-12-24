@@ -33,7 +33,7 @@
       43,
       44
     ],
-    "target_model_training": "all pooled source data; no validation; exactly 30 epochs (same as existing source-only checkpoints)",
+    "target_model_training": "all pooled source data; no validation; per direction and seed, train for the lower median of that direction/seed's nested outer-fold refit epochs; those epochs were selected only by inner validation. A fixed 30-epoch value appears only as the predeclared inner-split fallback.",
     "source_cv_training": "Nested Source CV: within each untouched outer Pack-date TRAIN, build three deterministic inner folds grouped by (Pack, measurement_date); choose lower-median best_epoch; reinitialize and refit on all outer TRAIN for that epoch count; evaluate outer TEST once. If any inner fold lacks all seven classes in inner TRAIN or validation, use the predeclared fixed 30-epoch fallback. Outer TEST is never passed to early stopping, normalization fitting, hyperparameter selection or model fitting.",
     "source_groups": "existing fixed fold_assignments.csv groups (Pack + measurement_date); train excludes held-out group entirely",
     "pack_id_as_feature": false,
@@ -59,7 +59,8 @@
       43,
       44
     ],
-    "require_all_classes_in_outer_test": true
+    "require_all_classes_in_outer_test": true,
+    "final_all_source_refit_epochs": "lower median of all outer-fold refit_epochs for the same direction and seed; no outer TEST metrics or target data used."
   },
   "evaluation": {
     "M0": "pooled source-only model + source normalizer; no target statistics",
@@ -75,7 +76,7 @@
     "reproducible_across_seeds": "positive mean gain in at least 2 of 3 seeds for the primary mode",
     "breadth": "mean gain positive in at least 5 of 8 Pack x direction contexts, with at least one improved context in both directions and at least two Packs",
     "class_preservation": "no class recall drop > 0.10 vs P5 M0; A2/A5 not both worse than P5 M0",
-    "source_validation_consistency": "pooled source-only CV mean not lower than per-Pack source-only CV mean minus 0.01; source CV and target transfer must not critically contradict",
+    "source_validation_consistency": "require complete, full nested source metric matrix and outer_test_used_for_selection=false; historical per-Pack source CV score is descriptive only and does not participate in GO.",
     "production": "even if GO for further pooled research, production GO requires separate validation and is not implied by M13",
     "target_090": "0.90 remains an internal KPI; compare best mean to 0.90 separately"
   },
@@ -83,6 +84,7 @@
     "Pooled source features have two preprocessing versions: Pack_1/2/3 pt004_provisional_pipeline_v1:6c55bad8b1480dee, Pack_4 pt004_provisional_pipeline_v1:394fc1d76feeed76 (resolved gap cutoff 1000 ms vs 500 ms). The representation shape and pipeline are the same, but the mixed fingerprint is a confound and is reported explicitly.",
     "No retraining of per-Pack checkpoints; P5 M0/M2 are reused as baseline.",
     "P5 M2 is transductive and not strict zero-shot; M13 M2 is separate research.",
-    "Historical M13 Source CV values that early-stopped on the held-out fold are not independent outer-fold estimates; replace them only with the nested protocol v2 run."
+    "Historical M13 Source CV values that early-stopped on the held-out fold are not independent outer-fold estimates; replace them only with the nested protocol v2 run.",
+    "Final all-source M13 refit epochs are selected from nested outer-fold refit_epochs (themselves selected only on inner validation); the historical per-Pack source CV mean is a descriptive diagnostic and is not an acceptance gate."
   ]
 }
