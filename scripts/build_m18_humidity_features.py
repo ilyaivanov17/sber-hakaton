@@ -81,7 +81,7 @@ def main():
             path = DATA / r["file_" + sensor].replace("\\", "/")
             row = {"sample_id": sid, "pack": p, "sensor": sensor, "class": cls, "measurement_date": date, "file": r["file_" + sensor], "file_exists": path.exists()}
             if not path.exists():
-                inv_rows.append({**row, "column_present_H": False}); feat_rows.append({"sample_id": sid, "pack": p, "sensor": sensor, "humidity_available": 0, "h_available": 0, "fallback_reason": "file_missing"}); continue
+                inv_rows.append({**row, "column_present_H": False, "column_present_T": False, "column_present_P": False}); feat_rows.append({"sample_id": sid, "pack": p, "sensor": sensor, "humidity_available": 0, "h_available": 0, "fallback_reason": "file_missing"}); continue
             with path.open("r", encoding="utf-8-sig", newline="") as f:
                 reader = csv.DictReader(f)
                 cols = reader.fieldnames or []
