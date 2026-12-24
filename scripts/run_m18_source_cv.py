@@ -245,6 +245,17 @@ def main():
     }
     if len(expected_m13_prediction_keys) != len(m13_cv_pred):
         raise RuntimeError("M13 nested Source CV contains duplicate outer-test prediction keys.")
+    for direction, fold, seed in m13_metric_keys:
+        expected_ids = fold_ids_by_direction[(direction, fold)]
+        actual_ids = {
+            sample_id for pred_direction, pred_fold, pred_seed, sample_id in m13_cv_map
+            if (pred_direction, pred_fold, pred_seed) == (direction, fold, seed)
+        }
+        if actual_ids != expected_ids:
+            raise RuntimeError(
+                f"M13 outer-test prediction coverage mismatch for {direction} {fold} seed {seed}: "
+                f"expected={len(expected_ids)} actual={len(actual_ids)}."
+            )
     m13_nested_plan = json.loads((m13_out / "source_cv/nested_cv_plan.json").read_text(encoding="utf-8"))
     if m13_nested_plan.get("protocol_version") != NESTED_SOURCE_CV_PROTOCOL:
         raise RuntimeError("M13 output does not use the required nested Source CV protocol.")
@@ -584,6 +595,19 @@ def main():
         raise RuntimeError(
             "M13/M18 nested Source CV metric keys differ: "
             f"M13={len(m13_metric_key_set)}, M18={len(m18_metric_key_set)}."
+        )
+    m13_prediction_key_set = {
+        (row["direction"], row["fold_id"], int(row["seed"]), row["sample_id"])
+        for row in m13_cv_pred
+    }
+    m18_prediction_key_set = {
+        (row["direction"], row["fold_id"], int(row["seed"]), row["sample_id"])
+        for row in prows
+    }
+    if m18_prediction_key_set != m13_prediction_key_set:
+        raise RuntimeError(
+            "M13/M18 outer-test prediction IDs differ: "
+            f"M13={len(m13_prediction_key_set)}, M18={len(m18_prediction_key_set)}."
         )
     def summarize(rows):
         per = [sum(float(json.loads(r["per_class_recall"])[i]) for r in rows) / len(rows) for i in range(7)]
