@@ -283,6 +283,18 @@ def main():
         for row in eval_rows
     ])
     cohorts = m13.target_cohorts()
+    cohort_target_keys = {
+        (pack, direction, sample_id)
+        for (pack, direction), cohort in cohorts.items()
+        for sample_id in cohort["eval_ids"]
+    }
+    if cohort_target_keys != expected_target_keys:
+        missing_cohort_ids = expected_target_keys - cohort_target_keys
+        extra_cohort_ids = cohort_target_keys - expected_target_keys
+        raise RuntimeError(
+            "Label-free target cohort IDs do not match the P5 evaluation ID manifest: "
+            f"missing={len(missing_cohort_ids)}, extra={len(extra_cohort_ids)}."
+        )
     target_humidity_keys = {
         (sample_id, direction.split("_")[2])
         for (_pack, direction), cohort in cohorts.items()
@@ -293,6 +305,19 @@ def main():
     # ---------- baseline M13 predictions (fixed, existing) ----------
     m13_pred = [r for r in read_csv(m13_out / "predictions/m13_predictions_fixed.csv") if r["mode"] == "M0"]
     m13_map = {(r["pack"], r["direction"], int(r["checkpoint_seed"]), r["sample_id"]): r["predicted_class"] for r in m13_pred}
+    expected_final_prediction_keys = {
+        (pack, direction, seed, sample_id)
+        for (pack, direction), cohort in cohorts.items()
+        for seed in SEEDS
+        for sample_id in cohort["eval_ids"]
+    }
+    if len(m13_map) != len(m13_pred) or set(m13_map) != expected_final_prediction_keys:
+        missing = expected_final_prediction_keys - set(m13_map)
+        extra = set(m13_map) - expected_final_prediction_keys
+        raise RuntimeError(
+            "M13 baseline target prediction coverage is invalid before M18 inference: "
+            f"missing={len(missing)}, extra={len(extra)}, duplicates={len(m13_pred) - len(m13_map)}."
+        )
     # ---------- target humidity availability / primary predictions ----------
     target_h = {}; target_h_dict = {}; available_rows = []
     for pack in PACKS:
@@ -328,6 +353,31 @@ def main():
     # Build M13 pred rows in same format for fixed artifact/hash.
     m13_rows_reg = [{"pack": r["pack"], "direction": r["direction"], "target_sensor": r["target_sensor"], "seed": int(r["checkpoint_seed"]), "sample_id": r["sample_id"], "predicted_class": r["predicted_class"]} for r in m13_pred]
     p13, h13 = save_preds("m13_baseline", m13_rows_reg); p18, h18 = save_preds("m18", m18_rows); pfb, hfb = save_preds("m18_fallback", fallback_rows)
+    def prediction_keys(rows):
+        return {
+            (row["pack"], row["direction"], int(row["seed"]), row["sample_id"])
+            for row in rows
+        }
+    expected_prediction_key_set = expected_final_prediction_keys
+    prediction_coverage = {}
+    for name, rows in (("M13", m13_rows_reg), ("M18", m18_rows), ("M18_fallback", fallback_rows)):
+        actual_keys = prediction_keys(rows)
+        duplicate_rows = len(rows) - len(actual_keys)
+        missing_keys = expected_prediction_key_set - actual_keys
+        extra_keys = actual_keys - expected_prediction_key_set
+        prediction_coverage[name] = {
+            "expected_rows": len(expected_prediction_key_set),
+            "actual_rows": len(rows),
+            "unique_rows": len(actual_keys),
+            "missing_rows": len(missing_keys),
+            "extra_rows": len(extra_keys),
+            "duplicate_rows": duplicate_rows,
+        }
+        if duplicate_rows or missing_keys or extra_keys:
+            raise RuntimeError(
+                f"{name} prediction coverage invalid before target-label access: "
+                f"missing={len(missing_keys)}, extra={len(extra_keys)}, duplicates={duplicate_rows}."
+            )
     if any(json.loads((out / f"predictions/{n}_prediction_hash.json").read_text())["target_labels_present"] for n in ("m13_baseline", "m18", "m18_fallback")): raise RuntimeError("target labels in predictions")
     print(f"predictions fixed: M13 {h13} M18 {h18} fallback {hfb}", flush=True)
     append_progress(progress, {"stage": "predictions_fixed", "timestamp": now(), "status": "completed", "hashes": {"M13": h13, "M18": h18, "fallback": hfb}})
@@ -343,6 +393,7 @@ def main():
         "prediction_hashes": {"M13": h13, "M18": h18, "fallback": hfb},
         "expected_target_label_rows": len(expected_target_keys),
         "loaded_target_label_rows": len(target_label_indices),
+        "prediction_coverage_validated_before_label_access": prediction_coverage,
         "target_labels_in_prediction_files": False,
     })
 
