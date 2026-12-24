@@ -12,6 +12,37 @@ from pathlib import Path
 from src.torch_native.contracts import CLASS_NAMES
 
 
+def read_measurement_metadata_without_labels(path: str | Path) -> list[dict[str, str]]:
+    """Read raw-file paths and measurement metadata without extracting class_label."""
+    required = ("sample_id", "pack", "measurement_date", "file_A", "file_B")
+    with Path(path).open("r", encoding="utf-8-sig", newline="") as handle:
+        reader = csv.reader(handle)
+        try:
+            header = next(reader)
+        except StopIteration:
+            raise RuntimeError(f"Measurement manifest is empty: {path}") from None
+        missing = [field for field in required if field not in header]
+        if missing:
+            raise RuntimeError(f"Measurement manifest is missing fields: {missing}")
+        positions = {field: header.index(field) for field in required}
+        rows = []
+        seen = set()
+        for values in reader:
+            if len(values) != len(header):
+                raise RuntimeError("Measurement manifest contains a malformed row.")
+            row = {field: values[positions[field]] for field in required}
+            sample_id = row["sample_id"]
+            if not sample_id or sample_id in seen:
+                raise RuntimeError(f"Measurement manifest has an empty or duplicate sample_id: {sample_id!r}")
+            if any(not row[field] for field in required):
+                raise RuntimeError(f"Measurement manifest has empty required metadata for {sample_id!r}")
+            seen.add(sample_id)
+            rows.append(row)
+    if not rows:
+        raise RuntimeError("Measurement manifest contains no rows.")
+    return rows
+
+
 def read_eval_ids_only(path: str | Path) -> list[dict[str, str]]:
     """Read evaluation identifiers/metadata without materializing class labels."""
     with Path(path).open("r", encoding="utf-8-sig", newline="") as handle:
