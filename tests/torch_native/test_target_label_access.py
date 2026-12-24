@@ -9,6 +9,7 @@ from src.torch_native.contracts import CLASS_NAMES
 from src.torch_native.target_eval import (
     read_eval_ids_only,
     read_eval_labels_posthash,
+    read_measurement_metadata_without_labels,
     read_target_feature_rows_without_labels,
 )
 
@@ -19,6 +20,34 @@ class TargetLabelAccessTests(unittest.TestCase):
             writer = csv.DictWriter(handle, fieldnames=fieldnames)
             writer.writeheader()
             writer.writerows(rows)
+
+    def test_measurement_manifest_reader_does_not_return_class_label(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "measurement_manifest.csv"
+            self.write_csv(
+                path,
+                ["sample_id", "pack", "measurement_date", "file_A", "file_B", "class_label"],
+                [
+                    {
+                        "sample_id": "sample-001",
+                        "pack": "Pack_1",
+                        "measurement_date": "2026-10-06",
+                        "file_A": "raw/a.csv",
+                        "file_B": "raw/b.csv",
+                        "class_label": "target-label-must-not-be-returned",
+                    }
+                ],
+            )
+
+            rows = read_measurement_metadata_without_labels(path)
+
+            self.assertEqual(len(rows), 1)
+            self.assertEqual(rows[0]["sample_id"], "sample-001")
+            self.assertNotIn("class_label", rows[0])
+            self.assertEqual(
+                set(rows[0]),
+                {"sample_id", "pack", "measurement_date", "file_A", "file_B"},
+            )
 
     def test_eval_id_reader_does_not_return_target_class_column(self):
         with tempfile.TemporaryDirectory() as directory:
