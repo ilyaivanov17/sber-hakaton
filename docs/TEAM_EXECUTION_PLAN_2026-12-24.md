@@ -110,7 +110,7 @@ M18 ранее показала mean target BACC 0.406691 против M13 0.301
 10. M18 runner validates exact outer/inner group assignments, M13/M18 metric keys and per-sample outer-test prediction IDs; mismatch stops the run.
 11. For the later all-source M13 refit, each direction/seed uses the lower median of that direction/seed's outer-fold `refit_epochs`; these values were selected only by inner validation. M18 Final follows the same rule, using only folds whose outer-TRAIN H gate passed. No outer-test metric or target data enters final epoch selection.
 12. The all-source M18 H gate is computed separately by direction on available/reliable source humidity rows and is evaluated only after nested Source CV; it controls eligibility of the later full-source M18 Final refit.
-13. Before inference, target evaluation CSVs and paired feature manifests are read through ID/technical-metadata-only readers; target `class`/`class_label` values are not extracted. The M18 humidity builder must not read `class_label` or produce class-separability diagnostics. After all M13/M18/fallback prediction CSVs are written and SHA-256 hashes persisted, a separate scoring function loads target labels and validates exact key coverage.
+13. Before inference, target evaluation CSVs and paired feature manifests are read through ID/technical-metadata-only readers; target `class`/`class_label` values are not extracted. M13 reads measurement metadata/eligibility first and extracts `run_type` only for sample IDs selected into the source TRAIN plan; rows outside that source ID set do not have `run_type`/`class_label` extracted. The M18 humidity builder must not read `class_label` or produce class-separability diagnostics. After all M13/M18/fallback prediction CSVs are written and SHA-256 hashes persisted, a separate scoring function loads target labels and validates exact key coverage.
 
 **Обязательные тесты и проверки:**
 
@@ -124,7 +124,7 @@ M18 ранее показала mean target BACC 0.406691 против M13 0.301
 - M18 source metric keys и per-sample outer-test prediction IDs совпадают с corrected M13;
 - M18 outer-TRAIN H gate проходит минимум на 6/12 folds отдельно для A→B и B→A;
 - all-source M13/M18 final refit epochs выводятся из outer-fold refit epochs, выбранных исключительно на inner validation;
-- до фиксации prediction hashes ни один target class/class_label не извлекается из P5 evaluation CSV, paired feature manifest или humidity feature builder; post-hash scoring проверяет точное покрытие sample keys.
+- до фиксации prediction hashes ни один target class/class_label не извлекается из P5 evaluation CSV, paired feature manifest или humidity feature builder; из measurement manifest `run_type` извлекается только для sample IDs, заранее отобранных в source TRAIN; post-hash scoring проверяет точное покрытие sample keys.
 
 **Ожидаемые локальные output directories (не коммитить):**
 
