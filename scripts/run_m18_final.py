@@ -128,10 +128,39 @@ def main():
             f"expected {NESTED_SOURCE_CV_PROTOCOL!r}, "
             f"got {nested_plan.get('protocol_version')!r}."
         )
+    if nested_plan.get("run_mode") != "full":
+        raise RuntimeError("M18 Final is blocked: M13 nested Source CV was not a full run (smoke output is not eligible).")
+    expected_outer_folds = nested_plan.get("expected_outer_fold_ids", [])
+    expected_metric_rows = int(nested_plan.get("expected_metric_rows", 0))
+    if len(expected_outer_folds) != 12 or expected_metric_rows != 72:
+        raise RuntimeError(
+            "M18 Final requires the complete 12-fold × 2-direction × 3-seed nested protocol."
+        )
+    m13_source_metrics_path = m13_out / "source_cv/m13_source_cv_metrics.csv"
+    m13_source_metrics = read_csv(m13_source_metrics_path)
+    if len(m13_source_metrics) != expected_metric_rows or any(
+        row.get("nested_cv_protocol") != NESTED_SOURCE_CV_PROTOCOL
+        or str(row.get("outer_test_used_for_selection", "")).casefold() != "false"
+        for row in m13_source_metrics
+    ):
+        raise RuntimeError("M18 Final requires 72 valid independent nested M13 outer-test metric rows.")
     for d in ("configs", "checkpoints", "predictions", "metrics", "evaluation", "train_logs", "environment", "tests", "source_gate"):
         (out / d).mkdir(parents=True, exist_ok=True)
     hsg = json.loads((out / "source_gate/h_signal_gate.json").read_text(encoding="utf-8"))
     gate = json.loads((out / "source_gate/source_gate.json").read_text(encoding="utf-8"))
+    m18_source_metrics = read_csv(out / "source_cv/m18_source_cv_metrics.csv")
+    if (
+        gate.get("protocol_version") != NESTED_SOURCE_CV_PROTOCOL
+        or gate.get("run_mode") != "full"
+        or not gate.get("metric_matrix_complete")
+        or len(m18_source_metrics) != expected_metric_rows
+        or any(
+            row.get("nested_cv_protocol") != NESTED_SOURCE_CV_PROTOCOL
+            or str(row.get("outer_test_used_for_selection", "")).casefold() != "false"
+            for row in m18_source_metrics
+        )
+    ):
+        raise RuntimeError("M18 Final requires a complete, validated nested M18 Source CV run.")
     if (not hsg.get("pass")) or (gate.get("stage") == "H_SIGNAL_NO_GO") or (not gate.get("pass")):
         stop = {"stage": "M18", "status": "NO_GO_SOURCE_GATE", "timestamp": now(), "reason": "H_delta signal gate or source CV gate failed", "h_signal_gate": hsg, "source_gate": gate, "target_models_trained": 0, "target_runs": 0, "verdict": "NO-GO"}
         write_json(out / "go_no_go_decision.json", stop); write_json(out / "audit_summary.json", {**stop, "research_go": False, "production_go": False, "m17_target_bacc": None}); write_json(out / "experiment_manifest.json", {"stage": "M18", "status": "NO_GO_SOURCE_GATE", "source_gate": gate, "h_signal_gate": hsg}); append_progress(progress, {"stage": "final", "timestamp": now(), "status": "NO_GO_SOURCE_GATE", "target_models_trained": 0}); print(json.dumps(stop, indent=2)); return 0
