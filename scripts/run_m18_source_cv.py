@@ -215,11 +215,14 @@ def main():
         fold_meta[row["fold_id"]] = (row["pack"], row["test_date"])
     folds = sorted(fold_meta)
     fold_sample_rows = read_csv(m13_out / "source_cv/source_cv_fold_sample_ids.csv")
-    fold_ids = {
-        fold: {
+    fold_ids_by_direction = {
+        (direction, fold): {
             row["sample_id"] for row in fold_sample_rows
-            if row["fold_id"] == fold and row["split"] == "OUTER_TEST"
+            if row["direction"] == direction
+            and row["fold_id"] == fold
+            and row["split"] == "OUTER_TEST"
         }
+        for direction in DIRECTIONS
         for fold in folds
     }
     m13_cv_pred = read_csv(m13_out / "source_cv/m13_source_cv_predictions.csv")
@@ -265,13 +268,24 @@ def main():
         data = pooled[direction]
         sensor = direction.split("_")[0]
         for fold in folds:
+            assigned_test_ids = fold_ids_by_direction[(direction, fold)]
+            loaded_sample_ids = set(data["sample_ids"])
+            expected_test_ids = {
+                sample_id for index, sample_id in enumerate(data["sample_ids"])
+                if data["group_keys"][index] == (fold_meta[fold][0], fold_meta[fold][1])
+            }
+            if assigned_test_ids & loaded_sample_ids != expected_test_ids:
+                raise RuntimeError(
+                    f"{direction} {fold}: M13 outer TEST sample IDs do not match "
+                    "M18 Pack/date source records."
+                )
             outer_test_indices = tuple(
                 index for index, sample_id in enumerate(data["sample_ids"])
-                if sample_id in fold_ids[fold]
+                if sample_id in assigned_test_ids
             )
             outer_train_indices = tuple(
                 index for index, sample_id in enumerate(data["sample_ids"])
-                if sample_id not in fold_ids[fold]
+                if sample_id not in assigned_test_ids
             )
             if not outer_test_indices:
                 continue
