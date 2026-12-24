@@ -291,9 +291,6 @@ def main() -> int:
         items = [batches[(pack, source_sensor)] for pack in PACKS]
         pooled[direction] = stack_batches(items)
         logger.log(f"Pooled source {direction}: n={pooled[direction]['labels'].numel()} (sensor {source_sensor} only)")
-    cohorts = target_cohorts()
-    logger.log("P5 evaluation cohorts loaded exactly by sample_id")
-
     # Fixed source-only outer folds from existing Pack/date assignments.
     fold_rows = read_csv(FOLD_PATH)
     folds = sorted({row["fold_id"] for row in fold_rows})
@@ -409,16 +406,6 @@ def main() -> int:
     write_csv(out / "source_cv/source_cv_folds.csv", fold_manifest)
     write_csv(out / "source_cv/source_cv_fold_sample_ids.csv", fold_id_rows)
     write_json(out / "source_cv/nested_cv_plan.json", nested_plan_payload)
-
-    source_cv_rows = []
-    source_cv_prediction_rows = []
-    target_checkpoints = []
-    target_models = {}
-    smoke = args.smoke
-    cv_folds = [folds[0]] if smoke else folds
-    target_directions = ("A_to_B", "B_to_A")
-    target_seeds = (SEEDS[0],) if smoke else SEEDS
-    cv_seeds = (SEEDS[0],) if smoke else SEEDS
 
     source_cv_rows = []
     source_cv_prediction_rows = []
@@ -597,6 +584,11 @@ def main() -> int:
     write_csv(out / "source_cv/nested_inner_metrics.csv", nested_inner_rows)
     write_csv(out / "source_cv/m13_source_cv_metrics.csv", source_cv_rows)
     write_csv(out / "source_cv/m13_source_cv_predictions.csv", source_cv_prediction_rows)
+
+    # Target evaluation cohort is deliberately loaded only after nested source CV
+    # has completed, keeping the source-only CV phase isolated from target data.
+    cohorts = target_cohorts()
+    logger.log("P5 evaluation cohorts loaded after source CV by exact sample_id")
 
     # Target models: all pooled source data; no validation; exactly 30 epochs (existing source-only recipe).
     for direction in target_directions:
