@@ -7,7 +7,8 @@
 ### Что изменено
 
 - `src/torch_native/m18_humidity.py`: добавлен общий `humidity_values_from_row()`; parser требует `h_available` и `humidity_available`, проверяет бинарные значения 0/1 и их согласованность; stale/malformed CSV отклоняется с явной ошибкой.
-- `scripts/build_m18_humidity_features.py`: builder записывает `h_available` в обычные и fallback-строки, включая missing raw file; inventory missing-file path теперь задаёт все три `column_present_H/T/P=False`.
+- `src/torch_native/m18_humidity.py`: versioned feature/checkpoint schemas и fail-closed validators; старый M18 checkpoint v2 без корректной версии/feature order явно несовместим и отклоняется.
+- `scripts/build_m18_humidity_features.py`: builder записывает `h_available` в обычные и fallback-строки, включая missing raw file; inventory missing-file path теперь задаёт все три `column_present_H/T/P=False`. Builder теперь экспортирует `schema_version` в `humidity_feature_definitions.json` и использует канонический `HUMIDITY_FEATURES` из общего модуля.
 - `scripts/run_m18_source_cv.py` и `scripts/run_m18_final.py`: обе реализации `humv()` делегируют общий parser.
 - `tests/torch_native/test_m18_humidity.py`: добавлен integration test builder → serialized CSV → оба runner parser → 14-value vector → humidity tensor. Проверяются доступные H-данные, отсутствующие BME688 columns, all-zero H/T/P и missing sensor files; отдельно проверяется fail-closed поведение для stale/inconsistent schema.
 - Сохранён порядок и размерность `HUMIDITY_FEATURES`: 14 признаков, `h_available` находится на индексе 13. Production M0/defaults не менялись.
@@ -29,7 +30,7 @@
 
 ### Статус и ограничения
 
-**I-01 implementation и integration validation выполнены.** Перед признанием всего I-01 окончательно закрытым требуется отдельная проверка/фиксация feature-schema version и явной несовместимости старых M18 checkpoints с изменившейся семантикой 14-го входа. Сохранение формы 14 само по себе не доказывает семантическую совместимость старых весов. Старые M18 checkpoints и historical BACC 0.406691 не переиспользовать как подтверждение исправленной реализации.
+**I-01 implementation, integration validation и explicit compatibility guard реализованы.** Добавлены `HUMIDITY_FEATURE_SCHEMA_VERSION = m18_humidity_feature_schema_v2_h_available_contract` и `M18_CHECKPOINT_SCHEMA = m18_optional_humidity_checkpoint_v3_feature_schema_v2`; builder пишет schema version и берёт порядок признаков из единого модуля. M18 Source CV/Final fail-closed отклоняют отсутствующую/устаревшую schema definition; Final checkpoint validator отклоняет старые v2/unversioned weights и проверяет architecture + точный 14-feature order. Новые focused tests — **9/9 passed**, включая builder→versioned schema и rejection старого checkpoint. Реальный M18 humidity CSV будет повторно сформирован с версией после завершения текущего Source CV; его SHA-256 должен остаться неизменным, чтобы подтвердить, что metadata-only versioning не изменило feature data. Старые M18 checkpoints и historical BACC 0.406691 не переиспользовать.
 
 **Статус I-02:** полный M13 Nested Source CV и аудит завершены; матрица валидна (72 outer + 216 inner rows). Следующий этап — M18 Nested Source CV на том же M13 split protocol. M18 Final/target evaluation остаются заблокированы до закрытия отдельного I-01 feature-schema/checkpoint-compatibility gate. M0 остаётся production/reference baseline.
 
@@ -84,7 +85,7 @@
 
 ### Проверка / ограничения
 
-- Локальная проверка владельца после фикса argparse: `py_compile` изменённых M13/M18/test-файлов — успешно; `test_nested_source_cv.py` — **5/5 passed**; `test_target_label_access.py` — **8/8 passed**; `test_m18_humidity.py` — **8/8 passed**; `git diff --check` и `git diff --check origin/main...HEAD` — успешно.
+- Локальная проверка владельца после schema/checkpoint hardening: `py_compile` пяти изменённых M18 files — успешно; `test_m18_humidity.py` — **9/9 passed**; test suite проверяет schema version, exact feature order и rejection старого checkpoint v2. Ранее: `test_nested_source_cv.py` — **5/5**, `test_target_label_access.py` — **8/8**; `git diff --check` и `git diff --check origin/main...HEAD` — успешно.
 - Ошибка первого M18 integration-test запуска устранена: builder принимает явный `argv`, тест вызывает `main([])` (commits `7ccb59d`, `d6c8049`).
 - Добавлен `scripts/preflight_m13_nested_source_cv.py`: локально проверяет source cache/manifest availability, source tensor/metadata alignment, все 24 direction/fold plans, outer TEST class coverage, inner-fold validity/fallback, 72 expected metrics и P5 evaluation ID inventory. Он не обучает модель, не загружает target features и не читает target labels.
 - Preflight владельца: **`PREFLIGHT_PASS`**; 12 outer folds, 24 direction/fold plans, 3 inner folds на каждый план, 0 fixed-epoch fallbacks; source rows A→B — 2 730, B→A — 2 849; P5 evaluation IDs — 5 154.
