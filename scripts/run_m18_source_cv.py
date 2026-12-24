@@ -598,6 +598,23 @@ def main():
                         "artifact": str(path.relative_to(out)),
                     })
 
+    # Rebuild the inner-metric table from all persisted run records so a
+    # resumed M18 CV run does not silently omit inner folds completed earlier.
+    m18_inner_rows = [
+        {
+            "direction": record["direction"],
+            "outer_fold_id": record["fold_id"],
+            "inner_fold_id": inner["inner_fold_id"],
+            "seed": record["seed"],
+            "best_epoch": inner["best_epoch"],
+            "best_validation_balanced_accuracy": inner["best_validation_balanced_accuracy"],
+            "epochs_run": inner["epochs_run"],
+            "validation_groups": json.dumps(inner["validation_groups"]),
+            "outer_test_used_for_selection": False,
+        }
+        for record in runs.values()
+        for inner in record.get("inner_runs", [])
+    ]
     write_csv(out / "source_cv/m18_nested_inner_metrics.csv", m18_inner_rows)
     write_csv(out / "source_gate/outer_train_h_signal_gates.csv", signal_gates)
     recs = list(runs.values()); mrows = [r["metrics"] for r in recs]; prows = [{"direction": r["direction"], "fold_id": r["fold_id"], "seed": r["seed"], **p} for r in recs for p in r["predictions"]]
