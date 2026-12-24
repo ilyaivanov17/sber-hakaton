@@ -10,6 +10,7 @@ from src.torch_native.target_eval import (
     read_eval_ids_only,
     read_eval_labels_posthash,
     read_measurement_metadata_without_labels,
+    read_source_measurement_rows,
     read_target_feature_rows_without_labels,
 )
 
@@ -48,6 +49,75 @@ class TargetLabelAccessTests(unittest.TestCase):
                 set(rows[0]),
                 {"sample_id", "pack", "measurement_date", "file_A", "file_B"},
             )
+
+    def test_source_measurement_labels_are_extracted_only_for_selected_source_ids(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "measurement_manifest.csv"
+            self.write_csv(
+                path,
+                [
+                    "sample_id",
+                    "pack",
+                    "run_type",
+                    "measurement_date",
+                    "primary_cv_eligible",
+                    "excluded_reason",
+                    "class_label",
+                ],
+                [
+                    {
+                        "sample_id": "source-001",
+                        "pack": "Pack_1",
+                        "run_type": "Analyte_2",
+                        "measurement_date": "2026-10-06",
+                        "primary_cv_eligible": "true",
+                        "excluded_reason": "",
+                        "class_label": "Pack_1::Analyte_2",
+                    },
+                    {
+                        "sample_id": "target-001",
+                        "pack": "Pack_1",
+                        "run_type": "not-a-source-class-and-must-not-be-read",
+                        "measurement_date": "2026-10-07",
+                        "primary_cv_eligible": "false",
+                        "excluded_reason": "target_evaluation",
+                        "class_label": "target-label-must-not-be-read",
+                    },
+                ],
+            )
+
+            rows = read_source_measurement_rows(
+                path,
+                expected_source_ids={"source-001"},
+            )
+
+            self.assertEqual(len(rows), 1)
+            self.assertEqual(rows[0]["sample_id"], "source-001")
+            self.assertEqual(rows[0]["run_type"], "Analyte_2")
+            self.assertNotIn("class_label", rows[0])
+            self.assertNotIn("target-001", {row["sample_id"] for row in rows})
+
+    def test_source_measurement_reader_fails_when_selected_source_id_is_missing(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "measurement_manifest.csv"
+            self.write_csv(
+                path,
+                ["sample_id", "pack", "run_type", "measurement_date"],
+                [
+                    {
+                        "sample_id": "source-001",
+                        "pack": "Pack_1",
+                        "run_type": "air",
+                        "measurement_date": "2026-10-06",
+                    }
+                ],
+            )
+
+            with self.assertRaisesRegex(RuntimeError, "missing 1 selected source rows"):
+                read_source_measurement_rows(
+                    path,
+                    expected_source_ids={"source-001", "source-002"},
+                )
 
     def test_eval_id_reader_does_not_return_target_class_column(self):
         with tempfile.TemporaryDirectory() as directory:
