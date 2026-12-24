@@ -3,6 +3,7 @@
 """M18 BME688 inventory + per-file humidity feature extraction (read-only; no training)."""
 from __future__ import annotations
 
+import argparse
 import csv
 import json
 import math
@@ -17,7 +18,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from src.torch_native.preprocessing.normalization import PHASE_ALIASES  # noqa: E402
 
-OUT = ROOT / "artifacts/m18_optional_humidity_transfer_20261223"
+OUT = ROOT / "artifacts/m18_optional_humidity_transfer_20261224_nested_cv"
 MANIFEST = ROOT / "reports/competition_transfer_7class/measurement_manifest.csv"
 DATA = Path(r"C:\Users\User\Desktop\Датасеты для хакатона")
 PACKS = ("Pack_1", "Pack_2", "Pack_3", "Pack_4")
@@ -71,7 +72,13 @@ def phase_of(label):
 
 
 def main():
-    started = time.perf_counter(); (OUT / "inventory").mkdir(parents=True, exist_ok=True); (OUT / "humidity").mkdir(parents=True, exist_ok=True)
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--out", default=str(OUT), help="Output directory for inventory and humidity feature artifacts.")
+    args = parser.parse_args()
+    out = Path(args.out).resolve()
+    started = time.perf_counter()
+    (out / "inventory").mkdir(parents=True, exist_ok=True)
+    (out / "humidity").mkdir(parents=True, exist_ok=True)
     manifest = read_csv(MANIFEST)
     inv_rows = []; feat_rows = []; classes = {}
     for r in manifest:
@@ -150,9 +157,9 @@ def main():
                               "h_overall_coverage": round(overall_cov, 6), "h_reliability": round(reliability, 6), "h_constant": 1 if h_const else 0,
                               "all_zero_htp": 1 if all_zero_htp else 0, "H_mean": round(sum(h_vals) / len(h_vals), 6) if h_vals else None, "H_min": h_vals_range[0], "H_max": h_vals_range[1],
                               "cycle_count": len(cycles), "cycle_delta_consistency_std": cycle_consistency})
-    write_csv(OUT / "inventory/bme688_inventory.csv", inv_rows)
-    write_csv(OUT / "humidity/humidity_features.csv", feat_rows)
-    write_json(OUT / "humidity/humidity_feature_definitions.json", {"features": HUMIDITY_FEATURES, "definitions": {"h_delta": "H_analyte - (H_pre_air + H_post_air)/2; medians from raw UserLabel phases; pre_air=purge, post_air=air", "h_air_baseline": "(H_pre_air+H_post_air)/2", "h_pre_post_diff": "H_pre_air - H_post_air", "h_within_analyte_std": "population std of H within analyte phase", "h_within_air_std": "population std of H within air/post-purge phase", "h_purge_coverage": "valid H rows / rows in purge", "h_analyte_coverage": "valid H rows / rows in analyte", "h_air_coverage": "valid H rows / rows in air", "h_overall_coverage": "valid H rows / all rows", "h_reliability": "min phase H coverage, zero if H constant", "h_available": "1 iff H column present, numeric H present, not all-zero HTP, nonconstant H, all three phase medians and coverage >0"}, "source": "own raw file; Timestamp/UserLabel/BME688_H/T/P; no target labels; no paired target data; no cache/preprocessing changes", "phase_order": "purge (pre_air) -> analyte -> air (post_air)", "q44_policy": "all-zero HTP is flagged suspected_disabled_sensor and primary availability=0; sensitivity flag retained; not declared official sentinel"})
+    write_csv(out / "inventory/bme688_inventory.csv", inv_rows)
+    write_csv(out / "humidity/humidity_features.csv", feat_rows)
+    write_json(out / "humidity/humidity_feature_definitions.json", {"features": HUMIDITY_FEATURES, "definitions": {"h_delta": "H_analyte - (H_pre_air + H_post_air)/2; medians from raw UserLabel phases; pre_air=purge, post_air=air", "h_air_baseline": "(H_pre_air+H_post_air)/2", "h_pre_post_diff": "H_pre_air - H_post_air", "h_within_analyte_std": "population std of H within analyte phase", "h_within_air_std": "population std of H within air/post-purge phase", "h_purge_coverage": "valid H rows / rows in purge", "h_analyte_coverage": "valid H rows / rows in analyte", "h_air_coverage": "valid H rows / rows in air", "h_overall_coverage": "valid H rows / all rows", "h_reliability": "min phase H coverage, zero if H constant", "h_available": "1 iff H column present, numeric H present, not all-zero HTP, nonconstant H, all three phase medians and coverage >0"}, "source": "own raw file; Timestamp/UserLabel/BME688_H/T/P; no target labels; no paired target data; no cache/preprocessing changes", "phase_order": "purge (pre_air) -> analyte -> air (post_air)", "q44_policy": "all-zero HTP is flagged suspected_disabled_sensor and primary availability=0; sensitivity flag retained; not declared official sentinel"})
     # Inventory summary.
     def count(pred): return sum(1 for r in inv_rows if pred(r))
     inv_summary = {"created_at_utc": now(), "files": len(inv_rows), "pairs": len(manifest), "packs": {p: count(lambda r, p=p: r["pack"] == p) for p in PACKS}, "sensors": {s: count(lambda r, s=s: r["sensor"] == s) for s in ("A", "B")},
@@ -164,7 +171,7 @@ def main():
                    "T_range": [min(r["T_min"] for r in inv_rows if r.get("T_min") is not None), max(r["T_max"] for r in inv_rows if r.get("T_max") is not None)],
                    "P_range": [min(r["P_min"] for r in inv_rows if r.get("P_min") is not None), max(r["P_max"] for r in inv_rows if r.get("P_max") is not None)],
                    "availability_reasons": dict(Counter(r.get("availability_reason", "") for r in inv_rows if r.get("availability_reason")))}
-    write_json(OUT / "inventory/bme688_inventory_summary.json", inv_summary)
+    write_json(out / "inventory/bme688_inventory_summary.json", inv_summary)
     # H_delta source separability (class labels only for descriptive source diagnostic; no target selection).
     hrows = { (r["sample_id"], r["sensor"]): r for r in feat_rows }
     sep_rows = []; h_by_class = defaultdict(list); h_by_pack_sensor_class = defaultdict(list); h_by_date_class = defaultdict(list)
@@ -191,8 +198,8 @@ def main():
             sep_rows.append({"scope": f"{pack}|{sensor}", "class": "all", "eta2": eta(groups), "class_stats": json.dumps({c: stats(v) for c, v in groups.items()})})
     for cls, xs in h_by_class.items():
         sep_rows.append({"scope": "overall", "class": cls, "eta2": None, "class_stats": json.dumps(stats(xs))})
-    write_csv(OUT / "humidity/h_delta_class_separability.csv", sep_rows)
-    write_json(OUT / "humidity/h_delta_summary.json", {"created_at_utc": now(), "overall_eta2": eta(h_by_class), "class_stats": cmeans, "availability": inv_summary["humidity_available_primary"], "note": "source descriptive; class labels used only for diagnostic; no target labels; H definition fixed before target"})
+    write_csv(out / "humidity/h_delta_class_separability.csv", sep_rows)
+    write_json(out / "humidity/h_delta_summary.json", {"created_at_utc": now(), "overall_eta2": eta(h_by_class), "class_stats": cmeans, "availability": inv_summary["humidity_available_primary"], "note": "source descriptive; class labels used only for diagnostic; no target labels; H definition fixed before target"})
     print(json.dumps({"inventory": inv_summary, "H_delta_eta2": eta(h_by_class), "class_stats": cmeans}, indent=2, ensure_ascii=False))
     return 0
 
