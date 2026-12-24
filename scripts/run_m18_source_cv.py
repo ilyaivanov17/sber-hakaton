@@ -248,6 +248,12 @@ def main():
     m13_nested_plan = json.loads((m13_out / "source_cv/nested_cv_plan.json").read_text(encoding="utf-8"))
     if m13_nested_plan.get("protocol_version") != NESTED_SOURCE_CV_PROTOCOL:
         raise RuntimeError("M13 output does not use the required nested Source CV protocol.")
+    run_mode = m13_nested_plan.get("run_mode")
+    if run_mode not in {"full", "smoke"}:
+        raise RuntimeError(f"M13 nested plan has invalid run_mode: {run_mode!r}.")
+    expected_metric_rows = int(m13_nested_plan.get("expected_metric_rows", 0))
+    if expected_metric_rows <= 0:
+        raise RuntimeError("M13 nested plan is missing expected_metric_rows.")
     run_files = sorted((out / "source_cv/runs").glob("*.json"))
     runs = {}
     for path in run_files:
@@ -585,7 +591,12 @@ def main():
     b = summarize(m13_cv); m = summarize(mrows)
     fb = [r["fallback_balanced_accuracy"] for r in mrows]
     drops = [b["per_class_recall_mean"][i] - m["per_class_recall_mean"][i] for i in range(7)]
-    gate = {"baseline_m13_source_cv": b, "m18_source_cv": m, "fallback_mean_bacc": round(sum(fb) / len(fb), 6), "delta_bacc": round(m["mean_bacc"] - b["mean_bacc"], 6), "delta_macro_f1": round(m["mean_macro_f1"] - b["mean_macro_f1"], 6), "max_class_recall_drop": round(max(drops), 6), "largest_drop_class": CLASS_NAMES[drops.index(max(drops))], "humidity_available_fraction_mean": round(sum(float(r["humidity_available_fraction"]) for r in mrows) / len(mrows), 6), "fallback_frequency_mean": round(sum(float(r["fallback_frequency"]) for r in mrows) / len(mrows), 6), "thresholds": {"mean_bacc_min": round(b["mean_bacc"] - 0.005, 6), "class_drop_max": 0.05, "macro_f1_min": round(b["mean_macro_f1"] - 0.01, 6)}, "pass": bool(m["mean_bacc"] >= b["mean_bacc"] - 0.005 and max(drops) <= 0.05 and m["mean_macro_f1"] >= b["mean_macro_f1"] - 0.01), "target_used": False, "h_signal_diagnostic": h_signal_diagnostic, "outer_train_signal_gates": signal_gates}
+    metric_matrix_complete = (
+        run_mode == "full"
+        and len(m13_metric_key_set) == expected_metric_rows
+        and len(m18_metric_key_set) == expected_metric_rows
+    )
+    gate = {"protocol_version": NESTED_SOURCE_CV_PROTOCOL, "run_mode": run_mode, "expected_metric_rows": expected_metric_rows, "observed_m13_metric_rows": len(m13_metric_key_set), "observed_m18_metric_rows": len(m18_metric_key_set), "metric_matrix_complete": metric_matrix_complete, "baseline_m13_source_cv": b, "m18_source_cv": m, "fallback_mean_bacc": round(sum(fb) / len(fb), 6), "delta_bacc": round(m["mean_bacc"] - b["mean_bacc"], 6), "delta_macro_f1": round(m["mean_macro_f1"] - b["mean_macro_f1"], 6), "max_class_recall_drop": round(max(drops), 6), "largest_drop_class": CLASS_NAMES[drops.index(max(drops))], "humidity_available_fraction_mean": round(sum(float(r["humidity_available_fraction"]) for r in mrows) / len(mrows), 6), "fallback_frequency_mean": round(sum(float(r["fallback_frequency"]) for r in mrows) / len(mrows), 6), "thresholds": {"mean_bacc_min": round(b["mean_bacc"] - 0.005, 6), "class_drop_max": 0.05, "macro_f1_min": round(b["mean_macro_f1"] - 0.01, 6)}, "pass": bool(metric_matrix_complete and m["mean_bacc"] >= b["mean_bacc"] - 0.005 and max(drops) <= 0.05 and m["mean_macro_f1"] >= b["mean_macro_f1"] - 0.01), "target_used": False, "h_signal_diagnostic": h_signal_diagnostic, "outer_train_signal_gates": signal_gates}
     write_json(out / "source_cv/source_gate.json", gate); write_json(out / "source_gate/source_gate.json", gate)
     # This all-source signal gate is reserved for the later all-source M18 Final
     # refit. It is deliberately written only after the nested metric parity
