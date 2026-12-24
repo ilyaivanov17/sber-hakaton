@@ -39,7 +39,7 @@ from src.torch_native.adaptation_protocol import (  # noqa: E402
 from src.torch_native.checkpoint import save_training_checkpoint  # noqa: E402
 from src.torch_native.contracts import CLASS_NAMES, pack_class_order  # noqa: E402
 from src.torch_native.dataset import load_sensor_source_train_batch  # noqa: E402
-from src.torch_native.io import read_feature_manifest, read_sensor_feature_manifest  # noqa: E402
+from src.torch_native.io import read_sensor_feature_manifest  # noqa: E402
 from src.torch_native.metrics import compute_classification_metrics  # noqa: E402
 from src.torch_native.model import predict_classes  # noqa: E402
 from src.torch_native.nested_source_cv import (  # noqa: E402
@@ -174,7 +174,6 @@ def load_pooled_source() -> tuple[dict[tuple[str, str], dict[str, Any]], list[di
         cache_root = CACHE_ROOT / f"pt004_7class_{pack}_20261220"
         metadata = json.loads((cache_root / "cache_metadata.json").read_text(encoding="utf-8"))
         version = metadata["pack_preprocessing_versions"][pack]
-        feature_rows = read_feature_manifest(cache_root / "feature_manifest.csv")
         sensor_rows = read_sensor_feature_manifest(cache_root / "sensor_feature_manifest.csv")
         excluded_dates = tuple(str(value) for value in excluded_by_pack.get(pack, []))
         primary_measurements = [row for row in measurements if row.get("pack") == pack and str(row.get("primary_cv_eligible", "")).strip().lower() == "true"]
@@ -195,7 +194,6 @@ def load_pooled_source() -> tuple[dict[tuple[str, str], dict[str, Any]], list[di
                 "batch": batch,
                 "version": version,
                 "cache_root": cache_root,
-                "feature_rows": feature_rows,
                 "sensor_rows": sensor_rows,
                 "source_plan": source_plan,
                 "group_keys": [metadata_by_id[sid] for sid in batch.sample_ids],
