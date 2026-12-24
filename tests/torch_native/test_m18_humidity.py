@@ -291,6 +291,7 @@ class M18HumidityTests(unittest.TestCase):
         self.assertEqual(len(res.history), 2)
         for row in res.history:
             self.assertTrue(torch.isfinite(torch.tensor(row["train_loss"])))
+            self.assertAlmostEqual(row["train_humidity_available_fraction"], 13 / 14, places=6)
         # Inference with all-missing humidity.
         hm = [[None] * len(HUMIDITY_FEATURES) for _ in range(n)]
         preds = predict_m18(res.model, x, m, hm, res.normalizer, res.hum_means, res.hum_scales)
