@@ -18,7 +18,7 @@
 Окружение: P5 clean venv, Python 3.12.1, PyTorch 2.16.0+cpu, Windows.
 
 - `py_compile` пяти изменённых Python-файлов — успешно.
-- `python -m unittest discover -s tests/torch_native -p "test_m18_humidity.py" -v` — **8/8 passed**.
+- `python -m unittest discover -s tests/torch_native -p "test_m18_humidity.py" -v` — **9/9 passed** after schema/checkpoint compatibility tests.
 - `git diff --check` — успешно.
 - Первый integration-test запуск выявил неполную inventory-запись missing-file path; исправление опубликовано в `78aeabc`, повторный запуск прошёл.
 
@@ -32,14 +32,14 @@
 
 **I-01 implementation, integration validation и explicit compatibility guard реализованы.** Добавлены `HUMIDITY_FEATURE_SCHEMA_VERSION = m18_humidity_feature_schema_v2_h_available_contract` и `M18_CHECKPOINT_SCHEMA = m18_optional_humidity_checkpoint_v3_feature_schema_v2`; builder пишет schema version и берёт порядок признаков из единого модуля. M18 Source CV/Final fail-closed отклоняют отсутствующую/устаревшую schema definition; Final checkpoint validator отклоняет старые v2/unversioned weights и проверяет architecture + точный 14-feature order. Новые focused tests — **9/9 passed**, включая builder→versioned schema и rejection старого checkpoint. Реальный M18 humidity CSV будет повторно сформирован с версией после завершения текущего Source CV; его SHA-256 должен остаться неизменным, чтобы подтвердить, что metadata-only versioning не изменило feature data. Старые M18 checkpoints и historical BACC 0.406691 не переиспользовать.
 
-**Статус I-02:** полный M13 Nested Source CV и аудит завершены; матрица валидна (72 outer + 216 inner rows). Следующий этап — M18 Nested Source CV на том же M13 split protocol. M18 Final/target evaluation остаются заблокированы до закрытия отдельного I-01 feature-schema/checkpoint-compatibility gate. M0 остаётся production/reference baseline.
+**Статус I-02:** полный M13 Nested Source CV и аудит завершены; матрица валидна (72 outer + 216 inner rows). Полный M18 Nested Source CV сейчас выполняется на том же M13 split protocol. M18 Final может стартовать только при полном 72-row matrix, совпадении split/metric/prediction keys, успешных H/source gates и реальной versioned schema rebuild с неизменным humidity CSV hash. M0 остаётся production/reference baseline.
 
 ---
 
 
 ## Реализация I-02 — nested Source CV для M13/M18 (24.12.2026)
 
-**Кодовая ветка:** `fix/audit-corrections-20261224`; PR #5 остаётся Draft. Реализация проверена владельцем в P5 clean venv: focused tests проходят. Полный M13 Nested Source CV завершён и прошёл post-run audit; M18 Nested Source CV ещё не запускался. M18 Final/target evaluation не запускались.
+**Кодовая ветка:** `fix/audit-corrections-20261224`; PR #5 остаётся Draft. M13 Nested Source CV завершён и прошёл post-run audit; M18 Nested Source CV запущен непосредственно на подключённом Windows PC через P5 clean venv. Local run сохраняет каждый fold/seed отдельным JSON record; отдельный local orchestrator ожидает завершения source CV, проверяет matrix/gates и условно запускает M18 Final только при полном GO. Target labels не используются на source этапе.
 
 ### Единый протокол
 
@@ -91,14 +91,14 @@
 - Preflight владельца: **`PREFLIGHT_PASS`**; 12 outer folds, 24 direction/fold plans, 3 inner folds на каждый план, 0 fixed-epoch fallbacks; source rows A→B — 2 730, B→A — 2 849; P5 evaluation IDs — 5 154.
 - Полный M13 run: **COMPLETE**, `smoke=false`, runtime 1 783.108 s; outer metrics — **72/72**, inner metrics — **216/216**. Directional source BACC: A→B **0.414893**, B→A **0.460313**, overall **0.437603**.
 - Post-run protocol audit: duplicate metric keys — 0; invalid protocol rows — 0; `outer_test_used_for_selection=true` — 0; fallback rows — 0. Target-label audit: 5 154/5 154 labels, 30 924/30 924 prediction rows, `target_labels_loaded_after_prediction_hash=true`, target labels absent from prediction CSV.
-- Predictions SHA-256 recorded by runner: `8a9e4adee6661e2211652053c923ca18c4c4c2a3213e49124c5267fd4c5da99d`. Independent PowerShell re-hash is pending: Windows PowerShell 5.1 decoded UTF-8-without-BOM JSON path as ANSI; re-hash using a path composed from the local `$root`, not `labels.prediction_path`.
+- Predictions SHA-256 recorded by runner and independently re-hashed via locally composed PowerShell path: `8a9e4adee6661e2211652053c923ca18c4c4c2a3213e49124c5267fd4c5da99d`; exact match confirmed.
 - M13 target comparison: M0 BACC **0.297723** vs P5 **0.260567** (Δ **+0.037156**); M2 BACC **0.300779** vs P5 **0.292416** (Δ **+0.008363**). M0: positive across 3/3 seeds and 5/8 contexts, both directions, all four Packs; worst class-recall delta **−0.070208**. `Analyte_2` (−0.005740) and `Analyte_5` (−0.018821) are both slightly below P5 M0. Predeclared M13 research GO is **NO-GO** because M2 gain is below +0.02 and A2/A5 are both worse; production GO remains false. M13 M0 result remains a useful research comparator, not a production change.
 - M13 pooled source loading has asymmetric exclusions worth retaining in interpretation: Pack_3 B — 1/1 025 unsupported; Pack_4 A — 138/635 excluded (137 `no_feature_support`, 1 absent manifest row); Pack_4 B — 18/635 unsupported. All 24 outer plans still retained seven classes.
-- M18 Nested Source CV may proceed as a separately predeclared test of whether humidity improves the corrected M13 baseline; it does not require M13's pooled-research GO to be true. Rebuild humidity features into `artifacts/m18_optional_humidity_transfer_20261224_nested_cv/` using the current builder, then run `scripts/run_m18_source_cv.py --threads 8`. M18 runner filters the humidity CSV to the exact source `(sample_id, sensor)` set before diagnostics/fitting and verifies M13/M18 split and prediction-key parity.
+- M18 Nested Source CV is running as a separately predeclared test of whether humidity improves the corrected M13 baseline; it does not require M13's pooled-research GO to be true. Feature build completed: 5,752 rows; duplicate `(sample_id, sensor)` keys — 0; invalid availability flags — 0. Source runner filters to exact source keys and verifies M13/M18 split and prediction-key parity. A post-run orchestrator performs an isolated versioned real-data rebuild and requires the humidity CSV SHA-256 to remain identical before M18 Final is considered.
 - M18 Final/target evaluation remains blocked until M18 nested source gate passes and the separate I-01 feature-schema/checkpoint-compatibility gate is explicitly closed. Do not reuse historical M18 checkpoints or historical non-nested metrics.
-- Focused validation by owner: `py_compile` OK; `test_nested_source_cv.py` 5/5, `test_target_label_access.py` 8/8, `test_m18_humidity.py` 8/8; `git diff --check` and `git diff --check origin/main...HEAD` OK. M0 production/reference baseline, production preprocessing and P8 defaults unchanged. Raw data, feature caches, checkpoints and sample-level predictions are not committed.
+- Focused validation by owner: `py_compile` OK; `test_nested_source_cv.py` 5/5, `test_target_label_access.py` 8/8, `test_m18_humidity.py` **9/9**; `git diff --check` OK. The latest one-line availability-diagnostic correction was separately recompiled and the 9-test suite passed again. M0 production/reference baseline, production preprocessing and P8 defaults unchanged. M0 production/reference baseline, production preprocessing and P8 defaults unchanged. Raw data, feature caches, checkpoints and sample-level predictions are not committed.
 
-**Следующий шаг:** независимо пересчитать M13 prediction hash через `$predictionPath = Join-Path $root 'predictions\m13_predictions_fixed.csv'` и затем пересобрать humidity features в новый M18 nested output directory. После проверки 5 752 humidity rows / уникальности `(sample_id, sensor)` / availability contract запускать full `python scripts/run_m18_source_cv.py --threads 8` без сокращения seeds/folds.
+**Текущий локальный процесс:** M18 Nested Source CV выполняется; каждый завершённый fold/seed сохраняется атомарно в `source_cv/runs/`. `m18_autonomous_pipeline_20261224.ps1` ожидает завершения процесса, независимо проверяет 72/72 metric keys и prediction IDs, 216 inner rows и H/source gates. При source NO-GO Final пропускается; при GO builder rebuild выполняется в отдельной validation directory, сравнивается SHA-256 humidity CSV, versioned schema переносится только при exact hash match, после чего запускается M18 Final. Скрипт локальный/untracked, не включать в Git.
 
 ---
 
