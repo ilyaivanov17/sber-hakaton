@@ -61,7 +61,9 @@
 - `scripts/run_m13_multipack_source_training.py` — Pack/date metadata, outer/inner plan manifest, inner tuning, lower-median epoch selection, outer TRAIN refit, untouched outer TEST scoring; target loading deferred until after source fitting.
 - `scripts/run_m18_source_cv.py` — same split protocol as M13, split/key parity guards, per-outer-TRAIN H gate, nested M18 tuning/refit/scoring, fail-closed rejection of stale non-nested run JSON, explicit all-source Final gate artifact.
 - `scripts/run_m18_final.py` — requires M13 `nested_cv_plan.json` with expected protocol version and points to new M13 output directory by default; target loading is deferred until M18 source fit/checkpoints are complete.
-- `scripts/build_m18_humidity_features.py` — supports explicit `--out` and defaults to the new nested M18 output directory.
+- `scripts/build_m18_humidity_features.py` — supports explicit `--out`, defaults to the new nested M18 output directory, and does not read class labels during feature extraction.
+- `src/torch_native/target_eval.py` — label-free target IDs/feature metadata and explicit post-hash target-label reader.
+- `tests/torch_native/test_target_label_access.py` — covers label-free ID/feature-metadata outputs, exact post-hash label mapping and fail-closed missing/unknown labels.
 - `configs/m13_multipack_source_training.json`, `configs/m18_optional_humidity_transfer.json` — nested protocol and gate policy predeclared; historical non-nested M18/M13 Source CV values labelled non-independent and excluded from corrected baseline comparison.
 
 ### Новые output directories (локальные, не добавлять в Git)
@@ -75,6 +77,8 @@
 - M18 Final follows the same selection rule using outer folds whose outer-TRAIN H gate passed; the selected epochs and contributing fold IDs are written to `source_cv/final_all_source_refit_epochs.json` and checkpoint metadata.
 - M18 source GO additionally requires available/reliable H-signal eta-squared to pass on at least 6 of 12 outer TRAIN folds independently for A→B and B→A. The eta calculation excludes unavailable or low-reliability humidity rows. The all-source Final H gate is also checked separately by direction.
 - M18 Source CV and M18 Final stream/filter humidity CSV rows by the exact source `(sample_id, sensor)` set before fit; M18 Final loads only the target humidity subset after all source-only M18 models are trained and checkpointed. Target humidity is not part of inner/outer fit or source gate.
+- New `src/torch_native/target_eval.py` separates target-ID/technical-metadata access from target-label loading. M13 target cohorts construct a label-free `PairedTransferPlan`; the target feature manifest is streamed using only sensor paths/date/status/version, without extracting `class_label`. M13 and M18 read target class labels only after their prediction artifacts are written and SHA-256 hashes persisted; exact `(pack, direction, sample_id)` coverage and canonical class names are validated.
+- `scripts/build_m18_humidity_features.py` now reads only `sample_id`, Pack, date and raw file paths from the measurement manifest; it does not read `class_label` and no longer writes a class-separability report during feature build. M18 source diagnostics use source-only labels and source humidity rows.
 - The historical per-Pack Source CV mean is now retained as a descriptive diagnostic only; it is no longer compared against nested Source CV to decide M13 GO.
 
 ### Проверка / ограничения
