@@ -77,7 +77,7 @@ M18 ранее показала mean target BACC 0.406691 против M13 0.301
 - absent column / empty value / all-zero policy не создают NaN и сохраняют ожидаемый fallback;
 - порядок и размерность признаков сверяются с `HUMIDITY_FEATURES`.
 
-**Готово, когда:** тест проверяет реальный путь сериализованной feature row до tensor и доказывает, что 14-й вход содержит ожидаемый признак.
+**Готово, когда:** integration test проверяет путь builder → serialized feature row → обе M18 runners → 14-value tensor; versioned schema validator проверяет exact feature order and `h_available` semantics; M18 Final checkpoint metadata rejects legacy v2 weights and accepts only the new schema version. Local synthetic integration/schema/legacy-checkpoint tests: 9/9. Real-data versioned rebuild must preserve the humidity CSV SHA-256 before this gate is recorded fully closed.
 
 ### I-02. Реализовать независимый nested Source CV для M13 и M18
 
@@ -87,6 +87,7 @@ M18 ранее показала mean target BACC 0.406691 против M13 0.301
 
 - `src/torch_native/nested_source_cv.py` — общий детерминированный splitter и epoch selector;
 - `src/torch_native/target_eval.py` — label-free target IDs/feature metadata и отдельный post-hash label reader;
+- `src/torch_native/m18_humidity.py` — versioned humidity feature schema and fail-closed legacy checkpoint metadata validator;
 - `scripts/preflight_m13_nested_source_cv.py` — no-training preflight для source cohorts, 24 outer plans, nested folds, target-ID-only inventory и 72 expected metrics;
 - `scripts/run_m13_multipack_source_training.py`;
 - `scripts/run_m18_source_cv.py`;
@@ -333,11 +334,11 @@ M18 остаётся research-only, пока одновременно не вы�
 |---|---|---|---|---|---|
 | 2026-12-24 | Начальный план работ опубликован как draft PR | Ilya | См. PR с этим документом | GitHub main inspected; документ создан отдельно от main | In review |
 | 2026-12-24 | I-01 M18 feature contract: общий parser, builder CSV contract, оба runner и integration test; real-data rebuild 5,752 rows | Ilya | PR #5; commits `df03bcb`, `78aeabc` | P5 `py_compile`; M18 tests 8/8; `git diff --check`; real CSV: 5,752 rows, 0 invalid, 0 duplicate keys, h_available=1 во всех строках | Implementation validated; schema-version/checkpoint compatibility gate remains |
-| 2026-12-24 | I-02 nested Source CV M13/M18: shared 3-fold Pack/date splitter, lower-median epoch selection, outer TRAIN refit, outer TEST scoring; M18 fold-local H gate + label isolation | Ilya | PR #5; `fix/audit-corrections-20261224` | `py_compile` OK; focused tests 5/5 + 8/8 + 8/8; M13 preflight PASS; full M13 72 outer + 216 inner metrics; post-run protocol and target-label audit clean | M13 complete; pooled research NO-GO (M2 gain +0.0084 < +0.02; A2/A5 both slightly lower); M18 Nested Source CV next |
+| 2026-12-24 | I-02 nested Source CV M13/M18: shared 3-fold Pack/date splitter, lower-median epoch selection, outer TRAIN refit, outer TEST scoring; M18 fold-local H gate + label isolation | Ilya | PR #5; `fix/audit-corrections-20261224` | M13: preflight PASS, 72 outer + 216 inner metrics and clean audit; M18: 9/9 schema/humidity tests, source run active with per-fold atomic JSON records | M13 complete; M18 full 72-run source evaluation in progress; Final is conditionally launched only after full matrix + H-gate GO + feature-data hash parity |
 | — | M14 index fix | `oayaivaivb` | — | — | Not started |
 | — | M16 dead-code cleanup | `oayaivaivb` | — | — | Not started |
 | — | Target isolation/path audit | `oayaivaivb` | — | — | Not started |
-| 2026-12-24 | Corrected M18 Nested Source CV | Ilya | PR #5; run output remains local/untracked | Rebuild current humidity contract in nested output directory; full 72-run source-only CV; verify M13 split/metric/prediction parity and H gate | Ready to run; M18 Final remains blocked by source gate + schema-version/checkpoint compatibility gate |
+| 2026-12-24 | Corrected M18 Nested Source CV and conditional Final | Ilya | PR #5; local output only | M18 source 72-run matrix; 216 inner records; independent M13 parity; versioned schema rebuild preserves input CSV SHA-256; Final only if both M18 gates pass | Source run active; autonomous post-run gate/schema/final audit process started; M18 Final never runs on a source NO-GO |
 
 ---
 
