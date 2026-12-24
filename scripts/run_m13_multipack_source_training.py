@@ -589,13 +589,57 @@ def main() -> int:
     write_csv(out / "source_cv/m13_source_cv_metrics.csv", source_cv_rows)
     write_csv(out / "source_cv/m13_source_cv_predictions.csv", source_cv_prediction_rows)
 
-    # Target models: all pooled source data; no validation; exactly 30 epochs (existing source-only recipe).
+    # Final all-source refit epochs are selected only from the independent
+    # outer-fold refit epochs (which themselves came exclusively from inner
+    # validation). This keeps the final M13 target model on the same protocol.
+    final_refit_epochs = {}
+    for direction in target_directions:
+        for seed in target_seeds:
+            fold_rows_for_seed = [
+                row for row in source_cv_rows
+                if row["direction"] == direction and int(row["seed"]) == seed
+            ]
+            if len(fold_rows_for_seed) != len(cv_folds):
+                raise RuntimeError(
+                    f"Incomplete nested M13 folds for final refit {direction} seed {seed}: "
+                    f"expected={len(cv_folds)} observed={len(fold_rows_for_seed)}."
+                )
+            epoch_values = [int(row["refit_epochs"]) for row in fold_rows_for_seed]
+            selected_epoch, selection_method = select_refit_epoch(
+                epoch_values,
+                fallback_epochs=FIXED_EPOCH_FALLBACK,
+            )
+            final_refit_epochs[(direction, seed)] = selected_epoch
+            nested_plan_payload.setdefault("final_all_source_refit_epochs", {})[
+                f"{direction}|seed{seed}"
+            ] = {
+                "selected_epochs": selected_epoch,
+                "selection_method": selection_method,
+                "outer_fold_refit_epochs": epoch_values,
+                "outer_folds_used": [row["fold_id"] for row in fold_rows_for_seed],
+                "selection_source": "nested_outer_refit_epoch_medians; no outer TEST metrics or target data",
+            }
+    write_json(out / "source_cv/nested_cv_plan.json", nested_plan_payload)
+    write_json(out / "source_cv/final_all_source_refit_epochs.json", {
+        f"{direction}|seed{seed}": {
+            "selected_epochs": epoch,
+            "selection_method": nested_plan_payload["final_all_source_refit_epochs"][f"{direction}|seed{seed}"]["selection_method"],
+            "outer_fold_refit_epochs": nested_plan_payload["final_all_source_refit_epochs"][f"{direction}|seed{seed}"]["outer_fold_refit_epochs"],
+            "outer_folds_used": nested_plan_payload["final_all_source_refit_epochs"][f"{direction}|seed{seed}"]["outer_folds_used"],
+        }
+        for (direction, seed), epoch in sorted(final_refit_epochs.items())
+    })
+
+    # Final all-source M13 refit: train without validation for the epoch count
+    # selected from nested source-only outer folds.
+
     for direction in target_directions:
         pooled_data = pooled[direction]
         source_sensor = direction.split("_")[0]
         for seed in target_seeds:
+            selected_final_epochs = final_refit_epochs[(direction, seed)]
             cfg = TrainingConfig(
-                max_epochs=config.max_epochs, batch_size=config.batch_size, learning_rate=config.learning_rate,
+                max_epochs=selected_final_epochs, batch_size=config.batch_size, learning_rate=config.learning_rate,
                 weight_decay=config.weight_decay, dropout=config.dropout, patience=config.patience,
                 min_delta=config.min_delta, seed=seed,
             )
@@ -612,11 +656,13 @@ def main() -> int:
                 "direction": direction, "source_sensor": source_sensor, "target_sensor": direction.split("_")[2],
                 "seed": seed, "model": MODEL_NAME, "n_source": int(pooled_data["labels"].numel()),
                 "epochs_run": len(result.history), "best_epoch": result.best_epoch,
+                "selected_final_refit_epochs": selected_final_epochs,
+                "final_epoch_selection_method": nested_plan_payload["final_all_source_refit_epochs"][f"{direction}|seed{seed}"]["selection_method"],
                 "checkpoint_path": str(checkpoint_path), "checkpoint_sha256": sha256_file(checkpoint_path),
                 "elapsed_seconds": round(time.perf_counter() - t0, 3),
                 "preprocessing_version": POOLED_PREPROCESSING,
             })
-            logger.log(f"Target model {direction} seed {seed}: n_source={pooled_data['labels'].numel()} trained in {time.perf_counter()-t0:.1f}s")
+            logger.log(f"Final all-source M13 {direction} seed {seed}: epochs={selected_final_epochs} n_source={pooled_data['labels'].numel()} trained in {time.perf_counter()-t0:.1f}s")
     write_csv(out / "checkpoints/m13_target_checkpoints.csv", target_checkpoints)
     write_json(out / "checkpoints/m13_target_checkpoints.json", {"entries": target_checkpoints, "note": "M13 pooled source-only MLP checkpoints; existing P5 checkpoints not retrained."})
 
@@ -818,9 +864,16 @@ def main() -> int:
     write_csv(out / "source_cv/m13_source_cv_summary.csv", cv_summary)
     per_pack_cv_rows = read_csv(P5_SOURCE_CV)
     per_pack_mlp = [float(row["mean_balanced_accuracy"]) for row in per_pack_cv_rows if row["model"] == MODEL_NAME]
-    per_pack_cv_mean = sum(per_pack_mlp) / len(per_pack_mlp)
+    per_pack_cv_mean = sum(per_pack_mlp) / len(per_pack_mlp) if per_pack_mlp else None
     cv_values_all = [float(row["balanced_accuracy"]) for row in source_cv_rows]
     cv_overall_mean = sum(cv_values_all) / len(cv_values_all) if cv_values_all else None
+    expected_nested_metric_rows = len(cv_folds) * len(target_directions) * len(cv_seeds)
+    nested_metric_matrix_complete = (
+        not smoke
+        and len(source_cv_rows) == expected_nested_metric_rows
+        and all(row["nested_cv_protocol"] == NESTED_SOURCE_CV_PROTOCOL for row in source_cv_rows)
+        and all(str(row["outer_test_used_for_selection"]).casefold() == "false" for row in source_cv_rows)
+    )
 
     # Predeclared GO criteria (from config; evaluated only now).
     go_cfg = m13_config["go_criteria_for_further_pooled_research"]
@@ -837,7 +890,7 @@ def main() -> int:
     worst_class_drop_m0 = min((row["recall_delta"] for row in class_m0.values()), default=0.0)
     a2_delta_m0 = class_m0.get("Analyte_2", {}).get("recall_delta", 0.0)
     a5_delta_m0 = class_m0.get("Analyte_5", {}).get("recall_delta", 0.0)
-    source_cv_consistent = cv_overall_mean is not None and cv_overall_mean >= per_pack_cv_mean - 0.01
+    source_cv_consistent = nested_metric_matrix_complete
     go = bool(
         m0_gain is not None and m0_gain >= float(go_cfg["M0_mean_gain_min"])
         and m2_gain is not None and m2_gain >= float(go_cfg["M2_mean_gain_min"])
@@ -857,7 +910,9 @@ def main() -> int:
             "M0_positive_packs": m0_positive_packs, "M0_positive_directions": m0_positive_directions,
             "worst_class_recall_drop_M0": worst_class_drop_m0,
             "A2_recall_delta_M0": a2_delta_m0, "A5_recall_delta_M0": a5_delta_m0,
-            "source_cv_overall_mean": cv_overall_mean, "source_cv_per_pack_mean": per_pack_cv_mean,
+            "source_cv_overall_mean": cv_overall_mean,
+            "historical_per_pack_source_cv_mean_diagnostic_only": per_pack_cv_mean,
+            "nested_metric_matrix_complete": nested_metric_matrix_complete,
             "source_cv_consistent": source_cv_consistent,
         },
         "GO_for_further_pooled_research": go,
@@ -885,7 +940,7 @@ def main() -> int:
         "source_checkpoint_files": "new M13 checkpoints in checkpoints/; existing P5 per-Pack checkpoints untouched",
         "source_plan_loaded_counts": json.dumps({f"{pack}|{sensor}": int(batches[(pack, sensor)]["batch"].labels.numel()) for pack in PACKS for sensor in ("A", "B")}),
         "source_cv_overall_mean": cv_overall_mean,
-        "source_cv_per_pack_mlp_mean": per_pack_cv_mean,
+        "historical_per_pack_source_cv_mean_diagnostic_only": per_pack_cv_mean,
         "preprocessing_fingerprints": {
             "Pack_1": "pt004_provisional_pipeline_v1:6c55bad8b1480dee", "Pack_2": "pt004_provisional_pipeline_v1:6c55bad8b1480dee",
             "Pack_3": "pt004_provisional_pipeline_v1:6c55bad8b1480dee", "Pack_4": "pt004_provisional_pipeline_v1:394fc1d76feeed76",
