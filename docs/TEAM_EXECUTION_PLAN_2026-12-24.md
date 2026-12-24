@@ -104,7 +104,10 @@ M18 ранее показала mean target BACC 0.406691 против M13 0.301
 6. Переинициализировать модель и refit на полном outer TRAIN ровно выбранное число эпох; normalization и humidity scaler fit заново только на полном outer TRAIN. Не передавать outer TEST в training API.
 7. Один раз выполнить inference и scoring на outer TEST после refit. Сохранить per-sample outer predictions и метрики по direction, Pack/date fold, seed и class.
 8. M13 и M18 используют одинаковые outer/inner group assignments и seeds. M18 runner повторно строит split и сравнивает его с M13 manifest; расхождение останавливает запуск.
-9. M18 `H_delta` signal gate для каждого outer fold вычисляется только на соответствующем outer TRAIN. При fail M18 не обучается на этом fold, а outer-test prediction берётся из соответствующего corrected M13 model. Полный all-source H diagnostic не участвует в nested outer-fold training/selection; all-source gate сохраняется отдельно для допуска будущего M18 Final после окончания Source CV.
+9. M18 `H_delta` signal gate для каждого outer fold вычисляется только на соответствующем outer TRAIN и только по available/reliable humidity rows. При fail M18 не обучается на этом fold, а outer-test prediction берётся из соответствующего corrected M13 model. Для source GO минимум **6 из 12 outer folds в каждом направлении** должны пройти H gate; это не позволяет модели получить GO, если она только повторяет M13 fallback.
+10. M18 runner validates exact outer/inner group assignments, M13/M18 metric keys and per-sample outer-test prediction IDs; mismatch stops the run.
+11. For the later all-source M13 refit, each direction/seed uses the lower median of that direction/seed's outer-fold `refit_epochs`; these values were selected only by inner validation. M18 Final follows the same rule, using only folds whose outer-TRAIN H gate passed. No outer-test metric or target data enters final epoch selection.
+12. The all-source M18 H gate is computed separately by direction on available/reliable source humidity rows and is evaluated only after nested Source CV; it controls eligibility of the later full-source M18 Final refit.
 
 **Обязательные тесты и проверки:**
 
@@ -115,7 +118,9 @@ M18 ранее показала mean target BACC 0.406691 против M13 0.301
 - M13/M18 имеют одинаковые outer fold, inner validation groups и seeds;
 - invalid inner splits используют только predeclared 30-epoch fallback;
 - M18 fail-closed отклоняет M13 artifacts без версии `nested_pack_date_grouped_3fold_v1`;
-- M18 source metric keys совпадают с corrected M13 metric keys.
+- M18 source metric keys и per-sample outer-test prediction IDs совпадают с corrected M13;
+- M18 outer-TRAIN H gate проходит минимум на 6/12 folds отдельно для A→B и B→A;
+- all-source M13/M18 final refit epochs выводятся из outer-fold refit epochs, выбранных исключительно на inner validation.
 
 **Ожидаемые локальные output directories (не коммитить):**
 
