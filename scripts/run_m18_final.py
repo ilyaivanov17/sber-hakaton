@@ -252,12 +252,26 @@ def main():
     write_csv(out / "checkpoints/m18_target_checkpoints.csv", ck_rows); write_json(out / "checkpoints/m18_target_checkpoints.json", {"entries": ck_rows}); write_json(out / "train_logs/m18_target_training_history.json", {f"{d}_seed{s}": h for (d, s), h in histories.items()})
     append_progress(progress, {"stage": "final_training", "timestamp": now(), "status": "completed", "models": 6})
 
-    # Load P5 evaluation IDs/labels and paired target cohorts only after all
-    # source-only M18 models have been fitted and checkpointed.
-    p5 = read_csv(P5_EVAL); eval_rows = [r for r in p5 if r["split"] == "evaluation" and r["repeat"] == "0"]
-    if len(eval_rows) != 5154: raise RuntimeError("bad eval IDs")
-    eval_class = {(r["pack"], r["direction"], r["sample_id"]): r["class"] for r in eval_rows}
-    write_csv(out / "evaluation/m18_evaluation_ids.csv", [{"pack": r["pack"], "direction": r["direction"], "repeat": r["repeat"], "eval_cohort_id": r["eval_cohort_id"], "split": r["split"], "sample_id": r["sample_id"]} for r in eval_rows])
+    # Load only evaluation identifiers/metadata now. The class column is not
+    # opened until all M13/M18/fallback prediction files are written and hashed.
+    eval_rows = m13.read_eval_ids_only(P5_EVAL)
+    if len(eval_rows) != 5154:
+        raise RuntimeError(f"bad evaluation IDs: expected 5154, got {len(eval_rows)}")
+    expected_target_keys = {
+        (row["pack"], row["direction"], row["sample_id"])
+        for row in eval_rows
+    }
+    write_csv(out / "evaluation/m18_evaluation_ids.csv", [
+        {
+            "pack": row["pack"],
+            "direction": row["direction"],
+            "repeat": 0,
+            "eval_cohort_id": row["eval_cohort_id"],
+            "split": "evaluation",
+            "sample_id": row["sample_id"],
+        }
+        for row in eval_rows
+    ])
     cohorts = m13.target_cohorts()
     target_humidity_keys = {
         (sample_id, direction.split("_")[2])
@@ -307,6 +321,21 @@ def main():
     if any(json.loads((out / f"predictions/{n}_prediction_hash.json").read_text())["target_labels_present"] for n in ("m13_baseline", "m18", "m18_fallback")): raise RuntimeError("target labels in predictions")
     print(f"predictions fixed: M13 {h13} M18 {h18} fallback {hfb}", flush=True)
     append_progress(progress, {"stage": "predictions_fixed", "timestamp": now(), "status": "completed", "hashes": {"M13": h13, "M18": h18, "fallback": hfb}})
+
+    # Only now open P5 class labels, after prediction artifacts and hashes are fixed.
+    target_label_indices = m13.read_eval_labels_posthash(P5_EVAL, expected_target_keys)
+    eval_class = {
+        key: CLASS_NAMES[class_index]
+        for key, class_index in target_label_indices.items()
+    }
+    write_json(out / "evaluation/target_label_access_audit.json", {
+        "target_labels_loaded_after_all_prediction_hashes": True,
+        "prediction_hashes": {"M13": h13, "M18": h18, "fallback": hfb},
+        "expected_target_label_rows": len(expected_target_keys),
+        "loaded_target_label_rows": len(target_label_indices),
+        "target_labels_in_prediction_files": False,
+    })
+
     # ---------- scoring ----------
     def score(rows, model_name):
         out_rows = []
@@ -314,7 +343,11 @@ def main():
         for r in rows: grouped[(r["pack"], r["direction"], r["seed"])][r["sample_id"]] = r["predicted_class"]
         for (pack, direction, seed), pred in sorted(grouped.items()):
             cohort = cohorts[(pack, direction)]; ids = cohort["eval_ids"]
-            y_true = torch.tensor([int(v) for v in cohort["labels"].tolist()], dtype=torch.long); y_pred = torch.tensor([CLASS_NAMES.index(pred[sid]) for sid in ids], dtype=torch.long)
+            y_true = torch.tensor(
+                [target_label_indices[(pack, direction, sample_id)] for sample_id in ids],
+                dtype=torch.long,
+            )
+            y_pred = torch.tensor([CLASS_NAMES.index(pred[sid]) for sid in ids], dtype=torch.long)
             out_rows.append({"model": model_name, "pack": pack, "direction": direction, "target_sensor": direction.split("_")[2], "mode": "M0", "checkpoint_seed": seed, "n": len(ids), **classification_metrics(y_true, y_pred)})
         return out_rows
     m13_metric = [r for r in read_csv(m13_out / "metrics/m13_target_run_metrics.csv") if r["mode"] == "M0"]
@@ -407,7 +440,12 @@ def main():
             mm = []; g = defaultdict(dict)
             for r in rows: g[(r["pack"], r["direction"], r["seed"])][r["sample_id"]] = r["predicted_class"]
             for (pk, d, s), pred in sorted(g.items()):
-                co = cohorts[(pk, d)]; yt = torch.tensor([int(v) for v in co["labels"].tolist()], dtype=torch.long); yp = torch.tensor([CLASS_NAMES.index(pred[sid]) for sid in co["eval_ids"]], dtype=torch.long)
+                co = cohorts[(pk, d)]
+                yt = torch.tensor(
+                    [target_label_indices[(pk, d, sample_id)] for sample_id in co["eval_ids"]],
+                    dtype=torch.long,
+                )
+                yp = torch.tensor([CLASS_NAMES.index(pred[sid]) for sid in co["eval_ids"]], dtype=torch.long)
                 mm.append(classification_metrics(yt, yp))
             return round(sum(x["balanced_accuracy"] for x in mm) / len(mm), 6), round(sum(x["macro_f1"] for x in mm) / len(mm), 6)
         m18_ba, m18_f1 = mv(m18_var, "M18"); fb_ba, fb_f1 = mv(fb_var, "M18_fallback"); m13_ba, m13_f1 = mv(m13_rows_reg, "M13")
