@@ -123,12 +123,16 @@
     },
     "target_models": 6,
     "target_runs": 24,
-    "humidity_augmentation": false
+    "humidity_augmentation": false,
+    "final_all_source_refit_epochs": "for each direction and seed, take the lower median of refit_epochs from outer folds where the outer-TRAIN H-signal gate passed; each epoch was selected only by inner validation. Require at least 6 of 12 outer folds per direction to pass the H gate before M18 Final.",
+    "minimum_h_signal_gate_pass_folds_per_direction": 6
   },
   "source_gate": {
     "predeclared": true,
     "stop_if": "mean nested outer-test BACC < corrected nested M13 BACC - 0.005 OR macro-F1 < corrected nested M13 - 0.01 OR any mean class-recall drop > 0.05; then NO-GO, no full M18 Final/target evaluation.",
-    "target_used": false
+    "target_used": false,
+    "minimum_outer_train_h_signal_gate_pass_folds_per_direction": 6,
+    "minimum_outer_train_h_signal_gate_pass_fraction_per_direction": 0.5
   },
   "go_criteria": {
     "predeclared_before_target_results": true,
