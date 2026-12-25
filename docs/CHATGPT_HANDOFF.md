@@ -1,4 +1,17 @@
-# W0029 — PR #5 merged; main publication verified (25.12.2026)
+# W0030 — release and post-merge documentation both in main (25.12.2026)
+
+- PR #5 (PT-005, EXP-025/026 and W0027/W0028 docs) is CLOSED / MERGED: https://github.com/ilyaivanov17/sber-hakaton/pull/5. Merge SHA: ba0f94747951a5c8de3e8c8264981f256b97449d.
+- PR #6 (W0029 post-merge documentation sync) is CLOSED / MERGED: https://github.com/ilyaivanov17/sber-hakaton/pull/6. Merge SHA and verified main checkpoint after PR #6: 2bd4a3b6b2823a5f954f29fc125fb8a07106b88e.
+- Latest full regression after integrating the code branch with origin/main: 431 collected, 421 executed, 411 PASS, 0 FAIL, 0 ERROR, 10 CUDA-only SKIP; 20.769 s; success=true. Report: reports/test_tiers/full_after_main_merge_20261225.json.
+- PR #5 file list (144 files) was reviewed: aggregate M20–M22 metrics/confusion/fold summaries are included, but no raw CSV, cache tensors, checkpoints, sample IDs, per-sample predictions or submission/runs.
+- Canonical EXP-025 registration: docs/EXP-025_PT005_PACK_LOCAL_SOURCE_CV_PREREGISTRATION.md, SHA-256 174b8b80a6646638f5d73771ca1a73c2f6a5694deb85948b923d7d7f9f113fd0.
+- Next and only research task: read-only scientific review of existing EXP-026 paired feature/domain shifts, standardized shifts, R1/R2 affine relations, heating outliers and per-class confusions. Account for common-mask coverage and Pack/direction heterogeneity. No new training or Target access in this step.
+- Hard blockers remain Q40 physical V-cycle boundaries/UserLabel mapping and Q58 Pack-local chemical mapping. M23 remains frozen, unimplemented and untrained. Do not pool Analyte suffixes across Packs or promote PT-005 to production.
+- Production M0, PT-004 preprocessing and P8 defaults are unchanged.
+
+---
+
+# Historical W0029 — PR #5 merged; main publication verified (25.12.2026)
 
 - PR #5 https://github.com/ilyaivanov17/sber-hakaton/pull/5 is CLOSED / MERGED. GitHub main branch HEAD is ba0f94747951a5c8de3e8c8264981f256b97449d; this is the PR merge commit.
 - PR #5 was marked ready, merged using merge commit, and verified through both PR metadata and the GitHub main branch endpoint.
