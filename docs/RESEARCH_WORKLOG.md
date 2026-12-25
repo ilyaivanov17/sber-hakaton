@@ -1037,3 +1037,49 @@ The hypothesis is that a milder exponent can reduce class-level trade-offs while
 ### Next single task
 
 Perform the first read-only audit: establish the current Pack-local analyte label values and trace how pooled manifests/label encoders/Pack-by-class weighting assign the seven target classes. Do not train or edit the M23 preregistration. In parallel only after/alongside this audit, inspect the CSV→segmentation→M_feature route for Q40 service-zone inclusion; record exact source files/functions and evidence before deciding whether M23 remains valid.
+
+
+## W0022 — read-only code audit of organizer clarifications Q58/Q40
+
+**Date:** 2026-12-25
+**Stage:** P6 — protocol compliance / class semantics / preprocessing audit.
+**Scope:** inspect current tracked source code and configs only. No raw CSV, Target files, Target labels or model outputs were opened in this audit.
+
+### Q58 — confirmed pooled class-suffix collapse
+
+- Per-Pack source plan preserves local identity as `Pack::run_type`: `src/torch_native/source_plan.py:205–240`.
+- M13 loads every Pack separately with `pack_class_order(pack)`: `scripts/run_m13_multipack_source_training.py:168–240`.
+- M13 `stack_batches()` explicitly strips Pack prefix from every class label and maps suffix to a global `CLASS_NAMES.index` numeric id: `scripts/run_m13_multipack_source_training.py:243–253`.
+- M22 calls M13 `load_pooled_source()` then `stack_batches()` over all four Packs for each direction: `scripts/run_m22_source_cv.py:199–203`.
+- M22 pack-by-class loss uses numeric class ids across Packs and counts each `(Pack, class_id)` cell: `src/torch_native/m22_pack_class_balanced_loss.py:70–145`.
+- Therefore M22/M23 pooled class semantics assume that same suffix means same chemical substance across Pack. Q58 explicitly says this mapping is not guaranteed. This is a confirmed **semantic-risk blocker**, not proof of which exact classes differ.
+
+**Decision:** do not implement/train M23 or any new pooled model until the organizer's Pack × local analyte label → real chemical substance mapping is available and the source labels, pooled ids, class counts and loss-weight groups are reconciled. Keep M23 preregistration frozen; if semantics change, register a new/amended protocol before code/training. Preserve existing M18/M22 metric records; do not retrospectively declare them invalid without mapping evidence.
+
+### Q40 — feature-path static review
+
+- Normalization parses `UserLabel` and Cycle: `src/torch_native/preprocessing/normalization.py:26,319–434`.
+- Segmentation enforces exactly ordered `purge → analyte → air` phases, one consistent Cycle and a valid cooling/heating sweep per phase: `src/torch_native/preprocessing/segmentation.py:190–214`.
+- It selects the longest cooling/heating sweeps per phase: `segmentation.py:337–365`.
+- Feature construction slices only the selected half-open sweep bounds, builds per-phase curves for both directions and calls three-segment compensation: `src/torch_native/preprocessing/pipeline.py:442–480,618–693`.
+- Compensation uses the average of first and third curves as air reference and compares it with the middle analyte curve: `src/torch_native/preprocessing/features.py:71–121`.
+- Static path is conceptually consistent with the organizer's three V-shaped sweeps (pre-air / analyte / post-air) and does not directly pass the full gas-transition intervals into interpolation/compensation.
+
+**Decision:** Q40 is **structurally aligned, sample-level confirmation pending**. The code has no explicit detector for the ~300 °C hold or 390→295→300→390 service sub-cycle. If service observations are assigned to a phase block and are inside the selected longest sweep, they could still be used. Complete a source-only audit of actual phase/sweep timestamp and temperature bounds before declaring Q40 PASS or starting new training. Also ask organizers whether the combined approach (UserLabel phase isolation + temperature-based sweep extraction) satisfies their earlier Q33 preference for temperature-based separation.
+
+### Additional open preprocessing note
+
+Q58 permits common-frequency conversion by downsampling to the lowest sampling cadence. The provisional config records a 40 Hz filter rate. Actual per-file cadence distribution and anti-aliasing treatment were not tested in this static audit. Run a separate source-only cadence audit before any preprocessing change.
+
+### Files written/updated by W0022
+
+- New: `docs/AUDIT_Q58_Q40_2026-12-25.md` — detailed evidence, file/function references, interpretation and next actions.
+- Current overlays: `docs/PROJECT_STATUS.md`, `docs/WORK_PLAN_PYTORCH_ONLY.md`, `docs/NEXT_CHAT_HANDOFF_2026-12-25.md`, `docs/CHATGPT_HANDOFF.md`, `docs/PROJECT_CONTEXT.md`, `docs/COMPETITION_MISSION.md`.
+- W0022 is authoritative for the code-audit findings; W0021 remains authoritative for organizer transcript facts.
+
+### Execution boundary
+
+- No raw CSV or feature-cache content was opened; no Target file or label was accessed.
+- No training, validation, checkpoint loading/inference, Target inference or experiment rerun occurred.
+- No source code, configuration, preprocessing, M0 or P8 default was changed.
+- No code or dataset files were staged; the unrelated modified `tests/torch_native/test_dependency_policy.py` remains untouched.

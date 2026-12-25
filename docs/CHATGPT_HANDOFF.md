@@ -2,15 +2,16 @@
 
 > Current status (2026-12-25): M22 Source Research GO / strict-zero-shot Target Research NO-GO. M22 target BACC 0.403021 / Macro-F1 0.361270; M18 remains the best validated local reference at BACC 0.406282 / Macro-F1 0.365621. M22 independent Target audit: 10/10 PASS.
 > Target KPI: BACC 0.80 primary (latest gap 0.396979); 0.90 stretch (gap 0.496979). Source BACC is not Target performance.
-> Current branch at last verified checkpoint: fix/audit-corrections-20261224, upstream origin/fix/audit-corrections-20261224, HEAD e3585e0. Recheck live Git before any Git operation; do not touch main.
+> Current branch: fix/audit-corrections-20261224; last published docs commit cc0d398. Recheck live Git before any operation; do not touch main.
 > M23 alpha=0.25 is preregistered, but not implemented or trained. Keep the preregistration frozen; no Target inference is authorized.
-> **New blockers from organizer meeting 25.12:** (1) audit Pack-local chemistry mapping because Analyte_1…6 may represent different substances in different Pack folders (Q58); (2) audit that M_feature [N,2,17,100] excludes service/gas-replacement zones and ~300 °C hold, using only allowed V-shaped cooling/heating sweeps (Q40).
-> Next action: read-only audit label mappings/manifests/weight construction and trace the feature pipeline from CSV segmentation to M_feature. Do not start pooled training, M23 implementation/training or M24+ model experiments until both audits and required organizer mappings are resolved.
+> **Q58 code audit (W0022):** M13 strips `Pack::` from local class labels and maps matching `Analyte_i` suffixes to one global id; M22 consumes this pooled data and weights the same id across Packs. Since organizers say suffixes can refer to different substances, obtain the real chemical mapping before any new pooled training.
+> **Q40 static audit (W0022):** pipeline requires exactly `purge → analyte → air` phase blocks in one Cycle and selects cooling/heating sweeps within each phase, then compensates analyte against surrounding air curves. This is structurally aligned with the three V-shaped thermocycles, but sample-level Source timestamp/temperature bounds must still verify that service zones and the ~300 °C hold are excluded.
+> Next action: request organizer Pack-local chemical mapping; create a read-only per-Pack label→pooled-id table; audit selected Source sweep bounds. Do not start M23 or M24+ training, Target inference or preprocessing changes yet.
 > Q43/Q55/Q57 (official score aggregation and calibration scoring rules) remain open. Organizers will try to provide an additional paired self-check set by 2026-12-28 (Q59); not guaranteed and not confirmed as the official test.
-> Detailed records: docs/ORGANIZER_MEETING_2026-12-25.md, docs/ORGANIZER_QA_REGISTER_2026-12-21.md, docs/RESEARCH_WORKLOG.md W0021, docs/PROJECT_STATUS.md, docs/WORK_PLAN_PYTORCH_ONLY.md.
+> Detailed records: docs/AUDIT_Q58_Q40_2026-12-25.md, docs/ORGANIZER_MEETING_2026-12-25.md, docs/ORGANIZER_QA_REGISTER_2026-12-21.md, docs/RESEARCH_WORKLOG.md W0021–W0022, docs/PROJECT_STATUS.md, docs/WORK_PLAN_PYTORCH_ONLY.md.
 > Local Target set is already a repeated research holdout; it is not an untouched independent test. Production M0, preprocessing and P8 defaults unchanged. Preserve all unrelated dirty/untracked worktree files.
 
-The remaining content below is historical project context; this current 25.12 snapshot and W0021 take precedence.
+The remaining content below is historical project context; this current 25.12 snapshot and W0022 take precedence.
 
 **Актуальность:** 21.12.2026
 **Репозиторий:** ilyaivanov17/sber-hakaton

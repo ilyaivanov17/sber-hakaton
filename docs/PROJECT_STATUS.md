@@ -9,7 +9,7 @@ M22 passed the preregistered nested Source CV gate but failed the strict-zero-sh
 - M22 independent Target audit: 10/10 checks PASS; checkpoint/prediction hashes, coverage and target-label access order verified.
 - Source-only inner post-hoc: M22 gained recall on Analyte_2/6 and lost on Analyte_3/5 versus M21; inner validation is epoch-selection data, not an unbiased test.
 - M23 is preregistered but not implemented or trained. Its single hypothesis is a softer Pack-by-class weighting exponent alpha=0.25; all other model/training controls remain frozen. Source-only gates are defined; target inference is disabled.
-- Authoritative M22/M23 chronology: docs/RESEARCH_WORKLOG.md W0016-W0021. Reports: experiments/exp022_pack_class_balanced_loss_results.md and experiments/exp023_softened_pack_class_balanced_loss_preregistration.md.
+- Authoritative M22/M23 chronology: docs/RESEARCH_WORKLOG.md W0016-W0022. Code audit: docs/AUDIT_Q58_Q40_2026-12-25.md. Reports: experiments/exp022_pack_class_balanced_loss_results.md and experiments/exp023_softened_pack_class_balanced_loss_preregistration.md.
 
 ## Organizer meeting update — 2026-12-25
 
@@ -23,12 +23,22 @@ Critical new clarifications:
 - Q43/Q55/Q57 remain open: official BA aggregation and which calibration regime determines the official score have not been confirmed.
 - Q59: organizers will try to provide an additional paired dataset, possibly with one previously seen chip and one new chip, for team self-check by 2026-12-28. This is not guaranteed and is not confirmed as the official test.
 
+### Code-audit findings — Q58/Q40 (25.12.2026)
+
+Detailed evidence: [AUDIT_Q58_Q40_2026-12-25.md](AUDIT_Q58_Q40_2026-12-25.md).
+
+- **Q58 — critical blocker confirmed in code.** Per-Pack labels are preserved as `Pack::run_type`, but M13 `stack_batches()` strips the Pack prefix and converts the suffix to a shared global class id (scripts/run_m13_multipack_source_training.py:243–253). M22 pools all Packs via this loader (scripts/run_m22_source_cv.py:199–203) and its weighting compares the same numeric class id across Packs (src/torch_native/m22_pack_class_balanced_loss.py:70–145). Since organizers said local Analyte suffixes may mean different substances, pooled chemical semantics are unverified and block further pooled training until the Pack × local label → real substance mapping is available.
+- **Q40 — structural alignment, sample-level confirmation pending.** The current builder requires the three ordered phase blocks from one Cycle, selects cooling/heating sweeps inside each phase and compensates analyte against the two surrounding air curves (segmentation.py:190–214, 337–365; pipeline.py:442–480, 618–693; features.py:71–121). This matches the organizer's three V-shaped cycles at a conceptual level. The code does not explicitly identify the 300 °C hold or service sub-cycle, so source-only timestamp/temperature bounds must still prove that no forbidden samples fall inside selected sweep bounds.
+- **M23 remains frozen and blocked.** Its preregistration must not be retroactively edited. If organizer chemistry mapping changes the pooled class contract, register a separate/amended protocol before code or training.
+- Optional BME fallback remains mandatory; zero means missing. Common-frequency decimation is allowed but needs a documented source-cadence/anti-aliasing audit before preprocessing changes.
+
 ### Mandatory blockers before new pooled training
 
-1. Read-only audit the Pack-local analyte mapping in manifests, label encoders, pooled source records and Pack-by-class weighting. The M23 preregistration remains frozen; do not silently change its class semantics. If the mapping invalidates pooled canonical classes, register a separate protocol/new experiment before implementation or training.
-2. Read-only audit the full feature path from CSV segmentation to M_feature [N,2,17,100] and verify that prohibited Q40 service zones never enter target-model features.
-3. Do not start M23 implementation/training or M24+ model experiments until these two audits and the required organizer mappings are resolved. No target inference is authorized under the current M23 preregistration.
-4. Keep optional BME fallback; zeros mean missing. Common-frequency decimation is allowed but requires a documented sampling/anti-aliasing policy before changing preprocessing.
+1. Obtain the organizer's real-substance mapping for every Pack-local Analyte label and the experiment-ID → physical-sensor mapping.
+2. Complete a source-only sample-boundary audit of all eligible phase/sweep bounds, temperatures and timestamps against Q40 service zones; also reconcile Q33's temperature-separation preference with the existing UserLabel-phase + temperature-sweep pipeline.
+3. Do not implement/train M23 or start M24+ pooled experiments until the class mapping is resolved and Q40 sample-level audit is complete. No Target inference is authorized under M23.
+4. Keep M23 preregistration immutable; if the mapping requires a different label ontology, register a new protocol before any code changes/training.
+5. Keep optional BME fallback and document sampling cadence/anti-aliasing before any resampling or filter change.
 
 ## Distance to the target KPI
 
@@ -39,12 +49,12 @@ Critical new clarifications:
 
 ## Next mandatory work
 
-1. **Read-only Pack-local chemical mapping audit (Q58).** Inspect source manifests, local label values, label encoders, pooled class mapping and Pack-by-class weights. Obtain organizer mapping from each folder-local Analyte label to real chemical substance and experiment ID to physical sensor. Do not infer cross-Pack chemical equivalence from matching suffixes.
-2. **Read-only permitted-temperature-zone audit (Q40).** Trace CSV segmentation through preprocessing to M_feature [N,2,17,100]. Verify that only allowed V-shaped cooling/heating sweeps are used and service/gas-replacement zones, including the ~300 °C hold and transitions, are excluded from target-model training and demonstration.
-3. Keep the M23 alpha=0.25 preregistration frozen. Do not implement/train M23 until the two audits and required organizer mapping are resolved. If class semantics or feature boundaries require changes, do not edit the preregistration retroactively; register a new/amended protocol before code or training.
-4. Await organizer answers Q43/Q55/Q57 and the promised Q59 additional pack (target date 2026-12-28). The new pack is currently a planned team self-check, not guaranteed and not confirmed as the official competition test.
-5. After audits, decide whether the existing pooled M23 hypothesis remains valid. Any future target stage requires its own separate authorization and preferably a fresh organizer-held-out set. The local target set remains repeated research validation, not an untouched independent test.
-6. Keep M18 as the best validated local strict-zero-shot target reference. Production M0, preprocessing and P8 defaults remain unchanged.
+1. **Organizer dependency — chemical mapping.** Obtain the Pack × local Analyte label → actual chemical substance table and experiment ID → physical sensor mapping. Then inspect current per-Pack manifest labels and show how the M13/M22 pooled ids collapse them. Do not infer chemical equivalence from matching suffixes.
+2. **Source-only Q40 boundary audit.** Inspect selected timestamps and temperatures for each phase and cooling/heating sweep in eligible Source CSVs. Verify selected bounds are only the intended V-shaped cycles and do not contain service/gas-replacement segments or the ~300 °C hold. Keep this distinct from any Target evaluation.
+3. **Protocol clarification.** Ask organizers whether UserLabel phase isolation plus temperature-based sweep extraction satisfies Q40/Q33, and clarify calibration file budget / exclusion from scoring (Q43/Q55/Q57).
+4. **M23 decision after blockers.** Keep alpha=0.25 preregistration immutable. Do not implement/train M23 until chemical class semantics and Q40 source-boundary audit are resolved. If the shared label ontology must change, preregister a new/amended experiment first.
+5. Await organizer answers Q43/Q55/Q57 and Q59 additional self-check Pack (target date 2026-12-28); delivery is not guaranteed and it is not confirmed as official test.
+6. M18 remains the best validated local strict-zero-shot Target reference. Production M0, preprocessing and P8 defaults remain unchanged.
 
 ---
 
