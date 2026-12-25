@@ -1,0 +1,468 @@
+{
+  "stage": "M20_SOURCE_CV",
+  "protocol_version": "nested_pack_date_grouped_3fold_v1",
+  "run_mode": "full",
+  "expected_metric_rows": 72,
+  "observed_m13_metric_rows": 72,
+  "observed_m18_metric_rows": 72,
+  "observed_m20_metric_rows": 72,
+  "metric_matrix_complete": true,
+  "inner_metric_rows": 216,
+  "inner_metric_integrity": true,
+  "minimum_h_gate_pass_folds_per_direction": 6,
+  "h_gate_pass_folds_by_direction": {
+    "A_to_B": [
+      "Pack_1_leave_date_2026-10-06",
+      "Pack_1_leave_date_2026-10-07",
+      "Pack_1_leave_date_2026-10-08",
+      "Pack_2_leave_date_2026-10-12",
+      "Pack_2_leave_date_2026-10-13",
+      "Pack_3_leave_date_2026-10-16",
+      "Pack_3_leave_date_2026-10-17",
+      "Pack_3_leave_date_2026-10-18",
+      "Pack_3_leave_date_2026-10-19",
+      "Pack_4_leave_date_2026-10-19",
+      "Pack_4_leave_date_2026-10-20",
+      "Pack_4_leave_date_2026-10-21"
+    ],
+    "B_to_A": [
+      "Pack_1_leave_date_2026-10-06",
+      "Pack_1_leave_date_2026-10-07",
+      "Pack_1_leave_date_2026-10-08",
+      "Pack_2_leave_date_2026-10-12",
+      "Pack_2_leave_date_2026-10-13",
+      "Pack_3_leave_date_2026-10-16",
+      "Pack_3_leave_date_2026-10-17",
+      "Pack_3_leave_date_2026-10-18",
+      "Pack_3_leave_date_2026-10-19",
+      "Pack_4_leave_date_2026-10-19",
+      "Pack_4_leave_date_2026-10-20",
+      "Pack_4_leave_date_2026-10-21"
+    ]
+  },
+  "h_gate_pass_fold_counts": {
+    "A_to_B": 12,
+    "B_to_A": 12
+  },
+  "h_gate_coverage_pass": true,
+  "baseline_m13_source_cv": {
+    "n_runs": 72,
+    "mean_bacc": 0.437603,
+    "std_bacc": 0.104594,
+    "mean_macro_f1": 0.397099,
+    "per_class_recall_mean": [
+      0.908825,
+      0.343496,
+      0.157215,
+      0.690429,
+      0.284893,
+      0.281221,
+      0.397144
+    ],
+    "by_pack": {
+      "Pack_1": 0.456082,
+      "Pack_2": 0.424349,
+      "Pack_3": 0.531726,
+      "Pack_4": 0.302463
+    },
+    "by_direction": {
+      "A_to_B": 0.414893,
+      "B_to_A": 0.460313
+    },
+    "by_seed": {
+      "42": 0.437948,
+      "43": 0.43481,
+      "44": 0.440051
+    }
+  },
+  "baseline_m18_source_cv": {
+    "n_runs": 72,
+    "mean_bacc": 0.587424,
+    "std_bacc": 0.135051,
+    "mean_macro_f1": 0.557488,
+    "per_class_recall_mean": [
+      0.917764,
+      0.420376,
+      0.495542,
+      0.667579,
+      0.649686,
+      0.408913,
+      0.552107
+    ],
+    "by_pack": {
+      "Pack_1": 0.608834,
+      "Pack_2": 0.492001,
+      "Pack_3": 0.717715,
+      "Pack_4": 0.455907
+    },
+    "by_direction": {
+      "A_to_B": 0.558538,
+      "B_to_A": 0.61631
+    },
+    "by_seed": {
+      "42": 0.588488,
+      "43": 0.584346,
+      "44": 0.589438
+    }
+  },
+  "m20_source_cv": {
+    "n_runs": 72,
+    "mean_bacc": 0.590809,
+    "std_bacc": 0.134619,
+    "mean_macro_f1": 0.561899,
+    "per_class_recall_mean": [
+      0.931301,
+      0.413805,
+      0.494521,
+      0.657037,
+      0.658919,
+      0.425525,
+      0.554556
+    ],
+    "by_pack": {
+      "Pack_1": 0.608502,
+      "Pack_2": 0.497557,
+      "Pack_3": 0.724609,
+      "Pack_4": 0.456885
+    },
+    "by_direction": {
+      "A_to_B": 0.566641,
+      "B_to_A": 0.614977
+    },
+    "by_seed": {
+      "42": 0.592351,
+      "43": 0.591995,
+      "44": 0.588082
+    }
+  },
+  "delta_bacc_vs_m13": 0.153206,
+  "delta_bacc_vs_m18": 0.003385,
+  "delta_macro_f1_vs_m18": 0.004411,
+  "mean_class_recall_drops_vs_m18": [
+    -0.013537000000000021,
+    0.006571000000000049,
+    0.0010209999999999941,
+    0.010542000000000051,
+    -0.009233000000000047,
+    -0.01661199999999996,
+    -0.0024490000000000345
+  ],
+  "max_class_recall_drop_vs_m18": 0.010542,
+  "largest_class_recall_drop": "Analyte_3",
+  "pack_direction_contexts_m20": {
+    "Pack_1|A_to_B": 0.572271,
+    "Pack_1|B_to_A": 0.644732,
+    "Pack_2|A_to_B": 0.556667,
+    "Pack_2|B_to_A": 0.438447,
+    "Pack_3|A_to_B": 0.670768,
+    "Pack_3|B_to_A": 0.778449,
+    "Pack_4|A_to_B": 0.428823,
+    "Pack_4|B_to_A": 0.484947
+  },
+  "pack_direction_contexts_m18": {
+    "Pack_1|A_to_B": 0.574109,
+    "Pack_1|B_to_A": 0.643558,
+    "Pack_2|A_to_B": 0.543904,
+    "Pack_2|B_to_A": 0.440097,
+    "Pack_3|A_to_B": 0.659947,
+    "Pack_3|B_to_A": 0.775483,
+    "Pack_4|A_to_B": 0.417509,
+    "Pack_4|B_to_A": 0.494306
+  },
+  "pack_direction_context_deltas": {
+    "Pack_1|A_to_B": -0.001838,
+    "Pack_1|B_to_A": 0.001174,
+    "Pack_2|A_to_B": 0.012763,
+    "Pack_2|B_to_A": -0.00165,
+    "Pack_3|A_to_B": 0.010821,
+    "Pack_3|B_to_A": 0.002966,
+    "Pack_4|A_to_B": 0.011314,
+    "Pack_4|B_to_A": -0.009359
+  },
+  "contexts_with_delta_at_least_minus_0_01": [
+    "Pack_1|A_to_B",
+    "Pack_1|B_to_A",
+    "Pack_2|A_to_B",
+    "Pack_2|B_to_A",
+    "Pack_3|A_to_B",
+    "Pack_3|B_to_A",
+    "Pack_4|A_to_B",
+    "Pack_4|B_to_A"
+  ],
+  "fallback_mean_bacc": 0.590809,
+  "humidity_available_fraction_mean": 1.0,
+  "fallback_frequency_mean": 0.0,
+  "thresholds": {
+    "mean_bacc_min": 0.577424,
+    "mean_macro_f1_min": 0.547488,
+    "maximum_mean_class_recall_drop_vs_M18": 0.05,
+    "minimum_contexts_with_BACC_at_least_M18_minus_0_01": 5,
+    "context_bacc_tolerance": -0.01
+  },
+  "pass": true,
+  "target_used": false,
+  "target_inference_authorized": false,
+  "note": "M20 Source CV only. M20 Final and target inference are blocked unless every predeclared source gate passes.",
+  "h_signal_diagnostic": {
+    "created_at_utc": "2026-12-25T06:37:29.751457+00:00",
+    "scope": "all_source_samples_descriptive_only",
+    "criterion_reference": "eta2(H_delta across seven classes) >= 0.01",
+    "eta2_overall": 0.364205,
+    "eta2_by_pack_sensor": {
+      "Pack_1|A": 0.490352,
+      "Pack_1|B": 0.618135,
+      "Pack_2|A": 0.210563,
+      "Pack_2|B": 0.401305,
+      "Pack_3|A": 0.447684,
+      "Pack_3|B": 0.460782,
+      "Pack_4|A": 0.662157,
+      "Pack_4|B": 0.824418
+    },
+    "pass_descriptive_only": true,
+    "used_for_training_or_model_selection": false,
+    "outer_test_may_contribute_to_this_descriptive_summary": true,
+    "target_used": false
+  },
+  "outer_train_signal_gates": [
+    {
+      "direction": "A_to_B",
+      "fold_id": "Pack_1_leave_date_2026-10-06",
+      "pack": "Pack_1",
+      "test_date": "2026-10-06",
+      "outer_train_h_delta_eta2": 0.341198,
+      "threshold": 0.01,
+      "pass": true,
+      "outer_test_used": false
+    },
+    {
+      "direction": "A_to_B",
+      "fold_id": "Pack_1_leave_date_2026-10-07",
+      "pack": "Pack_1",
+      "test_date": "2026-10-07",
+      "outer_train_h_delta_eta2": 0.319379,
+      "threshold": 0.01,
+      "pass": true,
+      "outer_test_used": false
+    },
+    {
+      "direction": "A_to_B",
+      "fold_id": "Pack_1_leave_date_2026-10-08",
+      "pack": "Pack_1",
+      "test_date": "2026-10-08",
+      "outer_train_h_delta_eta2": 0.332314,
+      "threshold": 0.01,
+      "pass": true,
+      "outer_test_used": false
+    },
+    {
+      "direction": "A_to_B",
+      "fold_id": "Pack_2_leave_date_2026-10-12",
+      "pack": "Pack_2",
+      "test_date": "2026-10-12",
+      "outer_train_h_delta_eta2": 0.342253,
+      "threshold": 0.01,
+      "pass": true,
+      "outer_test_used": false
+    },
+    {
+      "direction": "A_to_B",
+      "fold_id": "Pack_2_leave_date_2026-10-13",
+      "pack": "Pack_2",
+      "test_date": "2026-10-13",
+      "outer_train_h_delta_eta2": 0.399711,
+      "threshold": 0.01,
+      "pass": true,
+      "outer_test_used": false
+    },
+    {
+      "direction": "A_to_B",
+      "fold_id": "Pack_3_leave_date_2026-10-16",
+      "pack": "Pack_3",
+      "test_date": "2026-10-16",
+      "outer_train_h_delta_eta2": 0.338988,
+      "threshold": 0.01,
+      "pass": true,
+      "outer_test_used": false
+    },
+    {
+      "direction": "A_to_B",
+      "fold_id": "Pack_3_leave_date_2026-10-17",
+      "pack": "Pack_3",
+      "test_date": "2026-10-17",
+      "outer_train_h_delta_eta2": 0.320101,
+      "threshold": 0.01,
+      "pass": true,
+      "outer_test_used": false
+    },
+    {
+      "direction": "A_to_B",
+      "fold_id": "Pack_3_leave_date_2026-10-18",
+      "pack": "Pack_3",
+      "test_date": "2026-10-18",
+      "outer_train_h_delta_eta2": 0.310417,
+      "threshold": 0.01,
+      "pass": true,
+      "outer_test_used": false
+    },
+    {
+      "direction": "A_to_B",
+      "fold_id": "Pack_3_leave_date_2026-10-19",
+      "pack": "Pack_3",
+      "test_date": "2026-10-19",
+      "outer_train_h_delta_eta2": 0.372084,
+      "threshold": 0.01,
+      "pass": true,
+      "outer_test_used": false
+    },
+    {
+      "direction": "A_to_B",
+      "fold_id": "Pack_4_leave_date_2026-10-19",
+      "pack": "Pack_4",
+      "test_date": "2026-10-19",
+      "outer_train_h_delta_eta2": 0.344814,
+      "threshold": 0.01,
+      "pass": true,
+      "outer_test_used": false
+    },
+    {
+      "direction": "A_to_B",
+      "fold_id": "Pack_4_leave_date_2026-10-20",
+      "pack": "Pack_4",
+      "test_date": "2026-10-20",
+      "outer_train_h_delta_eta2": 0.343153,
+      "threshold": 0.01,
+      "pass": true,
+      "outer_test_used": false
+    },
+    {
+      "direction": "A_to_B",
+      "fold_id": "Pack_4_leave_date_2026-10-21",
+      "pack": "Pack_4",
+      "test_date": "2026-10-21",
+      "outer_train_h_delta_eta2": 0.331658,
+      "threshold": 0.01,
+      "pass": true,
+      "outer_test_used": false
+    },
+    {
+      "direction": "B_to_A",
+      "fold_id": "Pack_1_leave_date_2026-10-06",
+      "pack": "Pack_1",
+      "test_date": "2026-10-06",
+      "outer_train_h_delta_eta2": 0.408119,
+      "threshold": 0.01,
+      "pass": true,
+      "outer_test_used": false
+    },
+    {
+      "direction": "B_to_A",
+      "fold_id": "Pack_1_leave_date_2026-10-07",
+      "pack": "Pack_1",
+      "test_date": "2026-10-07",
+      "outer_train_h_delta_eta2": 0.380511,
+      "threshold": 0.01,
+      "pass": true,
+      "outer_test_used": false
+    },
+    {
+      "direction": "B_to_A",
+      "fold_id": "Pack_1_leave_date_2026-10-08",
+      "pack": "Pack_1",
+      "test_date": "2026-10-08",
+      "outer_train_h_delta_eta2": 0.384122,
+      "threshold": 0.01,
+      "pass": true,
+      "outer_test_used": false
+    },
+    {
+      "direction": "B_to_A",
+      "fold_id": "Pack_2_leave_date_2026-10-12",
+      "pack": "Pack_2",
+      "test_date": "2026-10-12",
+      "outer_train_h_delta_eta2": 0.413614,
+      "threshold": 0.01,
+      "pass": true,
+      "outer_test_used": false
+    },
+    {
+      "direction": "B_to_A",
+      "fold_id": "Pack_2_leave_date_2026-10-13",
+      "pack": "Pack_2",
+      "test_date": "2026-10-13",
+      "outer_train_h_delta_eta2": 0.38957,
+      "threshold": 0.01,
+      "pass": true,
+      "outer_test_used": false
+    },
+    {
+      "direction": "B_to_A",
+      "fold_id": "Pack_3_leave_date_2026-10-16",
+      "pack": "Pack_3",
+      "test_date": "2026-10-16",
+      "outer_train_h_delta_eta2": 0.394925,
+      "threshold": 0.01,
+      "pass": true,
+      "outer_test_used": false
+    },
+    {
+      "direction": "B_to_A",
+      "fold_id": "Pack_3_leave_date_2026-10-17",
+      "pack": "Pack_3",
+      "test_date": "2026-10-17",
+      "outer_train_h_delta_eta2": 0.379022,
+      "threshold": 0.01,
+      "pass": true,
+      "outer_test_used": false
+    },
+    {
+      "direction": "B_to_A",
+      "fold_id": "Pack_3_leave_date_2026-10-18",
+      "pack": "Pack_3",
+      "test_date": "2026-10-18",
+      "outer_train_h_delta_eta2": 0.372748,
+      "threshold": 0.01,
+      "pass": true,
+      "outer_test_used": false
+    },
+    {
+      "direction": "B_to_A",
+      "fold_id": "Pack_3_leave_date_2026-10-19",
+      "pack": "Pack_3",
+      "test_date": "2026-10-19",
+      "outer_train_h_delta_eta2": 0.421884,
+      "threshold": 0.01,
+      "pass": true,
+      "outer_test_used": false
+    },
+    {
+      "direction": "B_to_A",
+      "fold_id": "Pack_4_leave_date_2026-10-19",
+      "pack": "Pack_4",
+      "test_date": "2026-10-19",
+      "outer_train_h_delta_eta2": 0.407891,
+      "threshold": 0.01,
+      "pass": true,
+      "outer_test_used": false
+    },
+    {
+      "direction": "B_to_A",
+      "fold_id": "Pack_4_leave_date_2026-10-20",
+      "pack": "Pack_4",
+      "test_date": "2026-10-20",
+      "outer_train_h_delta_eta2": 0.413324,
+      "threshold": 0.01,
+      "pass": true,
+      "outer_test_used": false
+    },
+    {
+      "direction": "B_to_A",
+      "fold_id": "Pack_4_leave_date_2026-10-21",
+      "pack": "Pack_4",
+      "test_date": "2026-10-21",
+      "outer_train_h_delta_eta2": 0.387646,
+      "threshold": 0.01,
+      "pass": true,
+      "outer_test_used": false
+    }
+  ]
+}

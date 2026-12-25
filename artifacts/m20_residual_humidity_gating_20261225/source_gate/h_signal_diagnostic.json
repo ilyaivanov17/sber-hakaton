@@ -1,0 +1,20 @@
+{
+  "created_at_utc": "2026-12-25T06:37:29.751457+00:00",
+  "scope": "all_source_samples_descriptive_only",
+  "criterion_reference": "eta2(H_delta across seven classes) >= 0.01",
+  "eta2_overall": 0.364205,
+  "eta2_by_pack_sensor": {
+    "Pack_1|A": 0.490352,
+    "Pack_1|B": 0.618135,
+    "Pack_2|A": 0.210563,
+    "Pack_2|B": 0.401305,
+    "Pack_3|A": 0.447684,
+    "Pack_3|B": 0.460782,
+    "Pack_4|A": 0.662157,
+    "Pack_4|B": 0.824418
+  },
+  "pass_descriptive_only": true,
+  "used_for_training_or_model_selection": false,
+  "outer_test_may_contribute_to_this_descriptive_summary": true,
+  "target_used": false
+}

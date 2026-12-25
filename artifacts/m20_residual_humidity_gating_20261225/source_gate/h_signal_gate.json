@@ -1,0 +1,47 @@
+{
+  "created_at_utc": "2026-12-25T06:37:31.456972+00:00",
+  "scope": "all_source_train_for_final_refit_after_nested_cv",
+  "criterion": "usable/reliable H_delta eta2 across seven classes >= 0.01 independently for each direction",
+  "eta2_by_direction": {
+    "A_to_B": 0.339464,
+    "B_to_A": 0.393722
+  },
+  "threshold": 0.01,
+  "minimum_outer_train_h_signal_gate_pass_folds_per_direction": 6,
+  "outer_fold_h_gate_pass_folds_by_direction": {
+    "A_to_B": [
+      "Pack_1_leave_date_2026-10-06",
+      "Pack_1_leave_date_2026-10-07",
+      "Pack_1_leave_date_2026-10-08",
+      "Pack_2_leave_date_2026-10-12",
+      "Pack_2_leave_date_2026-10-13",
+      "Pack_3_leave_date_2026-10-16",
+      "Pack_3_leave_date_2026-10-17",
+      "Pack_3_leave_date_2026-10-18",
+      "Pack_3_leave_date_2026-10-19",
+      "Pack_4_leave_date_2026-10-19",
+      "Pack_4_leave_date_2026-10-20",
+      "Pack_4_leave_date_2026-10-21"
+    ],
+    "B_to_A": [
+      "Pack_1_leave_date_2026-10-06",
+      "Pack_1_leave_date_2026-10-07",
+      "Pack_1_leave_date_2026-10-08",
+      "Pack_2_leave_date_2026-10-12",
+      "Pack_2_leave_date_2026-10-13",
+      "Pack_3_leave_date_2026-10-16",
+      "Pack_3_leave_date_2026-10-17",
+      "Pack_3_leave_date_2026-10-18",
+      "Pack_3_leave_date_2026-10-19",
+      "Pack_4_leave_date_2026-10-19",
+      "Pack_4_leave_date_2026-10-20",
+      "Pack_4_leave_date_2026-10-21"
+    ]
+  },
+  "pass": true,
+  "uses_only_available_reliable_humidity_rows": true,
+  "used_for_outer_fold_training_or_selection": false,
+  "outer_fold_gates_artifact": "source_gate/outer_train_h_signal_gates.csv",
+  "target_used": false,
+  "note": "The per-direction all-source gate is evaluated only after nested Source CV and only controls the later full-source M20 refit. Outer-fold M20 fits use their own outer-TRAIN-only gate; gate eta excludes unavailable or low-reliability humidity rows."
+}

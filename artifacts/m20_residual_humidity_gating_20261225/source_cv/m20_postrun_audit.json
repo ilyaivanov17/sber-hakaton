@@ -1,0 +1,38 @@
+{
+  "stage": "M20_POSTRUN_SOURCE_INTEGRITY",
+  "status": "PASS",
+  "checks": {
+    "72_unique_run_files": true,
+    "72_m13_metric_rows": true,
+    "72_m18_metric_rows": true,
+    "72_m20_metric_rows": true,
+    "m13_m18_m20_metric_key_parity": true,
+    "m13_m18_m20_prediction_key_parity": true,
+    "nested_protocol_all_runs": true,
+    "outer_test_never_used_for_selection": true,
+    "inner_metric_keys_unique": true,
+    "inner_metrics_match_run_records": true,
+    "humidity_feature_hash_matches_predeclared": true,
+    "source_gate_target_unused": true,
+    "all_source_h_signal_gate_target_unused": true,
+    "source_gate_artifact_present_and_complete": true
+  },
+  "run_files": 72,
+  "metric_rows": {
+    "M13": 72,
+    "M18": 72,
+    "M20": 72
+  },
+  "prediction_rows": {
+    "M13": 16737,
+    "M18": 16737,
+    "M20": 16737
+  },
+  "inner_metric_rows": 216,
+  "humidity_features_sha256": "ca49401f26f41242bf5f70202af1e1fc41bdc0858f58993774f7a0bea3ea0422",
+  "source_gate_pass": true,
+  "h_signal_gate_pass": true,
+  "target_used": false,
+  "target_inference_performed": false,
+  "production_go": false
+}

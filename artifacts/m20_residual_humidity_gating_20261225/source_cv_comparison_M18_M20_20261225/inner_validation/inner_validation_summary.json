@@ -1,0 +1,39 @@
+{
+  "stage": "M18_M20_INNER_VALIDATION_POSTHOC_DIAGNOSTIC",
+  "status": "COMPLETE",
+  "scope": "existing source nested inner-validation metrics only",
+  "target_data_or_labels_used": false,
+  "training_performed": false,
+  "model_selection_performed": false,
+  "target_selection_performed": false,
+  "protocol": "paired_existing_nested_source_cv_inner_validation",
+  "inner_rows_per_model": 216,
+  "matched_inner_fold_keys": 216,
+  "matched_outer_run_seed_groups": 72,
+  "validation_groups_exact_match": true,
+  "outer_test_used_for_selection_flags_false": true,
+  "M18_mean_inner_best_validation_bacc": 0.6108337835111757,
+  "M20_mean_inner_best_validation_bacc": 0.6188506332969175,
+  "mean_inner_bacc_delta": 0.008016849785741808,
+  "inner_fold_positive_negative_tie_counts": {
+    "positive": 140,
+    "negative": 76,
+    "tie": 0
+  },
+  "outer_run_seed_inner_mean_positive_negative_tie_counts": {
+    "positive": 57,
+    "negative": 15,
+    "tie": 0
+  },
+  "inner_vs_outer_delta_correlation": {
+    "n_matched_outer_run_seed_groups": 72,
+    "pearson_inner_delta_vs_outer_delta": 0.17804062259085382,
+    "spearman_inner_delta_vs_outer_delta": 0.22982185349540163
+  },
+  "input_hashes": {
+    "M18_inner_metrics_sha256": "9d200c3982bdd911003a0e01442d3e7c9b513b4e459797c67aa666832de7b38a",
+    "M20_inner_metrics_sha256": "1b6a7a611b2188306e9ef83440f2430f8d468bb2417891a1ab8a09d94e5b433b",
+    "M20_source_comparison_summary_sha256": "0482bda4801714e7581d5e3b51cfc0200b6ca047176281fb58104897a363cc1d"
+  },
+  "interpretation_guard": "Inner validation values were already used in epoch selection and are not an independent holdout. This is descriptive consistency analysis only, not a basis for post-hoc tuning."
+}

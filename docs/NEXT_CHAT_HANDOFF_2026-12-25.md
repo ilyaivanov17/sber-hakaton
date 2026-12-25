@@ -1,0 +1,154 @@
+# Актуальный handoff — MOX Gas Sensor Transfer (25.12.2026)
+
+**Источник статуса:** `docs/PROJECT_STATUS.md`; обязательные правила — `AGENTS.md` и `docs/COMPETITION_MISSION.md`.
+**Репозиторий:** `ilyaivanov17/sber-hakaton`
+**Локальная рабочая ветка:** `fix/audit-corrections-20261224`
+**PR #5:** Draft/open, not merged. **PR #4:** Draft/open, not merged. Не merge/push/commit без прямого указания пользователя.
+
+**Обязательный журнал:** Перед каждой новой задачей читать docs/RESEARCH_WORKLOG.md. Это append-only хронология экспериментов, входных hash, проверок и решений; сверять её прежде чем запускать что-либо повторно.
+
+## Что завершено последним
+
+### M18 reference
+- Nested Source CV BACC 0.587424, macro-F1 0.557488; target M0 BACC 0.406282, macro-F1 0.365621.
+- Research GO; Production GO=false.
+- Полный отчёт и артефакты: `artifacts/m18_optional_humidity_transfer_20261224_nested_cv/`.
+
+### M20 — complete
+M20 проверил sample-wise residual humidity gate: M18 14-feature humidity embedding проецируется в MOX embedding через обучаемый per-sample scalar gate. Full source CV и target Final завершены.
+
+**Source CV — GO:**
+- 72 outer runs, 216 inner metrics, protocol `nested_pack_date_grouped_3fold_v1`.
+- M13 BACC 0.437603 / macro-F1 0.397099.
+- M18 BACC 0.587424 / macro-F1 0.557488.
+- M20 BACC 0.590809 / macro-F1 0.561899.
+- Δ M20−M18: BACC +0.003385; macro-F1 +0.004411.
+- 8/8 Pack×direction contexts не хуже M18 более чем на 0.01; max mean class-recall drop 0.010542.
+- H-signal gate 12/12 folds в обоих направлениях.
+- Independent source integrity audit: PASS (14 checks); 72/72 keys; 16,737 prediction IDs exact parity; 216 inner metrics.
+
+**Target Final — Research NO-GO:**
+- M13 M0 BACC 0.297723.
+- M18 M0 BACC 0.406282 / macro-F1 0.365621.
+- M20 M0 BACC 0.404075 / macro-F1 0.364652.
+- Δ M20−M18: BACC −0.002207; macro-F1 −0.000969.
+- Positive Pack×direction contexts 3/8, positive Packs 1/4; gain A→B +0.002716, B→A −0.007130.
+- 2/3 seeds positive; class recall guard PASS (max drop 0.025340).
+- Research verdict NO-GO; Production GO=false; M20 does not replace M18.
+
+**Integrity:**
+- 6/6 checkpoints hash-match; reloaded inference 0 differing predictions.
+- M13/M20/M20-fallback prediction files each 15,462 rows; missing/extra/duplicate 0.
+- 5,154 target labels loaded only after prediction files were saved/hashed/coverage-checked.
+- Fallback variants all_missing/all_zero/coverage_025/coverage_075 each 15,462 rows, 0 mismatches.
+- Target humidity usable 100%; fallback not active on the primary target set.
+- M0/preprocessing/P8 defaults unchanged.
+
+**Post-hoc gate diagnostic (descriptive only):** A→B mean sample-gate near saturation in all Packs (0.923–0.997). B→A means were Pack1 0.6846, Pack2 0.9922, Pack3 0.6352, Pack4 0.5483. Humidity usable 100% in all contexts. This direction/Pack asymmetry is a hypothesis, not a proven cause.
+
+### Actual validation
+- `tests.torch_native.test_m20_residual_humidity`: **6/6 OK**.
+- `py_compile` changed M20 files: passed.
+- `git diff --check`: passed.
+- Real-data smoke / M13-M18 preflight / M20 source preflight / M20 Final preflight: PASS.
+- No active PC processes/sessions at end of run.
+
+## Локальные файлы M20
+
+Reproducible source code/config/docs:
+- `src/torch_native/m20_residual_humidity.py`
+- `tests/torch_native/test_m20_residual_humidity.py`
+- `configs/m20_residual_humidity_gating.json`
+- `scripts/run_m20_source_cv.py`
+- `scripts/audit_m20_source_cv.py`
+- `scripts/run_m20_final.py`
+- `scripts/analyze_m20_target_posthoc.py` — paired target error analysis (post-hoc only).
+- `scripts/smoke_m20_real_data.py`
+- `scripts/report_m20_partial.py`
+- `experiments/exp020_residual_humidity_gating.md`
+- scripts/analyze_m18_m20_source_cv.py — paired M18/M20 source outer-CV diagnostics.
+- scripts/analyze_m18_m20_inner_validation.py — existing inner-validation comparison.
+- `experiments/exp020_posthoc_target_error_analysis.md` — completed paired M18/M20 target diagnostics.
+- `docs/PROJECT_STATUS.md` now has M20 result block at the top.
+
+Large artifacts remain local:
+`artifacts/m20_residual_humidity_gating_20261225/`.
+Do not stage raw data, feature CSV/cache, checkpoints or sample-level predictions.
+
+## Git/worktree protection
+
+Last observed branch status:
+`fix/audit-corrections-20261224...origin/main [ahead 85, behind 4]`.
+Preserve user-owned modification:
+`M tests/torch_native/test_dependency_policy.py`.
+Many unrelated user untracked reports/artifacts/files exist; preserve all. No staging, commit, push or merge was performed for M20. Production M0 unchanged.
+
+Two one-off assistant-created helpers were used for execution and may be removed:
+`scripts/_prepare_m20_source_cv.py` and `scripts/m20_autonomous_final_orchestrator.ps1`. Keep all reproducible runner/audit/smoke scripts above.
+
+## M20 post-hoc target error analysis — COMPLETE
+
+The post-hoc diagnostic on fixed, hashed M18/M20 predictions and M20 sample-gate outputs is complete. Reproducible script: scripts/analyze_m20_target_posthoc.py; detailed note: experiments/exp020_posthoc_target_error_analysis.md; outputs: artifacts/m20_residual_humidity_gating_20261225/posthoc_target_error_analysis_20261225/.
+
+**Integrity:**
+- 5,154 target sample keys × 3 seeds = 15,462 fixed prediction rows per model.
+- M18/M20 prediction keys and M20 gate keys match exactly; no missing, extra or duplicate keys.
+- Target labels loaded after prediction hashes/coverage checks through read_eval_labels_posthash.
+- Recomputed 48 run rows / 480 scalar values match saved M18/M20 target metrics; max absolute difference 4.97e-7.
+- py_compile and git diff --check: PASS.
+
+**Paired outcomes:** both correct 5,985; M20-only correct 681; M18-only correct 765; both wrong 8,031; net −84 seed-level decisions for M20. M20 mean target BACC 0.404075 vs M18 0.406282 (Δ −0.002207); macro-F1 0.364652 vs 0.365621 (Δ −0.000969).
+
+**Gate hypothesis:** sample-level Spearman(mean gate, paired correctness delta M20−M18) = 0.0404, practically no monotonic association. Gate/correctness relationship varies by Pack/direction; similar saturated gates accompany gains and regressions. Do not run a gate-threshold sweep.
+
+**Class trade-off:** pooled over all seed-level prediction rows, M20 recall deltas vs M18 are Analyte_1 −0.0212, Analyte_3 −0.0258, Analyte_5 −0.0344; Analyte_4 +0.0171 and Analyte_6 +0.0190. Equal-weight mean-per-run deltas (the M20 class guard aggregation) are Analyte_1 −0.0116, Analyte_3 −0.0253, Analyte_5 −0.0228; Analyte_4 +0.0198 and Analyte_6 +0.0203. Net paired errors worsen overall; this is heterogeneous class substitution, not one gate failure mechanism. Both aggregations are documented in experiments/exp020_posthoc_target_error_analysis.md.
+
+M20 remains Target Research NO-GO; M18 remains the stronger target research reference; Production GO=false. No training, threshold tuning, prediction edits, M0 changes, staging, commit, push or merge were performed.
+
+## Последний завершённый шаг — M18/M20 source-CV diagnostics (25.12.2026)
+
+- Outer source predictions: 16,737 rows/model; 72 run/seed rows/model; exact M18/M20 key and true-class parity; 5,579 unique source sample identifiers.
+- 1,440 recomputed scalar metrics match saved metrics within max absolute diff 5.0e-7; confusion matrices exact.
+- M18 BACC 0.587424 / accuracy 0.579619 / macro-F1 0.557488.
+- M20 BACC 0.590809 / accuracy 0.581826 / macro-F1 0.561899.
+- Δ M20−M18: BACC +0.003385; accuracy +0.002207; macro-F1 +0.004412. M20 better BACC in 34/72 run/seed rows, worse in 38/72; paired correctness net +20 only (974 M20-only wins, 954 M18-only wins).
+- Direction Δ BACC: A→B +0.008103; B→A −0.001333. Effects vary by Pack, date and class; see experiments/exp020_source_cv_posthoc_analysis.md.
+- Existing inner validation: 216 rows/model, exact validation-group parity; M20 mean best inner BACC +0.008017; 57/72 outer run/seed groups improved on inner means. Inner/outer delta Spearman = 0.2298, weak. Inner results were already used in epoch selection and are not an independent holdout.
+- Artifact inventory: M18/M20 retain only 216 inner metric rows/model (BACC, best_epoch and validation-group metadata); no inner sample-level predictions or confusion matrices were saved. Inner class-level errors cannot be reconstructed. Do not select class-specific M21 corrections from outer TEST confusion.
+- Source-only scope: no target data/labels, no training or selection in this diagnostic. Production M0 unchanged.
+- Reproducible outputs: artifacts/m20_residual_humidity_gating_20261225/source_cv_comparison_M18_M20_20261225/.
+- Full chronological record and hashes: docs/RESEARCH_WORKLOG.md.
+
+## Следующий приоритет — M22 preregistration
+
+M21 and its paired source-only diagnosis are complete. Read W0010/W0011 in docs/RESEARCH_WORKLOG.md, experiments/exp021_humidity_modality_dropout_results.md, and artifacts/m21_humidity_modality_dropout_20261225/source_cv/posthoc_error_structure/REPORT.md.
+
+- M21 is Research NO-GO (BACC 0.582499 vs 0.585809; macro-F1 0.553692 vs 0.556899). Do not retune M21 on outer TEST results.
+- Independent M21 integrity audit PASS; 72 outer runs, 216 inner folds. Target stage not authorized and not run.
+- Source-only diagnosis shows strong Pack×direction heterogeneity and reciprocal class-level error transitions; details and hashes are in W0011.
+- Next: use only the completed source-side evidence to preregister one M22 mechanism, controls, exact nested splits/seeds, metrics, thresholds and stop rules. Do not implement/train M22 before preregistration review.
+- Preserve strict target isolation. No target features or labels in fitting/selection; Production M0, preprocessing and P8 stay unchanged.
+- Before any command, read AGENTS.md, docs/COMPETITION_MISSION.md, docs/PROJECT_CONTEXT.md, docs/PROJECT_STATUS.md, docs/CHATGPT_HANDOFF.md, this handoff and docs/RESEARCH_WORKLOG.md. Check exact artifacts/hashes before considering reruns.
+
+## M21 closed — Research NO-GO (25.12.2026)
+
+Read docs/RESEARCH_WORKLOG.md entry W0010 and experiments/exp021_humidity_modality_dropout_results.md before continuing.
+
+- M21 full source-only nested CV complete: 72 outer run/seed rows, 216 inner folds. Independent audit PASS.
+- M21 BACC 0.582499 vs threshold 0.585809; macro-F1 0.553692 vs threshold 0.556899. Both primary source gates failed; M21 Research NO-GO.
+- M21 is below M18 and M20 on mean BACC and macro-F1. Do not retune this experiment using outer source TEST results.
+- Target stage was not run; target_used=false and target_inference_authorized=false.
+- Artifacts: artifacts/m21_humidity_modality_dropout_20261225/, including independent audit JSON/report. Code: src/torch_native/m21_humidity_modality_dropout.py, scripts/run_m21_source_cv.py; tests: tests/torch_native/test_m21_humidity_modality_dropout.py.
+- No production M0, preprocessing or P8 change; no staging, commit, push or merge.
+
+**Next safe step:** preregister one M22 source-only hypothesis using W0011 diagnosis. Do not train before preregistration. No target data/labels until a future source-only gate passes.
+
+
+## Source-only diagnosis follow-up — M21 (25.12.2026)
+
+Read W0011 in docs/RESEARCH_WORKLOG.md and artifacts/m21_humidity_modality_dropout_20261225/source_cv/posthoc_error_structure/REPORT.md before proposing M22.
+
+- The paired M18/M20/M21 source outer prediction diagnosis is complete; it is descriptive only and does not change M21 Research NO-GO.
+- Exact prediction keys and true classes match across all three models; 72 direction/fold/seed groups.
+- No target data/labels accessed. No model fit or tuning occurred.
+- Next: use the descriptive report to formulate one new source-only M22 hypothesis, register splits/metrics/stopping rules before any implementation or training.

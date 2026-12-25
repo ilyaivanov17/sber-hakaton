@@ -1,0 +1,148 @@
+{
+  "stage": "M18_M20_NESTED_SOURCE_CV_POSTHOC_COMPARISON",
+  "status": "COMPLETE",
+  "scope": "source outer-test predictions only",
+  "target_data_or_labels_used": false,
+  "training_performed": false,
+  "selection_or_tuning_performed": false,
+  "production_go": false,
+  "protocol": "nested_pack_date_grouped_3fold_v1",
+  "class_order": [
+    "air",
+    "Analyte_1",
+    "Analyte_2",
+    "Analyte_3",
+    "Analyte_4",
+    "Analyte_5",
+    "Analyte_6"
+  ],
+  "expected_and_observed_run_count_per_model": 72,
+  "expected_and_observed_prediction_rows_per_model": 16737,
+  "exact_prediction_key_parity": true,
+  "exact_true_class_parity": true,
+  "exact_run_key_parity": true,
+  "metric_reproduction": {
+    "values_checked": 1440,
+    "max_absolute_difference": 5.000000000143778e-07,
+    "all_within_1e_6": true,
+    "confusion_matrices_exact": true
+  },
+  "overall_equal_run_metrics": {
+    "M18": {
+      "n_runs": 72,
+      "mean_bacc": 0.5874237441154446,
+      "mean_accuracy": 0.5796194580003512,
+      "mean_macro_f1": 0.5574877288364746
+    },
+    "M20": {
+      "n_runs": 72,
+      "mean_bacc": 0.5908091222519194,
+      "mean_accuracy": 0.5818261694225244,
+      "mean_macro_f1": 0.561899319882679
+    }
+  },
+  "overall_deltas_M20_minus_M18": {
+    "mean_bacc": 0.0033853781364747704,
+    "mean_accuracy": 0.002206711422173213,
+    "mean_macro_f1": 0.004411591046204477
+  },
+  "positive_BACC_run_count_out_of_72": 34,
+  "negative_BACC_run_count_out_of_72": 38,
+  "tie_BACC_run_count_out_of_72": 0,
+  "paired_outcomes_seed_rows": {
+    "n_prediction_rows": 16737,
+    "n_unique_source_samples": 5579,
+    "both_correct": 9186,
+    "M20_only_correct": 974,
+    "M18_only_correct": 954,
+    "both_wrong": 5623,
+    "net_M20_correct_rows": 20
+  },
+  "h_gate_source_only_summary": {
+    "M18": {
+      "pass": true,
+      "target_used": false,
+      "h_gate_pass_folds_by_direction": {
+        "A_to_B": [
+          "Pack_1_leave_date_2026-10-06",
+          "Pack_1_leave_date_2026-10-07",
+          "Pack_1_leave_date_2026-10-08",
+          "Pack_2_leave_date_2026-10-12",
+          "Pack_2_leave_date_2026-10-13",
+          "Pack_3_leave_date_2026-10-16",
+          "Pack_3_leave_date_2026-10-17",
+          "Pack_3_leave_date_2026-10-18",
+          "Pack_3_leave_date_2026-10-19",
+          "Pack_4_leave_date_2026-10-19",
+          "Pack_4_leave_date_2026-10-20",
+          "Pack_4_leave_date_2026-10-21"
+        ],
+        "B_to_A": [
+          "Pack_1_leave_date_2026-10-06",
+          "Pack_1_leave_date_2026-10-07",
+          "Pack_1_leave_date_2026-10-08",
+          "Pack_2_leave_date_2026-10-12",
+          "Pack_2_leave_date_2026-10-13",
+          "Pack_3_leave_date_2026-10-16",
+          "Pack_3_leave_date_2026-10-17",
+          "Pack_3_leave_date_2026-10-18",
+          "Pack_3_leave_date_2026-10-19",
+          "Pack_4_leave_date_2026-10-19",
+          "Pack_4_leave_date_2026-10-20",
+          "Pack_4_leave_date_2026-10-21"
+        ]
+      },
+      "minimum_h_gate_pass_folds_per_direction": 6
+    },
+    "M20": {
+      "pass": true,
+      "target_used": false,
+      "h_gate_pass_folds_by_direction": {
+        "A_to_B": [
+          "Pack_1_leave_date_2026-10-06",
+          "Pack_1_leave_date_2026-10-07",
+          "Pack_1_leave_date_2026-10-08",
+          "Pack_2_leave_date_2026-10-12",
+          "Pack_2_leave_date_2026-10-13",
+          "Pack_3_leave_date_2026-10-16",
+          "Pack_3_leave_date_2026-10-17",
+          "Pack_3_leave_date_2026-10-18",
+          "Pack_3_leave_date_2026-10-19",
+          "Pack_4_leave_date_2026-10-19",
+          "Pack_4_leave_date_2026-10-20",
+          "Pack_4_leave_date_2026-10-21"
+        ],
+        "B_to_A": [
+          "Pack_1_leave_date_2026-10-06",
+          "Pack_1_leave_date_2026-10-07",
+          "Pack_1_leave_date_2026-10-08",
+          "Pack_2_leave_date_2026-10-12",
+          "Pack_2_leave_date_2026-10-13",
+          "Pack_3_leave_date_2026-10-16",
+          "Pack_3_leave_date_2026-10-17",
+          "Pack_3_leave_date_2026-10-18",
+          "Pack_3_leave_date_2026-10-19",
+          "Pack_4_leave_date_2026-10-19",
+          "Pack_4_leave_date_2026-10-20",
+          "Pack_4_leave_date_2026-10-21"
+        ]
+      },
+      "minimum_h_gate_pass_folds_per_direction": 6
+    }
+  },
+  "input_hashes": {
+    "M18_source_predictions_sha256": "194022d907d6ef2b754a2effa00e9b08f014a35ea21bb5df347d8633b0e25c5b",
+    "M20_source_predictions_sha256": "a395780a02ef2b8cfbad8cc88267e9c044959f1b5501ae13e1ff41584045c7b8",
+    "M18_source_metrics_sha256": "0d7ece48fc8c0e9abc641cafe7ce38ab768c0cbbf0beef5cd6a9948c6e2933b4",
+    "M20_source_metrics_sha256": "8e3ccfc7aa61dcb630070f0c58bd856a32157a2e1f8b2dd2ef50d6be3d6334f3",
+    "M18_source_audit_sha256": "5b971ee674794dc32f5a5394ed970cc7abdf0e22b2501fe7372616b3d28436ae",
+    "M20_source_audit_sha256": "78c6547af2182a02705069afb26272ef047ae783325b7f5378a7ec032a9b7963",
+    "M18_source_gate_sha256": "83baf19dc03a895c6af66ab24047e092c1e4c534612fc3348af076af89eea9d3",
+    "M20_source_gate_sha256": "afffa62b44eb1afb70d558899c78c651d8f4fe668f0d4ab13159cde27a2083d0"
+  },
+  "limitations": [
+    "Outer-test source predictions are analyzed descriptively after the frozen CV experiments; no M21 tuning or model selection is performed here.",
+    "The 72 runs share samples across checkpoint seeds and are not 72 independent datasets.",
+    "Date-level and class-level error patterns are hypotheses for future source-only protocol design, not causal findings."
+  ]
+}

@@ -1,0 +1,101 @@
+{
+  "schema": "m20_samplewise_residual_humidity_gating_v1",
+  "date": "2026-12-25",
+  "status": "predeclared_before_M20_source_CV_and_target_access",
+  "stage": "P4/P5 research; strict zero-shot; production unchanged",
+  "hypothesis": "A sample-wise scalar gate can regulate the contribution of the full M18 14-feature humidity embedding as a residual to the 64-dimensional MOX representation. Conditioning the gate on both MOX and humidity embeddings may retain the M18 transfer gain while suppressing humidity contributions on source samples where they are less useful.",
+  "baselines": {
+    "M13_nested_source_cv_mean_bacc": 0.437603,
+    "M13_nested_source_cv_mean_macro_f1": 0.397099,
+    "M18_nested_source_cv_mean_bacc": 0.587424,
+    "M18_nested_source_cv_mean_macro_f1": 0.557488,
+    "M18_target_research_bacc": 0.406282,
+    "target_090_goal": 0.9
+  },
+  "feature_contract": {
+    "MOX": "M13 7000->128->64 mask-aware encoder; unchanged M_feature [N,2,17,100] and feature mask",
+    "humidity": "exact M18 versioned 14-feature order and unchanged real-data humidity_features.csv",
+    "humidity_features_csv_sha256": "ca49401f26f41242bf5f70202af1e1fc41bdc0858f58993774f7a0bea3ea0422",
+    "forbidden": ["BME688_T/P as model features", "temperature branch", "phase-boundary heuristics", "PDS", "hard-pair loss", "structured channel dropout", "ensembles", "target adaptation", "target statistics"]
+  },
+  "architecture": {
+    "MOX_encoder": "7000->128->64, GELU, dropout 0.20",
+    "humidity_encoder": "14->32->16, GELU, dropout 0.20",
+    "humidity_projection": "16->64 linear residual projection; Xavier initialization gain 0.25, zero bias",
+    "sample_gate": "sigmoid(Linear(concat(MOX_64, humidity_16), 1)); weights initialized to zero and bias -1.0 (initial gate 0.268941)",
+    "fusion": "MOX_64 + gate(sample)*projected_humidity_64",
+    "classifier": "64->7",
+    "only_new_mechanism": "sample-wise residual gate; no other training/preprocessing changes"
+  },
+  "training": {
+    "optimizer": "AdamW",
+    "learning_rate": 0.001,
+    "weight_decay": 0.0001,
+    "batch_size": 128,
+    "max_epochs": 30,
+    "patience": 6,
+    "dropout": 0.2,
+    "loss": "M18 existing source class-weighted CrossEntropyLoss",
+    "seeds": [42, 43, 44],
+    "directions": ["A_to_B", "B_to_A"],
+    "source": "same four-Pack pooled M13 source records; source sensor only",
+    "normalization": "MOX normalizer and 14-feature humidity scaler fitted on the current source TRAIN partition only",
+    "epoch_selection": "same nested_pack_date_grouped_3fold_v1; 3 inner group folds; lower median of inner best epochs; fixed 30-epoch fallback only under the existing M13 plan's declared conditions"
+  },
+  "source_cv": {
+    "protocol": "nested_pack_date_grouped_3fold_v1",
+    "outer_metric_rows": 72,
+    "inner_metric_rows": "216 when all 24 direction/fold H gates pass",
+    "outer_and_inner_splits": "recomputed and required to match the exact M13 and M18 source-only group assignments",
+    "outer_test_used_for_selection": false,
+    "H_signal_gate": "usable/reliable H_delta eta-squared >=0.01, computed only on each outer TRAIN; minimum 6 of 12 fold gates per direction; failed folds use matching M13 predictions and do not fit M20",
+    "baselines_reused": ["M13 nested source CV", "M18 nested source CV"],
+    "target_used": false
+  },
+  "source_gate": {
+    "predeclared": true,
+    "require_full_72_run_matrix_and_prediction_id_parity": true,
+    "require_nested_protocol_and_no_duplicate_keys": true,
+    "require_outer_test_unused_for_selection": true,
+    "minimum_outer_train_h_signal_gate_pass_folds_per_direction": 6,
+    "mean_bacc_min": 0.577424,
+    "mean_macro_f1_min": 0.547488,
+    "maximum_mean_class_recall_drop_vs_M18": 0.05,
+    "minimum_pack_direction_contexts_with_BACC_at_least_M18_minus_0_01": 5,
+    "gate_failure_action": "NO-GO; do not train M20 final checkpoints, do not infer on target, do not read target labels"
+  },
+  "target_research_go_criteria": {
+    "predeclared_before_target_results": true,
+    "mean_target_bacc_gain_vs_M18_min": 0.02,
+    "positive_pack_direction_contexts_min": 5,
+    "positive_packs_min": 3,
+    "positive_both_directions": true,
+    "positive_seeds_min": 2,
+    "macro_f1_not_below_M18": true,
+    "no_mean_class_recall_drop_vs_M18_gt_0_05": true,
+    "target_090": "separate KPI; no automatic production GO"
+  },
+  "fallback": {
+    "when_H_unavailable_or_reliability_below_0_5": "use matching M13 M0 checkpoint",
+    "target_batch_calibration": false,
+    "other_target_files_used": false,
+    "fallback_rule": "same as M18; candidate-specific predictions are replaced by M13 for unavailable/unreliable H"
+  },
+  "leakage_controls": {
+    "source_only_fit": true,
+    "target_sensor_in_training": false,
+    "target_statistics_used": false,
+    "target_features_before_source_fit": false,
+    "target_labels_before_prediction_hash": false,
+    "target_labels_in_prediction_files": false,
+    "pack_or_sample_identity_features": false,
+    "feature_selection_on_target": false,
+    "production_M0_changed": false
+  },
+  "limitations": [
+    "H_delta feature definition still depends on validated UserLabel phase blocks; temperature-only phase segmentation is not established by M19.",
+    "M20 is a single predeclared architecture hypothesis, not a hyperparameter sweep.",
+    "M20 research GO, if achieved, does not imply production GO.",
+    "Physical A/B chip/bench identity remains unproven."
+  ]
+}
