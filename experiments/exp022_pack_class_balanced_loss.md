@@ -1,6 +1,6 @@
 # exp022 — M22 square-root Pack-balanced class loss
 
-**Status:** preregistered design only; implementation and training have not started.
+**Status:** pre-registered; isolated implementation, unit tests and bounded source-only smoke complete; full nested Source CV has not started.
 **Stage:** P6 research support; strict zero-shot; production unchanged.
 **Date:** 2026-12-25.
 
@@ -130,4 +130,16 @@ Reproducible script: scripts/analyze_m22_pack_class_balance.py.
 
 The full input hashes, method, constraints, no-target status and next action are recorded in W0013 of docs/RESEARCH_WORKLOG.md.
 
-**M22 is registered but not implemented or trained.** The next step is a separate implementation and unit-test stage; do not start nested source training until the code, loss invariants, inner diagnostics and source-only smoke all pass.
+**M22 is registered and its isolated implementation/tests/source-only smoke have passed.** The next step is the full preregistered nested Source CV; do not open target data unless all source gates pass.
+
+
+## Implementation and bounded source smoke — 2026-12-25
+
+- Implemented src/torch_native/m22_pack_class_balanced_loss.py and scripts/run_m22_source_cv.py; M22 reuses the unchanged M20 inference architecture.
+- Pack IDs are read only from the current inner/outer TRAIN group_keys; no validation/outer TEST Pack IDs enter the loss. pack_ids is not accepted by the model forward or inference.
+- Every inner/outer TRAIN produces weight diagnostics; source gate requires mean weight=1, class mass N/7, finite positive weights, fixed alpha=0.5 and complete diagnostics.
+- M22 unit tests: 13/13 PASS. M20/M21 regression tests: 15/15 PASS. py_compile passed for M22 model, runner, tests and smoke.
+- Static AST contract audit: PASS. Two train_m22 calls bind inner_train_pack_ids / outer_train_pack_ids and preregistered pack_balance_alpha; no validation/test Pack IDs passed.
+- Real-source smoke: 42 source TRAIN samples (6/class; Pack counts per class 1/1/3/1 across Pack_1/2/3/4), 7 source validation samples, 2 epochs. BACC 0.285714 and macro-F1 0.166667 on this tiny technical smoke only; not a model performance result. Weight mean 1.00000003, max/min 1.732051, class-mass error 0. Target not used.
+- M22 preflight-only PASS: M13/M18/M20 each 72 metric rows, 16,737 paired prediction keys; humidity feature hash matches preregistration; training_started=false.
+- No full nested Source CV has run yet; target features/labels remain unopened.

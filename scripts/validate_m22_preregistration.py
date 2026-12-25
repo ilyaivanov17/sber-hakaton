@@ -18,7 +18,8 @@ assert cfg["source_cv"]["expected_inner_metric_rows"]==216
 assert cfg["source_cv"]["aggregation"]["global_source_means"].startswith("equal-weight")
 assert cfg["source_gate"]["mean_bacc_min"]==0.590809
 assert cfg["source_gate"]["mean_macro_f1_min"]==0.561899
-assert cfg["no_m22_training_started"] is True
+assert cfg["source_smoke_completed"] is True
+assert cfg["no_full_nested_training_started"] is True
 assert cfg["no_target_data_or_labels_accessed"] is True
 assert cfg["production_changed"] is False
 assert summary["status"]=="diagnostic_only_no_training"

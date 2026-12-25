@@ -55,8 +55,8 @@ Precheck PASS. This supports preregistration of one M22 weighted-loss hypothesis
 
 ### SHA-256
 
-- m22_config: 71aefd4b115956b33570e5c36b4d69be31ae2e1d6e3acb5070d8899d6cbf4fcf
-- m22_experiment_note: 97d7408a89b6050ffe922b303c7e508068d4e2ea2fbe0e0f298bda968bdfd7a7
+- m22_config: cd25759bffd08f1752a06724ac78590a69378d54314986cb71390e7f2172a05c
+- m22_experiment_note: cc7414a1262cbb75a63b89d390fc18a1dcdbb6e5aba21f9b75904ee7b6d7ac4f
 - m22_precheck_script: 10eac77024476a84b8d660415ced5571b0b5049165afa908a0b45090e8ccba76
 - source_pack_class_balance_summary: bc8608ff63d2d88cbc83a87d651ad79035fbcbdff68c7467464e4d4bcd62e220
 - source_pack_class_counts: 9e584ed4b1a85691aa98d1c5c122250f812e2e7b3f179f445f7166c5fdc84342

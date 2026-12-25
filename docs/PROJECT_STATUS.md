@@ -1,3 +1,16 @@
+## Последнее обновление — M22 implementation/smoke PASS; full nested Source CV not started (25.12.2026)
+
+**Текущий статус:** M21 Research NO-GO; M22 preregistered and implemented in isolation. M22 bounded real-source smoke PASS. M18 remains the target research reference. Production M0, preprocessing and P8 unchanged.
+
+- M22 fixed objective: square-root Pack×class weighting alpha=0.5, computed from each current source TRAIN only. M20 architecture/inference and all features/preprocessing/optimizer/splits unchanged.
+- Implementation: src/torch_native/m22_pack_class_balanced_loss.py; runner scripts/run_m22_source_cv.py; tests tests/torch_native/test_m22_pack_class_balanced_loss.py.
+- Checks: M22 tests 13/13 PASS; M20/M21 regression 15/15 PASS; static runner contract audit 16/16 PASS; py_compile PASS; M22 preflight-only PASS (M13/M18/M20 rows 72 each, 16,737 source prediction keys).
+- Real-source smoke PASS: 42 TRAIN / 7 validation, two epochs, P1/P2/P3/P4 per-class counts 1/1/3/1; mean weight 1.00000003, max/min 1.732051, class mass error 0. Technical BACC/Macro-F1 on tiny smoke are not performance results.
+- Full registered nested Source CV has NOT started: 72 outer run/seed rows and 216 inner folds still pending. No target features/labels opened. Target stage remains blocked until complete source gate passes.
+- Full method, hashes, checks and next step are in W0014 of docs/RESEARCH_WORKLOG.md; M22 config/note updated. Next action: publish isolated implementation commit, then full source-only nested CV. No broad staging; no raw/sample data/checkpoints in Git.
+
+---
+
 ## Последнее обновление — M22 preregistered; implementation/training NOT STARTED (25.12.2026)
 
 **Текущий статус:** M21 Research NO-GO; M22 design-only preregistered. M18 remains the target research reference. Production M0, preprocessing and P8 unchanged.
@@ -329,7 +342,7 @@ Post-hoc target и source CV diagnostics завершены; подробная 
 ## Актуальный статус проекта — 21.12.2026
 
 **Кодовый baseline:** commit 333829e (P4 runtime/scripts/tests); **публикация P4/P5 отчётов:** commit 5115a4c; последующие изменения этой ветки — документационная синхронизация. **PR #1:** открыт как Draft из exp011-model-development в main; main не обновлялась.
-**Последний code commit:** 333829e (P4 runtime/scripts/tests); **последний documentation/report commit:** 5115a4c.  
+**Последний code commit:** 333829e (P4 runtime/scripts/tests); **последний documentation/report commit:** 5115a4c.
 **PR #1:** открыт как Draft из exp011-model-development в main; main пока не обновлялась.
 
 - **P4 завершён:** полный 7-class source-domain CV (48 runs) и strict zero-shot transfer evaluation (32 runs), 0 errors. Агрегированные отчёты, метрики, confusion matrices и Pack_4 diagnosis опубликованы в Git.
@@ -352,7 +365,7 @@ Post-hoc target и source CV diagnostics завершены; подробная 
 
 > Ниже сохранён журнал на момент соответствующих локальных checkpoints. Любые старые формулировки «локально/не закоммичено» и прежние следующие шаги superseded актуальным snapshot выше; история экспериментов не переписывается.
 
-**Ветка:** exp011-model-development  
+**Ветка:** exp011-model-development
 **Последний локально проверенный P3 code HEAD:** 910ebdb10618f097101f9afd129bd7639a8e9dd9
 
 - **PT-004H source-only workflow интегрирован.** На code HEAD 539accb56fc8f307be5d3ec599839358eafa6099 пользователь подтвердил py_compile, focused source-only workflow **6/6 OK** и полный tests/torch_native **272/272 OK**. Эти результаты получены из Windows CMD лога пользователя.
@@ -511,10 +524,10 @@ Post-hoc target и source CV diagnostics завершены; подробная 
 - Следующий шаг: выполнить локальные `py_compile` и focused torch-native tests на commit с P2.3 synchronization, затем bounded differential readiness audit на существующих локальных raw CSV (сравнить прежний bounds-exist predicate с новым min-four + exact-three gate). Не строить cache и не обучать модель. После приёмки перейти к следующему отдельному unresolved preprocessing policy; см. [WORK_PLAN_PYTORCH_ONLY.md](WORK_PLAN_PYTORCH_ONLY.md).
 
 **Дата актуализации:** 20.12.2026
-**Рабочая ветка эксперимента:** exp011-model-development; полный EXP-013 опубликован commit ce5d327.  
+**Рабочая ветка эксперимента:** exp011-model-development; полный EXP-013 опубликован commit ce5d327.
 **План этапов и текущая инженерная задача:** [WORK_PLAN_PYTORCH_ONLY.md](WORK_PLAN_PYTORCH_ONLY.md). Обновлять после каждой рабочей сессии; он является единственным источником текущего этапа PyTorch-only миграции.
-**Подробный промт для нового чата:** [CHATGPT_HANDOFF.md](CHATGPT_HANDOFF.md).  
-**Ответы организаторов 18.12.2026:** [ORGANIZER_CLARIFICATIONS_2026-12-18.md](ORGANIZER_CLARIFICATIONS_2026-12-18.md).  
+**Подробный промт для нового чата:** [CHATGPT_HANDOFF.md](CHATGPT_HANDOFF.md).
+**Ответы организаторов 18.12.2026:** [ORGANIZER_CLARIFICATIONS_2026-12-18.md](ORGANIZER_CLARIFICATIONS_2026-12-18.md).
 **Последняя завершённая модельная оценка:** EXP-013 PyTorch source-only top-2 — 12/12 outer folds, 48 metric rows, 80 inner tuning records, 0 fold errors на CUDA. Средняя BA: A→B 0.2110, B→A 0.2078; controls A→A 0.3290 и B→B 0.3594. Относительно EXP-012 transfer немного снизился: Δ A→B −0.0014, Δ B→A −0.0022. Top-2 selector на всех 24 outer source-model runs выбрал R1/R2 для cooling и heating; адаптивного выигрыша не обнаружено. Pack_2 (4 runs) и Pack_4 (4 runs) использовали tuning fallback. EXP-013 не становится новым лучшим кандидатом. Исторические EXP-012/013 были шестиклассовыми и остаются исследовательскими. Организаторы подтвердили конкурсный 7-й класс air, предпочтение strict zero-shot, синхронные target TEST пары и оба направления переноса. Точная агрегация четырёх экспериментов и конкретная карта exp-pairs ещё требуют подтверждения; preprocessing parity не подтверждён.
 **Следующая официальная дата загрузки решения по текущему README:** 11.01.2027 23:59 МСК; защита — 30.01.2027. Сверить даты с последней версией положения.
 

@@ -558,3 +558,58 @@ No M21 run has been started.
 - No Git staging/commit/push/merge performed as part of this design stage.
 
 **Next step:** implement the single frozen loss function in an isolated M22 module and runner, add exact numerical/invariance/leakage tests, run py_compile and bounded real-source smoke. Only after these pass may full nested Source CV start.
+
+
+## W0014 — M22 isolated implementation, tests and source smoke
+
+**Date:** 2026-12-25
+**Stage:** implementation and bounded source-only smoke complete; full nested Source CV not yet started.
+
+### Starting state and registration integrity
+- Read W0013 and all mandatory project/handoff instructions before implementation. M22 protocol/config were committed and pushed in d15cbc4 before any M22 implementation code was created.
+- The frozen intervention remains alpha=0.5 square-root Pack×class weighting. No alpha/loss/model sweep; no M21 retuning.
+- Configuration now records source_smoke_completed=true, no_full_nested_training_started=true, no_m22_training_started=false (because the bounded smoke trained two epochs).
+- Production M0, preprocessing, P8, M18 and M20 remain unchanged.
+
+### Implementation
+- Added src/torch_native/m22_pack_class_balanced_loss.py:
+  - exact TRAIN-only sample-weight formula and fail-closed validation of alpha, class IDs, Pack IDs, shapes, missing classes, non-finite/non-positive weights;
+  - checks mean weight=1 and every class mass=N/7;
+  - per-sample CE multiplied by fixed TRAIN weights, then ordinary sample mean;
+  - unchanged M20 ResidualHumidityGateMLP architecture and frozen inference path; Pack ID is not a model input;
+  - M22 trainer computes weights only from supplied current TRAIN labels/Pack IDs and persists diagnostics, inner validation predictions, class metrics/confusion, gate values and epoch telemetry.
+- Added scripts/run_m22_source_cv.py by isolating the proven M21 nested runner and binding the M22 trainer to the M13/M18/M20 source artifacts/splits. Pack IDs are built only from inner/outer TRAIN indices; the config's frozen alpha is passed to both trainer calls. Validation/outer TEST Pack IDs are not supplied to loss weighting.
+- Runner writes aggregate per-partition TRAIN weight diagnostics to source_cv/m22_train_weight_diagnostics.csv and checks finite positive weights, mean=1, class mass=N/7, alpha=.5 and coverage before Source GO.
+- Frozen source gates compare M22 against M20 exact means (BACC>=0.590809, macro-F1>=0.561899), Pack×direction context and seed criteria, M18 class-recall limits, H-signal gate and exact M13/M18/M20 split/key/true-class parity. The runner contains no target read path.
+- Added tests/torch_native/test_m22_pack_class_balanced_loss.py (13 tests) and scripts/audit_m22_runner_contract.py (16 static AST/config safety assertions).
+
+### Verification
+- py_compile passed for M22 model, runner, test module, smoke script and runner-contract audit.
+- M22 focused unit tests: **13/13 PASS**.
+- M20/M21 focused regression tests: **15/15 PASS**.
+- Static AST runner-contract audit: **16/16 PASS**, including exactly two train_m22 call sites, inner/outer TRAIN Pack IDs, explicit alpha config binding, no validation/test Pack IDs, Pack-free M20 forward signature, M20 baseline thresholds and no target read path.
+- M22 prereg validator and fixed-alpha prereg checks: PASS.
+- M22 preflight-only: PASS. M13/M18/M20 each have 72 nested source metric rows; 16,737 paired source prediction keys; exact source humidity feature SHA-256 verified; training_started=false at preflight.
+- First smaller real-source smoke: 14 TRAIN / 7 validation samples, 2 epochs, passed; weighting was uniform because the chosen mini-slice had two Packs with equal counts per class.
+- Expanded representative real-source smoke: **42 source TRAIN / 7 source validation samples**, two epochs, A→B / source sensor A, Pack counts per class fixed to P1/P2/P3/P4 = 1/1/3/1. Result PASS: mean weight 1.00000003, max/min weight ratio 1.732051, class mass error 0, seven finite validation predictions/gates. Tiny-smoke BACC 0.285714 and macro-F1 0.166667 are technical checks only, not performance conclusions.
+- Target flags in smoke: target_used=false; target_features_or_labels_accessed=false; nested_source_cv_started=false; production_changed=false.
+
+### Exact hashes (SHA-256)
+- M22_MODEL: f402dc4758ade6957cc4ac02b524c547d3834967cae857383ddd2c3eee2e8a08
+- M22_RUNNER: 1ac3f69e11cef049064796a692c3f40d661c6cf01ede28e45f8226299f83afe5
+- M22_TESTS: 44efe98fdffbb7af39f1ddad9e5a51efa70c234732b3d04057703e36fd1305d7
+- M22_SMOKE_SCRIPT: b26e995899631e242f785d74006b66cbc10acc1b0ea2255e0a9bc5ea0d3808ce
+- M22_RUNNER_AUDIT: 4d82301793bbdc5fcb5b92753853a2b49298c72232cb555b4f26e88cca13720f
+- M22_PRECHECK: 10eac77024476a84b8d660415ced5571b0b5049165afa908a0b45090e8ccba76
+- M22_VALIDATOR: cf47435971220709d34236cad010172c1a34ea3462a7da657412f98655b11e7e
+- M22_CONFIG: cd25759bffd08f1752a06724ac78590a69378d54314986cb71390e7f2172a05c
+- M22_EXPERIMENT: cc7414a1262cbb75a63b89d390fc18a1dcdbb6e5aba21f9b75904ee7b6d7ac4f
+- M22_REAL_SOURCE_SMOKE_RESULT: 5a74d5844060b7815e64ea14174336787c21654bcb2f3e0f53d0a13a0fc90ce9
+
+### What has not happened
+- The registered 72 outer / 216 inner M22 nested Source CV has **not** started.
+- No M22 full outer TEST metrics, source gate, final refits/checkpoints or target inference exist.
+- No target features or labels have been opened.
+- No M22 code or smoke artifacts have been staged/committed/pushed as part of this implementation stage yet.
+
+**Next step:** after the M22 implementation commit is verified on the existing feature branch, run the full registered source-only nested CV (72 outer run/seed rows, 216 inner folds). Target remains locked until the complete Source GO gate passes.

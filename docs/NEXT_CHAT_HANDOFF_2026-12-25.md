@@ -3,18 +3,17 @@
 **Авторитетный статус:** docs/PROJECT_STATUS.md и docs/RESEARCH_WORKLOG.md. Перед продолжением прочитать AGENTS.md, mission/context, PROJECT_STATUS, CHATGPT_HANDOFF, этот handoff и worklog.
 **Репозиторий:** ilyaivanov17/sber-hakaton
 **Локальная ветка:** fix/audit-corrections-20261224
-**GitHub feature branch:** contains M20/M21 publication commits 9522a2d and 8cbd0eb; main not merged or updated.
+**GitHub feature branch:** contains M20/M21 publication commits 9522a2d and 8cbd0eb, plus M22 preregistration commit d15cbc4; main not merged or updated.
 **User worktree:** preserve M tests/torch_native/test_dependency_policy.py and all unrelated untracked files. Do not stage broadly.
 
 ## Текущая научная точка
 
 - M18 remains strongest target research reference; M20 passed source CV but target Research NO-GO; M21 source Research NO-GO (BACC 0.582499, macro-F1 0.553692), independent audit PASS. No M21 target inference was authorized or run.
-- M21 paired source-only error-structure diagnosis is complete; read W0011 and artifacts/m21_humidity_modality_dropout_20261225/source_cv/posthoc_error_structure/REPORT.md.
-- M22 is now preregistered, but not implemented or trained. One intervention only: fixed alpha=0.5 square-root Pack×class sample weighting, computed from the current source TRAIN partition only. Do not perform alpha sweeps or use Pack as a model feature.
-- Source-only partition precheck PASS: all 96 actual outer/inner TRAIN partitions inspected; all 7 classes present, minimum 3 active Packs/class, min non-empty cell support 4, max/min sample weight 6.237, class mass N/7 invariant. See SOURCE_PRECHECK_REPORT.md and W0013.
-- M22 config: configs/m22_pack_class_balanced_loss.json. Protocol: experiments/exp022_pack_class_balanced_loss.md.
-- Next: implement isolated M22 loss/model wrapper and nested CV runner, add numerical, deterministic, leakage and persistence tests; run py_compile, focused unit tests and bounded real-source smoke. Do not start full nested Source CV until all checks pass.
-- M22 full Source GO thresholds and conditional target criteria are frozen in the config. No target features/labels until a future complete source gate passes.
+- M21 paired source-only diagnosis is complete; read W0011 and artifacts/m21_humidity_modality_dropout_20261225/source_cv/posthoc_error_structure/REPORT.md.
+- M22 is preregistered, implemented in isolation and passed focused tests/smoke. Fixed alpha=0.5 square-root Pack×class weights are calculated from each current source TRAIN only; Pack is not a model feature.
+- M22 implementation files: src/torch_native/m22_pack_class_balanced_loss.py, scripts/run_m22_source_cv.py, tests/torch_native/test_m22_pack_class_balanced_loss.py. Smoke: scripts/smoke_m22_real_source.py. Runner contract audit: scripts/audit_m22_runner_contract.py.
+- Checks: M22 13/13; M20/M21 regression 15/15; AST contract 16/16; py_compile PASS; preflight PASS; 42 source TRAIN / 7 validation / 2 epochs smoke PASS.
+- **Full M22 nested Source CV has not started yet**. Next action: publish isolated implementation commit, then full source-only run (72 outer run/seed rows, 216 inner folds) using the preregistered thresholds in configs/m22_pack_class_balanced_loss.json. No target feature/label access until a complete source GO.
 - Production M0, preprocessing, P8 defaults and M18/M20 artifacts remain unchanged.
 
 ## Git and artifact rules

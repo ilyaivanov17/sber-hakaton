@@ -1,7 +1,7 @@
 {
   "schema": "m22_source_only_sqrt_pack_class_balanced_loss_v1",
   "date": "2026-12-25",
-  "status": "pre_registered_before_M22_implementation_and_training; not_started",
+  "status": "implementation_and_bounded_source_smoke_complete; full_nested_source_cv_not_started",
   "stage": "P6 research support; strict zero-shot; production unchanged",
   "hypothesis": "The current source objective uses global class-weighted CrossEntropyLoss, which equalizes class contribution overall but leaves the Pack share within each class proportional to source sample counts. Because nested source evaluation gives equal weight to Pack-by-direction contexts, a fixed square-root Pack reweighting within each class may improve cross-Pack robustness without fully amplifying sparse Pack/class cells.",
   "evidence_and_limits": {
@@ -67,7 +67,8 @@
       "sensor mixing",
       "target adaptation or pseudo-labeling",
       "hyperparameter or alpha sweeps"
-    ]
+    ],
+    "humidity_features_csv_sha256": "ca49401f26f41242bf5f70202af1e1fc41bdc0858f58993774f7a0bea3ea0422"
   },
   "intervention": {
     "name": "fixed square-root inverse Pack-by-class frequency weighting",
@@ -155,7 +156,8 @@
       "seed_means": "equal-weight arithmetic mean across the 24 outer rows for each seed",
       "per_class_recall": "equal-weight mean of each class recall across the 72 outer run/seed rows",
       "M20_control": "use the exact paired outer run/seed/sample keys and same source TEST labels"
-    }
+    },
+    "preflight_control": "M13/M18/M20 full nested source outputs; exact 72 outer rows, 216 inner rows, split groups and source true-class keys"
   },
   "source_gate": {
     "predeclared": true,
@@ -208,7 +210,10 @@
     "M22 research GO does not change Production M0, preprocessing or P8 defaults."
   ],
   "output_root": "artifacts/m22_pack_class_balanced_loss_20261225/",
-  "no_m22_training_started": true,
+  "no_m22_training_started": false,
   "no_target_data_or_labels_accessed": true,
-  "production_changed": false
+  "production_changed": false,
+  "no_full_nested_training_started": true,
+  "source_smoke_completed": true,
+  "source_smoke_scope": "42 TRAIN samples and 7 validation samples; two epochs; A_to_B source sensor A only"
 }

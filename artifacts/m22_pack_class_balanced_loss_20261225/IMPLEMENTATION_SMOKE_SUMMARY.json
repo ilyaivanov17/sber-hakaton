@@ -1,0 +1,112 @@
+{
+  "date": "2026-12-25",
+  "status": "implementation_and_bounded_source_smoke_pass; full_nested_source_cv_not_started",
+  "m22_unit_tests": "13/13 PASS",
+  "m20_m21_regression_tests": "15/15 PASS",
+  "runner_ast_contract_checks": "16/16 PASS",
+  "py_compile": "PASS",
+  "preflight": "PASS",
+  "real_source_smoke": {
+    "schema": "m22_source_only_real_data_smoke_v1",
+    "status": "PASS",
+    "scope": "bounded source-only one-seed/two-epoch smoke; not nested Source CV",
+    "direction": "A_to_B",
+    "source_sensor": "A",
+    "n_train": 42,
+    "requested_train_samples_per_class_pack": {
+      "Pack_1": 1,
+      "Pack_2": 1,
+      "Pack_3": 3,
+      "Pack_4": 1
+    },
+    "n_validation": 7,
+    "train_class_counts": {
+      "0": 6,
+      "1": 6,
+      "2": 6,
+      "3": 6,
+      "4": 6,
+      "5": 6,
+      "6": 6
+    },
+    "train_pack_class_counts": {
+      "Pack_1": {
+        "0": 1,
+        "1": 1,
+        "2": 1,
+        "3": 1,
+        "4": 1,
+        "5": 1,
+        "6": 1
+      },
+      "Pack_2": {
+        "0": 1,
+        "1": 1,
+        "2": 1,
+        "3": 1,
+        "4": 1,
+        "5": 1,
+        "6": 1
+      },
+      "Pack_3": {
+        "0": 3,
+        "1": 3,
+        "2": 3,
+        "3": 3,
+        "4": 3,
+        "5": 3,
+        "6": 3
+      },
+      "Pack_4": {
+        "0": 1,
+        "1": 1,
+        "2": 1,
+        "3": 1,
+        "4": 1,
+        "5": 1,
+        "6": 1
+      }
+    },
+    "train_active_pack_count_by_class": {
+      "0": 4,
+      "1": 4,
+      "2": 4,
+      "3": 4,
+      "4": 4,
+      "5": 4,
+      "6": 4
+    },
+    "train_weight_mean": 1.0000000298023224,
+    "train_weight_min": 0.7320508360862732,
+    "train_weight_max": 1.2679492235183716,
+    "train_weight_max_to_min": 1.7320507825619669,
+    "train_weight_class_mass_max_error": 0.0,
+    "epochs_run": 2,
+    "best_epoch": 2,
+    "validation_bacc": 0.2857142857142857,
+    "validation_macro_f1": 0.16666666666666666,
+    "validation_accuracy": 0.2857142857142857,
+    "validation_prediction_count": 7,
+    "validation_gate_mean": 0.2604695217950003,
+    "target_used": false,
+    "target_features_or_labels_accessed": false,
+    "nested_source_cv_started": false,
+    "production_changed": false
+  },
+  "target_used": false,
+  "target_authorized": false,
+  "full_nested_source_cv_started": false,
+  "production_changed": false,
+  "file_sha256": {
+    "M22_MODEL": "f402dc4758ade6957cc4ac02b524c547d3834967cae857383ddd2c3eee2e8a08",
+    "M22_RUNNER": "1ac3f69e11cef049064796a692c3f40d661c6cf01ede28e45f8226299f83afe5",
+    "M22_TESTS": "44efe98fdffbb7af39f1ddad9e5a51efa70c234732b3d04057703e36fd1305d7",
+    "M22_SMOKE_SCRIPT": "b26e995899631e242f785d74006b66cbc10acc1b0ea2255e0a9bc5ea0d3808ce",
+    "M22_RUNNER_AUDIT": "4d82301793bbdc5fcb5b92753853a2b49298c72232cb555b4f26e88cca13720f",
+    "M22_PRECHECK": "10eac77024476a84b8d660415ced5571b0b5049165afa908a0b45090e8ccba76",
+    "M22_VALIDATOR": "cf47435971220709d34236cad010172c1a34ea3462a7da657412f98655b11e7e",
+    "M22_CONFIG": "cd25759bffd08f1752a06724ac78590a69378d54314986cb71390e7f2172a05c",
+    "M22_EXPERIMENT": "cc7414a1262cbb75a63b89d390fc18a1dcdbb6e5aba21f9b75904ee7b6d7ac4f",
+    "M22_REAL_SOURCE_SMOKE_RESULT": "5a74d5844060b7815e64ea14174336787c21654bcb2f3e0f53d0a13a0fc90ce9"
+  }
+}

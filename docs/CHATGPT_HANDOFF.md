@@ -1,14 +1,14 @@
 # ChatGPT handoff — Sber hackathon MOX
 
-> **Актуальный handoff:** M21 closed Research NO-GO; M22 is preregistered but not implemented/trained. Continue from docs/NEXT_CHAT_HANDOFF_2026-12-25.md and docs/RESEARCH_WORKLOG.md W0013.
+> **Актуальный handoff:** M21 closed Research NO-GO; M22 isolated implementation and real-source smoke PASS; full nested Source CV not started. Continue from docs/NEXT_CHAT_HANDOFF_2026-12-25.md and docs/RESEARCH_WORKLOG.md W0014.
 > **Anti-repeat journal:** перед каждой новой задачей читать docs/RESEARCH_WORKLOG.md, сверять уже выполненные эксперименты, входные hash, артефакты и решения; после каждого завершённого этапа добавлять новую хронологическую запись.
 
-**Актуальность:** 21.12.2026  
-**Репозиторий:** ilyaivanov17/sber-hakaton  
-**Рабочая ветка:** exp011-model-development  
-**Кодовый baseline:** 333829e  
-**P4/P5 reports publication:** 5115a4c  
-**Documentation:** последующие docs-only updates синхронизируют актуальный P4/P5 статус и ответы организаторов.  
+**Актуальность:** 21.12.2026
+**Репозиторий:** ilyaivanov17/sber-hakaton
+**Рабочая ветка:** exp011-model-development
+**Кодовый baseline:** 333829e
+**P4/P5 reports publication:** 5115a4c
+**Documentation:** последующие docs-only updates синхронизируют актуальный P4/P5 статус и ответы организаторов.
 **PR #1:** слит в main коммитом `e5e8a88861810801e1fe29b648fc7a0901c2476b`; текущий main HEAD после добавления Git LFS pointer `1234.webm` — `716e2e5f893e08665ad913712edcc39096898671`. Более новые ответы встречи 21.12.2026 находятся в `docs/ORGANIZER_QA_REGISTER_2026-12-21.md` и `docs/ORGANIZER_MEETING_2026-12-21.md`; они уточняют нижеследующие исторические сведения.
 
 ## Актуальная точка восстановления контекста — 21.12.2026
