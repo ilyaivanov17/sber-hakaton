@@ -1,27 +1,35 @@
-## Последнее обновление — M22 implementation/smoke PASS; full nested Source CV not started (25.12.2026)
+# Current project status - 2026-12-25
 
-**Текущий статус:** M21 Research NO-GO; M22 preregistered and implemented in isolation. M22 bounded real-source smoke PASS. M18 remains the target research reference. Production M0, preprocessing and P8 unchanged.
+## Latest result - M22 Source Research GO / Target Research NO-GO
 
-- M22 fixed objective: square-root Pack×class weighting alpha=0.5, computed from each current source TRAIN only. M20 architecture/inference and all features/preprocessing/optimizer/splits unchanged.
-- Implementation: src/torch_native/m22_pack_class_balanced_loss.py; runner scripts/run_m22_source_cv.py; tests tests/torch_native/test_m22_pack_class_balanced_loss.py.
-- Checks: M22 tests 13/13 PASS; M20/M21 regression 15/15 PASS; static runner contract audit 16/16 PASS; py_compile PASS; M22 preflight-only PASS (M13/M18/M20 rows 72 each, 16,737 source prediction keys).
-- Real-source smoke PASS: 42 TRAIN / 7 validation, two epochs, P1/P2/P3/P4 per-class counts 1/1/3/1; mean weight 1.00000003, max/min 1.732051, class mass error 0. Technical BACC/Macro-F1 on tiny smoke are not performance results.
-- Full registered nested Source CV is now RUNNING: 72 outer run/seed rows and 216 inner folds; launch/preflight/hashes are in W0015. No target features/labels opened. Target stage remains blocked until complete source gate passes.
-- Full method, hashes, checks and next step are in W0014/W0015 of docs/RESEARCH_WORKLOG.md. Implementation commit 6c280d3 is published; full nested Source CV launch is recorded in W0015. No broad staging; no raw/sample data/checkpoints in Git.
+**Current scientific state:** M22 passed nested source-only CV but failed the preregistered strict-zero-shot target research gate. M18 remains the best validated target research reference. Production M0, preprocessing and P8 defaults are unchanged.
+
+- M22 Source CV: BACC 0.599583; Macro-F1 0.571029; Source gate PASS; independent source audit PASS.
+- M22 Final: six full-source models completed (two directions x three seeds); all six checkpoint SHA-256 hashes matched before target features were opened.
+- Zero-shot Target: M22 BACC **0.403021**, Macro-F1 **0.361270**; M18 BACC **0.406282**, Macro-F1 **0.365621**. M22 minus M18: BACC -0.003261; Macro-F1 -0.004351.
+- Target Research NO-GO. Only 2/8 Pack-direction contexts and 2/4 Packs were positive; only 1/3 seeds positive; only A-to-B was positive. The registered mean BACC gain +0.02 and Macro-F1 non-inferiority criteria failed. Class-recall guard, prediction coverage and fallback checks passed.
+- Integrity: 15,462 prediction rows/model; all keys complete and unique; 5,154 target labels read only after prediction hashes/coverage passed; checkpoint reload had zero differing predictions; fallback tests 4/4; independent target audit 10/10 PASS.
+- Final reports: experiments/exp022_pack_class_balanced_loss_results.md; evaluation audit under artifacts/m22_pack_class_balanced_loss_20261225/evaluation/; chronology W0017 in docs/RESEARCH_WORKLOG.md.
+
+## Distance to the target KPI
+
+- Primary target BACC: 0.80. Latest M22 Target BACC 0.403021; gap **0.396979** (39.70 percentage points).
+- Stretch target BACC: 0.90. Latest M22 Target BACC 0.403021; gap **0.496979** (49.70 percentage points).
+- M22 Source BACC 0.599583 is not target performance and must not be used to calculate the target gap.
+- Further experiment count cannot be estimated honestly from current results.
+
+## Next mandatory work
+
+1. Close M22 as Target Research NO-GO; do not promote it to Production and do not tune against its target results.
+2. Keep M18 as the strongest validated strict-zero-shot target research reference; keep Production M0, preprocessing and P8 defaults unchanged.
+3. Review already-saved M22 inner-validation results and prior source-side diagnostics only. Formulate one M23 source-only hypothesis, controls, splits, seeds, metrics and stopping rules before implementation/training.
+4. Treat the M22 target set as a sealed final evaluation, not a tuning signal. The next target evaluation is allowed only after an independent passing source gate and the same hash/coverage protocol.
 
 ---
 
-## Последнее обновление — M22 preregistered; implementation/training NOT STARTED (25.12.2026)
+Historical M21 and earlier project status entries follow. They are retained for chronology and must not override this current snapshot.
 
-**Текущий статус:** M21 Research NO-GO; M22 design-only preregistered. M18 remains the target research reference. Production M0, preprocessing and P8 unchanged.
-
-- M22 hypothesis: fixed alpha=0.5 square-root Pack×class source TRAIN loss weighting; all M20 architecture, features, preprocessing, optimizer, seeds and nested splits remain fixed.
-- Actual M13 source mix is Pack-imbalanced: A→B P1/P2/P3/P4 = 29.05/15.20/37.55/18.21%; B→A = 27.83/14.57/35.94/21.66%.
-- Source-only precheck covered 24 outer TRAIN + 72 inner TRAIN partitions. All 7 classes remain globally present; minimum active Pack count/class=3; min non-empty cell count=4; alpha=.5 max/min sample weight=6.237; class mass N/7 invariant verified.
-- Exact equal-cell weighting alpha=1 rejected before implementation because of absent Pack×class cells and max/min sample weight ratio 31.25. No alpha sweep.
-- Config/protocol/precheck hashes and the exact method are recorded in W0013 of docs/RESEARCH_WORKLOG.md. Report: artifacts/m22_pack_class_balanced_loss_20261225/source_diagnostic/SOURCE_PRECHECK_REPORT.md.
-- No M22 model code, runner, tests or training yet; no target data/labels accessed. Next step: isolated implementation + tests + bounded source-only smoke. Do not start full nested Source CV before these gates pass.
-- GitHub feature branch currently contains M20/M21 publication commits 9522a2d and 8cbd0eb. M22 preregistration/precheck is the next explicit allowlist publication; never add raw/sample-level data or checkpoints.
+ They are retained as history and must not override this current snapshot.
 
 ---
 

@@ -1,20 +1,15 @@
-# Актуальный handoff — MOX Gas Sensor Transfer (25.12.2026)
+# Current handoff - MOX Gas Sensor Transfer (2026-12-25)
 
-**Авторитетный статус:** docs/PROJECT_STATUS.md и docs/RESEARCH_WORKLOG.md. Перед продолжением прочитать AGENTS.md, mission/context, PROJECT_STATUS, CHATGPT_HANDOFF, этот handoff и worklog.
-**Репозиторий:** ilyaivanov17/sber-hakaton
-**Локальная ветка:** fix/audit-corrections-20261224
-**GitHub feature branch:** contains M20/M21 publication commits 9522a2d and 8cbd0eb, plus M22 preregistration commit d15cbc4; main not merged or updated.
-**User worktree:** preserve M tests/torch_native/test_dependency_policy.py and all unrelated untracked files. Do not stage broadly.
-
-## Текущая научная точка
-
-- M18 remains strongest target research reference; M20 passed source CV but target Research NO-GO; M21 source Research NO-GO (BACC 0.582499, macro-F1 0.553692), independent audit PASS. No M21 target inference was authorized or run.
-- M21 paired source-only diagnosis is complete; read W0011 and artifacts/m21_humidity_modality_dropout_20261225/source_cv/posthoc_error_structure/REPORT.md.
-- M22 is preregistered, implemented in isolation and passed focused tests/smoke. Fixed alpha=0.5 square-root Pack×class weights are calculated from each current source TRAIN only; Pack is not a model feature.
-- M22 implementation files: src/torch_native/m22_pack_class_balanced_loss.py, scripts/run_m22_source_cv.py, tests/torch_native/test_m22_pack_class_balanced_loss.py. Smoke: scripts/smoke_m22_real_source.py. Runner contract audit: scripts/audit_m22_runner_contract.py.
-- Checks: M22 13/13; M20/M21 regression 15/15; AST contract 16/16; py_compile PASS; preflight PASS; 42 source TRAIN / 7 validation / 2 epochs smoke PASS.
-- **Full M22 nested Source CV is now running** under W0015 (72 outer run/seed rows, 216 inner folds), after preflight, 13/13 M22 tests, 15/15 M20/M21 regressions and 16/16 AST contract checks passed. Commit 6c280d3 is published. No target feature/label access until a complete source GO.
-- Production M0, preprocessing, P8 defaults and M18/M20 artifacts remain unchanged.
+**Authoritative status:** M22 Source Research GO; M22 Target Research NO-GO. Read W0016 and W0017 in docs/RESEARCH_WORKLOG.md and experiments/exp022_pack_class_balanced_loss_results.md before continuing.
+**Repository:** ilyaivanov17/sber-hakaton
+**Working feature branch:** fix/audit-corrections-20261224. Do not update or merge main automatically.
+**M22 Source:** BACC 0.599583; Macro-F1 0.571029; independent source audit PASS.
+**M22 Target:** BACC 0.403021; Macro-F1 0.361270. M18 target reference remains BACC 0.406282 / Macro-F1 0.365621. M22 Target Research NO-GO; independent target audit 10/10 PASS.
+**KPI gap:** target BACC 0.80 primary (gap 0.396979); 0.90 stretch (gap 0.496979). Source BACC is not a target score.
+**Next action:** source-only review of existing M22 inner-validation results and earlier worklog evidence; preregister one M23 hypothesis before implementation/training. Do not tune against M22 target outcomes.
+**M22 reports/audits:** experiments/exp022_pack_class_balanced_loss_results.md; scripts/audit_m22_source_cv_outputs.py; scripts/audit_m22_target_outputs.py; artifacts/m22_pack_class_balanced_loss_20261225/.
+**Production:** M0, preprocessing and P8 defaults unchanged.
+**User worktree:** preserve tests/torch_native/test_dependency_policy.py and all unrelated untracked/user files. Do not stage broadly.
 
 ## Git and artifact rules
 
@@ -156,7 +151,7 @@ Read docs/RESEARCH_WORKLOG.md entry W0010 and experiments/exp021_humidity_modali
 - Artifacts: artifacts/m21_humidity_modality_dropout_20261225/, including independent audit JSON/report. Code: src/torch_native/m21_humidity_modality_dropout.py, scripts/run_m21_source_cv.py; tests: tests/torch_native/test_m21_humidity_modality_dropout.py.
 - No production M0, preprocessing or P8 change. Research code/reports were published in commit 9522a2d on fix/audit-corrections-20261224; no merge to main.
 
-**Next safe step:** preregister one M22 source-only hypothesis using W0011 diagnosis. Do not train before preregistration. No target data/labels until a future source-only gate passes.
+**Historical next step at that checkpoint (superseded by W0016/W0017):** preregister M22. M22 is now implemented and its Source CV plus Target Final are complete; the current next step is source-only M23 research as stated at the top of this handoff.
 
 
 ## Source-only diagnosis follow-up — M21 (25.12.2026)

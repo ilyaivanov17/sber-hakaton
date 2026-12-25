@@ -1,0 +1,110 @@
+{
+  "audit": "M22_INDEPENDENT_SOURCE_CV_AUDIT",
+  "status": "PASS",
+  "protocol": "nested_pack_date_grouped_3fold_v1",
+  "target_data_used": false,
+  "counts": {
+    "outer_runs": 72,
+    "outer_predictions": 16737,
+    "inner_metrics": 216,
+    "inner_validation_predictions": 184107,
+    "train_weight_diagnostics": 288
+  },
+  "metrics": {
+    "M13_source_BACC": 0.437603,
+    "M18_source_BACC": 0.587424,
+    "M18_source_MacroF1": 0.557488,
+    "M20_source_BACC": 0.590809,
+    "M20_source_MacroF1": 0.561899,
+    "M22_source_BACC": 0.599583,
+    "M22_source_MacroF1": 0.571029,
+    "delta_M22_vs_M20_BACC": 0.008774,
+    "delta_M22_vs_M20_MacroF1": 0.00913,
+    "delta_M22_vs_M18_BACC": 0.01216,
+    "delta_M22_vs_M18_MacroF1": 0.013541
+  },
+  "context_metrics": {
+    "Pack_1|A_to_B": {
+      "M20": 0.572271,
+      "M22": 0.584316,
+      "delta": 0.012045
+    },
+    "Pack_1|B_to_A": {
+      "M20": 0.644732,
+      "M22": 0.64616,
+      "delta": 0.001428
+    },
+    "Pack_2|A_to_B": {
+      "M20": 0.556667,
+      "M22": 0.575163,
+      "delta": 0.018495
+    },
+    "Pack_2|B_to_A": {
+      "M20": 0.438447,
+      "M22": 0.457928,
+      "delta": 0.019481
+    },
+    "Pack_3|A_to_B": {
+      "M20": 0.670768,
+      "M22": 0.653101,
+      "delta": -0.017667
+    },
+    "Pack_3|B_to_A": {
+      "M20": 0.778449,
+      "M22": 0.779161,
+      "delta": 0.000712
+    },
+    "Pack_4|A_to_B": {
+      "M20": 0.428823,
+      "M22": 0.449316,
+      "delta": 0.020493
+    },
+    "Pack_4|B_to_A": {
+      "M20": 0.484947,
+      "M22": 0.518465,
+      "delta": 0.033518
+    }
+  },
+  "contexts_above_M20": 7,
+  "contexts_noninferior_to_M20_minus_0p01": 7,
+  "seed_means_above_M20": [
+    42,
+    43,
+    44
+  ],
+  "maximum_mean_class_recall_drop_vs_M18": 0.010562,
+  "maximum_metric_recompute_error": {
+    "BACC": 4.987555998203774e-07,
+    "MacroF1": 4.839885613394657e-07
+  },
+  "checks": {
+    "full_72_run_metric_matrix": true,
+    "M13_M18_M20_M22_metric_key_parity": true,
+    "outer_prediction_coverage_and_true_class_parity": true,
+    "outer_test_never_used_for_selection": true,
+    "216_inner_metrics_and_split_parity": true,
+    "inner_predictions_unique_and_full": true,
+    "288_train_only_weight_diagnostics_valid": true,
+    "outer_metrics_recomputed_from_predictions": true,
+    "BACC_at_least_M20": true,
+    "MacroF1_at_least_M20": true,
+    "at_least_5_of_8_contexts_above_M20": true,
+    "at_least_6_of_8_contexts_noninferior": true,
+    "at_least_2_of_3_seed_means_above_M20": true,
+    "maximum_class_recall_drop_vs_M18_at_most_0p05": true,
+    "H_signal_at_least_6_of_12_in_both_directions": true,
+    "runner_source_gate_pass": true,
+    "runner_gate_target_not_used": true,
+    "input_manifest_target_not_used": true
+  },
+  "files_sha256": {
+    "artifacts\\m22_pack_class_balanced_loss_20261225\\source_cv\\m22_source_cv_metrics.csv": "67a0e3b36cfaf56e26c3bb99ef01556178aac5929b35e660f48ee91b6dad2a5b",
+    "artifacts\\m22_pack_class_balanced_loss_20261225\\source_cv\\m22_source_cv_predictions.csv": "8f7fc1317667fe628252921a94d5018aa892e6755e198d5abd18e925d55fedaa",
+    "artifacts\\m22_pack_class_balanced_loss_20261225\\source_cv\\m22_nested_inner_metrics.csv": "e1d3ea02dacccdb7c7cf9fca9be00d33597bc00a4ac70c0e0247dba2dfeb3a54",
+    "artifacts\\m22_pack_class_balanced_loss_20261225\\source_cv\\m22_inner_validation_predictions.csv": "57d79d3bf9532412a8c115db253e3b9e6497c7c2db733222af581597f8d34cbb",
+    "artifacts\\m22_pack_class_balanced_loss_20261225\\source_cv\\m22_train_weight_diagnostics.csv": "abe73fedf6a71f14884cd662986386f6bae1a9deec8f61ea4f4d6cf5b425dd32",
+    "artifacts\\m22_pack_class_balanced_loss_20261225\\source_gate\\source_gate.json": "66ec01d54a201fa594f484954ebb5991c4820e0a97c47b432ae46ec73d4b5da6",
+    "scripts\\run_m22_source_cv.py": "cafe366047add3602923e30b3eba27e5899e0a360f2aeae6fe5a40db2bf150b3"
+  },
+  "note": "Independent post-run audit of source artifacts only. Does not read target features or labels."
+}

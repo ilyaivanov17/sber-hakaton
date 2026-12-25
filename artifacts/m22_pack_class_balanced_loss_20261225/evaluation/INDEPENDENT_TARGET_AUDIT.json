@@ -1,0 +1,148 @@
+{
+  "audit": "M22_INDEPENDENT_TARGET_FINAL_AUDIT",
+  "status": "PASS",
+  "target_metrics": {
+    "M13_BACC": 0.297723,
+    "M18_BACC": 0.406282,
+    "M22_BACC": 0.403021,
+    "M22_gain_vs_M18": -0.003261,
+    "M18_MacroF1": 0.365621,
+    "M22_MacroF1": 0.36127,
+    "M22_vs_M18_MacroF1": -0.004351,
+    "M22_mean_class_recall": [
+      0.807352,
+      0.304261,
+      0.274709,
+      0.339535,
+      0.397614,
+      0.475534,
+      0.222141
+    ],
+    "M18_mean_class_recall": [
+      0.818801,
+      0.352291,
+      0.3053,
+      0.33361,
+      0.38025,
+      0.420256,
+      0.233463
+    ],
+    "class_recall_drops_M18_minus_M22": [
+      0.011449,
+      0.048029,
+      0.030591,
+      -0.005925,
+      -0.017363,
+      -0.055277,
+      0.011323
+    ],
+    "max_mean_class_recall_drop": 0.048029,
+    "Pack_direction_comparison": {
+      "Pack_1|A_to_B": {
+        "M18": 0.529355,
+        "M22": 0.503822,
+        "delta": -0.025534
+      },
+      "Pack_1|B_to_A": {
+        "M18": 0.412242,
+        "M22": 0.400153,
+        "delta": -0.012088
+      },
+      "Pack_2|A_to_B": {
+        "M18": 0.33096,
+        "M22": 0.329368,
+        "delta": -0.001592
+      },
+      "Pack_2|B_to_A": {
+        "M18": 0.288491,
+        "M22": 0.291408,
+        "delta": 0.002918
+      },
+      "Pack_3|A_to_B": {
+        "M18": 0.582451,
+        "M22": 0.640745,
+        "delta": 0.058294
+      },
+      "Pack_3|B_to_A": {
+        "M18": 0.436928,
+        "M22": 0.416896,
+        "delta": -0.020032
+      },
+      "Pack_4|A_to_B": {
+        "M18": 0.33176,
+        "M22": 0.31504,
+        "delta": -0.016719
+      },
+      "Pack_4|B_to_A": {
+        "M18": 0.338069,
+        "M22": 0.326735,
+        "delta": -0.011334
+      }
+    },
+    "Pack_direction_delta_vs_M18": {
+      "Pack_1|A_to_B": -0.025534,
+      "Pack_1|B_to_A": -0.012088,
+      "Pack_2|A_to_B": -0.001592,
+      "Pack_2|B_to_A": 0.002918,
+      "Pack_3|A_to_B": 0.058294,
+      "Pack_3|B_to_A": -0.020032,
+      "Pack_4|A_to_B": -0.016719,
+      "Pack_4|B_to_A": -0.011334
+    },
+    "Pack_delta_vs_M18": {
+      "Pack_1": -0.018811,
+      "Pack_2": 0.000663,
+      "Pack_3": 0.019131,
+      "Pack_4": -0.014027
+    },
+    "direction_delta_vs_M18": {
+      "A_to_B": 0.003612,
+      "B_to_A": -0.010134
+    },
+    "seed_delta_vs_M18": {
+      "42": -0.011652,
+      "43": -0.014137,
+      "44": 0.016006
+    },
+    "target_0_80_met": false,
+    "gap_to_0_80": 0.396979,
+    "target_0_90_met": false,
+    "gap_to_0_90": 0.496979
+  },
+  "recomputed_target_criteria": {
+    "mean_target_bacc_gain_vs_M18": false,
+    "positive_pack_direction_contexts": false,
+    "positive_packs": false,
+    "positive_both_directions": false,
+    "positive_seeds": false,
+    "macro_f1_not_below_M18": false,
+    "no_mean_class_recall_drop_gt_0_05": true,
+    "full_prediction_key_coverage": true,
+    "fallback_integrity_all_missing_variants": true
+  },
+  "integrity_checks": {
+    "24_M22_M18_M13_target_metric_rows_and_exact_keys": true,
+    "15462_unique_rows_and_exact_prediction_key_parity": true,
+    "prediction_artifact_hashes_match": true,
+    "all_six_checkpoint_hashes_match": true,
+    "target_labels_loaded_only_after_hash_and_coverage": true,
+    "source_integrity_audit_pass": true,
+    "final_robustness_checks_all_pass": true,
+    "leakage_checks_pass": true,
+    "target_decision_matches_recomputed_metrics": true,
+    "audit_summary_matches_target_metrics": true
+  },
+  "files_sha256": {
+    "artifacts\\m22_pack_class_balanced_loss_20261225\\go_no_go_decision.json": "8b96bc2a35a02cccd70a1bb424597d94cbe383be8fe2410eb91d16569276dd47",
+    "artifacts\\m22_pack_class_balanced_loss_20261225\\audit_summary.json": "799a2f04316aaad36f960e7a39c1274cfeecc72b3c682274da89aa9cbd694f6c",
+    "artifacts\\m22_pack_class_balanced_loss_20261225\\evaluation\\robustness_checks.json": "275988616b84c2b9e1ffa248b8f21b0206f9b33aeddc92b8ba9f8ec99f844b1b",
+    "artifacts\\m22_pack_class_balanced_loss_20261225\\evaluation\\leakage_checks.json": "598f9074fc995e20f67cba978e121052284d76514db066bf0ac23598124250d4",
+    "artifacts\\m22_pack_class_balanced_loss_20261225\\evaluation\\target_label_access_audit.json": "ab46cd9514e23366a0432f86465193d5e7faf22069e73d8dffaa68a4816c495d",
+    "artifacts\\m22_pack_class_balanced_loss_20261225\\predictions\\m22_predictions_fixed.csv": "4d23c262663f34daea06d4a3f3e372c050be89eea5eb1680b88831eac9615498",
+    "artifacts\\m22_pack_class_balanced_loss_20261225\\predictions\\m22_fallback_predictions_fixed.csv": "c13f7ca814f595d43095debb33b7083bdf0abd59f7709e5147aa1f68a63895cc",
+    "artifacts\\m22_pack_class_balanced_loss_20261225\\metrics\\m22_target_run_metrics.csv": "bb7fbaa99948d8c8123d1b775b3f1f848ec6605f0c2e5eec0cefb31f65ee1a51",
+    "artifacts\\m22_pack_class_balanced_loss_20261225\\metrics\\m18_baseline_m0_run_metrics.csv": "27e5bee1018ef6b1cf4fdfdfad440d6cc380439e6cb56f25bb2c737fda08f22c",
+    "artifacts\\m22_pack_class_balanced_loss_20261225\\checkpoints\\m22_checkpoint_hash_audit.json": "45eddb5c0291cb71c763651518daf068e0e58edd1451f5901c53beaa6def4773"
+  },
+  "note": "Independent verification of saved final artifacts. Predictions contain no target labels; labels were loaded only after prediction hashes and key coverage passed."
+}

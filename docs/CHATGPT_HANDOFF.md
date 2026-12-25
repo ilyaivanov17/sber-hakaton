@@ -1,7 +1,13 @@
-# ChatGPT handoff — Sber hackathon MOX
+# ChatGPT handoff - Sber hackathon MOX
 
-> **Актуальный handoff:** M22 implementation/smoke PASS; the full 72×3-fold source-only nested CV is running. Read W0015 in docs/RESEARCH_WORKLOG.md and docs/NEXT_CHAT_HANDOFF_2026-12-25.md.
-> **Anti-repeat journal:** перед каждой новой задачей читать docs/RESEARCH_WORKLOG.md, сверять уже выполненные эксперименты, входные hash, артефакты и решения; после каждого завершённого этапа добавлять новую хронологическую запись.
+> Current status: M22 Source Research GO; Target Research NO-GO. M22 target BACC 0.403021 / Macro-F1 0.361270; M18 remains reference at BACC 0.406282 / Macro-F1 0.365621.
+> Target KPI: BACC 0.80 primary (gap 0.396979); 0.90 stretch (gap 0.496979). Source BACC is not target performance.
+> Independent audits: M22 source PASS; M22 target 10/10 PASS. Target labels were read only after prediction hashes and full key coverage were verified.
+> Authoritative history: docs/RESEARCH_WORKLOG.md W0016-W0017; current status in docs/PROJECT_STATUS.md and docs/NEXT_CHAT_HANDOFF_2026-12-25.md.
+> Next action: source-only analysis of saved M22 inner validation results and preregistration of one M23 hypothesis. Never tune using M22 target outcomes.
+> Production M0, preprocessing and P8 defaults unchanged. Preserve unrelated worktree changes.
+
+The remaining content below is historical project context; the current snapshot above and W0017 take precedence.
 
 **Актуальность:** 21.12.2026
 **Репозиторий:** ilyaivanov17/sber-hakaton

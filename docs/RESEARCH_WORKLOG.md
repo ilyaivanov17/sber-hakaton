@@ -657,3 +657,173 @@ No M21 run has been started.
 - M18_humidity_features: ca49401f26f41242bf5f70202af1e1fc41bdc0858f58993774f7a0bea3ea0422
 
 **Target lock:** target_used=false; target_inference_authorized=false. The full nested runner is source-only and does not open target features/labels.
+
+
+## W0016 — M22 nested Source CV completed, finalized and independently audited
+
+**Date:** 2026-12-25
+**Stage:** full nested Source CV and independent source-output audit complete.
+**Decision:** **Source Research GO**; target inference is conditionally authorized by the preregistered gate. Target evaluation has not started.
+
+### Starting state and recovery
+
+- Read the current project status, handoff, M22 experiment protocol/configuration, M22 progress log and saved run artifacts before taking action.
+- m22_progress.jsonl recorded 72/72 completed outer run/seed rows. All 72 source_cv/runs/*.json files existed and parsed successfully; each contained three inner-fold records and outer predictions.
+- The first full-runner invocation exited after fitting all 72 runs, during final aggregation. Traceback: UnboundLocalError: train_weight_diagnostic_rows at the weight-diagnostics integrity check. This was an output-finalization ordering defect, not a model-training failure.
+- Corrected scripts/run_m22_source_cv.py: construct the 288 outer/inner TRAIN weight-diagnostic rows before evaluating their integrity; keep inner-metric/history exports after the diagnostic aggregation. Corrected the stale runner docstring to identify the square-root Pack-by-class-balanced loss.
+- Re-ran the existing runner with --threads 8. It reported nested source CV total=72 existing=72; existing run keys were skipped, so no model was retrained. The runner rebuilt aggregate outputs and completed with exit code 0.
+
+### Source results
+
+| Model | Source BACC | Source Macro-F1 |
+|---|---:|---:|
+| M13 | 0.437603 | 0.397099 |
+| M18 | 0.587424 | 0.557488 |
+| M20 | 0.590809 | 0.561899 |
+| M22 | **0.599583** | **0.571029** |
+
+- M22−M20: BACC +0.008774; Macro-F1 +0.009130.
+- M22−M18: BACC +0.012159; Macro-F1 +0.013541.
+- Pack×direction contexts above M20: 7/8; contexts no worse than M20−0.01: 7/8.
+- Seed means above M20: 3/3.
+- Maximum mean class-recall drop relative to M18: 0.010562 (Analyte_3), within the 0.05 guard.
+- H-signal outer-TRAIN gate: 12/12 folds in each direction.
+- Weak context to retain for future diagnosis: Pack_3 A→B, Δ BACC −0.017667 relative to M20.
+
+### Independent integrity audit
+
+Created and ran scripts/audit_m22_source_cv_outputs.py. Independent result is PASS:
+- 72/72 metric rows and exact M13/M18/M20/M22 run-key parity.
+- 16,737 outer predictions; exact M20 prediction-key and true-class parity.
+- 216 inner metrics with exact M20 inner split/group parity.
+- 184,107 inner validation predictions; unique keys and complete coverage.
+- 288 TRAIN-only weight diagnostics; alpha=0.5, positive finite weights, mean weight 1 and class-mass invariants.
+- Outer TEST selection flags are false.
+- BACC/Macro-F1 independently recomputed from saved outer predictions; maximum absolute errors <5×10⁻⁷.
+- Runner source gate PASS; target-use flags false in source gate and input manifest.
+
+Machine-readable audit: artifacts/m22_pack_class_balanced_loss_20261225/source_cv/INDEPENDENT_AUDIT.json.
+Human-readable audit: artifacts/m22_pack_class_balanced_loss_20261225/source_cv/INDEPENDENT_AUDIT_REPORT.md.
+Full M22 result report: experiments/exp022_pack_class_balanced_loss_results.md.
+
+### Post-fix verification
+
+- M22 unit tests: 13/13 PASS.
+- M20 regression tests: 6/6 PASS.
+- M21 regression tests: 9/9 PASS.
+- Static M22 runner contract audit: 16/16 PASS.
+- py_compile for the corrected runner and independent auditor: PASS.
+- git diff --check: PASS.
+- The pre-start preregistration validator was not re-used after training because it asserts that nested training has not started. The pre-start validation and frozen hashes remain documented in W0013–W0015; the config was not edited to force a post-start precondition.
+
+### Output files created
+
+- source_cv/m22_source_cv_metrics.csv — 72 aggregate outer metric rows.
+- source_cv/m22_source_cv_predictions.csv — 16,737 outer predictions.
+- source_cv/m22_nested_inner_metrics.csv — 216 inner metrics.
+- source_cv/m22_inner_validation_predictions.csv — 184,107 inner validation predictions.
+- source_cv/m22_inner_gate_history.csv.
+- source_cv/m22_train_weight_diagnostics.csv — 288 TRAIN-only partitions.
+- source_gate/outer_train_h_signal_gates.csv.
+- source_gate/source_gate.json; source_gate/h_signal_gate.json.
+- source_cv/INDEPENDENT_AUDIT.json; source_cv/INDEPENDENT_AUDIT_REPORT.md.
+
+Large run JSONs and sample-level prediction files remain local and must not be added to GitHub. Production M0, preprocessing, P8 defaults and existing M18/M20 baselines were not changed. No target features or labels were accessed; no M22 final checkpoints or target predictions exist yet.
+
+### Next action — M22 Final
+
+Proceed to the separate preregistered M22 Final stage:
+1. Fit six full-source models (A→B and B→A, seeds 42/43/44) with the frozen final-refit policy.
+2. Persist and verify checkpoint SHA-256 hashes before opening target features.
+3. Run strict zero-shot target inference using only the frozen source-trained checkpoints.
+4. Save/hash predictions and verify exact key coverage before reading target labels.
+5. Only then score target labels and apply the preregistered target gates. Keep Production M0/P8 unchanged.
+
+**Target KPI reminder:** absolute BACC 0.80; 0.90 is the stretch goal. M22 Source BACC 0.599583 is not a target score. Latest strict zero-shot target research reference remains M18 at BACC 0.406282. No M22 target result exists at this entry.
+
+
+## W0017 — M22 Final and strict zero-shot Target evaluation completed
+
+**Date:** 2026-12-25
+**Stage:** six-model source finalization, frozen target inference, target scoring and independent target audit complete.
+**Decision:** **Source Research GO; Target Research NO-GO; Production GO=false.**
+
+### Source-gate and preflight
+
+- M22 Source CV W0016 passed. scripts/run_m22_final.py --preflight-only --threads 8 returned PASS.
+- Preflight confirmed source gate PASS, independent source audit PASS, 72 source metric rows, 24 M18 target-reference rows, 5,154 label-free target evaluation IDs, expected humidity feature hash/schema, target_labels_loaded=false, target_features_opened=false, training_started=false.
+- Final M22 protocol uses six source-only models (A→B and B→A, seeds 42/43/44) and the frozen M22 square-root Pack-by-class-balanced loss, alpha=0.5.
+
+### Six final models and checkpoint hashes
+
+- Six full-source models completed successfully; each fit took approximately 5.7–7.8 seconds.
+- Six checkpoints were saved under artifacts/m22_pack_class_balanced_loss_20261225/checkpoints/.
+- All six SHA-256 values matched the checkpoint manifest. m22_checkpoint_hash_audit.json explicitly recorded all_six_checkpoints_verified_before_target_features=true, target_features_opened=false, and target_labels_loaded=false.
+- A first final-run attempt completed the fits, hash barrier, target predictions, label-access audit and metric files, then encountered a post-scoring NameError in checkpoint-reload validation (ResidualHumidityGateMLP instead of M22Model).
+- Corrected scripts/run_m22_final.py. Added guarded checkpoint reuse requiring exact SHA-256, direction, seed, source sample count, selected epochs, epoch-selection method, folds, alpha and objective. The recovery run explicitly reported all six checkpoints reused; no final model was retrained.
+- Recovery runner completed with exit code 0. Reloaded checkpoint inference had 0 differing predictions relative to the fixed M22 prediction artifact.
+
+### Strict zero-shot predictions and label-access order
+
+- Fixed predictions were produced for M22, M13 baseline and M22 fallback: 15,462 rows each (5,154 target sample IDs × 3 seeds).
+- Every prediction file was hashed. The fixed prediction columns contain no target labels.
+- Exact prediction coverage was checked before target label access: 15,462 expected/actual/unique rows for each model, missing=0, extra=0, duplicate=0.
+- Only after prediction hashes and full key coverage passed, 5,154 target labels were read. evaluation/target_label_access_audit.json records this order and the hashes.
+- Leakage audit confirms source-only fit; no target statistics, target adaptation, few-shot calibration or other target-file usage.
+
+### Target results
+
+| Model | Target BACC | Target Macro-F1 |
+|---|---:|---:|
+| M13 | 0.297723 | 0.243322 |
+| M18 | **0.406282** | **0.365621** |
+| M22 | 0.403021 | 0.361270 |
+
+- M22−M18 Target BACC: **−0.003261**; Macro-F1: **−0.004351**; Accuracy: M22 0.400431 vs M18 0.404818.
+- Target Research NO-GO. Failed preregistered criteria: target BACC improvement >=0.02 vs M18; at least 5/8 positive Pack×direction contexts (observed 2/8); at least 3/4 positive Packs (observed 2/4); both directions positive (A→B +0.003612, B→A −0.010134); at least 2/3 positive seeds (observed 1/3); Macro-F1 non-inferiority.
+- Maximum mean class-recall drop vs M18: 0.048030 for Analyte_1, within the 0.05 guard.
+- Strongest single context was Pack_3 A→B (+0.058294 vs M18), but the improvement did not generalize; the other seven contexts were not consistently positive.
+- M22 remains below M18 as the target research reference. No production promotion.
+
+### Absolute KPI gap
+
+- Primary target KPI: Target BACC 0.80. M22 gap: **0.396979** (39.70 percentage points).
+- Stretch goal: Target BACC 0.90. M22 gap: **0.496979** (49.70 percentage points).
+- Do not use M22 Source BACC 0.599583 to calculate target progress. Current target result is 0.403021.
+- The number of future experiments required to reach 0.80/0.90 cannot be estimated from the current evidence.
+
+### Independent target audit and checks
+
+Created scripts/audit_m22_target_outputs.py; its independent audit returned **10/10 integrity checks PASS**:
+- 24/24 Target metric rows for M13/M18/M22 with exact Pack/direction/seed key matrix.
+- 15,462 unique prediction rows with exact key parity among M13, M22 and M22 fallback.
+- Prediction file SHA-256 hashes match the manifest; target labels absent from prediction files.
+- All six checkpoint hashes match.
+- Label-access order and full prediction coverage independently verified.
+- Source integrity audit PASS; final robustness checks PASS; leakage checks PASS.
+- Target GO/NO-GO criteria recomputed from saved metrics and match go_no_go_decision.json.
+- audit_summary.json matches independently recomputed Target metrics.
+- Checkpoint reload reproduced predictions exactly; 4/4 fallback variants passed with 0 mismatches.
+
+Reports:
+- artifacts/m22_pack_class_balanced_loss_20261225/evaluation/INDEPENDENT_TARGET_AUDIT.json
+- artifacts/m22_pack_class_balanced_loss_20261225/evaluation/INDEPENDENT_TARGET_AUDIT_REPORT.md
+- scripts/audit_m22_target_outputs.py
+- Updated full report: experiments/exp022_pack_class_balanced_loss_results.md
+
+### Validation and state preservation
+
+- M22 Final preflight: PASS.
+- py_compile for M22 Final runner and target auditor: PASS.
+- Independent target audit: PASS (10 checks).
+- git diff --check: PASS.
+- Previous M22 tests/regressions remain: M22 13/13, M20 6/6, M21 9/9; static source runner audit 16/16.
+- Production M0, preprocessing, P8 defaults and M18/M20 historical artifacts unchanged.
+- No target data were used in training, model selection or adaptation; target labels were accessed only for the final held-out score after prediction hashes and coverage were verified.
+- No Git commit/push/merge is recorded in this entry; publish only the exact allowlist on fix/audit-corrections-20261224. Do not stage checkpoints, run JSON, raw/sample-level prediction CSVs, target prediction files or the user-owned test_dependency_policy.py modification.
+
+### Current stop / next step
+
+M22 is complete and closed as Target Research NO-GO. Do not retune M22 on target outcomes and do not treat the target context table as a tuning signal. Keep M18 as the best validated strict-zero-shot target reference and keep Production M0 unchanged.
+
+Next: perform source-only post-hoc analysis of already saved M22 inner-validation results and earlier source-side diagnostics, then formulate exactly one M23 hypothesis with frozen controls/splits/seeds/metrics/stopping rules before implementation or training. Do not use the M22 target scores to select features, thresholds or model parameters. A future target evaluation must remain a one-time frozen holdout after its own passing source gate.

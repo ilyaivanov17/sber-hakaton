@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""M22 sample-wise humidity modality dropout: source-only nested CV and source gate."""
+"""M22 square-root Pack-by-class-balanced loss: source-only nested CV and source gate."""
 from __future__ import annotations
 
 import argparse
@@ -953,44 +953,6 @@ def main():
         inner_metric_keys_unique and inner_selection_clean and inner_metric_complete
         and inner_split_parity and inner_prediction_integrity
     )
-    weight_diagnostic_keys = {
-        (
-            row["direction"], row["outer_fold_id"], int(row["seed"]),
-            row["partition_type"], row["inner_fold_id"]
-        )
-        for row in train_weight_diagnostic_rows
-    }
-    expected_weight_diagnostic_rows = (
-        len(runs) + sum(len(record.get("inner_runs", [])) for record in runs.values())
-    )
-    weight_diagnostics_integrity = bool(
-        len(weight_diagnostic_keys) == len(train_weight_diagnostic_rows)
-        and len(train_weight_diagnostic_rows) == expected_weight_diagnostic_rows
-        and all(
-            abs(float(row["mean_sample_weight"]) - 1.0) <= 1e-6
-            and float(row["sample_weight_min"]) > 0.0
-            and float(row["sample_weight_max"]) >= float(row["sample_weight_min"])
-            and float(row["max_class_mass_absolute_error"]) <= 1e-6
-            and abs(float(row["alpha"]) - M22_ALPHA) <= 1e-12
-            for row in train_weight_diagnostic_rows
-        )
-    )
-    m22_inner_gate_history_rows = [
-        {
-            "direction": record["direction"],
-            "outer_fold_id": record["fold_id"],
-            "inner_fold_id": inner["inner_fold_id"],
-            "seed": record["seed"],
-            **epoch_row,
-        }
-        for record in runs.values()
-        for inner in record.get("inner_runs", [])
-        for epoch_row in inner.get("history", [])
-    ]
-    write_csv(out / "source_cv/m22_nested_inner_metrics.csv", m22_inner_rows)
-    write_csv(out / "source_cv/m22_inner_validation_predictions.csv", m22_inner_prediction_rows)
-    write_csv(out / "source_cv/m22_inner_gate_history.csv", m22_inner_gate_history_rows)
-
     # Aggregate train-only weight audit; no labels/features/predictions are included.
     train_weight_diagnostic_rows = []
     for record in runs.values():
@@ -1033,6 +995,45 @@ def main():
                 "pack_class_counts": json.dumps(inner_diag["pack_class_counts"], sort_keys=True),
             })
     write_csv(out / "source_cv/m22_train_weight_diagnostics.csv", train_weight_diagnostic_rows)
+
+    weight_diagnostic_keys = {
+        (
+            row["direction"], row["outer_fold_id"], int(row["seed"]),
+            row["partition_type"], row["inner_fold_id"]
+        )
+        for row in train_weight_diagnostic_rows
+    }
+    expected_weight_diagnostic_rows = (
+        len(runs) + sum(len(record.get("inner_runs", [])) for record in runs.values())
+    )
+    weight_diagnostics_integrity = bool(
+        len(weight_diagnostic_keys) == len(train_weight_diagnostic_rows)
+        and len(train_weight_diagnostic_rows) == expected_weight_diagnostic_rows
+        and all(
+            abs(float(row["mean_sample_weight"]) - 1.0) <= 1e-6
+            and float(row["sample_weight_min"]) > 0.0
+            and float(row["sample_weight_max"]) >= float(row["sample_weight_min"])
+            and float(row["max_class_mass_absolute_error"]) <= 1e-6
+            and abs(float(row["alpha"]) - M22_ALPHA) <= 1e-12
+            for row in train_weight_diagnostic_rows
+        )
+    )
+    m22_inner_gate_history_rows = [
+        {
+            "direction": record["direction"],
+            "outer_fold_id": record["fold_id"],
+            "inner_fold_id": inner["inner_fold_id"],
+            "seed": record["seed"],
+            **epoch_row,
+        }
+        for record in runs.values()
+        for inner in record.get("inner_runs", [])
+        for epoch_row in inner.get("history", [])
+    ]
+    write_csv(out / "source_cv/m22_nested_inner_metrics.csv", m22_inner_rows)
+    write_csv(out / "source_cv/m22_inner_validation_predictions.csv", m22_inner_prediction_rows)
+    write_csv(out / "source_cv/m22_inner_gate_history.csv", m22_inner_gate_history_rows)
+
     write_csv(out / "source_gate/outer_train_h_signal_gates.csv", signal_gates)
     recs = list(runs.values()); mrows = [r["metrics"] for r in recs]; prows = [{"direction": r["direction"], "fold_id": r["fold_id"], "seed": r["seed"], **p} for r in recs for p in r["predictions"]]
     mrows.sort(key=lambda r: (r["direction"], r["fold_id"], int(r["seed"]))); prows.sort(key=lambda r: (r["direction"], r["fold_id"], int(r["seed"]), r["sample_id"]))
