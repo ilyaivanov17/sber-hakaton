@@ -1553,3 +1553,33 @@ Interpretation:
 - Scientific next step after publication remains unchanged: read-only audit of existing EXP-026 feature shifts, standardized shifts, R1/R2 affine relations, heating outliers and per-class confusions. No new training or Target access in that step.
 
 ---
+## W0029 — PR #5 merged into main and release verified (25.12.2026)
+
+**Purpose:** close the publication milestone and ensure the authoritative documentation no longer says the release is pending.
+
+**PR and main verification**
+- PR #5: https://github.com/ilyaivanov17/sber-hakaton/pull/5.
+- Title: MOX: publish PT-005, EXP-025/026 and W0027/W0028 handoff.
+- PR #5 was marked ready for review, then merged using a merge commit.
+- GitHub PR metadata confirms state closed, merged=true, merged_at 2026-12-25T18:47:31Z.
+- GitHub main branch API independently confirms HEAD ba0f94747951a5c8de3e8c8264981f256b97449d, identical to the PR merge SHA.
+- PR base was main; head was fix/audit-corrections-20261224 at fda6485745867dff79a47a1142edbcb7759c4fae.
+- No direct push to main was performed; publication used PR #5.
+
+**Publication content audit**
+- PR changed 144 files. They include PT-005 cache builder/reader, EXP-025/026 runners/preflight/audits/tests and preregistrations, M20–M22 aggregate diagnostics (per-class/per-Pack/per-direction/date confusion counts, metric summaries, and fold/epoch summaries), and current project docs.
+- Reviewed the flagged aggregate CSV/JSON schemas: paired_prediction_transitions.csv is aggregated by true class / model predictions / outcome / count, not per-sample prediction rows; confusion_by_pack_direction_date.csv is aggregated counts; M21 gate history is fold/inner-fold/seed/epoch aggregate history; M22 confusion transition JSON contains aggregate transition counts. No sample IDs are present in these checked aggregates.
+- PR contains no raw CSV, raw traces, feature tensors/cache files, checkpoints, per-sample prediction files, sample IDs, or submission/runs.
+- Detailed PT-005 cache and EXP-025/026 sample-level artifacts remain local and untracked. The alternative, non-run-bound EXP-025 preregistration under experiments/ remains local/unpublished; canonical registration is the docs copy with its frozen SHA-256.
+
+**Verification**
+- Full regression after integrating the four newer commits from origin/main passed: 431 collected, 421 executed, 411 PASS, 0 FAIL, 0 ERROR, 10 CUDA-only SKIP; JSON elapsed 20.769 s; success=true.
+- Report merged into main: reports/test_tiers/full_after_main_merge_20261225.json.
+- No additional test run was needed for this W0029 documentation-only post-merge status synchronization.
+
+**Current decision / single next task**
+- Release and documentation publication are complete in main.
+- The next research action is read-only review of the existing EXP-026 paired feature/domain shift, standardized shift, R1/R2 affine relations, heating outlier census and per-class confusions, explicitly accounting for common-mask coverage and Pack/direction heterogeneity.
+- Do not train a new candidate or access Target in this step. Q40 and Q58 remain hard blockers; M23 remains frozen, unimplemented and untrained. Do not pool Pack-local Analyte suffixes or promote PT-005 to production.
+
+---

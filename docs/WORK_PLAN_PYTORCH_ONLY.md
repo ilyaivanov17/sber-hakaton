@@ -1,4 +1,6 @@
-# Current research overlay — W0027 / 25.12.2026
+# Current research overlay — W0029 / 25.12.2026
+**Release status (W0029):** PR #5 is merged. Verified GitHub main HEAD is ba0f94747951a5c8de3e8c8264981f256b97449d. PT-005 and EXP-025/026 source/tests and current handoff are now in main. No additional code release is pending.
+
 
 **Latest completed milestone:** EXP-026 preregistered matched same-sensor Source control, including paired comparison against EXP-025 and Source-side sensor/file-side diagnostics. PT-005 cache and EXP-025/026 must not be rerun without a concrete integrity defect or changed input fingerprint.
 
@@ -30,7 +32,7 @@ Read-only scientific review of EXP-026 paired feature/domain shifts, standardize
 
 **Do not run a model zoo or M23/M24+ pooled training.** Source BACC is not Target BACC. The 0.90 Target KPI remains unmet and no credible number of experiments-to-goal can be estimated.
 
-Chronology/evidence: docs/RESEARCH_WORKLOG.md W0027; docs/EXP-025_PT005_PACK_LOCAL_SOURCE_CV_PREREGISTRATION.md; docs/EXP-025_PT005_PACK_LOCAL_SOURCE_CV_PREREGISTRATION.md; experiments/exp026_pack_local_same_sensor_control_pt005_preregistration.md; reports/exp026_registered_20261225/ (local-only detailed artifacts).
+Chronology/evidence: docs/RESEARCH_WORKLOG.md W0027; docs/EXP-025_PT005_PACK_LOCAL_SOURCE_CV_PREREGISTRATION.md; experiments/exp026_pack_local_same_sensor_control_pt005_preregistration.md; reports/exp026_registered_20261225/ (local-only detailed artifacts).
 
 ---
 # Historical research overlay — W0026 / 25.12.2026 (superseded by W0027)
