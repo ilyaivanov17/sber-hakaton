@@ -1,5 +1,44 @@
 # Текущий статус проекта
 
+## Актуальное обновление — M18 Nested Source CV и Final (25.12.2026)
+
+**Статус: COMPLETE. Research GO; Production GO = false.** Этот блок supersedes все более ранние промежуточные пометки ниже о том, что M18 Source CV выполняется, M18 Final ожидает допуска или Final ещё заблокирован.
+
+### Nested Source CV — завершён
+
+Протокол: `nested_pack_date_grouped_3fold_v1`; полный run, не smoke.
+
+- M13 и M18: **72/72 outer metric rows** у каждой модели; M18 inner metrics — **216**. Метрики и prediction IDs/key parity совпадают между моделями; duplicate metric/prediction keys — 0.
+- H-gate прошёл **12/12 fold в A→B и 12/12 в B→A** (минимум протокола — 6 на направление). Source gate — PASS; target data/labels на source этапе не использовались.
+- Source CV mean BACC: M13 **0.437603**, M18 **0.587424**, Δ **+0.149821**. Mean macro-F1: **0.397099 → 0.557488**, Δ **+0.160389**. Наибольшее снижение class recall — **0.022850**, ниже порога 0.05.
+- Final all-source H-signal gate также прошёл отдельно по направлениям: eta² A→B **0.339464**, B→A **0.393722** при threshold 0.01.
+
+### I-01 schema/data gate и M18 Final — завершены
+
+- Versioned feature schema: `m18_humidity_feature_schema_v2_h_available_contract`; 14-feature order validated; checkpoint schema v3.
+- Отдельный rebuild реальных humidity features подтвердил **точное совпадение SHA-256** с CSV, использованным в Source CV: `ca49401f26f41242bf5f70202af1e1fc41bdc0858f58993774f7a0bea3ea0422`. Feature CSV не менялся.
+- Final обучил шесть source-only моделей. Checkpoint hashes совпали; reloaded inference exact, различий в предсказанных классах — 0.
+- Target Final: 24 run rows (4 Packs × 2 направления × 3 seeds). Mean BACC M13 **0.297723**, M18 **0.406282**, Δ **+0.108559**. Mean accuracy: **0.298662 → 0.404818**. Mean macro-F1: **0.243322 → 0.365621**, Δ **+0.122299**.
+- Улучшение положительное во всех 4 Packs, обоих направлениях, всех 8 Pack × direction contexts и во всех 3 seeds. По class recall улучшились 6/7 классов; у air изменение **−0.003378** (небольшое снижение), новых collapsed classes нет.
+- Порог целевого BACC **0.90 не достигнут**; расстояние от M18 — **0.493718**. Это сильный исследовательский прирост относительно M13, но не решение конкурсной задачи.
+
+### Target-label / fallback / integrity audit
+
+- M13, M18 и fallback prediction files имеют по **15,462** строк; уникальность ID и точное покрытие подтверждены до чтения labels: missing/extra/duplicate — 0.
+- Все три prediction files были записаны и SHA-256 сохранены **до** чтения target labels. После этого загружено 5,154 target labels; labels в prediction files отсутствуют.
+- Prediction SHA-256: M13 `a0d1ccbc26607785a495b63966daadd168f75fa9b4af627c83ed3e17698df872`; M18 `303cbf559ceed2543e647e336edffca53a43636c2eb86c447c00944ed99bcf6a`; fallback `dd21a28bfa922ed454ccf062ab462b4fe7944ea70eb9fff73cafd487db77c5dc`.
+- Fallback validation passed для отсутствующей H-колонки, полностью отсутствующих humidity values, all-zero/constant humidity, частичного покрытия и отсутствия всех BME-колонок. В реальном primary target set humidity была доступна во всех строках, поэтому primary fallback не активировался.
+- Все заранее объявленные research criteria — PASS. No target adaptation, target-statistics fitting или M2 в M18 Final не использовались.
+
+### Проверки и решение
+
+- `test_m18_humidity.py`: **9/9 passed**; ранее `test_nested_source_cv.py`: **5/5**, `test_target_label_access.py`: **8/8**; `py_compile` и `git diff --check` — OK.
+- Production M0, production preprocessing и P8 defaults не изменялись. M18 остаётся research-only; **Production GO = false**.
+- Raw data, feature CSV/cache, checkpoints и sample-level prediction files остаются локальными и не включались в Git.
+- Полные локальные отчёты: `artifacts/m18_optional_humidity_transfer_20261224_nested_cv/audit_summary.json`, `go_no_go_decision.json`, `source_cv/autonomous_postrun_audit.json`, `source_cv/autonomous_pipeline_report.json`.
+
+
+
 ## Обновление I-01 — M18 humidity feature contract (24.12.2026)
 
 **Кодовая ветка:** `fix/audit-corrections-20261224`; PR #5 открыт как Draft. Реализация опубликована двумя commits: `df03bcb` (единый CSV/parser contract и integration test) и `78aeabc` (полная inventory-запись при missing raw file).
