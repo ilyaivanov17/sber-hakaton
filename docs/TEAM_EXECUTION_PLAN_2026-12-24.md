@@ -1,5 +1,35 @@
 # План совместной работы команды — 24.12.2026
 
+## Актуальный статус выполнения — 25.12.2026
+
+**I-01 и I-02 (ML/M18 track владельца репозитория) завершены.** Этот блок supersedes снимок состояния от 24.12.2026 в разделе 2 и формулировки ниже, где M18 Source CV/Final ещё указаны как ожидающие запуска.
+
+### I-01 — закрыто
+- Общий versioned 14-feature contract: `m18_humidity_feature_schema_v2_h_available_contract`; builder и оба runners используют канонический порядок.
+- Checkpoint schema v3 проверяет version, architecture и exact feature order; legacy v2/unversioned weights отклоняются.
+- Synthetic/integration/checkpoint tests: **9/9 passed**.
+- Реальный feature rebuild подтвердил неизменность humidity CSV SHA-256: `ca49401f26f41242bf5f70202af1e1fc41bdc0858f58993774f7a0bea3ea0422`.
+
+### I-02 — закрыто
+- Полный `nested_pack_date_grouped_3fold_v1`: M13 и M18 по **72/72** outer metrics, M18 — **216** inner metrics; duplicate keys — 0; metric/prediction parity — PASS.
+- Fold-local H-gate: **12/12** для A→B и **12/12** для B→A; source gate — PASS.
+- Source CV mean BACC: M13 **0.437603**, M18 **0.587424** (Δ **+0.149821**); macro-F1 Δ **+0.160389**.
+- M18 Final: target BACC M13 **0.297723**, M18 **0.406282** (Δ **+0.108559**); gain положителен во всех 4 Packs, двух направлениях, 8 контекстах и 3 seeds.
+- Target prediction coverage/hash audit пройден до чтения labels; 5,154 labels загружены только после записи и проверки трёх prediction hashes. Fallback тесты missing/zero/constant/partial humidity прошли.
+- Research verdict — **GO**; **Production GO — false**. M0 production defaults, preprocessing и P8 не изменены. 0.90 BACC ещё не достигнут.
+
+### Что остаётся второму разработчику
+- M14 class-index correction и tests;
+- M16 dead-code cleanup и targeted tests;
+- read-only technical audit с конкретными findings и reproductions;
+- отдельный PR для этих независимых исправлений.
+  
+Не редактировать параллельно M13/M18 Source CV runners, nested splitter или target-label access path без согласования: эти части прошли полный run и audit. Сначала review PR #5, затем отдельная интеграция независимого PR второго разработчика.
+
+Полные экспериментальные artifacts остаются локальными и не включаются в Git. Подробный результат записан в `docs/PROJECT_STATUS.md` на ветке PR #5.
+
+
+
 > Рабочий план для двух разработчиков. Документ дополняет проектные mission/status-документы и фиксирует ближайший инженерный цикл: исправить подтверждённые дефекты, привести Source CV к независимой оценке и только затем повторно оценивать M18. Это не изменение production-протокола и не разрешение на использование target labels.
 
 ## 1. Цель ближайшего этапа
