@@ -827,3 +827,157 @@ Reports:
 M22 is complete and closed as Target Research NO-GO. Do not retune M22 on target outcomes and do not treat the target context table as a tuning signal. Keep M18 as the best validated strict-zero-shot target reference and keep Production M0 unchanged.
 
 Next: perform source-only post-hoc analysis of already saved M22 inner-validation results and earlier source-side diagnostics, then formulate exactly one M23 hypothesis with frozen controls/splits/seeds/metrics/stopping rules before implementation or training. Do not use the M22 target scores to select features, thresholds or model parameters. A future target evaluation must remain a one-time frozen holdout after its own passing source gate.
+
+
+## W0018 - M22 source-only inner-validation post-hoc analysis
+
+**Date:** 2026-12-25
+**Stage:** descriptive source-only diagnostic complete. No target features, labels, predictions or target metrics were read by these analysis scripts.
+
+### Scope and integrity
+
+- Read M20, M21 and M22 inner-validation aggregate outputs, plus M21/M22 inner-validation predictions.
+- 216 inner folds exist for each model.
+- Exact fold-key parity across M20/M21/M22: direction, outer date fold, inner fold and seed.
+- Exact validation-group parity across models.
+- M21 and M22 each have 184,107 inner-validation prediction rows; keys are unique and have exact sample-key and true-class parity.
+- All 216 folds have full predictions; recomputed BACC/Macro-F1 match saved per-fold metrics to <2e-6.
+- outer_test_used_for_selection=false for all checked inner metrics.
+- Independent scope declaration: source inner-validation only. No target paths are read by either analysis script.
+
+### Mean inner-validation results
+
+| Model | BACC | Macro-F1 |
+|---|---:|---:|
+| M20 | 0.618851 | not saved |
+| M21 | 0.612614 | 0.606091 |
+| M22 | 0.616706 | 0.610563 |
+
+- M22 minus M20 BACC: -0.002144.
+- M22 minus M21 BACC: +0.004092.
+- M22 minus M21 Macro-F1: +0.004472.
+
+These metrics participate in the best-epoch selection policy and are descriptive, not an independent unbiased test estimate. M20 inner per-class predictions/metrics were not saved; no M20 inner per-class results were reconstructed.
+
+### Paired M21/M22 prediction outcomes
+
+Across 184,107 fold/seed-level prediction decisions:
+- Both correct: 102,515.
+- M22 fixed an M21 error: 10,533.
+- M22 broke an M21 correct decision: 9,656.
+- Both wrong: 61,403.
+- Net correct-decision balance: +877.
+
+Per-class net correct-decision change M22 minus M21:
+- air: +126.
+- Analyte_1: +35.
+- Analyte_2: +831.
+- Analyte_3: -494.
+- Analyte_4: +55.
+- Analyte_5: -173.
+- Analyte_6: +497.
+
+Mean per-fold recall changes:
+- Analyte_2: +0.027224.
+- Analyte_6: +0.020946.
+- Analyte_3: -0.018551.
+- Analyte_5: -0.007100.
+
+The effect is a class trade-off, not a uniform improvement. M22 improves Analyte_2/6 and reduces recall on Analyte_3/5.
+
+### Context and weighting diagnostics
+
+- M22 exceeds M20 mean inner BACC in only 1/8 Pack x direction contexts.
+- M22 exceeds M21 mean inner BACC in 5/8 contexts.
+- Relative to M20, direction means are slightly lower: A_to_B -0.002302; B_to_A -0.001987.
+- Relative to M21, M22 BACC is -0.000892 in A_to_B and +0.009077 in B_to_A.
+- M22 mean TRAIN weight max/min ratio: 2.423666; maximum: 6.237130.
+- Mean best-validation gate: 0.931840.
+- Maximum class-mass invariant error: 2.899e-12.
+
+### Files created
+
+Scripts:
+- scripts/analyze_m22_source_inner_validation.py
+- scripts/analyze_m22_source_inner_confusions.py
+
+Local aggregated outputs:
+- artifacts/m22_pack_class_balanced_loss_20261225/source_cv/inner_validation_posthoc/REPORT.md
+- SUMMARY.json
+- CONFUSION_TRANSITIONS.json
+- fold_comparison.csv
+- context_comparison.csv
+- direction_comparison.csv
+- seed_comparison.csv
+- per_class_recall.csv
+- per_fold_per_class_recall.csv
+- confusion_transition_by_class.csv
+- confusion_prediction_shifts.csv
+- confusion_context_transitions.csv
+- top_error_destinations.csv
+
+No sample-level prediction CSVs were copied to GitHub. The 184,107 rows are repeated fold/seed predictions, not independent physical samples. Source outer TEST and all target outcomes remain excluded from M23 design.
+
+---
+
+## W0019 - M23 softened Pack-by-class weighting preregistered
+
+**Date:** 2026-12-25
+**Stage:** hypothesis and source-only protocol frozen; M23 implementation/training NOT started.
+**Decision:** one fixed intervention preregistered; no alpha sweep.
+
+### Hypothesis
+
+M23 tests a single change from M22: reduce the Pack-by-class inverse-frequency weighting exponent from alpha=0.50 to **alpha=0.25**. All other architecture, inputs, preprocessing, optimizer, schedule, seeds, date-grouped splits, H-signal handling and epoch-selection policy remain unchanged.
+
+Source-only rationale:
+- M22's class-level inner-validation gains are concentrated in Analyte_2/6.
+- M22 has inner-validation recall reductions on Analyte_3/5.
+- M22 TRAIN weight max/min ratio averages 2.423666 and reaches 6.237130.
+- M22 inner BACC is above M21 but 0.002144 below M20, with only 1/8 Pack x direction contexts above M20.
+
+The hypothesis is that a milder exponent can reduce class-level trade-offs while retaining some Pack balancing. This is not a proven mechanism.
+
+### Frozen configuration and gate
+
+- Config: configs/m23_softened_pack_class_balanced_loss.json.
+- Protocol: same 72 outer rows / 216 inner folds as M22; exact split/group parity; seeds 42/43/44; both transfer directions.
+- Alpha: fixed 0.25; no sweep.
+- Primary source thresholds: BACC >=0.599583 and Macro-F1 >=0.571029 (M22 source means).
+- Context criteria: at least 5/8 above M22; at least 6/8 no worse than M22 - 0.01.
+- At least 2/3 seed means above M22.
+- Mean class-recall drop versus M22 <=0.05; Analyte_3 and Analyte_5 drop <=0.01 each.
+- H-signal gate at least 6/12 folds per direction.
+- All source split/key/weight/integrity audits mandatory; no outer TEST used for selection.
+
+### Target and production restrictions
+
+- target_inference_authorized=false; target_used=false.
+- M23 is source-only until the full source gate and independent audit pass.
+- The local paired target set has already been scored by previous research models, including M18 and M22. Reusing it for M23 would be a repeated research holdout, not an untouched independent final test. Prefer a fresh organizer-held-out target set; any reuse must be declared repeated research validation and cannot be used for tuning or model selection.
+- Production M0, preprocessing and P8 defaults unchanged.
+
+### Current state and next action
+
+- Preregistration document: experiments/exp023_softened_pack_class_balanced_loss_preregistration.md.
+- Config JSON validation: PASS.
+- M23 model module, runner and tests: not yet implemented.
+- M23 training: not started.
+- Target files: not accessed by M23.
+- Next permitted step: independently implement and test the M23 code against this frozen protocol, then run source-only preflight. Training is not authorized until implementation and tests pass.
+
+
+## W0020 - current documentation and publication preparation
+
+**Date:** 2026-12-25
+**Stage:** current status synchronization and scoped publication preparation complete; no M23 implementation/training started.
+
+- Synchronized the current top snapshots in docs/PROJECT_STATUS.md, docs/NEXT_CHAT_HANDOFF_2026-12-25.md and docs/CHATGPT_HANDOFF.md with W0016-W0019.
+- Added a current research overlay at the top of docs/WORK_PLAN_PYTORCH_ONLY.md. Preserved the older P1-P6/EXP-014 material below as historical context rather than deleting it.
+- Removed duplicate historical transition text from PROJECT_STATUS and marked the stale W0011 M22-preregistration next action in NEXT_CHAT_HANDOFF as superseded.
+- Target KPI gap is stated using the latest Target BACC only: 0.396979 to 0.80 and 0.496979 to 0.90. M22 Source BACC is explicitly excluded from the Target gap.
+- M23 config and preregistration remain frozen: alpha=0.25, source-only gates, no target authorization, no implementation/training started.
+- Production M0, preprocessing and P8 defaults are unchanged.
+- Git publication is restricted to source analysis scripts, M23 config/protocol, aggregate source-only reports and current documentation. Do not stage checkpoints, run JSON, raw/sample-level predictions, target prediction files, or tests/torch_native/test_dependency_policy.py.
+
+**Next action:** separately implement and test the M23 module/runner against the frozen preregistration; source-only preflight first. No M23 training or target access until the implementation and tests pass.

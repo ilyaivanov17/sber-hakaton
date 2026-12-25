@@ -1,13 +1,15 @@
 # ChatGPT handoff - Sber hackathon MOX
 
-> Current status: M22 Source Research GO; Target Research NO-GO. M22 target BACC 0.403021 / Macro-F1 0.361270; M18 remains reference at BACC 0.406282 / Macro-F1 0.365621.
-> Target KPI: BACC 0.80 primary (gap 0.396979); 0.90 stretch (gap 0.496979). Source BACC is not target performance.
+> Current status: M22 Source Research GO; Target Research NO-GO. M22 target BACC 0.403021 / Macro-F1 0.361270; M18 remains local reference at BACC 0.406282 / Macro-F1 0.365621.
+> Target KPI: BACC 0.80 primary (gap 0.396979); 0.90 stretch (gap 0.496979). Source BACC is not target performance; no reliable future experiment count can be forecast.
 > Independent audits: M22 source PASS; M22 target 10/10 PASS. Target labels were read only after prediction hashes and full key coverage were verified.
-> Authoritative history: docs/RESEARCH_WORKLOG.md W0016-W0017; current status in docs/PROJECT_STATUS.md and docs/NEXT_CHAT_HANDOFF_2026-12-25.md.
-> Next action: source-only analysis of saved M22 inner validation results and preregistration of one M23 hypothesis. Never tune using M22 target outcomes.
+> Authoritative history: docs/RESEARCH_WORKLOG.md W0016-W0020; current status in docs/PROJECT_STATUS.md and docs/NEXT_CHAT_HANDOFF_2026-12-25.md.
+> M23 preregistered: fixed Pack-by-class alpha=0.25, source-only gate, target disabled. Config and protocol: configs/m23_softened_pack_class_balanced_loss.json and experiments/exp023_softened_pack_class_balanced_loss_preregistration.md. No implementation/training yet.
+> Next action: implement and test M23 separately, then source-only preflight/CV. Keep M22 immutable; never tune with M22 target outcomes.
+> Local target set is already a repeated research holdout; prefer fresh organizer-held-out target data for any later independent final score.
 > Production M0, preprocessing and P8 defaults unchanged. Preserve unrelated worktree changes.
 
-The remaining content below is historical project context; the current snapshot above and W0017 take precedence.
+The remaining content below is historical project context; current snapshot and W0016-W0020 take precedence.
 
 **Актуальность:** 21.12.2026
 **Репозиторий:** ilyaivanov17/sber-hakaton

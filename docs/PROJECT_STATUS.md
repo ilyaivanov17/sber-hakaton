@@ -1,35 +1,34 @@
 # Current project status - 2026-12-25
 
-## Latest result - M22 Source Research GO / Target Research NO-GO
+## Latest result - M22 Source GO / Target NO-GO; M23 preregistered
 
-**Current scientific state:** M22 passed nested source-only CV but failed the preregistered strict-zero-shot target research gate. M18 remains the best validated target research reference. Production M0, preprocessing and P8 defaults are unchanged.
+M22 passed the preregistered nested Source CV gate but failed the strict-zero-shot Target research gate. M18 remains the best validated local target research reference. Production M0, preprocessing and P8 defaults are unchanged.
 
-- M22 Source CV: BACC 0.599583; Macro-F1 0.571029; Source gate PASS; independent source audit PASS.
-- M22 Final: six full-source models completed (two directions x three seeds); all six checkpoint SHA-256 hashes matched before target features were opened.
-- Zero-shot Target: M22 BACC **0.403021**, Macro-F1 **0.361270**; M18 BACC **0.406282**, Macro-F1 **0.365621**. M22 minus M18: BACC -0.003261; Macro-F1 -0.004351.
-- Target Research NO-GO. Only 2/8 Pack-direction contexts and 2/4 Packs were positive; only 1/3 seeds positive; only A-to-B was positive. The registered mean BACC gain +0.02 and Macro-F1 non-inferiority criteria failed. Class-recall guard, prediction coverage and fallback checks passed.
-- Integrity: 15,462 prediction rows/model; all keys complete and unique; 5,154 target labels read only after prediction hashes/coverage passed; checkpoint reload had zero differing predictions; fallback tests 4/4; independent target audit 10/10 PASS.
-- Final reports: experiments/exp022_pack_class_balanced_loss_results.md; evaluation audit under artifacts/m22_pack_class_balanced_loss_20261225/evaluation/; chronology W0017 in docs/RESEARCH_WORKLOG.md.
+- M22 Source: BACC 0.599583; Macro-F1 0.571029; independent source audit PASS.
+- M22 Target: BACC 0.403021; Macro-F1 0.361270. M18: BACC 0.406282; Macro-F1 0.365621. M22 minus M18: -0.003261 BACC / -0.004351 Macro-F1.
+- M22 independent Target audit: 10/10 checks PASS; checkpoint/prediction hashes, coverage and target-label access order verified.
+- Source-only inner post-hoc: M22 gained recall on Analyte_2/6 and lost on Analyte_3/5 versus M21; inner validation is epoch-selection data, not an unbiased test.
+- M23 is preregistered but not implemented or trained. Its single hypothesis is a softer Pack-by-class weighting exponent alpha=0.25; all other model/training controls remain frozen. Source-only gates are defined; target inference is disabled.
+- Authoritative M22/M23 chronology: docs/RESEARCH_WORKLOG.md W0016-W0020. Reports: experiments/exp022_pack_class_balanced_loss_results.md and experiments/exp023_softened_pack_class_balanced_loss_preregistration.md.
 
 ## Distance to the target KPI
 
-- Primary target BACC: 0.80. Latest M22 Target BACC 0.403021; gap **0.396979** (39.70 percentage points).
-- Stretch target BACC: 0.90. Latest M22 Target BACC 0.403021; gap **0.496979** (49.70 percentage points).
-- M22 Source BACC 0.599583 is not target performance and must not be used to calculate the target gap.
-- Further experiment count cannot be estimated honestly from current results.
+- Primary Target BACC 0.80: latest 0.403021; gap 0.396979 (39.70 percentage points).
+- Stretch Target BACC 0.90: latest 0.403021; gap 0.496979 (49.70 percentage points).
+- Source BACC 0.599583 is not target performance and must not be used to calculate the target gap.
+- No reliable number of future experiments can be estimated from the current evidence.
 
 ## Next mandatory work
 
-1. Close M22 as Target Research NO-GO; do not promote it to Production and do not tune against its target results.
-2. Keep M18 as the strongest validated strict-zero-shot target research reference; keep Production M0, preprocessing and P8 defaults unchanged.
-3. Review already-saved M22 inner-validation results and prior source-side diagnostics only. Formulate one M23 source-only hypothesis, controls, splits, seeds, metrics and stopping rules before implementation/training.
-4. Treat the M22 target set as a sealed final evaluation, not a tuning signal. The next target evaluation is allowed only after an independent passing source gate and the same hash/coverage protocol.
+1. Implement M23 in separate module/runner/tests, keeping M22 code and artifacts immutable.
+2. Verify formula, TRAIN-only weights, split parity, feature hashes, tests and independent source audit; run source-only preflight first.
+3. Run M23 nested Source CV only after implementation/tests/preflight pass. Stop on any gate failure; do not open target files.
+4. A future target stage requires a separate decision and preferably a fresh organizer-held-out target set. The local paired target set is already a repeated research holdout, not an untouched independent test.
+5. Keep M18 as the best validated local strict-zero-shot target reference and keep Production M0, preprocessing and P8 unchanged.
 
 ---
 
 Historical M21 and earlier project status entries follow. They are retained for chronology and must not override this current snapshot.
-
- They are retained as history and must not override this current snapshot.
 
 ---
 

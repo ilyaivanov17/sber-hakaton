@@ -1,3 +1,19 @@
+# Current research overlay - 2026-12-25
+
+**Engineering milestone:** P1-P5 are complete. P6 remains the governing competition scoring, held-out protocol and submission workstream. Older EXP-014/M12 task statements below are historical and do not override this current research overlay.
+
+**Latest research state:** M22 nested Source CV passed (BACC 0.599583 / Macro-F1 0.571029), but strict-zero-shot Target evaluation was NO-GO (BACC 0.403021 / Macro-F1 0.361270). M18 remains the best validated local target reference (BACC 0.406282 / Macro-F1 0.365621). Production M0, preprocessing and P8 defaults are unchanged.
+
+**Target KPI:** BACC 0.80 primary; latest target gap 0.396979 (39.70 percentage points). BACC 0.90 stretch; latest target gap 0.496979 (49.70 percentage points). Source BACC must never be substituted for target BACC. A reliable number of future experiments cannot be forecast from the current evidence.
+
+**Current research task:** M23 is preregistered as one source-only experiment: reduce Pack-by-class loss exponent alpha from 0.50 to 0.25, with all other architecture/training/split/seed controls frozen. Config: configs/m23_softened_pack_class_balanced_loss.json. Protocol: experiments/exp023_softened_pack_class_balanced_loss_preregistration.md. M23 implementation and training are not started; target inference is disabled.
+
+**Next action:** implement separate M23 module/runner/tests; verify exact TRAIN-only weighting, splits, hashes and output contracts; run source-only preflight before source CV. Do not tune against M22 target results. The local paired target set has already been scored by M18 and M22; reusing it for M23 would be repeated research validation, not an untouched independent holdout. Prefer fresh organizer-held-out target data for an independent final estimate.
+
+**Chronology:** docs/RESEARCH_WORKLOG.md W0016-W0020 is authoritative for M22 and M23. Current details are in docs/PROJECT_STATUS.md and docs/NEXT_CHAT_HANDOFF_2026-12-25.md. Older P6/EXP-014/M12 task notes below are retained as history.
+
+---
+
 # План этапов: PyTorch-only pipeline и журнал работ
 
 **Актуальность:** 22.12.2026. P4 и P5 завершены и опубликованы. EXP-014 (ветка `exp014-domain-shift` от `a8d5fc0`): выполнена диагностика провалов/domain shift и отдельный не-strict target-batch alignment; strict-универсального улучшения нет, MLP остаётся provisional default, production pipeline не менялся; отчёты — `reports/exp014_domain_shift_research_20261221/`. Полный 7-class cache/evaluation: 48 source-CV + 32 strict zero-shot transfer runs, 0 errors; соответствующая требованиям clean venv Windows 11 x64 / Python 3.12.1 воспроизвела результаты. Python 3.10.20 также проверен только как дополнительная диагностика, но ниже конкурсного минимума. Полный свежий suite после публикации: 276/276 OK (14.995 s), py_compile и git diff --check — exit 0 (пользовательский запуск DeepSeek). Установленная RAM — 32 GB по подтверждению пользователя; это укладывается в лимит. Peak memory процесса отдельно не измерен. MLP остаётся provisional default по source CV, не окончательный победитель; preprocessing остаётся provisional reconstruction, official numerical parity не заявлена; BA aggregation и физический sensor A/B mapping остаются не полностью уточнены.

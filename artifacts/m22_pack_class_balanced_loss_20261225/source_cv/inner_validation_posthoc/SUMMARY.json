@@ -1,0 +1,182 @@
+{
+  "analysis": "M22_SOURCE_ONLY_INNER_VALIDATION_POSTHOC",
+  "scope": "Source inner-validation artifacts only; no target features, labels, predictions or target metrics were read.",
+  "status": "PASS",
+  "counts": {
+    "inner_folds": 216,
+    "M21_inner_predictions": 184107,
+    "M22_inner_predictions": 184107,
+    "paired_inner_predictions": 184107
+  },
+  "mean_inner_validation_metrics": {
+    "BACC": {
+      "M20": 0.6188506332969175,
+      "M21": 0.612614009900635,
+      "M22": 0.6167062775267702
+    },
+    "MacroF1": {
+      "M21": 0.6060912316820717,
+      "M22": 0.6105633628487153
+    },
+    "M22_minus_M20_BACC": -0.002144355770147266,
+    "M22_minus_M21_BACC": 0.0040922676261352375,
+    "M22_minus_M21_MacroF1": 0.004472131166643578
+  },
+  "paired_M21_M22_correctness": {
+    "both_wrong": 61403,
+    "M22_only_correct": 10533,
+    "both_correct": 102515,
+    "M21_only_correct": 9656
+  },
+  "paired_M21_M22_net_correct_decisions": 877,
+  "paired_correctness_by_true_class": {
+    "air": {
+      "both_correct": 25251,
+      "M21_only_correct": 245,
+      "both_wrong": 1688,
+      "M22_only_correct": 371
+    },
+    "Analyte_1": {
+      "both_wrong": 11670,
+      "M22_only_correct": 1731,
+      "both_correct": 11072,
+      "M21_only_correct": 1696
+    },
+    "Analyte_2": {
+      "both_wrong": 11274,
+      "M21_only_correct": 1773,
+      "both_correct": 12861,
+      "M22_only_correct": 2604
+    },
+    "Analyte_3": {
+      "M21_only_correct": 1477,
+      "both_wrong": 6618,
+      "both_correct": 17025,
+      "M22_only_correct": 983
+    },
+    "Analyte_4": {
+      "both_correct": 14074,
+      "M22_only_correct": 1199,
+      "M21_only_correct": 1144,
+      "both_wrong": 7442
+    },
+    "Analyte_5": {
+      "both_wrong": 11975,
+      "M21_only_correct": 2085,
+      "both_correct": 8679,
+      "M22_only_correct": 1912
+    },
+    "Analyte_6": {
+      "both_wrong": 10736,
+      "M21_only_correct": 1236,
+      "M22_only_correct": 1733,
+      "both_correct": 13553
+    }
+  },
+  "class_recall": [
+    {
+      "class": "air",
+      "M20_inner_recall": "not_saved",
+      "M21_mean_inner_recall": 0.9358226148827566,
+      "M22_mean_inner_recall": 0.9397156902215792,
+      "M22_minus_M21_recall": 0.003893075338822549,
+      "M22_mean_inner_support": 127.56944444444444
+    },
+    {
+      "class": "Analyte_1",
+      "M20_inner_recall": "not_saved",
+      "M21_mean_inner_recall": 0.49782120067010704,
+      "M22_mean_inner_recall": 0.4992503558613435,
+      "M22_minus_M21_recall": 0.0014291551912364309,
+      "M22_mean_inner_support": 121.15277777777777
+    },
+    {
+      "class": "Analyte_2",
+      "M20_inner_recall": "not_saved",
+      "M21_mean_inner_recall": 0.5230548245261645,
+      "M22_mean_inner_recall": 0.5502787428053705,
+      "M22_minus_M21_recall": 0.027223918279206005,
+      "M22_mean_inner_support": 132.0
+    },
+    {
+      "class": "Analyte_3",
+      "M20_inner_recall": "not_saved",
+      "M21_mean_inner_recall": 0.7266730801195084,
+      "M22_mean_inner_recall": 0.7081220972616293,
+      "M22_minus_M21_recall": -0.01855098285787904,
+      "M22_mean_inner_support": 120.84722222222223
+    },
+    {
+      "class": "Analyte_4",
+      "M20_inner_recall": "not_saved",
+      "M21_mean_inner_recall": 0.6228196236546375,
+      "M22_mean_inner_recall": 0.6236248059971323,
+      "M22_minus_M21_recall": 0.0008051823424948257,
+      "M22_mean_inner_support": 110.45833333333333
+    },
+    {
+      "class": "Analyte_5",
+      "M20_inner_recall": "not_saved",
+      "M21_mean_inner_recall": 0.43534124192768314,
+      "M22_mean_inner_recall": 0.42824094478894437,
+      "M22_minus_M21_recall": -0.007100297138738776,
+      "M22_mean_inner_support": 114.125
+    },
+    {
+      "class": "Analyte_6",
+      "M20_inner_recall": "not_saved",
+      "M21_mean_inner_recall": 0.546765483523588,
+      "M22_mean_inner_recall": 0.5677113057513926,
+      "M22_minus_M21_recall": 0.02094582222780461,
+      "M22_mean_inner_support": 126.19444444444444
+    }
+  ],
+  "epoch_selection": {
+    "M20": {
+      "mean": 22.09259259259259,
+      "median": 23.5,
+      "min": 6,
+      "max": 30,
+      "fraction_at_observed_max": 0.1111111111111111
+    },
+    "M21": {
+      "mean": 20.49074074074074,
+      "median": 21.0,
+      "min": 6,
+      "max": 30,
+      "fraction_at_observed_max": 0.041666666666666664
+    },
+    "M22": {
+      "mean": 21.328703703703702,
+      "median": 22.0,
+      "min": 6,
+      "max": 30,
+      "fraction_at_observed_max": 0.11574074074074074
+    }
+  },
+  "validation_gate_and_weight_summary": {
+    "M22_mean_best_validation_gate": 0.9318398514814815,
+    "M22_mean_train_weight_max_to_min": 2.4236657358293314,
+    "M22_max_train_weight_max_to_min": 6.237129654524496,
+    "M22_max_class_mass_error": 2.8990143619012088e-12
+  },
+  "max_saved_metric_recompute_error": {
+    "M21_BACC": 2.220446049250313e-16,
+    "M22_BACC": 2.220446049250313e-16,
+    "M21_MacroF1": 0.0,
+    "M22_MacroF1": 0.0
+  },
+  "checks": {
+    "216_inner_metrics_each_model": true,
+    "exact_M20_M21_M22_fold_key_parity": true,
+    "exact_validation_group_parity": true,
+    "outer_TEST_never_used_for_selection": true,
+    "184107_inner_predictions_each_M21_M22": true,
+    "unique_prediction_keys": true,
+    "exact_M21_M22_prediction_key_and_true_class_parity": true,
+    "all_216_folds_have_predictions": true,
+    "recomputed_M21_M22_metrics_match_saved": true
+  },
+  "warning": "These inner validation scores are used by the frozen best-epoch selection policy; they are descriptive and not an independent unbiased test estimate.",
+  "next_design_rule": "Do not use source outer TEST or any target outcomes for tuning. Any M23 mechanism and thresholds must be preregistered before implementation/training."
+}

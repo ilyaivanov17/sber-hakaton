@@ -1,13 +1,14 @@
 # Current handoff - MOX Gas Sensor Transfer (2026-12-25)
 
-**Authoritative status:** M22 Source Research GO; M22 Target Research NO-GO. Read W0016 and W0017 in docs/RESEARCH_WORKLOG.md and experiments/exp022_pack_class_balanced_loss_results.md before continuing.
+**Authoritative status:** M22 Source Research GO; M22 Target Research NO-GO. M23 hypothesis/config are preregistered, implementation/training not started. Read W0016-W0020 in docs/RESEARCH_WORKLOG.md, current docs/PROJECT_STATUS.md and the M23 preregistration before continuing.
 **Repository:** ilyaivanov17/sber-hakaton
-**Working feature branch:** fix/audit-corrections-20261224. Do not update or merge main automatically.
+**Working feature branch:** fix/audit-corrections-20261224; upstream origin/fix/audit-corrections-20261224. Do not update or merge main automatically.
 **M22 Source:** BACC 0.599583; Macro-F1 0.571029; independent source audit PASS.
-**M22 Target:** BACC 0.403021; Macro-F1 0.361270. M18 target reference remains BACC 0.406282 / Macro-F1 0.365621. M22 Target Research NO-GO; independent target audit 10/10 PASS.
-**KPI gap:** target BACC 0.80 primary (gap 0.396979); 0.90 stretch (gap 0.496979). Source BACC is not a target score.
-**Next action:** source-only review of existing M22 inner-validation results and earlier worklog evidence; preregister one M23 hypothesis before implementation/training. Do not tune against M22 target outcomes.
-**M22 reports/audits:** experiments/exp022_pack_class_balanced_loss_results.md; scripts/audit_m22_source_cv_outputs.py; scripts/audit_m22_target_outputs.py; artifacts/m22_pack_class_balanced_loss_20261225/.
+**M22 Target:** BACC 0.403021; Macro-F1 0.361270. M18 reference: BACC 0.406282 / Macro-F1 0.365621. M22 Target Research NO-GO; independent target audit 10/10 PASS.
+**KPI gap:** Target BACC 0.80 primary (gap 0.396979); 0.90 stretch (gap 0.496979). Source BACC is not a target score; number of future experiments cannot be estimated honestly.
+**M23 preregistration:** configs/m23_softened_pack_class_balanced_loss.json and experiments/exp023_softened_pack_class_balanced_loss_preregistration.md. Single fixed change: Pack-by-class weighting alpha=0.25 vs M22 alpha=0.50. Frozen controls/source gate are specified. No implementation, tests, training or target access yet.
+**Next action:** implement separate M23 module/runner/tests matching the frozen preregistration; keep M22 immutable. Run source-only preflight, then source-only CV only after tests pass. No target inference is authorized.
+**Target-set warning:** local paired target labels have already been evaluated by previous research models. Reuse for M23 would be repeated research validation, not an untouched independent holdout; prefer fresh organizer-held-out data.
 **Production:** M0, preprocessing and P8 defaults unchanged.
 **User worktree:** preserve tests/torch_native/test_dependency_policy.py and all unrelated untracked/user files. Do not stage broadly.
 
@@ -87,9 +88,8 @@ Do not stage raw data, feature CSV/cache, checkpoints or sample-level prediction
 
 ## Git/worktree protection
 
-Last observed branch status:
-`fix/audit-corrections-20261224...origin/main [ahead 85, behind 4]`.
-Preserve user-owned modification:
+Historical branch status at the earlier M20/M21 checkpoint (superseded):
+The branch then displayed origin/main [ahead 85, behind 4]. Current upstream is origin/fix/audit-corrections-20261224; refresh live Git before any operation.
 `M tests/torch_native/test_dependency_policy.py`.
 Many unrelated user untracked reports/artifacts/files exist; preserve all. No staging, commit, push or merge was performed for M20. Production M0 unchanged.
 
@@ -136,7 +136,7 @@ M21 and its paired source-only diagnosis are complete. Read W0010/W0011 in docs/
 - M21 is Research NO-GO (BACC 0.582499 vs 0.585809; macro-F1 0.553692 vs 0.556899). Do not retune M21 on outer TEST results.
 - Independent M21 integrity audit PASS; 72 outer runs, 216 inner folds. Target stage not authorized and not run.
 - Source-only diagnosis shows strong Pack×direction heterogeneity and reciprocal class-level error transitions; details and hashes are in W0011.
-- Next: use only the completed source-side evidence to preregister one M22 mechanism, controls, exact nested splits/seeds, metrics, thresholds and stop rules. Do not implement/train M22 before preregistration review.
+- Historical next action at the W0011 checkpoint: preregister M22 from source-side evidence. This was completed in W0013-W0016 and is superseded. Current next action: implement M23 separately as stated in the current handoff header.
 - Preserve strict target isolation. No target features or labels in fitting/selection; Production M0, preprocessing and P8 stay unchanged.
 - Before any command, read AGENTS.md, docs/COMPETITION_MISSION.md, docs/PROJECT_CONTEXT.md, docs/PROJECT_STATUS.md, docs/CHATGPT_HANDOFF.md, this handoff and docs/RESEARCH_WORKLOG.md. Check exact artifacts/hashes before considering reruns.
 
@@ -151,7 +151,7 @@ Read docs/RESEARCH_WORKLOG.md entry W0010 and experiments/exp021_humidity_modali
 - Artifacts: artifacts/m21_humidity_modality_dropout_20261225/, including independent audit JSON/report. Code: src/torch_native/m21_humidity_modality_dropout.py, scripts/run_m21_source_cv.py; tests: tests/torch_native/test_m21_humidity_modality_dropout.py.
 - No production M0, preprocessing or P8 change. Research code/reports were published in commit 9522a2d on fix/audit-corrections-20261224; no merge to main.
 
-**Historical next step at that checkpoint (superseded by W0016/W0017):** preregister M22. M22 is now implemented and its Source CV plus Target Final are complete; the current next step is source-only M23 research as stated at the top of this handoff.
+**Historical next step at that checkpoint (superseded by W0016-W0020):** preregister M22. M22 is complete; M23 is now preregistered, and the current next step is its separate implementation and tests as stated at the top of this handoff.
 
 
 ## Source-only diagnosis follow-up — M21 (25.12.2026)
