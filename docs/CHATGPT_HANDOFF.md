@@ -1,4 +1,17 @@
-# W0028 — release integration and continuation handoff (25.12.2026)
+# W0029 — PR #5 merged; main publication verified (25.12.2026)
+
+- PR #5 https://github.com/ilyaivanov17/sber-hakaton/pull/5 is CLOSED / MERGED. GitHub main branch HEAD is ba0f94747951a5c8de3e8c8264981f256b97449d; this is the PR merge commit.
+- PR #5 was marked ready, merged using merge commit, and verified through both PR metadata and the GitHub main branch endpoint.
+- Main now contains PT-005, EXP-025/026 runner/preflight/audit/tests, W0027/W0028 documentation and the post-integration full regression report. Latest full suite: 411 PASS, 0 FAIL, 0 ERROR, 10 CUDA SKIP; 431 collected / 421 run; 20.769 s; report reports/test_tiers/full_after_main_merge_20261225.json.
+- PR file list reviewed: 144 changed files, including compact M20–M22 aggregate Source/Target metrics, confusion counts, class summaries and fold/epoch diagnostics, but no raw CSV, cache tensors, checkpoints, sample IDs, per-sample prediction files or submission/runs.
+- Canonical EXP-025 run registration remains docs/EXP-025_PT005_PACK_LOCAL_SOURCE_CV_PREREGISTRATION.md, SHA-256 174b8b80a6646638f5d73771ca1a73c2f6a5694deb85948b923d7d7f9f113fd0.
+- Next research task: read-only scientific review of existing EXP-026 paired feature/domain shifts, standardized shifts, R1/R2 affine relations, heating outliers and per-class confusions. Account for common-mask coverage and Pack/direction heterogeneity. No new training or Target access in this step.
+- Hard blockers remain Q40 physical V-cycle boundaries/UserLabel mapping and Q58 Pack-local chemical mapping. M23 remains frozen, unimplemented and untrained. Do not pool Analyte suffixes across Packs or promote PT-005 to production.
+- Production M0, PT-004 preprocessing and P8 defaults are unchanged.
+
+---
+
+# Historical W0028 — release integration and continuation handoff (25.12.2026)
 
 - Research branch: fix/audit-corrections-20261224. Local branch includes W0027 commit e276079 and merge commit a0aa699, which integrates origin/main at 4ac23ff (four commits including Target-label access isolation).
 - Full regression AFTER this integration: 431 collected, 421 executed, 411 PASS, 0 FAIL, 0 ERROR, 10 CUDA-only SKIP; JSON elapsed 20.769 s; success=true. Report: reports/test_tiers/full_after_main_merge_20261225.json.

@@ -1,4 +1,22 @@
-# W0028 handoff — release integration verified (25.12.2026)
+# W0029 handoff — PR #5 merged and main verified (25.12.2026)
+
+## Repository/release state
+- PR #5 merged: https://github.com/ilyaivanov17/sber-hakaton/pull/5.
+- Verified remote main HEAD: ba0f94747951a5c8de3e8c8264981f256b97449d (merge commit).
+- Main contains the PT-005 cache builder/reader, EXP-025/026 runners/preflight/audits/tests, canonical EXP-025 preregistration, and W0027/W0028 documentation.
+- Post-main-integration full regression: 431 collected; 421 executed; 411 PASS, 0 FAIL, 0 ERROR, 10 CUDA SKIP; 20.769 s; success=true. JSON: reports/test_tiers/full_after_main_merge_20261225.json.
+- PR file audit: aggregate M20–M22 metric/confusion/diagnostic CSV/JSON reports are included; raw CSV, caches, checkpoints, sample IDs, per-sample prediction files and submission/runs are not included.
+- Keep the registered EXP-025 protocol reference exact: docs/EXP-025_PT005_PACK_LOCAL_SOURCE_CV_PREREGISTRATION.md, SHA-256 174b8b80a6646638f5d73771ca1a73c2f6a5694deb85948b923d7d7f9f113fd0.
+
+## Exactly one next research task
+Read-only scientific review of EXP-026 aggregates: paired feature/domain shift, standardized shift, R1/R2 affine relations, heating outlier census and per-class confusion. Account for common-mask coverage and Pack/direction heterogeneity. Do not train or run Target inference.
+
+## Hard stops
+Q40 allowed V-cycle boundaries and UserLabel/physical-cycle mapping unresolved. Q58 cross-Pack chemical mapping unresolved. M23 frozen/unimplemented. No cross-Pack Analyte pooling, PT-005 production promotion, M0/P8 changes, Target access or model sweep.
+
+---
+
+# Historical W0028 handoff — release integration verified (25.12.2026)
 
 ## Repository/release state
 - Working branch: fix/audit-corrections-20261224.
