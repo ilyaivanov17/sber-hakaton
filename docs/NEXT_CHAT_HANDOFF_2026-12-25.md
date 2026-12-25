@@ -139,7 +139,7 @@ Read docs/RESEARCH_WORKLOG.md entry W0010 and experiments/exp021_humidity_modali
 - M21 is below M18 and M20 on mean BACC and macro-F1. Do not retune this experiment using outer source TEST results.
 - Target stage was not run; target_used=false and target_inference_authorized=false.
 - Artifacts: artifacts/m21_humidity_modality_dropout_20261225/, including independent audit JSON/report. Code: src/torch_native/m21_humidity_modality_dropout.py, scripts/run_m21_source_cv.py; tests: tests/torch_native/test_m21_humidity_modality_dropout.py.
-- No production M0, preprocessing or P8 change; no staging, commit, push or merge.
+- No production M0, preprocessing or P8 change. Research code/reports were published in commit 9522a2d on fix/audit-corrections-20261224; no merge to main.
 
 **Next safe step:** preregister one M22 source-only hypothesis using W0011 diagnosis. Do not train before preregistration. No target data/labels until a future source-only gate passes.
 
@@ -152,3 +152,13 @@ Read W0011 in docs/RESEARCH_WORKLOG.md and artifacts/m21_humidity_modality_dropo
 - Exact prediction keys and true classes match across all three models; 72 direction/fold/seed groups.
 - No target data/labels accessed. No model fit or tuning occurred.
 - Next: use the descriptive report to formulate one new source-only M22 hypothesis, register splits/metrics/stopping rules before any implementation or training.
+
+
+## GitHub publication — M20/M21 (25.12.2026)
+
+- Published commit: 9522a2d9c263e97909c6d37936de33ea23422025 (9522a2d).
+- Branch: fix/audit-corrections-20261224; remote ref verified equal to local commit.
+- 67 files published: reproducible code/configs/tests, experiment documents, chronological worklog, independent audit and aggregate source diagnostics.
+- Sample-level prediction CSVs, M21 run JSONs, raw data, feature/cache files and checkpoints remain local.
+- main was not updated; no merge or force-push.
+- The publication event and exclusions are recorded in W0012 of docs/RESEARCH_WORKLOG.md.

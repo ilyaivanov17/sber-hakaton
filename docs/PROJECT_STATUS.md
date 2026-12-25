@@ -7,7 +7,7 @@
 - Target stage не запускался: target_used=false, target_inference_authorized=false. Target features/labels, final checkpoints и target predictions M21 не создавались.
 - Последующая paired source-only diagnosis M18/M20/M21 завершена: 16,737 prediction keys, 72 fold/seed groups; результаты в artifacts/m21_humidity_modality_dropout_20261225/source_cv/posthoc_error_structure/REPORT.md.
 - Полная хронология и hashes: docs/RESEARCH_WORKLOG.md (W0009–W0012). Следующий этап P6: сформулировать и preregister одну M22 гипотезу на source-only evidence; не начинать обучение до регистрации протокола.
-- Git publication: code/configs/tests/protocols/aggregated diagnostics будут сохранены отдельным commit на feature branch; raw/sample-level predictions, run JSON, checkpoints и dataset/cache файлы в Git не включаются.
+- Git publication: 67 files уже опубликованы commit 9522a2d в feature branch fix/audit-corrections-20261224; raw/sample-level predictions, run JSON, checkpoints и dataset/cache files в Git не включались.
 
 ---
 

@@ -440,3 +440,40 @@ No M21 run has been started.
 ### Decision boundary / next step
 - This is a descriptive source-only diagnostic, not permission to retune M21. M21 remains Research NO-GO and target inference remains unauthorized.
 - A separate M22 hypothesis must be preregistered before implementation/training; do not use target data or labels unless a future source-only gate passes.
+
+
+## W0012 — GitHub publication of M20/M21 research (25.12.2026)
+
+**User authorization:** publish the completed work to GitHub and continue the research.
+
+### Publication
+- Repository: ilyaivanov17/sber-hakaton.
+- Published branch: fix/audit-corrections-20261224.
+- Commit: 9522a2d9c263e97909c6d37936de33ea23422025 (9522a2d) — research: publish M20 and M21 humidity transfer studies.
+- Commit URL: https://github.com/ilyaivanov17/sber-hakaton/commit/9522a2d9c263e97909c6d37936de33ea23422025
+- Exactly 67 explicitly selected files; 22,519 insertions and one deletion; approximately 2.01 MiB.
+- Remote ref verification: origin/fix/audit-corrections-20261224 resolved to 9522a2d9c263e97909c6d37936de33ea23422025; local HEAD and remote branch hashes matched after push.
+- The branch is a feature branch. origin/main was not updated, no merge was performed, and no force-push was used.
+
+### Published content
+- M20/M21 implementation code, configs, tests and reproducible nested Source CV runners.
+- M18/M20 source-CV paired diagnostics, M20 experiment write-ups, M21 preregistration/results, independent M21 source integrity audit and the M18/M20/M21 source outer-fold error-structure diagnosis.
+- Aggregate per-fold/per-inner-fold metrics, class recalls/confusion summaries, source gates and epoch gate-history tables.
+- Updated PROJECT_STATUS, CHATGPT_HANDOFF, NEXT_CHAT_HANDOFF and this chronological worklog.
+
+### Deliberately excluded from Git
+- Sample-level outer and inner prediction CSVs.
+- All 72 M21 outer run JSONs (contain sample-level predictions), M20 run JSONs and individual prediction files.
+- Raw MOX/humidity data, feature CSVs, caches, dataset files, model checkpoints and temporary execution logs.
+- The pre-existing user modification tests/torch_native/test_dependency_policy.py and all unrelated untracked worktree files were left untouched.
+
+### Verification
+- M20 and M21 focused unit tests: 15/15 PASS.
+- Reproducible scripts/analyze_m21_source_errors.py passed py_compile and regenerated the same 72-fold/16,737-key source-only diagnostic summary.
+- M21 source independent integrity audit: PASS (no failed checks); target_used=false; target_inference_authorized=false.
+- git diff --cached --check passed before commit. Post-commit staged list is empty.
+- No Production M0/preprocessing/P8 changes.
+
+### Current continuation
+- M21 remains Research NO-GO; M18 remains the stronger target research reference.
+- Next: use the published descriptive source diagnosis to preregister one M22 source-only hypothesis before implementation or training. No target features/labels before a future source gate passes.
