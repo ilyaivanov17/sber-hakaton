@@ -100,7 +100,11 @@ def pack_class_sample_weights(
     y = labels.detach().to(device="cpu", dtype=torch.long)
     if bool(((y < 0) | (y >= CLASS_COUNT)).any().item()):
         raise ValueError("labels must be canonical class indices in [0, 6]")
-    class_counts = torch.bincount(y, minlength=CLASS_COUNT)
+    # Use an explicit Torch-native count reduction. This is equivalent to
+    # bincount for the validated integer labels, while keeping the runtime
+    # dependency policy free of banned bincount/NumPy bridge calls.
+    class_counts = torch.zeros(CLASS_COUNT, dtype=torch.long)
+    class_counts.scatter_add_(0, y, torch.ones_like(y, dtype=torch.long))
     if bool((class_counts == 0).any().item()):
         missing = [
             index for index, count in enumerate(class_counts.tolist()) if count == 0

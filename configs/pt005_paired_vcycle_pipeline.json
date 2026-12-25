@@ -1,0 +1,39 @@
+{
+  "schema_version": 2,
+  "identifier": "pt005_paired_vcycle_pipeline_v2",
+  "base_pipeline_config": "pt004_provisional_pipeline.json",
+  "phase_source": "UserLabel",
+  "expected_phase_order": [
+    "purge",
+    "analyte",
+    "air"
+  ],
+  "class_label_policy": "pack_scoped",
+  "resampling_policy": "none_preserve_native_cadence",
+  "sweep_selection": {
+    "algorithm": "last_high_run_before_global_trough__first_high_run_after_global_trough",
+    "smoothing": "rolling_median",
+    "smoothing_window_ms": 500,
+    "high_run_min_temperature_c": 340,
+    "high_run_min_duration_s": 2,
+    "peak_plateau_tolerance_c": 0.5,
+    "trough_temperature_min_c": 160,
+    "trough_temperature_max_c": 200,
+    "minimum_cooling_leg_span_c": 160,
+    "minimum_heating_leg_span_c": 160,
+    "maximum_endpoint_peak_delta_c": 15,
+    "minimum_cycle_duration_s": 25,
+    "trough_position_min_fraction": 0.3,
+    "trough_position_max_fraction": 0.7,
+    "service_band_min_c": 295,
+    "service_band_max_c": 305,
+    "maximum_contiguous_service_band_duration_s": 2.5
+  },
+  "filter_sample_rate_policy": "phase_median_timestamp_delta",
+  "nominal_filter_sample_rate_hz_by_pack": {
+    "Pack_1": 10,
+    "Pack_2": 10,
+    "Pack_3": 10,
+    "Pack_4": 20
+  }
+}

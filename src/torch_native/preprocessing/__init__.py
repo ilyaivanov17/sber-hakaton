@@ -70,6 +70,16 @@ from src.torch_native.preprocessing.cache_builder import (
     FeatureCacheBuildError,
     build_feature_cache,
 )
+from src.torch_native.preprocessing.paired_vcycle import (
+    PairedVCycleConfigError,
+    PairedVCyclePipelineConfig,
+    PairedVCycleSelection,
+    PairedVCycleSelectionSpec,
+    build_feature_sample_pt005,
+    build_feature_sample_from_csv_pt005,
+    load_paired_vcycle_config,
+    select_paired_vcycle_bounds,
+)
 from src.torch_native.preprocessing.spec import (
     DEFAULT_PREPROCESSING_SPEC,
     PreprocessingSpec,
@@ -100,6 +110,14 @@ __all__ = [
     "FeatureCacheBuildError",
     "NO_FEATURE_SUPPORT",
     "build_feature_cache",
+    "PairedVCycleConfigError",
+    "PairedVCyclePipelineConfig",
+    "PairedVCycleSelection",
+    "PairedVCycleSelectionSpec",
+    "build_feature_sample_pt005",
+    "build_feature_sample_from_csv_pt005",
+    "load_paired_vcycle_config",
+    "select_paired_vcycle_bounds",
     "build_feature_sample",
     "build_feature_sample_from_csv",
     "load_feature_pipeline_config",

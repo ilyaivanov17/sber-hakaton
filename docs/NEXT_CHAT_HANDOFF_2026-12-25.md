@@ -1,6 +1,75 @@
+# W0027 handoff — EXP-026 completed (25.12.2026)
+
+## Start here
+1. Read AGENTS.md and docs/COMPETITION_MISSION.md.
+2. Read the W0027 header in docs/PROJECT_STATUS.md and docs/WORK_PLAN_PYTORCH_ONLY.md.
+3. Read docs/RESEARCH_WORKLOG.md W0027, then docs/AUDIT_Q58_Q40_2026-12-25.md and the EXP-025/026 preregistrations.
+4. Verify the current branch, HEAD, worktree status and PR state before any Git mutation. Do not assume the previous branch/HEAD still applies.
+
+## Exact current finding
+- EXP-026 is complete: 72 fits, 17,193 predictions, prediction lock and independent integrity audit PASS, no Target labels accessed.
+- Paired EXP-025/026 Source comparison: 72 matched runs; zero TRAIN metadata mismatches; cross BACC 0.283834; same BACC 0.487901; mean paired difference −0.204068; cross lower in 71/72.
+- Common TEST-ID comparison is 2,863 IDs. Twelve paired runs have differing TEST ID sets. EXP-025 preregistered 2,867 IDs; EXP-026 preregistered 2,868 IDs.
+- The result demonstrates a substantial file-side Source domain-shift penalty for the registered PT-005/MLP protocol. It does not identify physical sensor identity or estimate competition Target score.
+
+## One next task
+Perform a read-only review of the already-generated EXP-026 analysis files:
+- paired_feature_domain_shift_summary.json;
+- paired_feature_standardized_shift_summary.json;
+- paired_affine_sensor_mapping_r1_r2.json;
+- heating_r1_r2_outlier_census.json;
+- per_class_sensor_shift_comparison.json.
+
+Separate stable patterns from mask-coverage limitations and sparse outliers. Do not apply a calibration, transform or clipping rule from these post-hoc descriptions. Based on that review, decide whether one EXP-027 Source-only preregistration is justified.
+
+## Hard stops
+- Q40: no confirmed organizer-defined physical V-cycle boundaries / UserLabel mapping; service-zone exclusion must be proven.
+- Q58: no chemical mapping across Pack; do not pool Analyte suffixes. M23 remains frozen/unimplemented.
+- Q43/Q55/Q57: official aggregate score/calibration scenario not fixed.
+- No Target raw/features/labels/inference in the next task; no new model training; no M0/PT-004/P8 defaults changes.
+- Keep caches, checkpoints, raw measurements, sample-level predictions and detailed sample IDs local.
+
+Latest regression before main integration: 411 PASS, 0 FAIL, 0 ERROR, 10 CUDA SKIP (431 collected / 421 run, 24.284 s). Run full tier once after bringing in the latest origin/main Target-label isolation fixes; do not repeat EXP-025/026 or rebuild the PT-005 cache.
+
+---
+# Historical W0026 handoff — EXP-025 completed (superseded by W0027)
+
+**Most recent validated milestone**
+- PT-005 full Source cache: 5,736/5,736; 5,731 ready; 5 rejected; no exceptions. Cache SHA/fingerprint 50d14f5d67895cc3f9aa10ff93e64e2a0af575f68391158d078147ccaafb6743; local %LOCALAPPDATA%\mox_pt005_source_cache_v2\50d14f5d67895cc3.
+- Cache integrity: PASS, exact parity on 5,736/5,736 prior Source audit rows.
+- Reader 6/6 tests; real batch audit 8/8 Pack × sensor PASS.
+- Test tiers: fast 55/55; preprocessing 194 PASS +4 SKIP; full 407 PASS +10 CUDA SKIP; zero failures/errors.
+- EXP-025 prereg frozen. Preflight 12/12 date folds PASS. 72 fits × 30 epochs × 3 seeds; 144 OOF prediction sets. All artifacts/checkpoints local outside Git.
+- Independent OOF audit reports/exp025_pt005_pack_local_source_cv_20261225/integrity_audit.json: 72/72 fits validated, complete unique OOF, 48 aggregates recomputed, 0 errors.
+- Metrics: A→A .490973; B→B .504948; A→B .298496; B→A .264680; cross mean .281588; same mean .497961. Cross by Pack: P1 .319785, P2 .255798, P3 .276243, P4 .274526.
+- Read W0026 in docs/RESEARCH_WORKLOG.md before continuing.
+
+**Decision:** PT-005 is technically reproducible but cross-sensor Source transfer remains weak. Do not equate these Source results with Target BACC. Q40 and Q58 still block production promotion / cross-Pack chemical pooling. M0/P8/M18/M22 historical results and the frozen M23 prereg remain unchanged.
+
+**Next:** a single preregistered Source-only mechanistic diagnosis of sensor baseline/gain/temperature response and the class confusion pattern. No model zoo, no Target access.
+
+---
+# W0025 continuation checkpoint — 25.12.2026
+
+**Full PT-005 Source cache is complete and integrity-audited; do not rebuild it.**
+- Full PT-005 Source cache fingerprint: 50d14f5d67895cc3f9aa10ff93e64e2a0af575f68391158d078147ccaafb6743.
+- Local output folder: %LOCALAPPDATA%\mox_pt005_source_cache_v2\50d14f5d67895cc3.
+- Planned files: 5,736. Completed 5,736/5,736 files in 601.92 s with 4 workers: 5,731 feature-ready, 5 selector rejections, zero no_feature_support/exceptions/preflight errors. Independent integrity audit PASS: all raw hashes and tensor/mask entries checked; zero drift from previous full feature audit. Report: reports/pt005_source_pilot_20261225/pt005_cache_integrity_audit.json.
+- Worker benchmark: 56 Source files; exact parity at 1/2/4/8 workers. Times 16.942/11.050/8.660/8.454 s. Decision: 4 workers.
+- Smoke/resume/recovery proof: 8 ready; 8 reused on identical restart; after intentional corruption 1 rebuilt and 7 reused.
+- Fast test suite: 49/49 PASS in 8.297 s. Cache utility tests included.
+- New code/scripts/tests: src/torch_native/preprocessing/pt005_source_cache.py, scripts/build_pt005_source_cache.py, tests/torch_native/test_pt005_source_cache.py.
+- Worklog: docs/RESEARCH_WORKLOG.md W0025. Runtime guide: docs/TEST_EXECUTION_OPTIMIZATION.md.
+
+No Target access, training, Target inference or Production change. PT-005 is not official Q40-approved, Q58 blocks cross-Pack pooled chemistry training, and Pack_3 local manifests all match at 1,025; P5 repeat-0 cohort has 1,024 and omits one SourcePlan-eligible, strict-synced ID. Do not drop it without official per-ID evidence.
+
+---
 # Current handoff - MOX Gas Sensor Transfer (2026-12-25)
 
-**Authoritative status:** M22 Source Research GO; M22 strict-zero-shot Target Research NO-GO. M23 alpha=0.25 remains preregistered, unimplemented and untrained. W0022/W0023: Q58 pooled-label semantic blocker confirmed; Q40 full Pack_4 Source audit blocks the current Pack_4 feature path (0/3,811 selected phase pairs met the broad diagnostic full-V envelope).
+**Authoritative status (updated W0025, 25.12.2026):** M22 Source Research GO / strict-zero-shot Target Research NO-GO; M18 remains the best historical local Target reference. M23 alpha=0.25 remains preregistered, unimplemented and untrained because Q58 chemical ontology is unresolved. Q40 interpretation is pipeline-specific: W0023 blocked the old PT-004 Pack_4 path (0/3,811 broad full-V matches); PT-005 v2 Source-only audit in W0024 accepted 17,202 phase segments and built 5,731/5,736 valid feature tensors, but exact physical UserLabel mapping and organizer bounds remain unresolved, so this is not official Q40 approval.
+**PT-005 v2:** config fingerprint `87451a925e42f75970a051b335374fa020c36ae4ae60ddc45356eb99765c0d8d`; full selector 20:31.2, full feature build 55:03.0. Five files rejected, 0 no_feature_support, 0 exceptions; Pack_3 reconciliation (W0025): all local source/strict_sync/fold manifests contain the same 1,025 IDs; historical P5 repeat-0 ID cohort has 1,024 per direction and omits only Pack_3__Analyte_4__20261019_184001. It remains source-eligible and present on both file sides; official per-ID pairing membership is not locally documented. Details: W0024 and EXP-024 §10.
+**Test tiers:** `scripts/run_test_tiers.py` verified: fast 42/42 PASS (15.341 s); preprocessing 181 PASS + 4 SKIP (19.254 s); full 394 PASS + 10 SKIP (38.156 s); zero failures/errors in all tiers. Runtime plan: `docs/TEST_EXECUTION_OPTIMIZATION.md`.
+**Next engineering action:** preregister a pack-local PT-005 cross-sensor, date-held-out Source validation using the completed cache. Preserve the existing Pack/date outer splits, train only on one file side from TRAIN IDs, evaluate the opposite side on outer TEST IDs, keep each Pack's seven labels separate, and hash predictions before reading outer-test labels for scoring. Treat this as a source-derived cross-sensor validation proxy, not an official Target score. No cross-Pack pooling, Target inference or production promotion.
 **Repository:** ilyaivanov17/sber-hakaton
 **Working feature branch:** fix/audit-corrections-20261224; last published docs commit before current W0023 update 2e3e4fe. Re-check live refs before Git operations. Do not modify or merge main.
 **M22 Source:** BACC 0.599583; Macro-F1 0.571029; independent source audit PASS.
@@ -9,9 +78,9 @@
 **M23 preregistration:** configs/m23_softened_pack_class_balanced_loss.json and experiments/exp023_softened_pack_class_balanced_loss_preregistration.md. One fixed change: Pack-by-class weighting alpha=0.25 vs M22 alpha=0.50. Keep frozen; do not amend retroactively.
 **Q58 audit finding:** M13 `stack_batches()` strips the Pack prefix from `Pack::Analyte_i` and maps the suffix to a shared global class id; M22 pools all Packs with this loader and balances the same numeric id across Packs. The actual chemical equivalence is unverified. Obtain organizer Pack × local label → chemical substance mapping before any new pooled training.
 **Q40/W0023 finding:** full Pack_4 Source audit processed 635 SourceTrainPlan IDs × files A/B = 1,270 CSVs and 3,811 selected phase pairs. Zero met a broad diagnostic full-V envelope (cool ≥340→≤220 °C, then heat ≤220→≥340 °C in time order). Sensor B median selected loops were approximately 286→344 °C; Sensor A also had incomplete/mismatched halves. `feature_ready` remained 634/635 on A and 635/635 on B, so the existing readiness gate misses this physical issue. Q40 is BLOCKED for the current Pack_4 feature path. The diagnostic envelope is not an organizer-defined numeric threshold. Historical M18/M22 metrics remain recorded but are not evidence of Q40-compliant final features.
-**Next action:** request the Pack × local Analyte → actual chemical substance mapping and experiment→physical-sensor map; ask organizers for the exact V-sweep bounds, UserLabel-to-thermocycle mapping and 300 °C service-zone boundaries; then design a separately preregistered preprocessing protocol that pairs cooling/heating halves of the same V-cycle. Do not patch current preprocessing ad hoc. No M23/M24+ training or Target inference until both Q58 and Q40 blockers are resolved.
+**Next research/engineering action:** reconcile Pack_3 1,025 SourcePlan IDs vs the 1,024 official paired core using the strict-sync pair manifest. Then preregister a pack-local PT-005 Source CV using the completed local cache, preserving Pack/date outer folds, nested three-fold inner validation, fixed seeds and strict outer-test isolation. Report it as within-Pack/source-domain separability, not Target or cross-sensor BACC. Do not pool local Analyte suffixes across Packs (Q58), access Target, or promote PT-005 to production while Q40 physical phase mapping and numeric bounds remain unresolved.
 **Organizer status:** Q43/Q55/Q57 (official score aggregation and calibration scoring rules) remain open. Q52/Q56 describe three possible target inputs; strict zero-shot is most preferred. Organizers will try to provide an additional paired self-check set by 2026-12-28 (Q59); delivery is not guaranteed and is not confirmed as the official test.
-**Detailed records:** docs/AUDIT_Q58_Q40_2026-12-25.md §§6–7; docs/ORGANIZER_MEETING_2026-12-25.md; docs/ORGANIZER_QA_REGISTER_2026-12-21.md; docs/RESEARCH_WORKLOG.md W0021–W0023.
+**Detailed records:** docs/AUDIT_Q58_Q40_2026-12-25.md §§6–7; docs/ORGANIZER_MEETING_2026-12-25.md; docs/ORGANIZER_QA_REGISTER_2026-12-21.md; docs/RESEARCH_WORKLOG.md W0021–W0025; docs/TEST_EXECUTION_OPTIMIZATION.md; reports/pt005_source_pilot_20261225/pt005_cache_integrity_audit.json.
 **Target-set warning:** local paired target labels have already been evaluated by previous research models. Reuse is repeated research validation, not an untouched independent holdout.
 **Production:** M0, preprocessing and P8 defaults unchanged.
 **User worktree:** preserve tests/torch_native/test_dependency_policy.py and all unrelated untracked/user files. Do not stage broadly.
