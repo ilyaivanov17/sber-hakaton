@@ -1,8 +1,21 @@
-# Continuation handoff — W0027 / EXP-026 complete (25.12.2026)
+# W0028 — release integration and continuation handoff (25.12.2026)
+
+- Research branch: fix/audit-corrections-20261224. Local branch includes W0027 commit e276079 and merge commit a0aa699, which integrates origin/main at 4ac23ff (four commits including Target-label access isolation).
+- Full regression AFTER this integration: 431 collected, 421 executed, 411 PASS, 0 FAIL, 0 ERROR, 10 CUDA-only SKIP; JSON elapsed 20.769 s; success=true. Report: reports/test_tiers/full_after_main_merge_20261225.json.
+- Canonical EXP-025 registration used by actual preflight: docs/EXP-025_PT005_PACK_LOCAL_SOURCE_CV_PREREGISTRATION.md, SHA-256 174b8b80a6646638f5d73771ca1a73c2f6a5694deb85948b923d7d7f9f113fd0. Do not cite the unregistered alternative experiments/exp025... file.
+- Current documentation includes W0027 results, W0028 integration and latest full regression. Chronology is append-only in docs/RESEARCH_WORKLOG.md.
+- PR #5 is the intended release vehicle. At this checkpoint, the local feature branch still needs its W0028 documentation commit pushed; then verify PR #5 head/base, mark ready, merge into main through the authorized PR flow, and verify the resulting main SHA.
+- Preserve all untracked/local files. Raw CSV, feature caches, checkpoints, per-sample predictions, sample IDs, outlier-level diagnostics and submission/runs artifacts must not be published.
+- After main publication, the single research next step remains read-only scientific review of EXP-026 paired feature/domain shifts, standardized shifts, R1/R2 affine relations, heating outliers and per-class confusions. No new training or Target access in that step.
+- Hard blockers remain Q40 and Q58; M23 stays frozen, unimplemented and untrained. Do not pool Pack-local Analyte suffixes or promote PT-005 to production.
+
+---
+
+# Historical continuation handoff — W0027 / EXP-026 complete (25.12.2026)
 
 - Repo: C:\Users\User\Desktop\гит хакатон\sber-hakaton-git.
 - Research branch: fix/audit-corrections-20261224. Release integration must preserve the latest four commits from origin/main, especially Target-label access isolation.
-- Latest verified branch regression before main integration: 411 PASS, 0 FAIL, 0 ERROR, 10 CUDA SKIP; 431 collected / 421 run; 24.284 s. Re-run the full tier after merge.
+- Latest verified full regression after integrating origin/main: 411 PASS, 0 FAIL, 0 ERROR, 10 CUDA SKIP; 431 collected / 421 run; 20.769 s. JSON: reports/test_tiers/full_after_main_merge_20261225.json.
 - PT-005 cache: 5,736 files; 5,731 ready; five explicit selector rejections; zero exceptions; independent raw/tensor integrity PASS. Fingerprint 50d14f5d67895cc3f9aa10ff93e64e2a0af575f68391158d078147ccaafb6743. Reuse it; do not rebuild without a changed fingerprint.
 - EXP-025 Source OOF: A→A 0.490973; B→B 0.504948; A→B 0.298496; B→A 0.264680. Independent OOF audit PASS.
 - EXP-026 Source matched control: same BACC 0.487901; cross BACC 0.283834; paired delta −0.204068; cross lower in 71/72. Prediction integrity PASS; 17,193 predictions. Common-sample analysis: 2,863 IDs; 12/72 compared runs have different TEST sets.

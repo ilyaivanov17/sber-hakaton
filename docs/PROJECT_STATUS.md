@@ -1,4 +1,7 @@
-# Latest status — W0027 / EXP-026 matched same-sensor control complete (25.12.2026)
+# Latest status — W0028 integration verified / W0027 EXP-026 complete (25.12.2026)
+**Release integration:** local feature branch includes W0027 commit e276079 and merge commit a0aa699 integrating origin/main at 4ac23ff, including Target-label access isolation. Remote main publication through PR #5 remains pending.
+**Latest full regression after integration:** 431 collected, 421 executed, 411 PASS, 0 FAIL, 0 ERROR, 10 CUDA SKIP; 20.769 s; success=true. Report: reports/test_tiers/full_after_main_merge_20261225.json.
+**Next release action:** commit/push the W0028 documentation refresh, then verify and merge PR #5 into main. Do not push directly to main.
 
 **Current research finding:** under matched Pack/date/source/seed controls, the registered PT-005 same-sensor Source BACC is 0.487901 versus cross-side BACC 0.283834; mean paired difference −0.204068. Cross-side is lower in 71/72 paired runs. This is a Source-only file-side distribution-shift finding, not Target BACC and not proof of physical chip identity.
 
@@ -6,7 +9,7 @@
 - PT-005 Source cache: 5,736/5,736 raw files; 5,731 feature-ready; 5 selector rejections; 0 processing exceptions. Independent cache integrity audit PASS; fingerprint 50d14f5d67895cc3f9aa10ff93e64e2a0af575f68391158d078147ccaafb6743. Cache remains local.
 - EXP-025: 12 date folds; 72 fits; independent OOF audit PASS. A→A 0.490973; B→B 0.504948; A→B 0.298496; B→A 0.264680. Source-only.
 - EXP-026: 72 fits; 17,193 predictions; prediction lock and integrity audit PASS; zero Target label access. Exact training metadata match against EXP-025 in 72/72 pairs. Twelve run pairs have different TEST ID sets; common-ID comparison covers 2,863 IDs. Keep 2,867-ID EXP-025 and 2,868-ID EXP-026 preregistration cohorts distinct.
-- Latest full branch regression: 431 collected; 421 executed; 411 PASS, 0 FAIL, 0 ERROR, 10 CUDA SKIP; 24.284 s. Evidence: reports/test_tiers/full_branch_audit_retry_20261225.json. Run full tier again after integrating the newer origin/main Target-label isolation commits.
+- Latest full regression AFTER integrating origin/main: 431 collected; 421 executed; 411 PASS, 0 FAIL, 0 ERROR, 10 CUDA SKIP; 20.769 s. Evidence: reports/test_tiers/full_after_main_merge_20261225.json. Target-label access isolation tests from the four main-side commits passed.
 - Latest historical strict-zero-shot Target research reference is M18: BACC 0.406282 / Macro-F1 0.365621. M20 Target 0.404075 and M22 Target 0.403021 are NO-GO. Do not equate Source CV with Target performance.
 - Production M0, production preprocessing and P8 defaults are unchanged. PT-005 is not an official Q40-approved production pipeline.
 

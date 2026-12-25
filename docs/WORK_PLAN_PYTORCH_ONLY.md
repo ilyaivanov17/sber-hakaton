@@ -7,7 +7,7 @@
 - EXP-025: same-side A→A 0.490973 / B→B 0.504948; cross-side A→B 0.298496 / B→A 0.264680; independent OOF audit PASS.
 - EXP-026: 72 fits and 17,193 predictions; prediction lock/integrity PASS; paired cross BACC 0.283834 versus same BACC 0.487901; paired difference −0.204068; cross lower in 71/72.
 - Comparison caveat: EXP-025 preregistration has 2,867 IDs, EXP-026 2,868 IDs; 12/72 matched runs have different TEST IDs; common-ID comparison covers 2,863 IDs.
-- Latest full suite: 411 PASS, 0 FAIL, 0 ERROR, 10 CUDA SKIP (431 collected / 421 executed; 24.284 s). Repeat full tier after integrating newer origin/main security fixes.
+- Latest full suite after integrating origin/main security fixes: 411 PASS, 0 FAIL, 0 ERROR, 10 CUDA SKIP (431 collected / 421 executed; 20.769 s). Target-label isolation regression tests passed.
 
 ## Current research task
 Read-only scientific review of EXP-026 paired feature/domain shifts, standardized shifts, R1/R2 affine relations, heating outliers and per-class confusions. Establish what is robust, what is mask-coverage-dependent and what is due to a small number of outliers. Do not derive/apply a calibration from post-hoc data and do not train a new candidate in this step.

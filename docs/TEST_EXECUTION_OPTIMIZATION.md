@@ -219,7 +219,7 @@ The latest branch audit after PT-005, EXP-025 and EXP-026 changes is recorded in
 - **411 PASS, 0 FAIL, 0 ERROR, 10 CUDA-only SKIP**.
 - Elapsed: 24.284 s, Python 3.12.1, clean CPU environment.
 
-The 10 skips are hardware-gated CUDA tests in the CPU-only environment; they are not failures. This report is the latest full result for the branch worktree before integrating the four newer commits from `origin/main`. Run the full tier once after that integration because `main` contains newer Target-label isolation changes.
+The 10 skips are hardware-gated CUDA tests in the CPU-only environment; they are not failures. This is the latest full result after integrating the four newer commits from origin/main, including Target-label access isolation. All collected tests passed.
 
 ### EXP-025/026 compute reuse
 
@@ -238,3 +238,15 @@ The 10 skips are hardware-gated CUDA tests in the CPU-only environment; they are
 6. Model experiment: preregister first, reuse audited cache, persist fit-level progress/locks, run independent OOF audit, and preserve the distinction between Source and Target metrics.
 
 The old test totals in §§2 and 8 are historical checkpoints. This §9 and the W0027 worklog record supersede them for the current branch snapshot.
+
+## 10. Full regression after integrating origin/main Target-label isolation (25.12.2026)
+
+The feature branch merged the four newer commits from origin/main at 4ac23ff (merge commit a0aa699), including explicit Target-label access isolation. The full tier was rerun on the combined tree:
+
+- Command: scripts/run_test_tiers.py --tier full --json-report reports/test_tiers/full_after_main_merge_20261225.json.
+- 431 tests collected; 421 executed.
+- **411 PASS, 0 FAIL, 0 ERROR, 10 CUDA-only SKIP**.
+- Elapsed in the JSON report: 20.769 s; success=true.
+- All Target-label isolation tests passed. The ten skips require CUDA and are expected in the CPU-only P5 environment.
+
+This is the current full-suite evidence for the integrated feature branch and supersedes the pre-merge checkpoint in §9. Do not rerun PT-005 cache construction or EXP-025/026; those are separate, completed registered research runs.

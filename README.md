@@ -118,7 +118,7 @@ Q43/Q55/Q57 остаются открытыми: формула BA₁/BA₂, в�
 
 ## 6. Проверки и быстрая работа
 
-Последний подтверждённый full regression branch result (25.12.2026): **411 PASS, 0 FAIL, 0 ERROR, 10 CUDA SKIP**; 431 collected, 421 run; 24.284 s. После merge с более новыми origin/main security changes full tier требуется повторить.
+Последний full regression **после интеграции origin/main** (25.12.2026): **411 PASS, 0 FAIL, 0 ERROR, 10 CUDA SKIP**; 431 collected, 421 run; 20.769 s по JSON report. Включает Target-label access isolation tests из main.
 
 Windows PowerShell from repository root:
 

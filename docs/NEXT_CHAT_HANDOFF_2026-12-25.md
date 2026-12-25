@@ -1,4 +1,22 @@
-# W0027 handoff — EXP-026 completed (25.12.2026)
+# W0028 handoff — release integration verified (25.12.2026)
+
+## Repository/release state
+- Working branch: fix/audit-corrections-20261224.
+- Local branch contains W0027 release commit e276079 and origin/main merge commit a0aa699 (main snapshot 4ac23ff, including Target-label access isolation).
+- Full regression after main integration: 431 collected; 421 executed; **411 PASS, 0 FAIL, 0 ERROR, 10 CUDA SKIP**; JSON elapsed 20.769 s; success=true.
+- Report: reports/test_tiers/full_after_main_merge_20261225.json.
+- Canonical EXP-025 registration is docs/EXP-025_PT005_PACK_LOCAL_SOURCE_CV_PREREGISTRATION.md with SHA-256 174b8b80a6646638f5d73771ca1a73c2f6a5694deb85948b923d7d7f9f113fd0. The differently hashed experiments/exp025... document was not the registered input and must not be presented as such.
+- W0028 documentation and worklog now record this integration. PR #5 is the intended release vehicle; after committing the W0028 doc update, push the branch, verify PR #5 head/base, mark ready and merge it into main using the PR merge operation. Then verify main HEAD and PR merged state.
+
+## Exactly one next research task after publication
+Read-only scientific review of the existing EXP-026 aggregate diagnostics: paired feature/domain shift, standardized shift, R1/R2 affine relation, heating outlier census and per-class confusion. Account for common-mask coverage and Pack/direction heterogeneity. Do not train or run Target inference.
+
+## Hard stops
+Q40 permitted V-cycle boundaries and UserLabel/physical-cycle mapping remain unresolved. Q58 cross-Pack chemical mapping remains unresolved. M23 is frozen/unimplemented. No cross-Pack Analyte pooling, PT-005 production promotion, M0/P8 changes, Target access or model sweep.
+
+---
+
+# Historical W0027 handoff — EXP-026 completed (25.12.2026)
 
 ## Start here
 1. Read AGENTS.md and docs/COMPETITION_MISSION.md.
@@ -29,7 +47,7 @@ Separate stable patterns from mask-coverage limitations and sparse outliers. Do 
 - No Target raw/features/labels/inference in the next task; no new model training; no M0/PT-004/P8 defaults changes.
 - Keep caches, checkpoints, raw measurements, sample-level predictions and detailed sample IDs local.
 
-Latest regression before main integration: 411 PASS, 0 FAIL, 0 ERROR, 10 CUDA SKIP (431 collected / 421 run, 24.284 s). Run full tier once after bringing in the latest origin/main Target-label isolation fixes; do not repeat EXP-025/026 or rebuild the PT-005 cache.
+Latest full regression after origin/main integration: 411 PASS, 0 FAIL, 0 ERROR, 10 CUDA SKIP (431 collected / 421 run, 20.769 s). Target-label access isolation tests passed. Do not repeat EXP-025/026 or rebuild the PT-005 cache.
 
 ---
 # Historical W0026 handoff — EXP-025 completed (superseded by W0027)

@@ -1513,3 +1513,43 @@ Interpretation:
 **Next step (single priority):** complete a read-only scientific review of the existing EXP-026 feature-shift, standardized-shift, affine R1/R2 and outlier summaries; separate robust findings from mask-coverage and outlier artifacts; then preregister at most one EXP-027 Source-only hypothesis. Do not train another candidate until Q40 and Q58 blockers are resolved or an explicitly compliant, Pack-local diagnostic scope is approved. No Target access.
 
 ---
+
+## W0028 — origin/main integration and post-merge full regression (25.12.2026)
+
+**Purpose:** integrate the four newer origin/main commits into the research branch, validate the combined codebase, and synchronize mandatory continuation documentation before PR publication.
+
+**Git integration**
+- Feature branch: fix/audit-corrections-20261224.
+- Documentation/code release commit: e276079 — Publish PT-005 and EXP-025/026 research handoff.
+- Merged origin/main at 4ac23ffbaafd0cbc2685e00cc1982f97be06ae55; merge commit: a0aa699.
+- The four main-side commits include Target-label access isolation and removal of accidental target-label helper/test files. They were retained in the merged tree.
+- Merge completed with the ort strategy and no conflicts.
+- No branch switch, force-push, reset, clean or deletion was performed. Untracked data/artifacts remain in the local worktree.
+
+**Full regression after integration**
+- Command: P5 clean Python 3.12.1 environment, scripts/run_test_tiers.py --tier full --json-report reports/test_tiers/full_after_main_merge_20261225.json.
+- Result JSON: reports/test_tiers/full_after_main_merge_20261225.json.
+- 431 tests collected; 421 executed; **411 PASS, 0 FAIL, 0 ERROR, 10 CUDA SKIP**; elapsed 20.769 s; success=true.
+- All new target-label isolation tests passed, including: eval ID reader hides target class column; post-hash API is the only explicit label path; manifest/metadata readers do not expose target labels; labels are selected only for approved Source IDs; target feature manifest remains label-free.
+- The 10 skipped tests require CUDA; this clean P5 environment is CPU-only. No failure/error was recorded.
+
+**Documentation synchronized**
+- README.md rewritten with project mission, current results, completed stages, blockers, next steps, runtime commands, and documentation index.
+- PROJECT_STATUS, WORK_PLAN_PYTORCH_ONLY, CHATGPT_HANDOFF and NEXT_CHAT_HANDOFF now start with W0027 status and updated integration/test state.
+- PROJECT_CONTEXT and COMPETITION_MISSION refreshed to W0027 and the confirmed EXP-025/026 results.
+- AGENTS updated: current Q40/Q58 hard stop, anti-repeat next step and PR-based publication rule.
+- TEST_EXECUTION_OPTIMIZATION records full-tier results and reuse policy.
+- This worklog remains append-only; W0021–W0027 history is preserved.
+
+**Publication allowlist / data boundary**
+- Commit e276079 includes PT-005 code/config/cache reader, EXP-025/026 runners/preflight/audit, relevant synthetic tests, frozen preregistrations, W0027 worklog and current docs, plus the compact pre-merge regression record.
+- Main-side Target-label isolation fixes were integrated from origin/main.
+- No raw CSV, feature cache, checkpoints, sample-level predictions, sample IDs, raw trace content or submission run folder was staged.
+- The alternate experiments/exp025_pack_local_cross_sensor_pt005_preregistration.md has a different hash and is not the preregistration referenced by actual EXP-025 preflight. The canonical run-bound registration is docs/EXP-025_PT005_PACK_LOCAL_SOURCE_CV_PREREGISTRATION.md with SHA-256 174b8b80a6646638f5d73771ca1a73c2f6a5694deb85948b923d7d7f9f113fd0; use only that file when describing the registered run.
+
+**Current decision and next step**
+- The feature branch now includes the latest fetched origin/main code and the W0027 release documentation. Full regression passed after integration.
+- Remote main has not yet been updated in this entry; push the feature branch, verify PR #5 head/base, mark it ready and merge through the authorized PR flow. After merge, verify main HEAD and merged PR status.
+- Scientific next step after publication remains unchanged: read-only audit of existing EXP-026 feature shifts, standardized shifts, R1/R2 affine relations, heating outliers and per-class confusions. No new training or Target access in that step.
+
+---
