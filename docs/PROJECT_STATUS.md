@@ -6,8 +6,8 @@
 - Implementation: src/torch_native/m22_pack_class_balanced_loss.py; runner scripts/run_m22_source_cv.py; tests tests/torch_native/test_m22_pack_class_balanced_loss.py.
 - Checks: M22 tests 13/13 PASS; M20/M21 regression 15/15 PASS; static runner contract audit 16/16 PASS; py_compile PASS; M22 preflight-only PASS (M13/M18/M20 rows 72 each, 16,737 source prediction keys).
 - Real-source smoke PASS: 42 TRAIN / 7 validation, two epochs, P1/P2/P3/P4 per-class counts 1/1/3/1; mean weight 1.00000003, max/min 1.732051, class mass error 0. Technical BACC/Macro-F1 on tiny smoke are not performance results.
-- Full registered nested Source CV has NOT started: 72 outer run/seed rows and 216 inner folds still pending. No target features/labels opened. Target stage remains blocked until complete source gate passes.
-- Full method, hashes, checks and next step are in W0014 of docs/RESEARCH_WORKLOG.md; M22 config/note updated. Next action: publish isolated implementation commit, then full source-only nested CV. No broad staging; no raw/sample data/checkpoints in Git.
+- Full registered nested Source CV is now RUNNING: 72 outer run/seed rows and 216 inner folds; launch/preflight/hashes are in W0015. No target features/labels opened. Target stage remains blocked until complete source gate passes.
+- Full method, hashes, checks and next step are in W0014/W0015 of docs/RESEARCH_WORKLOG.md. Implementation commit 6c280d3 is published; full nested Source CV launch is recorded in W0015. No broad staging; no raw/sample data/checkpoints in Git.
 
 ---
 

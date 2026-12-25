@@ -13,7 +13,7 @@
 - M22 is preregistered, implemented in isolation and passed focused tests/smoke. Fixed alpha=0.5 square-root Pack×class weights are calculated from each current source TRAIN only; Pack is not a model feature.
 - M22 implementation files: src/torch_native/m22_pack_class_balanced_loss.py, scripts/run_m22_source_cv.py, tests/torch_native/test_m22_pack_class_balanced_loss.py. Smoke: scripts/smoke_m22_real_source.py. Runner contract audit: scripts/audit_m22_runner_contract.py.
 - Checks: M22 13/13; M20/M21 regression 15/15; AST contract 16/16; py_compile PASS; preflight PASS; 42 source TRAIN / 7 validation / 2 epochs smoke PASS.
-- **Full M22 nested Source CV has not started yet**. Next action: publish isolated implementation commit, then full source-only run (72 outer run/seed rows, 216 inner folds) using the preregistered thresholds in configs/m22_pack_class_balanced_loss.json. No target feature/label access until a complete source GO.
+- **Full M22 nested Source CV is now running** under W0015 (72 outer run/seed rows, 216 inner folds), after preflight, 13/13 M22 tests, 15/15 M20/M21 regressions and 16/16 AST contract checks passed. Commit 6c280d3 is published. No target feature/label access until a complete source GO.
 - Production M0, preprocessing, P8 defaults and M18/M20 artifacts remain unchanged.
 
 ## Git and artifact rules

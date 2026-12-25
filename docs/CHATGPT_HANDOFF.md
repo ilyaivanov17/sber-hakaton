@@ -1,6 +1,6 @@
 # ChatGPT handoff — Sber hackathon MOX
 
-> **Актуальный handoff:** M21 closed Research NO-GO; M22 isolated implementation and real-source smoke PASS; full nested Source CV not started. Continue from docs/NEXT_CHAT_HANDOFF_2026-12-25.md and docs/RESEARCH_WORKLOG.md W0014.
+> **Актуальный handoff:** M22 implementation/smoke PASS; the full 72×3-fold source-only nested CV is running. Read W0015 in docs/RESEARCH_WORKLOG.md and docs/NEXT_CHAT_HANDOFF_2026-12-25.md.
 > **Anti-repeat journal:** перед каждой новой задачей читать docs/RESEARCH_WORKLOG.md, сверять уже выполненные эксперименты, входные hash, артефакты и решения; после каждого завершённого этапа добавлять новую хронологическую запись.
 
 **Актуальность:** 21.12.2026

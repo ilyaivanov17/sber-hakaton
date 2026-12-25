@@ -1,7 +1,7 @@
 {
   "schema": "m22_source_only_sqrt_pack_class_balanced_loss_v1",
   "date": "2026-12-25",
-  "status": "implementation_and_bounded_source_smoke_complete; full_nested_source_cv_not_started",
+  "status": "full_nested_source_cv_running; source_only; target_not_accessed",
   "stage": "P6 research support; strict zero-shot; production unchanged",
   "hypothesis": "The current source objective uses global class-weighted CrossEntropyLoss, which equalizes class contribution overall but leaves the Pack share within each class proportional to source sample counts. Because nested source evaluation gives equal weight to Pack-by-direction contexts, a fixed square-root Pack reweighting within each class may improve cross-Pack robustness without fully amplifying sparse Pack/class cells.",
   "evidence_and_limits": {
@@ -213,7 +213,11 @@
   "no_m22_training_started": false,
   "no_target_data_or_labels_accessed": true,
   "production_changed": false,
-  "no_full_nested_training_started": true,
+  "no_full_nested_training_started": false,
   "source_smoke_completed": true,
-  "source_smoke_scope": "42 TRAIN samples and 7 validation samples; two epochs; A_to_B source sensor A only"
+  "source_smoke_scope": "42 TRAIN samples and 7 validation samples; two epochs; A_to_B source sensor A only",
+  "full_nested_source_cv_started": true,
+  "full_nested_source_cv_start_date": "2026-12-25",
+  "target_used": false,
+  "target_inference_authorized": false
 }

@@ -613,3 +613,47 @@ No M21 run has been started.
 - No M22 code or smoke artifacts have been staged/committed/pushed as part of this implementation stage yet.
 
 **Next step:** after the M22 implementation commit is verified on the existing feature branch, run the full registered source-only nested CV (72 outer run/seed rows, 216 inner folds). Target remains locked until the complete Source GO gate passes.
+
+
+## W0015 — M22 full nested Source CV launch
+
+**Date:** 2026-12-25
+**Status at launch:** all implementation/smoke/preflight gates PASS; full source-only nested training starting; no target data opened.
+
+### Preconditions rechecked
+- M22 preregistration config/schema valid; alpha fixed at 0.5; outer rows=72; inner rows=216; source thresholds BACC>=0.590809 and macro-F1>=0.561899.
+- Last run_m22_source_cv.py --preflight-only --threads 8 completed with status PASS. It confirmed M13/M18/M20 each have 72 nested metric rows and 16,737 paired source prediction keys; exact source humidity hash matches preregistration; target_used=false, training_started=false.
+- M22 implementation compile, unit tests (13/13), M20/M21 regression (15/15), runner contract AST audit (16/16) and preregistration validator all PASS.
+- Representative real-source smoke: 42 source TRAIN samples (six per class; per-class Pack counts P1/P2/P3/P4=1/1/3/1), seven validation samples, two epochs. Weight mean 1.00000003, max/min=1.732051, class-mass error=0; target not accessed.
+- Git feature branch code commit 6c280d3 published and remote hash verified equal to local before run. Main unchanged.
+
+### Frozen run plan
+- Execute scripts/run_m22_source_cv.py --threads 8.
+- Protocol nested_pack_date_grouped_3fold_v1, 72 outer run/seed rows, 216 inner folds, seeds 42/43/44, both directions, all four packs and pre-existing date groups.
+- Only source TRAIN labels/Pack group keys construct per-partition loss weights. Inner validation and outer TEST samples never enter the weight computation.
+- Persist sample-level predictions and run JSONs locally; do not stage these large/sensitive artifacts.
+- Full outer metrics are source TEST diagnostics only, never selection/tuning. Inner validation BACC is used only through the pre-registered best-epoch policy. No target features or labels in this run.
+
+### Frozen M22 source gate
+- BACC >=0.590809 and macro-F1 >=0.561899.
+- 5/8 Pack×direction context means above M20; 6/8 no worse than M20−0.01.
+- At least 2/3 seed mean BACC greater than M20.
+- Maximum mean class-recall drop vs M18 <=0.05.
+- H-signal gate >=6/12 outer TRAIN folds each direction.
+- Exact 72/216 keys and split-group parity; outer TEST never used for selection; all weight/finite/schema/leakage/integrity audits PASS.
+- Any failure is Research NO-GO. No final M22 checkpoints and no target inference.
+
+### Input hashes at launch
+- runner: 1ac3f69e11cef049064796a692c3f40d661c6cf01ede28e45f8226299f83afe5
+- model: f402dc4758ade6957cc4ac02b524c547d3834967cae857383ddd2c3eee2e8a08
+- config: 07721ce985417815d545dbb90b2d171a4a9270efdad2317b4535d4815fff293d
+- tests: 44efe98fdffbb7af39f1ddad9e5a51efa70c234732b3d04057703e36fd1305d7
+- source_smoke: b26e995899631e242f785d74006b66cbc10acc1b0ea2255e0a9bc5ea0d3808ce
+- runner_ast_audit: 4d82301793bbdc5fcb5b92753853a2b49298c72232cb555b4f26e88cca13720f
+- prereg_validator: cf47435971220709d34236cad010172c1a34ea3462a7da657412f98655b11e7e
+- M13_metrics: 9d2d7a7b4e424ba593983d129c3c204a36802a906967b0c3926bc13e964fc416
+- M20_metrics: 8e3ccfc7aa61dcb630070f0c58bd856a32157a2e1f8b2dd2ef50d6be3d6334f3
+- M20_gate: afffa62b44eb1afb70d558899c78c651d8f4fe668f0d4ab13159cde27a2083d0
+- M18_humidity_features: ca49401f26f41242bf5f70202af1e1fc41bdc0858f58993774f7a0bea3ea0422
+
+**Target lock:** target_used=false; target_inference_authorized=false. The full nested runner is source-only and does not open target features/labels.
