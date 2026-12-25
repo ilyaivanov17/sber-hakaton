@@ -1,7 +1,7 @@
-# Latest status — W0029 / PR #5 merged into main (25.12.2026)
-**Release integration COMPLETE:** PR #5 (MOX: publish PT-005, EXP-025/026 and W0027/W0028 handoff) merged 2026-12-25. GitHub-verified main HEAD and merge commit: ba0f94747951a5c8de3e8c8264981f256b97449d. PR: https://github.com/ilyaivanov17/sber-hakaton/pull/5.
+# Latest status — W0030 / PR #5 and PR #6 merged into main (25.12.2026)
+**Release integration COMPLETE:** PR #5 (PT-005/EXP-025/026 code and research handoff) and PR #6 (W0029 post-merge documentation sync) both merged into main on 2026-12-25. PR #5: https://github.com/ilyaivanov17/sber-hakaton/pull/5; PR #6: https://github.com/ilyaivanov17/sber-hakaton/pull/6. Latest verified main checkpoint after PR #6: 2bd4a3b6b2823a5f954f29fc125fb8a07106b88e.
 **Latest full regression after origin/main integration:** 431 collected, 421 executed, 411 PASS, 0 FAIL, 0 ERROR, 10 CUDA SKIP; 20.769 s; success=true. Report: reports/test_tiers/full_after_main_merge_20261225.json.
-**Next action:** research-only read-only review of existing EXP-026 aggregate diagnostics. No further merge action is pending.
+**Next action:** research-only read-only review of existing EXP-026 aggregate diagnostics. No code release or merge is pending.
 
 **Current research finding:** under matched Pack/date/source/seed controls, the registered PT-005 same-sensor Source BACC is 0.487901 versus cross-side BACC 0.283834; mean paired difference −0.204068. Cross-side is lower in 71/72 paired runs. This is a Source-only file-side distribution-shift finding, not Target BACC and not proof of physical chip identity.
 
@@ -22,7 +22,7 @@
 ## Next action
 Perform a **read-only review of existing EXP-026 diagnostics** (paired feature shift, standardized shift, R1/R2 affine relations, heating outlier census and per-class confusions). Separate stable evidence from low mask coverage and sparse outliers; then preregister at most one Source-only EXP-027 hypothesis. No new training, Target access, production changes or broad model sweep before the Q40/Q58 blockers are resolved.
 
-Detailed chronology: docs/RESEARCH_WORKLOG.md W0027–W0029. This snapshot supersedes older “next action” statements below.
+Detailed chronology: docs/RESEARCH_WORKLOG.md W0027–W0030. This snapshot supersedes older “next action” statements below.
 
 ---
 # Historical status — W0026 / EXP-025 complete (superseded by W0027)

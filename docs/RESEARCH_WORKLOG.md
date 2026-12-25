@@ -1583,3 +1583,14 @@ Interpretation:
 - Do not train a new candidate or access Target in this step. Q40 and Q58 remain hard blockers; M23 remains frozen, unimplemented and untrained. Do not pool Pack-local Analyte suffixes or promote PT-005 to production.
 
 ---
+## W0030 — post-merge documentation follow-up PR #6 merged (25.12.2026)
+
+- PR #6 (Docs: confirm W0029 release merged into main): https://github.com/ilyaivanov17/sber-hakaton/pull/6.
+- PR #6 is CLOSED / MERGED; GitHub merge SHA and branch main verification: 2bd4a3b6b2823a5f954f29fc125fb8a07106b88e.
+- PR #6 contained only nine documentation/control files; no code, configs, model, preprocessing, raw data, caches, checkpoints or predictions changed.
+- This follow-up resolves the status gap after PR #5: README, PROJECT_STATUS, PROJECT_CONTEXT, COMPETITION_MISSION, AGENTS, WORK_PLAN and ChatGPT handoffs now state both PRs are merged and define the next research action.
+- Latest full regression remains the verified post-origin/main code run: 411 PASS, 0 FAIL, 0 ERROR, 10 CUDA SKIP (431 collected, 421 executed; 20.769 s). No rerun was needed for documentation-only PR #6/this W0030 status update.
+- Release publication is complete. The only next research task is the read-only review of EXP-026 feature/domain-shift aggregates, standardized shifts, R1/R2 affine relations, heating outliers and per-class confusions. No training or Target access.
+- Q40 and Q58 remain blockers; M23 frozen/unimplemented; M0/PT-004/P8 defaults unchanged.
+
+---

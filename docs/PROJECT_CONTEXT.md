@@ -1,12 +1,12 @@
 # Контекст проекта MOX Gas Sensor Transfer
 
-**Последняя сверка:** 25.12.2026 — W0029 / PR #5 merged and main verified.
+**Последняя сверка:** 25.12.2026 — W0030 / PR #5 and PR #6 merged.
 **Репозиторий:** https://github.com/ilyaivanov17/sber-hakaton
-**Подтверждённый main HEAD:** ba0f94747951a5c8de3e8c8264981f256b97449d (PR #5 merge commit; GitHub branch API verified).
+**Подтверждённый main checkpoint после PR #6:** 2bd4a3b6b2823a5f954f29fc125fb8a07106b88e (GitHub branch API verified).
 **Последний рабочий статус:** PT-005 Source cache and EXP-025/026 completed; cross-sensor Source file-side penalty identified. Documentation/code release merged. Production M0/PT-004/P8 defaults unchanged. Q40/Q58 remain blockers.
 
-## Актуальный snapshot — W0029 / 25.12.2026
-- PR #5 is CLOSED / MERGED; no code or documentation release is pending. Main merge SHA: ba0f94747951a5c8de3e8c8264981f256b97449d.
+## Актуальный snapshot — W0030 / 25.12.2026
+- PR #5 and PR #6 are both CLOSED / MERGED; no code or documentation release is pending. Latest verified main checkpoint after PR #6: 2bd4a3b6b2823a5f954f29fc125fb8a07106b88e.
 - Full regression on the integrated branch passed: 411 PASS / 0 FAIL / 0 ERROR / 10 CUDA SKIP (431 collected, 421 run, 20.769 s).
 - Next task is the read-only EXP-026 mechanism review; no new model training or Target access in that step.
 
@@ -21,7 +21,7 @@
 - Current priority: read-only scientific review of existing EXP-026 feature/domain-shift, standardized-shift, affine R1/R2 and per-class confusion reports, separating stable patterns from mask-coverage limitations/outliers. Then decide whether one Source-only EXP-027 hypothesis is justified. No training or Target access in this step.
 - Detailed records: docs/RESEARCH_WORKLOG.md W0025–W0027; docs/AUDIT_Q58_Q40_2026-12-25.md; docs/ORGANIZER_MEETING_2026-12-25.md; authoritative EXP-025 preregistration and EXP-026 preregistration.
 
-The W0027 technical evidence below is retained; the release state and current next action are updated by W0029 in docs/RESEARCH_WORKLOG.md.
+The W0027 technical evidence below is retained; the release state and current next action are updated by W0029–W0030 in docs/RESEARCH_WORKLOG.md.
 
 Этот документ хранит устойчивый технический контекст. Для текущей задачи и очередности действий приоритетен [WORK_PLAN_PYTORCH_ONLY.md](WORK_PLAN_PYTORCH_ONLY.md); оперативный перенос контекста — [CHATGPT_HANDOFF.md](CHATGPT_HANDOFF.md); актуальные проверки и результаты — [PROJECT_STATUS.md](PROJECT_STATUS.md).
 

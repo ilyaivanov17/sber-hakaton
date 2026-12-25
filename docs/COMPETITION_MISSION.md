@@ -1,6 +1,6 @@
 # COMPETITION MISSION — Сколтех × Сбер AI Hackathon 2026–2027
 
-**Актуальная сверка:** 25.12.2026 — W0029 / PR #5 merged into main (merge SHA ba0f94747951a5c8de3e8c8264981f256b97449d). PT-005 and EXP-025/026 research code/tests and current handoff are now published. P6 remains the governing competition scoring, held-out protocol and submission workstream. Research priority is read-only EXP-026 mechanism review; no new model training before Q40/Q58 blockers are resolved. Актуальные ответы организаторов: docs/ORGANIZER_QA_REGISTER_2026-12-21.md, встречи docs/ORGANIZER_MEETING_2026-12-21.md и docs/ORGANIZER_MEETING_2026-12-25.md.
+**Актуальная сверка:** 25.12.2026 — W0030 / PR #5 and PR #6 merged into main (latest verified checkpoint after PR #6: 2bd4a3b6b2823a5f954f29fc125fb8a07106b88e). PT-005 and EXP-025/026 research code/tests and current handoff are now published. P6 remains the governing competition scoring, held-out protocol and submission workstream. Research priority is read-only EXP-026 mechanism review; no new model training before Q40/Q58 blockers are resolved. Актуальные ответы организаторов: docs/ORGANIZER_QA_REGISTER_2026-12-21.md, встречи docs/ORGANIZER_MEETING_2026-12-21.md и docs/ORGANIZER_MEETING_2026-12-25.md.
 **Официальные технические требования (Положение хакатона, PDF в корне репозитория):** Windows 10–11 или Ubuntu 22.04+, Python 3.11+, x64, RAM до 32 GB; локальное обучение и проверка, внешние сервисы запрещены; допускаются PyTorch и/или TensorFlow, готовые модели с локальным inference; обязательны воспроизводимое повторное обучение, seeds, configs и версии библиотек. **Локальная среда проекта по решению пользователя:** только Windows; не устанавливать WSL/Linux/VM/Docker. Ubuntu runtime не проверялся.
 **Главная цель:** получить воспроизводимое конкурсное решение для переноса классификации MOX между сенсорами A и B.  
 **Проверенная основная ветка:** main; latest merge commit ba0f94747951a5c8de3e8c8264981f256b97449d (PR #5 merged). Последующие изменения публиковать через отдельные feature branches и PR.
@@ -8,7 +8,7 @@
 **Очный финал:** 30.01.2027.
 
 
-## 0. Текущий исследовательский snapshot — W0029 (25.12.2026)
+## 0. Текущий исследовательский snapshot — W0030 (25.12.2026)
 
 - PT-005 Source cache is complete and independently integrity-audited: 5,736 raw files; 5,731 feature-ready; five selector rejections; zero processing exceptions. Reuse the local cache fingerprint; do not rebuild without a changed input/config/code fingerprint.
 - EXP-025 registered Source date-held-out CV is complete: 72 fits / 144 OOF sets; A→A 0.490973, B→B 0.504948, A→B 0.298496, B→A 0.264680; independent OOF audit PASS.
@@ -17,7 +17,7 @@
 - Q40 and Q58 remain hard blockers: physical allowed sweep boundaries/UserLabel mapping, and real chemical mapping of Pack-local Analyte labels. M23 remains frozen, unimplemented and untrained. Do not pool Pack-local labels or start M24+ pooled training.
 - Current next research action: read-only scientific review of EXP-026 feature-domain shift, standardized shifts, R1/R2 affine relations, heating outliers and per-class confusion, while accounting for mask coverage. No new training or Target access in this step.
 - Full regression after integrating origin/main Target-label access hardening: 411 PASS, 0 FAIL, 0 ERROR, 10 CUDA SKIP (431 collected / 421 executed, 20.769 s).
-- PR #5 is merged; GitHub main HEAD is ba0f94747951a5c8de3e8c8264981f256b97449d. Chronological evidence and one next step: docs/RESEARCH_WORKLOG.md W0027–W0029; full current status: docs/PROJECT_STATUS.md; handoff: docs/CHATGPT_HANDOFF.md.
+- PR #5 and PR #6 are merged; GitHub main checkpoint after PR #6 is 2bd4a3b6b2823a5f954f29fc125fb8a07106b88e. Chronological evidence and one next step: docs/RESEARCH_WORKLOG.md W0027–W0029; full current status: docs/PROJECT_STATUS.md; handoff: docs/CHATGPT_HANDOFF.md.
 
 This snapshot updates the research priority but does not change the mission: build a reproducible 7-class strict zero-shot cross-sensor solution and complete the P6 submission package.
 

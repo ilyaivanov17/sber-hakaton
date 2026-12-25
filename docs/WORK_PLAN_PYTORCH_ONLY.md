@@ -1,5 +1,5 @@
-# Current research overlay — W0029 / 25.12.2026
-**Release status (W0029):** PR #5 is merged. Verified GitHub main HEAD is ba0f94747951a5c8de3e8c8264981f256b97449d. PT-005 and EXP-025/026 source/tests and current handoff are now in main. No additional code release is pending.
+# Current research overlay — W0030 / 25.12.2026
+**Release status (W0030):** PR #5 and PR #6 are both merged. Latest verified GitHub main checkpoint after PR #6 is 2bd4a3b6b2823a5f954f29fc125fb8a07106b88e. PT-005 and EXP-025/026 source/tests and current handoff are now in main. No additional code release is pending.
 
 
 **Latest completed milestone:** EXP-026 preregistered matched same-sensor Source control, including paired comparison against EXP-025 and Source-side sensor/file-side diagnostics. PT-005 cache and EXP-025/026 must not be rerun without a concrete integrity defect or changed input fingerprint.
