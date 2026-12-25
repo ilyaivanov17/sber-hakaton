@@ -981,3 +981,59 @@ The hypothesis is that a milder exponent can reduce class-level trade-offs while
 - Git publication is restricted to source analysis scripts, M23 config/protocol, aggregate source-only reports and current documentation. Do not stage checkpoints, run JSON, raw/sample-level predictions, target prediction files, or tests/torch_native/test_dependency_policy.py.
 
 **Next action:** separately implement and test the M23 module/runner against the frozen preregistration; source-only preflight first. No M23 training or target access until the implementation and tests pass.
+
+
+## W0021 — organizer meeting 25.12.2026 documented; new protocol blockers registered
+
+**Date:** 2026-12-25
+**Stage:** P6 — organizer protocol clarification and research governance. Documentation-only update.
+**Purpose:** preserve the organizer's 25.12.2026 verbal clarifications from the user-provided ASR transcript and convert them into durable project constraints, open questions and next actions.
+
+### Sources and confidence
+
+- Source: ASR transcript of the 25.12.2026 organizer meeting supplied by the user, cross-checked against the user's Q&A table (Q38–Q59).
+- Audio was not independently inspected. Ambiguous phrases are marked partial/open; “we will try to provide” is not treated as guaranteed delivery.
+- Organizer statements are separated from engineering consequences and project decisions.
+
+### Important confirmed clarifications
+
+1. **Q40 — prohibited service thermal zones.** Target-model training and final solution demonstration must use only informative V-shaped cooling/heating sweeps. Gas replacement transitions (air↔analyte), the approximately 300 °C hold, transitions such as 390→295→300→390 and other non-stabilized service segments are not allowed for the target solution. They may be inspected only to understand the process.
+2. **Q58 — Pack-local analyte semantics.** Organizer confirmed that Analyte_1…Analyte_6 identifiers may represent different chemical substances in different Pack folders. Do not equate classes by suffix or pool across folders until an explicit mapping to real substances is available.
+3. **Q41 — official evaluation versus practical generalization.** The contest test is expected to use the same four provided Pack datasets with a held-out time segment. Transfer to physically new chips is more valuable in practice but is a separate validation objective.
+4. **Q52/Q56 — target input scenarios.** Three possible modes were described: only responses to classify; responses plus a few labeled Target examples; responses plus labeled Target examples with timestamps for synchronization. Mode 1 is preferred, then mode 1+2, then mode 1+3. This does not resolve which mode determines the official score.
+5. **Q47 — calibration pairs.** Synchronized calibration pairs are expected to be delivered separately and to come from the same Pack used for evaluation. Calibration from another Pack would be an operational advantage if it still works. Whether calibration samples are excluded from BA still needs explicit confirmation.
+6. **Q45/Q48 — test packaging.** Test data are expected per Pack, not mixed; approximate size is 100 files or more.
+7. **Q42 — class coverage.** The organizer confirmed all seven classes, including air, should be present in each test Pack.
+8. **Q44/Q38 — BME.** Zero means missing BME data; a batch can contain a mix of valid and missing BME. BME is optional and the solution must keep working without it.
+9. **Q49/Q51 — delivery constraints.** Additional technical explanations/hypotheses/checks are welcome in the submission archive. Around 10 minutes is acceptable; up to approximately 30 minutes is a reasonable working expectation.
+10. **Q54 — thermospectral research idea.** Organizers are exploring an analytical/physical model of the substance, analogous to spectral analysis, using characteristic temperature-dependent conductance peaks/patterns. No validated model is available; treat this as a research hypothesis, not a competition requirement.
+11. **Q55/Q43/Q57 remain open.** Official BA aggregation and which calibration regime is used for scoring require further clarification.
+12. **Q59 — additional self-check data.** Organizers will try to prepare a paired dataset (possibly one known and one new physical chip) for all teams by 2026-12-28. This is a plan, not a guaranteed delivery or confirmed official test.
+
+### Documentation changes made
+
+- Added `docs/ORGANIZER_MEETING_2026-12-25.md` with transcript-based meeting notes, Q38–Q59 interpretation, constraints, open points and recommended actions.
+- Updated `docs/ORGANIZER_QA_REGISTER_2026-12-21.md` with current date/source header and a Q38–Q59 status table. The previous post-21.12 open-question list is explicitly marked as a historical snapshot.
+- Updated current overlays in `docs/PROJECT_STATUS.md`, `docs/WORK_PLAN_PYTORCH_ONLY.md`, `docs/PROJECT_CONTEXT.md`, `docs/CHATGPT_HANDOFF.md`, `docs/NEXT_CHAT_HANDOFF_2026-12-25.md`, `docs/COMPETITION_MISSION.md` and `AGENTS.md`.
+- Updated the working branch reference in agent instructions and handoffs to the last verified branch `fix/audit-corrections-20261224`; preserved `main`.
+
+### Mandatory blockers and decisions
+
+**Blocker A — cross-Pack chemistry mapping (Q58).** Existing M22/M23 pooled source logic and Pack-by-class weights assume the project’s current shared seven-class labels. The new clarification means that semantic equivalence of local Analyte suffixes across Pack must be verified. First inspect existing manifests, label encoders, per-Pack label values and pooled records; then obtain organizer mapping from each local label to a real chemical substance. Do not change the frozen M23 preregistration retroactively. If the mapping invalidates pooled canonical class semantics, register a new/amended protocol before any implementation or training.
+
+**Blocker B — permitted thermal support (Q40).** Trace the actual path from CSV segmentation to `M_feature [N,2,17,100]`. Establish, with code/data-flow evidence, that target-model features are derived only from allowed V-shaped cooling/heating sweeps and exclude gas-replacement/service zones and the ~300 °C hold. Do not assume M18/M22 satisfy the new clarification until the path has been audited.
+
+**Current experiment decision:** no M23 implementation/training and no M24+ model experiment until both read-only audits and the organizer class mapping are resolved. M23 preregistration remains frozen. No Target inference is authorized under the current M23 protocol.
+
+### What was not done
+
+- No raw dataset, feature cache or Target file was opened for this documentation task.
+- No code, configuration, preprocessing, architecture, M0 or P8 default was changed.
+- No model training, validation, Target inference, Target-label access or production promotion occurred.
+- No experiment was rerun.
+- No files were staged, committed, pushed or merged as part of this work-log entry at the time it was written.
+- The user-owned modification to `tests/torch_native/test_dependency_policy.py` and all untracked files/artifacts remain untouched.
+
+### Next single task
+
+Perform the first read-only audit: establish the current Pack-local analyte label values and trace how pooled manifests/label encoders/Pack-by-class weighting assign the seven target classes. Do not train or edit the M23 preregistration. In parallel only after/alongside this audit, inspect the CSV→segmentation→M_feature route for Q40 service-zone inclusion; record exact source files/functions and evidence before deciding whether M23 remains valid.

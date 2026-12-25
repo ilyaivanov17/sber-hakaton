@@ -1,14 +1,16 @@
 # Current handoff - MOX Gas Sensor Transfer (2026-12-25)
 
-**Authoritative status:** M22 Source Research GO; M22 Target Research NO-GO. M23 hypothesis/config are preregistered, implementation/training not started. Read W0016-W0020 in docs/RESEARCH_WORKLOG.md, current docs/PROJECT_STATUS.md and the M23 preregistration before continuing.
+**Authoritative status:** M22 Source Research GO; M22 strict-zero-shot Target Research NO-GO. M23 alpha=0.25 remains preregistered, but implementation and training are not started. Current mandatory blockers are the organizer clarifications from 25.12: Pack-local analyte-to-chemical mapping (Q58) and allowed thermal feature segments (Q40).
 **Repository:** ilyaivanov17/sber-hakaton
-**Working feature branch:** fix/audit-corrections-20261224; upstream origin/fix/audit-corrections-20261224. Do not update or merge main automatically.
+**Working feature branch at last verified checkpoint:** fix/audit-corrections-20261224; upstream origin/fix/audit-corrections-20261224; HEAD e3585e0. Re-check live refs before Git operations. Do not modify or merge main.
 **M22 Source:** BACC 0.599583; Macro-F1 0.571029; independent source audit PASS.
 **M22 Target:** BACC 0.403021; Macro-F1 0.361270. M18 reference: BACC 0.406282 / Macro-F1 0.365621. M22 Target Research NO-GO; independent target audit 10/10 PASS.
-**KPI gap:** Target BACC 0.80 primary (gap 0.396979); 0.90 stretch (gap 0.496979). Source BACC is not a target score; number of future experiments cannot be estimated honestly.
-**M23 preregistration:** configs/m23_softened_pack_class_balanced_loss.json and experiments/exp023_softened_pack_class_balanced_loss_preregistration.md. Single fixed change: Pack-by-class weighting alpha=0.25 vs M22 alpha=0.50. Frozen controls/source gate are specified. No implementation, tests, training or target access yet.
-**Next action:** implement separate M23 module/runner/tests matching the frozen preregistration; keep M22 immutable. Run source-only preflight, then source-only CV only after tests pass. No target inference is authorized.
-**Target-set warning:** local paired target labels have already been evaluated by previous research models. Reuse for M23 would be repeated research validation, not an untouched independent holdout; prefer fresh organizer-held-out data.
+**KPI gap:** Target BACC 0.80 primary (gap 0.396979); 0.90 stretch (gap 0.496979). Source BACC is not a target score.
+**M23 preregistration:** configs/m23_softened_pack_class_balanced_loss.json and experiments/exp023_softened_pack_class_balanced_loss_preregistration.md. One fixed change: Pack-by-class weighting alpha=0.25 vs M22 alpha=0.50. Keep frozen; do not amend retroactively.
+**Next action:** READ-ONLY audit (1) folder-local analyte mappings, manifests, pooled label encoding and Pack-by-class weighting; (2) CSV segmentation → M_feature [N,2,17,100], proving target-model features exclude gas-replacement/service zones and ~300 °C hold and use only permitted V-shaped cooling/heating sweeps. Do not start pooled training, M23 implementation/training or M24+ model experiments before these audits and organizer chemical mapping are resolved.
+**Organizer status:** Q43/Q55/Q57 (official score aggregation and calibration scoring rules) remain open. Q52/Q56 describe three possible target inputs; strict zero-shot is most preferred. Organizers will try to provide an additional paired self-check set by 2026-12-28 (Q59); delivery is not guaranteed and is not confirmed as the official test.
+**Detailed organizer record:** docs/ORGANIZER_MEETING_2026-12-25.md and docs/ORGANIZER_QA_REGISTER_2026-12-21.md. Chronology: docs/RESEARCH_WORKLOG.md W0016-W0021.
+**Target-set warning:** local paired target labels have already been evaluated by previous research models. Reuse is repeated research validation, not an untouched independent holdout.
 **Production:** M0, preprocessing and P8 defaults unchanged.
 **User worktree:** preserve tests/torch_native/test_dependency_policy.py and all unrelated untracked/user files. Do not stage broadly.
 

@@ -9,7 +9,26 @@ M22 passed the preregistered nested Source CV gate but failed the strict-zero-sh
 - M22 independent Target audit: 10/10 checks PASS; checkpoint/prediction hashes, coverage and target-label access order verified.
 - Source-only inner post-hoc: M22 gained recall on Analyte_2/6 and lost on Analyte_3/5 versus M21; inner validation is epoch-selection data, not an unbiased test.
 - M23 is preregistered but not implemented or trained. Its single hypothesis is a softer Pack-by-class weighting exponent alpha=0.25; all other model/training controls remain frozen. Source-only gates are defined; target inference is disabled.
-- Authoritative M22/M23 chronology: docs/RESEARCH_WORKLOG.md W0016-W0020. Reports: experiments/exp022_pack_class_balanced_loss_results.md and experiments/exp023_softened_pack_class_balanced_loss_preregistration.md.
+- Authoritative M22/M23 chronology: docs/RESEARCH_WORKLOG.md W0016-W0021. Reports: experiments/exp022_pack_class_balanced_loss_results.md and experiments/exp023_softened_pack_class_balanced_loss_preregistration.md.
+
+## Organizer meeting update — 2026-12-25
+
+The organizer meeting transcript and updated answer register are recorded in docs/ORGANIZER_MEETING_2026-12-25.md and docs/ORGANIZER_QA_REGISTER_2026-12-21.md.
+
+Critical new clarifications:
+- Q40: only the informative V-shaped cooling/heating sweep segments may be used for the target model and final demonstration. Gas-replacement transitions, the approximately 300 °C hold and related service segments are explicitly prohibited for target training/demo.
+- Q58: local Analyte_1…Analyte_6 identifiers may represent different substances in different Pack folders. Do not pool/merge labels across Pack by suffix until an organizer-provided real-substance mapping is available.
+- Q41: official competition evaluation is expected on the same four provided Pack datasets with a held-out time segment; evaluation on physically new chips is a separate, practically valuable test.
+- Q52/Q56: three possible target-input scenarios were described (unlabeled target pack; target pack plus labeled examples; target pack plus labeled timestamp-synchronized examples). Strict zero-shot remains the preferred operating scenario; official scoring selection is still pending.
+- Q43/Q55/Q57 remain open: official BA aggregation and which calibration regime determines the official score have not been confirmed.
+- Q59: organizers will try to provide an additional paired dataset, possibly with one previously seen chip and one new chip, for team self-check by 2026-12-28. This is not guaranteed and is not confirmed as the official test.
+
+### Mandatory blockers before new pooled training
+
+1. Read-only audit the Pack-local analyte mapping in manifests, label encoders, pooled source records and Pack-by-class weighting. The M23 preregistration remains frozen; do not silently change its class semantics. If the mapping invalidates pooled canonical classes, register a separate protocol/new experiment before implementation or training.
+2. Read-only audit the full feature path from CSV segmentation to M_feature [N,2,17,100] and verify that prohibited Q40 service zones never enter target-model features.
+3. Do not start M23 implementation/training or M24+ model experiments until these two audits and the required organizer mappings are resolved. No target inference is authorized under the current M23 preregistration.
+4. Keep optional BME fallback; zeros mean missing. Common-frequency decimation is allowed but requires a documented sampling/anti-aliasing policy before changing preprocessing.
 
 ## Distance to the target KPI
 
@@ -20,11 +39,12 @@ M22 passed the preregistered nested Source CV gate but failed the strict-zero-sh
 
 ## Next mandatory work
 
-1. Implement M23 in separate module/runner/tests, keeping M22 code and artifacts immutable.
-2. Verify formula, TRAIN-only weights, split parity, feature hashes, tests and independent source audit; run source-only preflight first.
-3. Run M23 nested Source CV only after implementation/tests/preflight pass. Stop on any gate failure; do not open target files.
-4. A future target stage requires a separate decision and preferably a fresh organizer-held-out target set. The local paired target set is already a repeated research holdout, not an untouched independent test.
-5. Keep M18 as the best validated local strict-zero-shot target reference and keep Production M0, preprocessing and P8 unchanged.
+1. **Read-only Pack-local chemical mapping audit (Q58).** Inspect source manifests, local label values, label encoders, pooled class mapping and Pack-by-class weights. Obtain organizer mapping from each folder-local Analyte label to real chemical substance and experiment ID to physical sensor. Do not infer cross-Pack chemical equivalence from matching suffixes.
+2. **Read-only permitted-temperature-zone audit (Q40).** Trace CSV segmentation through preprocessing to M_feature [N,2,17,100]. Verify that only allowed V-shaped cooling/heating sweeps are used and service/gas-replacement zones, including the ~300 °C hold and transitions, are excluded from target-model training and demonstration.
+3. Keep the M23 alpha=0.25 preregistration frozen. Do not implement/train M23 until the two audits and required organizer mapping are resolved. If class semantics or feature boundaries require changes, do not edit the preregistration retroactively; register a new/amended protocol before code or training.
+4. Await organizer answers Q43/Q55/Q57 and the promised Q59 additional pack (target date 2026-12-28). The new pack is currently a planned team self-check, not guaranteed and not confirmed as the official competition test.
+5. After audits, decide whether the existing pooled M23 hypothesis remains valid. Any future target stage requires its own separate authorization and preferably a fresh organizer-held-out set. The local target set remains repeated research validation, not an untouched independent test.
+6. Keep M18 as the best validated local strict-zero-shot target reference. Production M0, preprocessing and P8 defaults remain unchanged.
 
 ---
 

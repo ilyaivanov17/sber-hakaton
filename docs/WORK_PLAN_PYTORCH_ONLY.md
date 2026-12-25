@@ -6,11 +6,11 @@
 
 **Target KPI:** BACC 0.80 primary; latest target gap 0.396979 (39.70 percentage points). BACC 0.90 stretch; latest target gap 0.496979 (49.70 percentage points). Source BACC must never be substituted for target BACC. A reliable number of future experiments cannot be forecast from the current evidence.
 
-**Current research task:** M23 is preregistered as one source-only experiment: reduce Pack-by-class loss exponent alpha from 0.50 to 0.25, with all other architecture/training/split/seed controls frozen. Config: configs/m23_softened_pack_class_balanced_loss.json. Protocol: experiments/exp023_softened_pack_class_balanced_loss_preregistration.md. M23 implementation and training are not started; target inference is disabled.
+**Current research task:** M23 remains preregistered (alpha=0.25), unimplemented and untrained. The organizer call on 2026-12-25 introduced two blocking audits before any pooled training: (1) verify Pack-local analyte-to-chemical mapping (Q58); (2) verify that target-model features use only the permitted V-shaped cooling/heating sweeps and exclude all service/gas-replacement zones (Q40). Do not change the frozen M23 preregistration silently.
 
-**Next action:** implement separate M23 module/runner/tests; verify exact TRAIN-only weighting, splits, hashes and output contracts; run source-only preflight before source CV. Do not tune against M22 target results. The local paired target set has already been scored by M18 and M22; reusing it for M23 would be repeated research validation, not an untouched independent holdout. Prefer fresh organizer-held-out target data for an independent final estimate.
+**Next action:** read-only inspect source manifests, label encoding and Pack-by-class weighting to establish whether pooled Pack class semantics are valid; separately trace CSV segmentation → M_feature [N,2,17,100] and prove service zones are excluded. No training, target inference, preprocessing modification or M24+ model work until both audits are resolved. The local target set remains a repeated research holdout, not untouched independent evaluation.
 
-**Chronology:** docs/RESEARCH_WORKLOG.md W0016-W0020 is authoritative for M22 and M23. Current details are in docs/PROJECT_STATUS.md and docs/NEXT_CHAT_HANDOFF_2026-12-25.md. Older P6/EXP-014/M12 task notes below are retained as history.
+**Chronology:** docs/RESEARCH_WORKLOG.md W0016-W0021 is authoritative. Organizer answers: docs/ORGANIZER_QA_REGISTER_2026-12-21.md; 25.12 meeting: docs/ORGANIZER_MEETING_2026-12-25.md. Current details: docs/PROJECT_STATUS.md and docs/NEXT_CHAT_HANDOFF_2026-12-25.md. Older P6/EXP-014/M12 notes below are historical.
 
 ---
 

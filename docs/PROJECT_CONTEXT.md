@@ -1,13 +1,29 @@
 # Контекст проекта MOX Gas Sensor Transfer
 
-**Последняя сверка:** 21.12.2026
+**Последняя сверка:** 25.12.2026
 **Репозиторий:** https://github.com/ilyaivanov17/sber-hakaton
-**Рабочая ветка:** exp011-model-development
-**Кодовый baseline:** 333829e; **P4/P5 reports publication:** 5115a4c; later branch commits synchronize documentation only.
+**Рабочая ветка на последней проверке:** fix/audit-corrections-20261224 (upstream origin/fix/audit-corrections-20261224)
+**Текущий HEAD на последней проверке:** e3585e0 (M23 preregistration); branch/upstream were aligned. Re-check before Git operations.
+**Последний рабочий статус:** M22 Source Research GO / Target Research NO-GO; M23 preregistered, not implemented/trained.
+
+## Актуальный snapshot — 25.12.2026
+
+- M22 Source BACC 0.599583 / Macro-F1 0.571029; M22 strict zero-shot Target BACC 0.403021 / Macro-F1 0.361270. M18 remains the best validated local Target reference at BACC 0.406282 / Macro-F1 0.365621. M22 independent Target audit: 10/10 PASS.
+- M23 is preregistered with alpha=0.25, but is not implemented or trained. The frozen preregistration must not be retroactively edited.
+- The 25.12 organizer meeting introduced two mandatory read-only audits before any next pooled training:
+  1. **Pack-local chemical mapping (Q58):** the labels Analyte_1…Analyte_6 may refer to different chemical substances in different Pack folders. Do not equate/pool by numeric suffix without a real-substance mapping.
+  2. **Permitted thermal zones (Q40):** target-model training and demonstration must use only informative V-shaped cooling/heating sweeps. Gas-replacement transitions, ~300 °C hold and related service/non-stabilized segments are not allowed.
+- Official evaluation is expected on a held-out time segment of the same four Pack datasets; evaluation on physically new chips is a separate practical validation objective.
+- Three target input scenarios were described: only target pack; target pack plus a few labeled responses; target pack plus labeled timestamp-synchronized responses. Strict zero-shot remains the most valuable mode. Official scoring mode selection and calibration budget are unresolved (Q43/Q55/Q57).
+- Organizers will try to provide an additional paired self-check dataset by 28.12.2026 (Q59); delivery is not guaranteed and it is not confirmed as the official test.
+- Current detailed records: [organizer Q&A register](ORGANIZER_QA_REGISTER_2026-12-21.md), [25.12.2026 meeting](ORGANIZER_MEETING_2026-12-25.md), [project status](PROJECT_STATUS.md), [research work log](RESEARCH_WORKLOG.md, W0021).
+- No model training, Target inference, production preprocessing change or M0/P8 change was performed as part of the 25.12 documentation update.
+
+The older snapshot below is retained as historical context and does not override this current block.
 
 Этот документ хранит устойчивый технический контекст. Для текущей задачи и очередности действий приоритетен [WORK_PLAN_PYTORCH_ONLY.md](WORK_PLAN_PYTORCH_ONLY.md); оперативный перенос контекста — [CHATGPT_HANDOFF.md](CHATGPT_HANDOFF.md); актуальные проверки и результаты — [PROJECT_STATUS.md](PROJECT_STATUS.md).
 
-## Актуальный snapshot — 21.12.2026
+## Исторический snapshot — 21.12.2026
 
 Кодовый baseline: 333829e; P4/P5 reports publication: 5115a4c; документация дополнительно синхронизирована после публикации. PR #1 в main открыт как Draft; main не изменялась.
 
