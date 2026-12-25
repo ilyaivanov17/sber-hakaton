@@ -1,6 +1,6 @@
 # ChatGPT handoff — Sber hackathon MOX
 
-> **Актуальный handoff:** для нового чата использовать docs/NEXT_CHAT_HANDOFF_2026-12-25.md (M21 закрыт как Research NO-GO; paired source-only diagnosis M18/M20/M21 завершена; следующий этап — preregistration M22). Этот файл сохранён как историческая техническая сводка и должен сверяться с новым handoff, PROJECT_STATUS, RESEARCH_WORKLOG и organizer Q&A.
+> **Актуальный handoff:** M21 closed Research NO-GO; M22 is preregistered but not implemented/trained. Continue from docs/NEXT_CHAT_HANDOFF_2026-12-25.md and docs/RESEARCH_WORKLOG.md W0013.
 > **Anti-repeat journal:** перед каждой новой задачей читать docs/RESEARCH_WORKLOG.md, сверять уже выполненные эксперименты, входные hash, артефакты и решения; после каждого завершённого этапа добавлять новую хронологическую запись.
 
 **Актуальность:** 21.12.2026  

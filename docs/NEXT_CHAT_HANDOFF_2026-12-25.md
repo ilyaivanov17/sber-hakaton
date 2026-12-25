@@ -1,11 +1,27 @@
 # Актуальный handoff — MOX Gas Sensor Transfer (25.12.2026)
 
-**Источник статуса:** `docs/PROJECT_STATUS.md`; обязательные правила — `AGENTS.md` и `docs/COMPETITION_MISSION.md`.
-**Репозиторий:** `ilyaivanov17/sber-hakaton`
-**Локальная рабочая ветка:** `fix/audit-corrections-20261224`
-**PR #5:** Draft/open, not merged. **PR #4:** Draft/open, not merged. Не merge/push/commit без прямого указания пользователя.
+**Авторитетный статус:** docs/PROJECT_STATUS.md и docs/RESEARCH_WORKLOG.md. Перед продолжением прочитать AGENTS.md, mission/context, PROJECT_STATUS, CHATGPT_HANDOFF, этот handoff и worklog.
+**Репозиторий:** ilyaivanov17/sber-hakaton
+**Локальная ветка:** fix/audit-corrections-20261224
+**GitHub feature branch:** contains M20/M21 publication commits 9522a2d and 8cbd0eb; main not merged or updated.
+**User worktree:** preserve M tests/torch_native/test_dependency_policy.py and all unrelated untracked files. Do not stage broadly.
 
-**Обязательный журнал:** Перед каждой новой задачей читать docs/RESEARCH_WORKLOG.md. Это append-only хронология экспериментов, входных hash, проверок и решений; сверять её прежде чем запускать что-либо повторно.
+## Текущая научная точка
+
+- M18 remains strongest target research reference; M20 passed source CV but target Research NO-GO; M21 source Research NO-GO (BACC 0.582499, macro-F1 0.553692), independent audit PASS. No M21 target inference was authorized or run.
+- M21 paired source-only error-structure diagnosis is complete; read W0011 and artifacts/m21_humidity_modality_dropout_20261225/source_cv/posthoc_error_structure/REPORT.md.
+- M22 is now preregistered, but not implemented or trained. One intervention only: fixed alpha=0.5 square-root Pack×class sample weighting, computed from the current source TRAIN partition only. Do not perform alpha sweeps or use Pack as a model feature.
+- Source-only partition precheck PASS: all 96 actual outer/inner TRAIN partitions inspected; all 7 classes present, minimum 3 active Packs/class, min non-empty cell support 4, max/min sample weight 6.237, class mass N/7 invariant. See SOURCE_PRECHECK_REPORT.md and W0013.
+- M22 config: configs/m22_pack_class_balanced_loss.json. Protocol: experiments/exp022_pack_class_balanced_loss.md.
+- Next: implement isolated M22 loss/model wrapper and nested CV runner, add numerical, deterministic, leakage and persistence tests; run py_compile, focused unit tests and bounded real-source smoke. Do not start full nested Source CV until all checks pass.
+- M22 full Source GO thresholds and conditional target criteria are frozen in the config. No target features/labels until a future complete source gate passes.
+- Production M0, preprocessing, P8 defaults and M18/M20 artifacts remain unchanged.
+
+## Git and artifact rules
+
+- No git add . / git add -A. Use explicit allowlists only; do not stage sample-level predictions, run JSONs, checkpoints, raw MOX/humidity data, caches or feature CSVs.
+- No force-push, reset, clean or direct main update. Publish only to fix/audit-corrections-20261224 unless the user separately authorizes another branch.
+- Preserve all current dirty/untracked user files and the user-owned dependency-policy test modification.
 
 ## Что завершено последним
 

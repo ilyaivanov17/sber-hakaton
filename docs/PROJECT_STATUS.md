@@ -1,3 +1,17 @@
+## Последнее обновление — M22 preregistered; implementation/training NOT STARTED (25.12.2026)
+
+**Текущий статус:** M21 Research NO-GO; M22 design-only preregistered. M18 remains the target research reference. Production M0, preprocessing and P8 unchanged.
+
+- M22 hypothesis: fixed alpha=0.5 square-root Pack×class source TRAIN loss weighting; all M20 architecture, features, preprocessing, optimizer, seeds and nested splits remain fixed.
+- Actual M13 source mix is Pack-imbalanced: A→B P1/P2/P3/P4 = 29.05/15.20/37.55/18.21%; B→A = 27.83/14.57/35.94/21.66%.
+- Source-only precheck covered 24 outer TRAIN + 72 inner TRAIN partitions. All 7 classes remain globally present; minimum active Pack count/class=3; min non-empty cell count=4; alpha=.5 max/min sample weight=6.237; class mass N/7 invariant verified.
+- Exact equal-cell weighting alpha=1 rejected before implementation because of absent Pack×class cells and max/min sample weight ratio 31.25. No alpha sweep.
+- Config/protocol/precheck hashes and the exact method are recorded in W0013 of docs/RESEARCH_WORKLOG.md. Report: artifacts/m22_pack_class_balanced_loss_20261225/source_diagnostic/SOURCE_PRECHECK_REPORT.md.
+- No M22 model code, runner, tests or training yet; no target data/labels accessed. Next step: isolated implementation + tests + bounded source-only smoke. Do not start full nested Source CV before these gates pass.
+- GitHub feature branch currently contains M20/M21 publication commits 9522a2d and 8cbd0eb. M22 preregistration/precheck is the next explicit allowlist publication; never add raw/sample-level data or checkpoints.
+
+---
+
 ## Последнее обновление — M21 закрыт, source-only diagnosis завершена (25.12.2026)
 
 **Текущий исследовательский статус: M21 Research NO-GO; M18 остаётся target research reference; Production M0 / preprocessing / P8 defaults не менялись.**

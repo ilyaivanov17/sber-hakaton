@@ -477,3 +477,84 @@ No M21 run has been started.
 ### Current continuation
 - M21 remains Research NO-GO; M18 remains the stronger target research reference.
 - Next: use the published descriptive source diagnosis to preregister one M22 source-only hypothesis before implementation or training. No target features/labels before a future source gate passes.
+
+
+## W0013 — M22 square-root Pack×class-balanced loss preregistration
+
+**Date:** 2026-12-25
+**User request:** after publishing M20/M21, continue research with one defensible next experiment.
+**Decision:** register one source-only M22 hypothesis before implementation/training. No M22 training or target access has occurred.
+
+### Mandatory starting-state / anti-repeat check
+- Read AGENTS.md, competition mission/context, PROJECT_STATUS, CHATGPT_HANDOFF, NEXT_CHAT_HANDOFF and this worklog.
+- Current branch: fix/audit-corrections-20261224. GitHub publication commits 9522a2d and 8cbd0eb are already on the feature branch; main was not changed.
+- M21 remains Research NO-GO (BACC 0.582499; macro-F1 0.553692) with independent integrity audit PASS. It is not being retuned.
+- M18/M20/M21 source outer-fold error-structure diagnosis is complete; W0011 is the source-only diagnostic record.
+- Existing M13/M18/M20 source artifacts, exact splits and hashes were verified before the M22 precheck.
+
+### Source-only evidence and motivation
+- M13-eligible pooled source rows: A→B N=2,730; B→A N=2,849.
+- Pack shares A→B: Pack_1 29.05%, Pack_2 15.20%, Pack_3 37.55%, Pack_4 18.21%.
+- Pack shares B→A: Pack_1 27.83%, Pack_2 14.57%, Pack_3 35.94%, Pack_4 21.66%.
+- Existing global class-weighted CrossEntropyLoss balances the seven classes globally, but Pack contribution within a class remains proportional to the Pack's row count. The source evaluation aggregation gives equal weight to Pack×direction contexts; this motivates testing a single, mild Pack contribution correction.
+- Fixed alpha=0.5 full-pool weighted Pack contribution A→B: Pack_1 27.39%, Pack_2 19.79%, Pack_3 31.16%, Pack_4 21.66%.
+- Fixed alpha=0.5 full-pool weighted Pack contribution B→A: Pack_1 26.72%, Pack_2 19.30%, Pack_3 30.39%, Pack_4 23.59%.
+- This is an objective/evaluation weighting mismatch hypothesis, not proof that weighting improves transfer. M21 outer errors are descriptive background only, not a basis for tuning M21.
+
+### M22 fixed preregistered intervention
+- One intervention only: replace M20 global class-weighted CE with fixed square-root inverse Pack×class sample weights (alpha=0.5).
+- Within each current source TRAIN partition, let N be the training count, n[p,c] the source TRAIN count for Pack p and class c, and P_c the active Packs with n[q,c]>0.
+- Per-sample weight: w_i = (N/7) * n[p,c]^(-0.5) / sum(q in P_c) sqrt(n[q,c]).
+- Loss: mean over training samples of w_i * CE_i with per-sample CE.
+- Invariants: each canonical class has total weight mass exactly N/7; mean sample weight is 1; within class, Pack-cell mass is proportional to sqrt(n[p,c]).
+- Recompute weights separately from each inner TRAIN and outer TRAIN partition only. No validation/outer TEST labels, target data or outcome-dependent quantity may enter weight computation. Pack is never a model input feature.
+- All M20 architecture, M18's 14 humidity features, M13 MOX features, preprocessing, source-only scaling, H-signal gate/M13 fallback, optimizer, LR/WD, batch, dropout, epoch budget, patience, seeds and nested splits remain unchanged. Only the loss weighting changes.
+- Exact equal-cell weighting (alpha=1) was rejected before implementation: some valid inner TRAIN partitions omit a whole Pack due to grouped validation, and exact equal-cell weights reached max/min ratio 31.25. No alpha sweep is allowed.
+
+### Nested TRAIN partition precheck
+- Ran scripts/analyze_m22_pack_class_balance.py using actual M13 source records and the exact nested_pack_date_grouped_3fold_v1 split builder.
+- Audited all 24 outer TRAIN and 72 inner TRAIN partitions (96 total).
+- All seven classes are represented in every TRAIN partition.
+- Four inner TRAIN partitions have some absent Pack×class cells because the complete Pack is held in inner validation. The active-Packs-per-class formula handles this using that TRAIN partition's counts only; no validation counts are used.
+- Minimum observed support in a non-empty Pack×class cell is 4 samples.
+- Minimum active Pack count for every class in every TRAIN partition is 3.
+- Alpha=0.5 maximum sample-weight max/min ratio is 6.237129; minimum ratio is 1.544475.
+- Per-partition assertions verify mean sample weight=1 and total class mass=N/7 to numerical precision (maximum class-mass spread 1.14e-13).
+- The rejected exact alpha=1 equal-cell diagnostic had maximum sample-weight max/min ratio 31.25; this was diagnostic-only and did not run any model.
+- M20 source control gate PASS; M20 target_used=false.
+
+### Frozen source and target criteria
+- Exact M13/M18/M20 outer and inner split parity; 72 unique outer rows, 216 inner rows, exact paired prediction keys/true classes, unique keys, outer TEST never used for selection.
+- Equal-weight overall source BACC/macro-F1 means across 72 rows; Pack×direction contexts average 9 date×seed rows; per-seed source means average 24 outer rows.
+- Source GO requires BACC≥0.590809 and macro-F1≥0.561899 (M20 means), at least 5/8 contexts above M20, at least 6/8 no worse than M20−0.01, at least 2/3 seed means above M20, max mean class-recall drop vs M18≤0.05, H-signal TRAIN gate≥6/12 in each direction, and all integrity/finite/weight/leakage checks PASS.
+- Any failure is Research NO-GO. Do not fit final M22 checkpoints and do not open target features/labels.
+- Only if all source gates pass: six source-only final models, hash checkpoints before opening target features, frozen strict-zero-shot inference, hash predictions and check full coverage before loading target labels. The frozen target Research GO criteria are in configs/m22_pack_class_balanced_loss.json and experiments/exp022_pack_class_balanced_loss.md. No production promotion.
+
+### Reproducible files and checks
+- Config: configs/m22_pack_class_balanced_loss.json.
+- Experiment protocol: experiments/exp022_pack_class_balanced_loss.md.
+- Source diagnostic: scripts/analyze_m22_pack_class_balance.py.
+- Validation script: scripts/validate_m22_preregistration.py.
+- Aggregate-only precheck outputs: artifacts/m22_pack_class_balanced_loss_20261225/source_diagnostic/ (summary JSON, source Pack×class counts, training partition weight envelope, SOURCE_PRECHECK_REPORT.md).
+- JSON/schema/probability/split-count/frozen-threshold/no-training/no-target assertions PASS.
+- py_compile passed for both M22 source diagnostics/validator.
+- The principal M18 humidity feature CSV hash was verified against the actual file: ca49401f26f41242bf5f70202af1e1fc41bdc0858f58993774f7a0bea3ea0422.
+- Full key SHA-256 inventory:
+- m22_config: 71aefd4b115956b33570e5c36b4d69be31ae2e1d6e3acb5070d8899d6cbf4fcf
+- m22_experiment_note: 97d7408a89b6050ffe922b303c7e508068d4e2ea2fbe0e0f298bda968bdfd7a7
+- m22_precheck_script: 10eac77024476a84b8d660415ced5571b0b5049165afa908a0b45090e8ccba76
+- m22_validator_script: 5c357064a9d27ae57d9af7e9946aa5b00b3d6b9098d4f448eec18338ce76ddb0
+- source_pack_class_balance_summary: bc8608ff63d2d88cbc83a87d651ad79035fbcbdff68c7467464e4d4bcd62e220
+- source_pack_class_counts: 9e584ed4b1a85691aa98d1c5c122250f812e2e7b3f179f445f7166c5fdc84342
+- training_partition_weight_envelope: e30f50c6bafba1f998a6c833ba137605e98a40c574ddc4e9bfe185120c574814
+- source_precheck_report: 8e4de4ad311a881ee2eae8801dd2f01b6df5a282ad9b87b5450b0e4ba3a20fde
+- M18_humidity_features: ca49401f26f41242bf5f70202af1e1fc41bdc0858f58993774f7a0bea3ea0422
+
+### What was not done
+- No M22 model module, training runner or unit tests implemented yet.
+- No M22 source smoke, nested Source CV, outer evaluation, final refit, checkpoint or target inference.
+- No target features or labels accessed.
+- No Production M0, preprocessing, P8, M18 or M20 changes.
+- No Git staging/commit/push/merge performed as part of this design stage.
+
+**Next step:** implement the single frozen loss function in an isolated M22 module and runner, add exact numerical/invariance/leakage tests, run py_compile and bounded real-source smoke. Only after these pass may full nested Source CV start.

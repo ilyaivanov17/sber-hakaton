@@ -1,0 +1,214 @@
+{
+  "schema": "m22_source_only_sqrt_pack_class_balanced_loss_v1",
+  "date": "2026-12-25",
+  "status": "pre_registered_before_M22_implementation_and_training; not_started",
+  "stage": "P6 research support; strict zero-shot; production unchanged",
+  "hypothesis": "The current source objective uses global class-weighted CrossEntropyLoss, which equalizes class contribution overall but leaves the Pack share within each class proportional to source sample counts. Because nested source evaluation gives equal weight to Pack-by-direction contexts, a fixed square-root Pack reweighting within each class may improve cross-Pack robustness without fully amplifying sparse Pack/class cells.",
+  "evidence_and_limits": {
+    "M18_source_mean_bacc": 0.587424,
+    "M18_source_mean_macro_f1": 0.557488,
+    "M20_source_mean_bacc": 0.590809,
+    "M20_source_mean_macro_f1": 0.561899,
+    "M21_source_mean_bacc": 0.582499,
+    "M21_source_mean_macro_f1": 0.553692,
+    "M21_decision": "Research NO-GO; not retuned; descriptive only",
+    "source_pool_counts": {
+      "A_to_B_total": 2730,
+      "B_to_A_total": 2849,
+      "A_to_B_pack_sample_share": {
+        "Pack_1": 0.290476,
+        "Pack_2": 0.152015,
+        "Pack_3": 0.375458,
+        "Pack_4": 0.182051
+      },
+      "B_to_A_pack_sample_share": {
+        "Pack_1": 0.278343,
+        "Pack_2": 0.145665,
+        "Pack_3": 0.359424,
+        "Pack_4": 0.216567
+      },
+      "A_to_B_alpha_0p5_weighted_pack_share": {
+        "Pack_1": 0.273879,
+        "Pack_2": 0.197868,
+        "Pack_3": 0.311614,
+        "Pack_4": 0.216639
+      },
+      "B_to_A_alpha_0p5_weighted_pack_share": {
+        "Pack_1": 0.267198,
+        "Pack_2": 0.19304,
+        "Pack_3": 0.303861,
+        "Pack_4": 0.235902
+      }
+    },
+    "nested_training_partition_precheck": {
+      "outer_train_partitions": 24,
+      "inner_train_partitions": 72,
+      "total_training_partitions": 96,
+      "minimum_pack_class_cell_count_when_present": 4,
+      "minimum_active_pack_count_per_class": 3,
+      "partitions_with_some_absent_pack_class_cells": 4,
+      "maximum_normalized_sample_weight_max_to_min_ratio_at_alpha_0p5": 6.237129,
+      "maximum_ratio_under_exact_equal_pack_class_weighting": 31.25,
+      "class_total_weight_mass_spread": 1.14e-13,
+      "all_seven_classes_present_in_every_training_partition": true
+    },
+    "interpretation_limit": "Unequal Pack sample shares establish an objective/evaluation weighting mismatch, not proof that weighting improves transfer. M21 outer-fold findings are used only as descriptive background, not to retune M21."
+  },
+  "feature_contract": {
+    "MOX": "Exact M13 pooled source M_feature [N,2,17,100], mask and 7000->128->64 encoder",
+    "humidity": "Exact M18 14-feature order/schema and existing humidity_features.csv SHA-256 ca49401f26f41242bf5f70202af1e1fc41bdc0858f58993774f7a0bea3ea0422",
+    "Pack_metadata": "Use source TRAIN group_keys metadata only to construct training loss weights; never concatenate Pack identity into the model feature vector",
+    "forbidden": [
+      "target features or labels in fitting/selection",
+      "target statistics or calibration",
+      "Pack ID as a predictive model feature",
+      "new temperature/BME feature branches",
+      "preprocessing changes",
+      "sensor mixing",
+      "target adaptation or pseudo-labeling",
+      "hyperparameter or alpha sweeps"
+    ]
+  },
+  "intervention": {
+    "name": "fixed square-root inverse Pack-by-class frequency weighting",
+    "alpha": 0.5,
+    "unit": "one source sample",
+    "training_partition_scope": "recompute independently from the current inner TRAIN partition or outer TRAIN partition only; do not use inner validation or outer TEST labels/counts",
+    "definitions": {
+      "N": "number of source TRAIN samples in the current training partition",
+      "n_pack_class": "number of samples in the current source TRAIN partition for a given (Pack, canonical class) cell",
+      "active_packs_for_class": "P_c = Packs with n_pack_class > 0 for the class c in the current source TRAIN partition"
+    },
+    "sample_weight_formula": "w_i = (N/7) * n_pack_class(i)^(-0.5) / sum_{q in P_c(i)} sqrt(n_q_class(i))",
+    "loss_formula": "mean_i(sample_weight_i * CrossEntropyLoss(logits_i, label_i, reduction='none'))",
+    "invariants": [
+      "Each canonical class has total sample-weight mass N/7 within the current source TRAIN partition",
+      "Mean sample weight is 1",
+      "Within a class, Pack-cell total weight mass is proportional to sqrt(n_pack_class)",
+      "When a Pack/class cell is absent from a particular inner TRAIN partition, it contributes no samples and is excluded from that class's active Pack set",
+      "All seven classes must be represented globally in the current training partition; otherwise fail closed"
+    ],
+    "replaces": "M20 global class_weight_tensor(y) CrossEntropyLoss weighting only",
+    "only_change": "loss weighting; no architecture, features, preprocessing, humidity, optimizer, schedule, seeds, split or epoch-selection changes",
+    "rationale_for_alpha": "alpha=0.5 is a fixed square-root frequency correction. Exact equal-cell alpha=1 was rejected at design time because some valid inner TRAIN partitions have absent Pack/class cells and exact inverse weights reached a max/min ratio of 31.25. No alpha sweep is allowed."
+  },
+  "architecture": {
+    "base_model": "unchanged M20 ResidualHumidityGateMLP",
+    "MOX_encoder": "7000->128->64, GELU, dropout 0.20",
+    "humidity_encoder": "14->32->16, GELU, dropout 0.20",
+    "humidity_projection": "16->64 linear residual projection",
+    "sample_gate": "sigmoid(Linear(concat(MOX_64, humidity_16),1))",
+    "fusion": "MOX_64 + gate(sample)*projected_humidity_64",
+    "classifier": "64->7",
+    "inference": "same frozen M20 feature/inference contract; Pack metadata is not required for inference"
+  },
+  "training": {
+    "optimizer": "AdamW",
+    "learning_rate": 0.001,
+    "weight_decay": 0.0001,
+    "batch_size": 128,
+    "max_epochs": 30,
+    "patience": 6,
+    "hidden_dropout": 0.2,
+    "seeds": [
+      42,
+      43,
+      44
+    ],
+    "directions": [
+      "A_to_B",
+      "B_to_A"
+    ],
+    "source": "same four-Pack pooled M13 source records; selected source sensor only",
+    "normalization": "M20 source-only MOX normalizer and 14-feature humidity scaler fitted on current TRAIN partition only",
+    "epoch_selection": "same nested_pack_date_grouped_3fold_v1; three inner group folds; select each inner best epoch by inner-validation BACC; outer refit epochs use existing lower-median-of-three-inner-best-epochs policy",
+    "H_signal": "retain existing M20 outer-TRAIN-only H_delta gate and M13 fallback behavior unchanged"
+  },
+  "source_cv": {
+    "protocol": "nested_pack_date_grouped_3fold_v1",
+    "outer_metric_rows": 72,
+    "expected_inner_metric_rows": 216,
+    "outer_folds": "4 Packs x 3 held-out dates x 2 directions",
+    "seeds": [
+      42,
+      43,
+      44
+    ],
+    "split_policy": "exact M13/M18/M20 source-only outer and inner group assignment parity; no fold modifications",
+    "outer_test_used_for_selection": false,
+    "baselines_reused": [
+      "M13 nested source CV",
+      "M18 nested source CV",
+      "M20 nested source CV"
+    ],
+    "target_used": false,
+    "required_inner_artifacts": [
+      "best-epoch validation metrics",
+      "per-class precision/recall/F1/support and 7x7 confusion matrix per inner fold",
+      "inner validation sample predictions and gate values",
+      "per-epoch training/validation gate telemetry",
+      "source-TRAIN-only Pack/class count and derived weight diagnostics for every inner fit and outer refit"
+    ],
+    "aggregation": {
+      "global_source_means": "equal-weight arithmetic mean across 72 outer run/seed rows",
+      "pack_direction_context_means": "equal-weight arithmetic mean across the 9 outer run/seed rows for each Pack x direction context",
+      "seed_means": "equal-weight arithmetic mean across the 24 outer rows for each seed",
+      "per_class_recall": "equal-weight mean of each class recall across the 72 outer run/seed rows",
+      "M20_control": "use the exact paired outer run/seed/sample keys and same source TEST labels"
+    }
+  },
+  "source_gate": {
+    "predeclared": true,
+    "require_72_unique_outer_rows": true,
+    "require_exact_prediction_key_and_true_class_parity_vs_M20": true,
+    "require_216_unique_inner_rows": true,
+    "require_exact_nested_split_and_validation_group_parity": true,
+    "require_outer_test_unused_for_selection": true,
+    "require_all_seven_classes_in_each_training_partition": true,
+    "minimum_outer_train_h_signal_gate_pass_folds_per_direction": 6,
+    "mean_bacc_min": 0.590809,
+    "mean_macro_f1_min": 0.561899,
+    "thresholds_rationale": "M20 observed full nested source means; M22 must be at least non-inferior on both primary source metrics",
+    "minimum_pack_direction_contexts_with_BACC_above_M20": 5,
+    "minimum_pack_direction_contexts_with_BACC_at_least_M20_minus_0_01": 6,
+    "minimum_seed_means_with_BACC_above_M20": 2,
+    "maximum_mean_class_recall_drop_vs_M18": 0.05,
+    "gate_failure_action": "NO-GO; no final M22 checkpoints; do not load target features or labels"
+  },
+  "target_stage": {
+    "conditional_on": "all predeclared M22 source gates and integrity audits PASS",
+    "mode": "strict zero-shot; source-only fit",
+    "final_models": 6,
+    "target_research_go": {
+      "predeclared": true,
+      "mean_target_bacc_gain_vs_M18_min": 0.02,
+      "positive_pack_direction_contexts_min": 5,
+      "positive_packs_min": 3,
+      "positive_both_directions": true,
+      "positive_seeds_min": 2,
+      "macro_f1_not_below_M18": true,
+      "maximum_mean_class_recall_drop_vs_M18": 0.05,
+      "full_prediction_key_coverage": true,
+      "fallback_tests_pass": true
+    },
+    "target_absolute_bacc": {
+      "primary_project_goal": 0.8,
+      "stretch_goal": 0.9,
+      "interpretation": "reported separately; not a tuning target and not automatic production GO"
+    },
+    "target_order": "only after Source GO: complete and hash six source-only checkpoints; only then open target features and run frozen inference; hash predictions and verify exact key coverage before loading target labels",
+    "no_production_promotion": true
+  },
+  "stop_rules": [
+    "Stop on any feature hash/schema mismatch, split/key mismatch, non-finite value, missing class, duplicate key or leakage-audit failure.",
+    "Fail closed if any source TRAIN partition lacks one of the seven canonical classes or produces non-finite/non-positive sample weights.",
+    "Do not compute weights from validation/outer TEST labels, target data, or sample-level outcome information.",
+    "Do not fit final M22 models or run target inference if any source gate fails.",
+    "No alpha/loss/architecture sweeps and no M21 retuning.",
+    "M22 research GO does not change Production M0, preprocessing or P8 defaults."
+  ],
+  "output_root": "artifacts/m22_pack_class_balanced_loss_20261225/",
+  "no_m22_training_started": true,
+  "no_target_data_or_labels_accessed": true,
+  "production_changed": false
+}
