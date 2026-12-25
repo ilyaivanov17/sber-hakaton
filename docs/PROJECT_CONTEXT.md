@@ -3,7 +3,7 @@
 **Последняя сверка:** 25.12.2026
 **Репозиторий:** https://github.com/ilyaivanov17/sber-hakaton
 **Рабочая ветка на последней проверке:** fix/audit-corrections-20261224 (upstream origin/fix/audit-corrections-20261224)
-**Текущий HEAD на последней публикации:** cc0d398 (organizer meeting documentation); re-check live refs before Git operations.
+**Текущий HEAD на последней публикации:** 2e3e4fe (Q58/Q40 static audit); W0023 full-cohort audit is documented locally and awaits the next docs-only commit. Re-check live refs before Git operations.
 **Последний рабочий статус:** M22 Source Research GO / Target Research NO-GO; M23 preregistered, not implemented/trained.
 
 ## Актуальный snapshot — 25.12.2026
@@ -11,12 +11,12 @@
 - M22 Source BACC 0.599583 / Macro-F1 0.571029; M22 strict zero-shot Target BACC 0.403021 / Macro-F1 0.361270. M18 remains the best validated local Target reference at BACC 0.406282 / Macro-F1 0.365621. M22 independent Target audit: 10/10 PASS.
 - M23 is preregistered with alpha=0.25, but is not implemented or trained. The frozen preregistration must not be retroactively edited.
 - W0022 code audit confirmed that M13 `stack_batches()` removes the Pack prefix from `Pack::Analyte_i` labels and maps suffixes to one global class id; M22 uses this pooled loader and pack-class weights. Q58 warns that suffixes may refer to different chemicals. This is a confirmed semantic-risk blocker until the organizer's Pack × local label → substance mapping is obtained.
-- Q40 static feature-path audit found exactly three ordered `purge → analyte → air` blocks from one Cycle; only cooling/heating sweeps inside these phase blocks are used to form compensated features. This is structurally aligned with the three V-shaped thermocycles, but a source-only timestamp/temperature-bound audit is still required to prove no service-zone samples are included.
+- **Q40 is BLOCKED for the current Pack_4 feature path (W0023).** Full Source-only audit of 635 SourceTrainPlan IDs × A/B = 1,270 CSVs found 0/3,811 selected phase pairs matching a broad diagnostic envelope for one complete V-cycle. Sensor B median selected loop was ~286→344 °C; Sensor A also had incomplete/mismatched halves. `feature_ready` was still 634/635 for A and 635/635 for B, showing the existing readiness gate misses the physical issue. The envelope is diagnostic, not an organizer-defined threshold. See AUDIT_Q58_Q40_2026-12-25.md §7.
 - Official evaluation is expected on a held-out time segment of the same four Pack datasets; evaluation on physically new chips is a separate practical validation objective.
 - Three target input scenarios were described: only target pack; target pack plus a few labeled responses; target pack plus labeled timestamp-synchronized responses. Strict zero-shot remains the most valuable mode. Official scoring mode selection and calibration budget are unresolved (Q43/Q55/Q57).
 - Organizers will try to provide an additional paired self-check dataset by 28.12.2026 (Q59); delivery is not guaranteed and it is not confirmed as the official test.
-- Current detailed records: [Q58/Q40 code audit](AUDIT_Q58_Q40_2026-12-25.md), [organizer Q&A register](ORGANIZER_QA_REGISTER_2026-12-21.md), [25.12.2026 meeting](ORGANIZER_MEETING_2026-12-25.md), [project status](PROJECT_STATUS.md), [research work log](RESEARCH_WORKLOG.md, W0021–W0022).
-- No model training, Target inference, production preprocessing change or M0/P8 change was performed as part of the 25.12 documentation update.
+- Current detailed records: [Q58/Q40 code audit](AUDIT_Q58_Q40_2026-12-25.md), [organizer Q&A register](ORGANIZER_QA_REGISTER_2026-12-21.md), [25.12.2026 meeting](ORGANIZER_MEETING_2026-12-25.md), [project status](PROJECT_STATUS.md), [research work log](RESEARCH_WORKLOG.md, W0021–W0023).
+- No code, configuration, preprocessing, M0/P8 default, training or Target inference changed during W0021–W0023.
 
 The older snapshot below is retained as historical context and does not override this current block.
 

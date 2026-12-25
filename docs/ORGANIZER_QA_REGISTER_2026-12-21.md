@@ -177,8 +177,8 @@ BME688_H/T/P разрешены, но поля могут содержать н�
 
 ### Актуальные блокеры после 25.12
 
-1. **Cross-Pack chemistry mapping:** не объединять одноимённые Analyte_i между Pack без таблицы реальных веществ. Проверить pooled manifests и общий class encoding до следующего pooled training.
-2. **Запрещённые service zones:** проверить фактическую реализацию сегментации и M_feature; исключить все переходы замещения и выдержки около 300 °C из целевого обучения/демонстрации.
+1. **Cross-Pack chemistry mapping — BLOCKED:** M13 `stack_batches()` снимает Pack scope с локальных Analyte_i и объединяет одинаковые суффиксы в общий class_id. Не объединять одноимённые Analyte_i между Pack без таблицы реальных веществ; получить mapping до следующего pooled training.
+2. **Q40 feature extraction — BLOCKED для текущего Pack_4 path (W0023):** полный Source-only cohort audit обработал 1,270 CSV и 3,811 selected phase pairs; 0 пар совпали с широким диагностическим envelope полного V-цикла. Текущий selector независимо выбирает cooling/heating subsequences и не гарантирует половины одного цикла. Требуется уточнить у организаторов V-sweep bounds, UserLabel mapping и 300 °C service sub-cycle; затем разработать отдельный preprocessing protocol.
 3. **Official scoring and calibration:** ждать Q43/Q55/Q57; не выдавать research режимы калибровки за официальный конкурсный score.
 4. **New sensor pack:** Q59 пока план, не гарантированная независимая выборка.
 5. **M23:** preregistration остаётся неизменной; не реализовывать/не обучать до аудита class mapping и допустимых температурных участков. При необходимости менять постановку — оформить отдельное предварительное изменение протокола/новый эксперимент.

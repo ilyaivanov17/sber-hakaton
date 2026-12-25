@@ -1083,3 +1083,49 @@ Q58 permits common-frequency conversion by downsampling to the lowest sampling c
 - No training, validation, checkpoint loading/inference, Target inference or experiment rerun occurred.
 - No source code, configuration, preprocessing, M0 or P8 default was changed.
 - No code or dataset files were staged; the unrelated modified `tests/torch_native/test_dependency_policy.py` remains untouched.
+
+
+## W0023 — Source-only Pack_4 sweep-boundary audit and pooled-label crosswalk
+
+**Date:** 2026-12-25
+**Stage:** P6 — source-only protocol compliance audit.
+**Scope:** manifest Source-only class crosswalk plus full Pack_4 Q40 sweep-boundary audit. No Target labels, Target inference, model training or validation.
+
+### Q58 — source-only per-Pack counts
+
+Using the M13 source-training selection path (metadata selected without labels; run_type read only for selected Source IDs; M13 SourceTrainPlan with protocol date exclusions), the Source counts were:
+- Pack_1: 793 (air106, A1 130, A2 119, A3 128, A4 96, A5 97, A6 117)
+- Pack_2: 415 (air67, A1 52, A2 72, A3 55, A4 61, A5 46, A6 62)
+- Pack_3: 1,025 (air156, A1 136, A2 173, A3 130, A4 141, A5 143, A6 146)
+- Pack_4: 635 (air100, A1 95, A2 81, A3 90, A4 75, A5 98, A6 96)
+- Total: 2,868 Source IDs.
+
+M13 currently collapses the same local suffix into the same shared global ID across all Packs. The real chemical identity per folder remains unknown. Pack_3 has 1,025 Source-plan IDs versus the 1,024 paired core previously confirmed; this may be allowed unpaired Source training per Q7, but it must be reconciled against the pair manifest. Counts and method are in AUDIT_Q58_Q40_2026-12-25.md §6.
+
+### Q40 — completed full Pack_4 Source cohort audit
+
+- Processed 635 SourceTrainPlan IDs × files A/B = 1,270 raw Source CSV files, using the exact Pack_4 pt004_provisional_pipeline_v1:394fc1d76feeed76 feature-pipeline identity.
+- No Target rows/labels, model training, validation or inference were used.
+- Sensor A: 634/635 feature_ready; Sensor B: 635/635. However, the selected phase sweep pairs are not broad V-cycles as described by the organizer.
+- Diagnostic full-V envelope (cool start ≥340 °C, cool end ≤220 °C, heat start ≤220 °C, heat end ≥340 °C, cooling before heating) yielded **0/3,811** selected phase pairs across both file sides.
+- Median selected sweep ranges on side A were approximately: purge cooling 343.66→248.56 °C / heating 182.16→277.17 °C; analyte 352.28→277.20 / 182.16→277.19; air 343.53→248.52 / 182.16→277.20.
+- Median selected sweep ranges on side B were approximately: purge cooling 344.08→286.00 °C / heating 285.97→343.72 °C; analyte 374.37→295.04 / 286.00→343.72; air 353.38→286.04 / 286.14→343.73.
+- Correct time order cooling-before-heating ranged from 67.1% to 89.6%, depending on file side/phase.
+- Thus feature_ready is not a sufficient Q40 check. The current longest-monotonic-sweep selector frequently picks incomplete/local ranges, especially a narrow ~286–344 °C loop on side B. This is strongly inconsistent with the organizer's broad V-shaped thermocycle description and is consistent with the selector picking local/service subcycles or different parts of different cycles; exact physical identity of each local segment still needs organizer phase mapping.
+
+### Consequences / experiment decision
+
+1. **Q40 is now BLOCKED for the current Pack_4 feature path**, not merely awaiting a static review. Do not treat current Pack_4 M13/M22 cache features as Q40-compliant final features.
+2. The Pack_4 fingerprint matches the cache metadata used by the M13/M22 feature path. Preserve old M18/M22 metric records as historical computed results, but do not use them as evidence of Q40-compliant final performance.
+3. Do not implement/train M23 or M24+ with the current feature path. M23 also remains blocked by the independent Q58 chemical class mapping issue.
+4. Do not patch preprocessing ad hoc. Request organizer clarification on exact V-sweep bounds, three UserLabel phase relationships, service-zone boundaries, and whether UserLabel phase isolation plus temperature sweep selection is accepted.
+5. After clarification, define a new separately reviewed preprocessing protocol and tests; preserve old cache fingerprints, code history and the frozen M23 preregistration.
+
+### Execution boundary
+
+- Source-only manifest metadata and source run_type values were used; no Target label was read.
+- Q40 audit opened Source CSVs only; no Target CSVs/labels were accessed.
+- No model training, validation, checkpoint inference, Target inference, M0/P8 change or production promotion.
+- No preprocessing/code/config change.
+- No raw file IDs, paths or per-sample records were added to documentation; only aggregate counts and medians are retained.
+- No files staged or committed as part of W0023 at the time of writing; preserve the user-owned modified test and all unrelated worktree files.
