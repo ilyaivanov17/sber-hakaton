@@ -34,6 +34,7 @@ from src.torch_native.preprocessing.normalization import (
 )
 from src.torch_native.preprocessing.segmentation import (
     PhaseSegment,
+    PhaseSegmentationResult,
     segment_timestamp_groups,
 )
 from src.torch_native.preprocessing.spec import (
@@ -615,27 +616,19 @@ def _failure(
     )
 
 
-def build_feature_sample(
+def _build_feature_sample_from_segmentation(
     grouped: TimestampGroupNormalizationResult,
     config: FeaturePipelineConfig,
+    segmentation: PhaseSegmentationResult,
+    *,
+    phase_configs: dict[str, FeaturePipelineConfig] | None = None,
 ) -> FeatureBuildResult:
-    """Build X[36,100], M_feature[2,17,100] from one grouped normalization result."""
-    if not isinstance(grouped, TimestampGroupNormalizationResult):
-        raise TypeError("grouped must be a TimestampGroupNormalizationResult.")
-    if not isinstance(config, FeaturePipelineConfig):
-        raise TypeError("config must be a FeaturePipelineConfig.")
-    if config.max_timestamp_gap_ms is None:
-        raise FeaturePipelineConfigError(
-            "Pack-specific max_timestamp_gap_ms config must be resolved with "
-            "resolve_for_pack(pack) before building features."
-        )
-    assert config.spec.sweep_tie_break_policy is not None
-    segmentation = segment_timestamp_groups(
-        grouped,
-        tie_break_policy=config.spec.sweep_tie_break_policy,
-        threshold_c=config.spec.direction_threshold_c,
-        max_timestamp_gap_ms=config.max_timestamp_gap_ms,
-    )
+    """Build features from a precomputed phase segmentation.
+
+    Internal extension point for separately versioned sweep selectors; the
+    legacy PT-004 public entry point still computes and uses its original
+    segmentation unchanged.
+    """
     phase_sequence = segmentation.phase_sequence
     cycle_sequence = segmentation.cycle_sequence
     if not segmentation.feature_ready:
@@ -655,6 +648,27 @@ def build_feature_sample(
         )
 
     segments_by_phase = {segment.phase: segment for segment in segmentation.segments}
+    if phase_configs is not None:
+        expected_phases = set(OBSERVED_PHASE_ORDER)
+        if set(phase_configs) != expected_phases:
+            return _failure(
+                grouped.source_path,
+                FeatureBuildStatus.FEATURE_INVARIANT_ERROR,
+                "Phase-specific filter configurations must exactly cover "
+                f"{OBSERVED_PHASE_ORDER}; got {tuple(sorted(phase_configs))}.",
+                phase_sequence=phase_sequence,
+                cycle_sequence=cycle_sequence,
+                missing_phases=segmentation.missing_phases,
+            )
+        if any(not isinstance(phase_configs[phase], FeaturePipelineConfig) for phase in expected_phases):
+            return _failure(
+                grouped.source_path,
+                FeatureBuildStatus.FEATURE_INVARIANT_ERROR,
+                "Every phase-specific filter configuration must be a FeaturePipelineConfig.",
+                phase_sequence=phase_sequence,
+                cycle_sequence=cycle_sequence,
+                missing_phases=segmentation.missing_phases,
+            )
     try:
         blocks: dict[str, CompensatedBlock] = {}
         direction_masks: dict[str, torch.Tensor] = {}
@@ -664,7 +678,7 @@ def build_feature_sample(
                 phase: _build_phase_curve(
                     segments_by_phase[phase],
                     direction,
-                    config,
+                    config if phase_configs is None else phase_configs[phase],
                 )
                 for phase in OBSERVED_PHASE_ORDER
             }
@@ -741,6 +755,29 @@ def build_feature_sample(
         cycle_sequence=cycle_sequence,
         missing_phases=segmentation.missing_phases,
     )
+
+def build_feature_sample(
+    grouped: TimestampGroupNormalizationResult,
+    config: FeaturePipelineConfig,
+) -> FeatureBuildResult:
+    """Build X[36,100], M_feature[2,17,100] from one grouped normalization result."""
+    if not isinstance(grouped, TimestampGroupNormalizationResult):
+        raise TypeError("grouped must be a TimestampGroupNormalizationResult.")
+    if not isinstance(config, FeaturePipelineConfig):
+        raise TypeError("config must be a FeaturePipelineConfig.")
+    if config.max_timestamp_gap_ms is None:
+        raise FeaturePipelineConfigError(
+            "Pack-specific max_timestamp_gap_ms config must be resolved with "
+            "resolve_for_pack(pack) before building features."
+        )
+    assert config.spec.sweep_tie_break_policy is not None
+    segmentation = segment_timestamp_groups(
+        grouped,
+        tie_break_policy=config.spec.sweep_tie_break_policy,
+        threshold_c=config.spec.direction_threshold_c,
+        max_timestamp_gap_ms=config.max_timestamp_gap_ms,
+    )
+    return _build_feature_sample_from_segmentation(grouped, config, segmentation)
 
 
 def build_feature_sample_from_csv(

@@ -39,17 +39,30 @@ from src.torch_native.adaptation_protocol import (  # noqa: E402
 from src.torch_native.checkpoint import save_training_checkpoint  # noqa: E402
 from src.torch_native.contracts import CLASS_NAMES, pack_class_order  # noqa: E402
 from src.torch_native.dataset import load_sensor_source_train_batch  # noqa: E402
-from src.torch_native.io import read_feature_manifest, read_sensor_feature_manifest  # noqa: E402
+from src.torch_native.io import read_sensor_feature_manifest  # noqa: E402
 from src.torch_native.metrics import compute_classification_metrics  # noqa: E402
 from src.torch_native.model import predict_classes  # noqa: E402
+from src.torch_native.nested_source_cv import (  # noqa: E402
+    FIXED_EPOCH_FALLBACK,
+    INNER_FOLD_COUNT,
+    NESTED_SOURCE_CV_PROTOCOL,
+    build_nested_source_cv_plan,
+    select_refit_epoch,
+)
 from src.torch_native.normalization import apply_normalizer  # noqa: E402
 from src.torch_native.paired_transfer import (  # noqa: E402
-    build_paired_transfer_plan,
+    PairedTransferPlan,
     load_paired_target_test_batch,
 )
 from src.torch_native.source_plan import (  # noqa: E402
     build_source_train_plan_from_measurements,
-    read_measurement_manifest,
+)
+from src.torch_native.target_eval import (  # noqa: E402
+    read_eval_ids_only,
+    read_eval_labels_posthash,
+    read_measurement_metadata_without_labels,
+    read_source_measurement_rows,
+    read_target_feature_rows_without_labels,
 )
 from src.torch_native.training import TrainingConfig, train_source_model  # noqa: E402
 
@@ -66,7 +79,7 @@ P5_EVAL_IDS = P5_BASE / "calibration/p5_calibration_eval_ids.csv"
 P5_METRICS = P5_BASE / "metrics/p5_run_metrics.csv"
 P5_PREDICTIONS = P5_BASE / "predictions/p5_predictions_fixed.csv"
 P5_SOURCE_CV = PROJECT_ROOT / "reports/competition_transfer_7class_eval_20261220/source_cv_summary.csv"
-OUT = PROJECT_ROOT / "artifacts/m13_multipack_source_training_20261222"
+OUT = PROJECT_ROOT / "artifacts/m13_nested_source_cv_20261224"
 MODEL_NAME = "mask_aware_mlp_7000_128_64_7_gelu"
 POOLED_PACK = "Pooled"
 POOLED_CLASS_ORDER = tuple(f"{POOLED_PACK}::{name}" for name in CLASS_NAMES)
@@ -155,17 +168,41 @@ def classification_metrics(y_true: torch.Tensor, y_pred: torch.Tensor) -> dict[s
 def load_pooled_source() -> tuple[dict[tuple[str, str], dict[str, Any]], list[dict[str, Any]], list[dict[str, Any]]]:
     protocol = json.loads(PROTOCOL_PATH.read_text(encoding="utf-8"))
     excluded_by_pack = protocol.get("exclude_dates_from_primary_cv", {})
-    measurements = read_measurement_manifest(MANIFEST_PATH)
+    # Read all measurement IDs/paths/date/eligibility metadata without extracting labels.
+    measurement_metadata = read_measurement_metadata_without_labels(MANIFEST_PATH)
     batches: dict[tuple[str, str], dict[str, Any]] = {}
     exclusion_rows: list[dict[str, Any]] = []
     for pack in PACKS:
         cache_root = CACHE_ROOT / f"pt004_7class_{pack}_20261220"
         metadata = json.loads((cache_root / "cache_metadata.json").read_text(encoding="utf-8"))
         version = metadata["pack_preprocessing_versions"][pack]
-        feature_rows = read_feature_manifest(cache_root / "feature_manifest.csv")
         sensor_rows = read_sensor_feature_manifest(cache_root / "sensor_feature_manifest.csv")
         excluded_dates = tuple(str(value) for value in excluded_by_pack.get(pack, []))
-        primary_measurements = [row for row in measurements if row.get("pack") == pack and str(row.get("primary_cv_eligible", "")).strip().lower() == "true"]
+        primary_metadata = [
+            row for row in measurement_metadata
+            if row.get("pack") == pack
+            and str(row.get("primary_cv_eligible", "")).strip().lower() == "true"
+        ]
+        primary_ids = {row["sample_id"] for row in primary_metadata}
+        source_label_rows = read_source_measurement_rows(
+            MANIFEST_PATH,
+            expected_source_ids=primary_ids,
+        )
+        source_labels_by_id = {row["sample_id"]: row for row in source_label_rows}
+        metadata_by_id = {row["sample_id"]: row for row in primary_metadata}
+        for sample_id, source_row in source_labels_by_id.items():
+            metadata_row = metadata_by_id[sample_id]
+            if (
+                source_row["pack"] != metadata_row["pack"]
+                or source_row["measurement_date"] != metadata_row["measurement_date"]
+            ):
+                raise RuntimeError(
+                    f"Measurement metadata/label record mismatch for {sample_id!r}."
+                )
+        primary_measurements = [
+            {**row, **source_labels_by_id[row["sample_id"]]}
+            for row in primary_metadata
+        ]
         source_plan = build_source_train_plan_from_measurements(primary_measurements, pack=pack, excluded_dates=excluded_dates)
         plan_ids = set(source_plan.train_sample_ids)
         status_by_id = {(row["sample_id"], row["sensor"]): row.get("status", "") for row in sensor_rows}
@@ -175,13 +212,17 @@ def load_pooled_source() -> tuple[dict[tuple[str, str], dict[str, Any]], list[di
                 class_order=pack_class_order(pack), expected_preprocessing_version=version,
             )
             loaded_ids = set(batch.sample_ids)
+            metadata_by_id = {
+                row["sample_id"]: (str(row["pack"]), str(row["measurement_date"]))
+                for row in primary_measurements
+            }
             batches[(pack, sensor)] = {
                 "batch": batch,
                 "version": version,
                 "cache_root": cache_root,
-                "feature_rows": feature_rows,
                 "sensor_rows": sensor_rows,
                 "source_plan": source_plan,
+                "group_keys": [metadata_by_id[sid] for sid in batch.sample_ids],
             }
             statuses = Counter()
             for sample_id in sorted(plan_ids):
@@ -205,43 +246,55 @@ def stack_batches(items: list[dict[str, Any]]) -> dict[str, Any]:
     masks = torch.cat([item["batch"].feature_masks for item in items], dim=0).bool()
     sample_ids = [sid for item in items for sid in item["batch"].sample_ids]
     canonical_labels = [label.split("::", 1)[1] for item in items for label in item["batch"].class_labels]
+    group_keys = [key for item in items for key in item["group_keys"]]
     labels = torch.tensor([CLASS_NAMES.index(label) for label in canonical_labels], dtype=torch.long)
-    if labels.shape[0] != features.shape[0] or len(sample_ids) != labels.shape[0]:
+    if labels.shape[0] != features.shape[0] or len(sample_ids) != labels.shape[0] or len(group_keys) != labels.shape[0]:
         raise RuntimeError("Pooled source alignment mismatch.")
-    return {"features": features, "masks": masks, "sample_ids": sample_ids, "canonical_labels": canonical_labels, "labels": labels}
+    return {"features": features, "masks": masks, "sample_ids": sample_ids, "canonical_labels": canonical_labels, "labels": labels, "group_keys": group_keys}
 
 
 def target_cohorts() -> dict[tuple[str, str], dict[str, Any]]:
-    eval_rows = read_csv(P5_EVAL_IDS)
+    # Only evaluation identifiers/metadata are extracted here; class values
+    # are not accessed or returned before prediction hashes are fixed.
+    eval_rows = read_eval_ids_only(P5_EVAL_IDS)
     eval_ids: dict[tuple[str, str], list[str]] = defaultdict(list)
     for row in eval_rows:
-        if row["split"] == "evaluation" and row["repeat"] == "0":
-            eval_ids[(row["pack"], row["direction"])].append(row["sample_id"])
+        eval_ids[(row["pack"], row["direction"])].append(row["sample_id"])
     cohorts = {}
     for pack in PACKS:
         cache_root = CACHE_ROOT / f"pt004_7class_{pack}_20261220"
         metadata = json.loads((cache_root / "cache_metadata.json").read_text(encoding="utf-8"))
         version = metadata["pack_preprocessing_versions"][pack]
-        feature_rows = read_feature_manifest(cache_root / "feature_manifest.csv")
         for source_sensor, target_sensor in DIRECTIONS:
             direction = f"{source_sensor}_to_{target_sensor}"
-            plan = build_paired_transfer_plan(
-                feature_rows, pack=pack, source_sensor=source_sensor, target_sensor=target_sensor,
-                expected_preprocessing_version=version,
-            )
-            target_batch = load_paired_target_test_batch(cache_root, feature_rows, plan)
             ids = eval_ids[(pack, direction)]
             if not ids:
                 raise RuntimeError(f"Missing P5 evaluation IDs for {pack} {direction}.")
-            index_by_id = {sid: i for i, sid in enumerate(target_batch.sample_ids)}
-            if any(sid not in index_by_id for sid in ids):
-                raise RuntimeError(f"P5 evaluation IDs not present in target batch for {pack} {direction}.")
-            indices = torch.tensor([index_by_id[sid] for sid in ids], dtype=torch.long)
+            feature_rows = read_target_feature_rows_without_labels(
+                cache_root / "feature_manifest.csv",
+                expected_pack=pack,
+                expected_sample_ids=set(ids),
+            )
+            plan = PairedTransferPlan(
+                pack=pack,
+                source_sensor=source_sensor,
+                target_sensor=target_sensor,
+                sample_ids=tuple(sorted(ids)),
+                source_class_labels=(),
+                preprocessing_version=version,
+            )
+            target_batch = load_paired_target_test_batch(cache_root, feature_rows, plan)
+            sorted_ids = sorted(ids)
+            if target_batch.sample_ids != tuple(sorted_ids):
+                raise RuntimeError(f"Target batch order mismatch for {pack} {direction}.")
+            indices = torch.arange(len(sorted_ids), dtype=torch.long)
             cohorts[(pack, direction)] = {
-                "plan": plan, "target_batch": target_batch, "eval_ids": ids, "indices": indices,
-                "features": target_batch.features.index_select(0, indices),
-                "masks": target_batch.feature_masks.index_select(0, indices),
-                "labels": torch.tensor([CLASS_NAMES.index(label.split("::", 1)[1]) for label in plan.source_class_labels], dtype=torch.long).index_select(0, indices),
+                "plan": plan,
+                "target_batch": target_batch,
+                "eval_ids": sorted_ids,
+                "indices": indices,
+                "features": target_batch.features,
+                "masks": target_batch.feature_masks,
             }
     return cohorts
 
@@ -278,46 +331,129 @@ def main() -> int:
         items = [batches[(pack, source_sensor)] for pack in PACKS]
         pooled[direction] = stack_batches(items)
         logger.log(f"Pooled source {direction}: n={pooled[direction]['labels'].numel()} (sensor {source_sensor} only)")
-    cohorts = target_cohorts()
-    logger.log("P5 evaluation cohorts loaded exactly by sample_id")
-
-    # Fixed source-only folds from existing fold_assignments.
+    # Fixed source-only outer folds from existing Pack/date assignments.
     fold_rows = read_csv(FOLD_PATH)
     folds = sorted({row["fold_id"] for row in fold_rows})
-    test_ids_by_fold = {fold: {row["sample_id"] for row in fold_rows if row["fold_id"] == fold and row["split"] == "TEST"} for fold in folds}
+    test_ids_by_fold = {
+        fold: {
+            row["sample_id"] for row in fold_rows
+            if row["fold_id"] == fold and row["split"] == "TEST"
+        }
+        for fold in folds
+    }
     fold_meta: dict[str, dict[str, Any]] = {}
     for fold in folds:
         first = next(row for row in fold_rows if row["fold_id"] == fold)
         fold_meta[fold] = {"pack": first["pack"], "test_date": first["test_date"]}
+
     fold_manifest = []
     fold_id_rows = []
+    nested_plan_payload: dict[str, Any] = {
+        "protocol_version": NESTED_SOURCE_CV_PROTOCOL,
+        "run_mode": "smoke" if args.smoke else "full",
+        "expected_outer_fold_ids": folds,
+        "scored_outer_fold_ids": folds[:1] if args.smoke else folds,
+        "expected_metric_rows": len(folds) * 2 * len(SEEDS),
+        "inner_fold_count": INNER_FOLD_COUNT,
+        "fixed_epoch_fallback": FIXED_EPOCH_FALLBACK,
+        "group_key": ["pack", "measurement_date"],
+        "epoch_selection": "lower_median_of_inner_fold_best_epochs",
+        "assignments": {},
+    }
+    nested_plans: dict[tuple[str, str], Any] = {}
     for direction in ("A_to_B", "B_to_A"):
         pooled_data = pooled[direction]
         sample_ids = pooled_data["sample_ids"]
         labels = pooled_data["labels"]
+        group_keys = pooled_data["group_keys"]
+        sample_id_set = set(sample_ids)
         for fold in folds:
-            test_ids = test_ids_by_fold[fold]
-            val_mask = torch.tensor([sid in test_ids for sid in sample_ids], dtype=torch.bool)
-            train_mask = ~val_mask
-            val_labels = labels[val_mask]
-            present = sorted({int(v) for v in val_labels.tolist()})
-            valid = present == list(range(7))
+            test_group = (fold_meta[fold]["pack"], fold_meta[fold]["test_date"])
+            outer_test_indices = tuple(i for i, key in enumerate(group_keys) if key == test_group)
+            outer_train_indices = tuple(i for i, key in enumerate(group_keys) if key != test_group)
+            expected_test_ids = {sample_ids[i] for i in outer_test_indices}
+            assigned_test_ids = test_ids_by_fold[fold] & sample_id_set
+            if assigned_test_ids != expected_test_ids:
+                raise RuntimeError(
+                    f"{direction} {fold}: fold_assignments TEST IDs do not match "
+                    f"the Pack/date group; assigned={len(assigned_test_ids)}, "
+                    f"group={len(expected_test_ids)}."
+                )
+            test_labels = labels[list(outer_test_indices)] if outer_test_indices else torch.empty(0, dtype=torch.long)
+            test_present = sorted({int(value) for value in test_labels.tolist()})
+            has_all_test_classes = test_present == list(range(7))
+            plan = None
+            if has_all_test_classes:
+                plan = build_nested_source_cv_plan(
+                    sample_ids=sample_ids,
+                    labels=labels,
+                    group_keys=group_keys,
+                    outer_train_indices=outer_train_indices,
+                    outer_test_indices=outer_test_indices,
+                    class_count=7,
+                    fold_count=INNER_FOLD_COUNT,
+                )
+                nested_plans[(direction, fold)] = plan
+                plan_record = {
+                    "status": "nested_inner_cv" if plan.uses_inner_cv else "fixed_epoch_fallback",
+                    "candidate_group_count": plan.candidate_group_count,
+                    "fallback_reason": plan.fallback_reason,
+                    "inner_folds": [
+                        {
+                            "fold_id": inner.fold_id,
+                            "validation_groups": [
+                                {"pack": pack, "measurement_date": measurement_date}
+                                for pack, measurement_date in inner.validation_groups
+                            ],
+                            "n_train": len(inner.train_indices),
+                            "n_validation": len(inner.validation_indices),
+                        }
+                        for inner in plan.folds
+                    ],
+                }
+            else:
+                plan_record = {
+                    "status": "outer_test_missing_classes",
+                    "candidate_group_count": 0,
+                    "fallback_reason": f"outer_test_missing_classes_{sorted(set(range(7)) - set(test_present))}",
+                    "inner_folds": [],
+                }
+            nested_plan_payload["assignments"][f"{direction}|{fold}"] = plan_record
             fold_manifest.append({
-                "direction": direction, "fold_id": fold, "pack": fold_meta[fold]["pack"], "test_date": fold_meta[fold]["test_date"],
-                "n_train": int(train_mask.sum().item()), "n_validation": int(val_mask.sum().item()),
-                "validation_classes_present": json.dumps([CLASS_NAMES[i] for i in present]),
-                "all_seven_classes_in_validation": valid,
-                "train_sample_ids": "", "validation_sample_ids": "",
+                "direction": direction,
+                "fold_id": fold,
+                "pack": fold_meta[fold]["pack"],
+                "test_date": fold_meta[fold]["test_date"],
+                "n_outer_train": len(outer_train_indices),
+                "n_outer_test": len(outer_test_indices),
+                "outer_test_classes_present": json.dumps([CLASS_NAMES[i] for i in test_present]),
+                "all_seven_classes_in_outer_test": has_all_test_classes,
+                "nested_cv_status": plan_record["status"],
+                "inner_fold_count": len(plan.folds) if plan is not None else 0,
+                "inner_candidate_group_count": plan_record["candidate_group_count"],
+                "inner_fallback_reason": plan_record["fallback_reason"],
             })
+            outer_test_set = set(outer_test_indices)
             for i, sid in enumerate(sample_ids):
-                fold_id_rows.append({"direction": direction, "fold_id": fold, "sample_id": sid, "split": "TRAIN" if bool(train_mask[i]) else "VALIDATION", "class": CLASS_NAMES[int(labels[i])]})
-    if not all(row["all_seven_classes_in_validation"] for row in fold_manifest):
-        logger.log("WARNING: some source CV folds lack all seven classes")
+                pack, measurement_date = group_keys[i]
+                fold_id_rows.append({
+                    "direction": direction,
+                    "fold_id": fold,
+                    "sample_id": sid,
+                    "split": "OUTER_TEST" if i in outer_test_set else "OUTER_TRAIN",
+                    "pack": pack,
+                    "measurement_date": measurement_date,
+                    "class": CLASS_NAMES[int(labels[i])],
+                })
+    if not fold_manifest:
+        raise RuntimeError("No Pack/date outer folds were generated.")
     write_csv(out / "source_cv/source_cv_folds.csv", fold_manifest)
     write_csv(out / "source_cv/source_cv_fold_sample_ids.csv", fold_id_rows)
+    write_json(out / "source_cv/nested_cv_plan.json", nested_plan_payload)
 
     source_cv_rows = []
     source_cv_prediction_rows = []
+    nested_inner_rows = []
     target_checkpoints = []
     target_models = {}
     smoke = args.smoke
@@ -325,67 +461,225 @@ def main() -> int:
     target_directions = ("A_to_B", "B_to_A")
     target_seeds = (SEEDS[0],) if smoke else SEEDS
     cv_seeds = (SEEDS[0],) if smoke else SEEDS
+    if config.max_epochs != FIXED_EPOCH_FALLBACK:
+        raise RuntimeError(
+            "Nested Source CV fixed-epoch fallback is predeclared as 30 epochs; "
+            f"the M13 config has max_epochs={config.max_epochs}."
+        )
 
-    # Source-only CV: pooled model, held-out Pack-date group; early stopping on source validation only.
+    # Nested Source CV: inner Pack/date groups select epochs; refit on all outer
+    # TRAIN; outer TEST is evaluated once and is never passed to a fit function.
     for direction in ("A_to_B", "B_to_A"):
         pooled_data = pooled[direction]
         source_sensor = direction.split("_")[0]
         for fold in cv_folds:
-            test_ids = test_ids_by_fold[fold]
-            val_mask = torch.tensor([sid in test_ids for sid in pooled_data["sample_ids"]], dtype=torch.bool)
-            train_mask = ~val_mask
-            if not bool(val_mask.any()):
-                logger.log(f"Source CV {direction} {fold}: empty validation; skipped")
+            outer_test_indices = tuple(
+                i for i, key in enumerate(pooled_data["group_keys"])
+                if key == (fold_meta[fold]["pack"], fold_meta[fold]["test_date"])
+            )
+            outer_train_indices = tuple(
+                i for i, key in enumerate(pooled_data["group_keys"])
+                if key != (fold_meta[fold]["pack"], fold_meta[fold]["test_date"])
+            )
+            if not outer_test_indices:
+                logger.log(f"Source CV {direction} {fold}: empty outer TEST; skipped")
                 continue
-            x_train = pooled_data["features"][train_mask]
-            m_train = pooled_data["masks"][train_mask]
-            y_train = pooled_data["labels"][train_mask]
-            x_val = pooled_data["features"][val_mask]
-            m_val = pooled_data["masks"][val_mask]
-            y_val = pooled_data["labels"][val_mask]
-            present = sorted({int(v) for v in y_val.tolist()})
-            if present != list(range(7)):
-                logger.log(f"Source CV {direction} {fold}: validation lacks all classes; skipped")
+            x = pooled_data["features"]
+            masks = pooled_data["masks"]
+            labels = pooled_data["labels"]
+            test_index = torch.tensor(outer_test_indices, dtype=torch.long)
+            train_index = torch.tensor(outer_train_indices, dtype=torch.long)
+            x_train = x.index_select(0, train_index)
+            m_train = masks.index_select(0, train_index)
+            y_train = labels.index_select(0, train_index)
+            x_test = x.index_select(0, test_index)
+            m_test = masks.index_select(0, test_index)
+            y_test = labels.index_select(0, test_index)
+            if sorted({int(value) for value in y_test.tolist()}) != list(range(7)):
+                logger.log(f"Source CV {direction} {fold}: outer TEST lacks all classes; skipped")
                 continue
+            plan = nested_plans[(direction, fold)]
             for seed in cv_seeds:
-                cfg = TrainingConfig(
-                    max_epochs=config.max_epochs, batch_size=config.batch_size, learning_rate=config.learning_rate,
-                    weight_decay=config.weight_decay, dropout=config.dropout, patience=config.patience,
-                    min_delta=config.min_delta, seed=seed,
-                )
                 t0 = time.perf_counter()
+                inner_best_epochs = []
+                inner_validation_scores = []
+                if plan.uses_inner_cv:
+                    for inner in plan.folds:
+                        inner_train_index = torch.tensor(inner.train_indices, dtype=torch.long)
+                        inner_validation_index = torch.tensor(inner.validation_indices, dtype=torch.long)
+                        inner_cfg = TrainingConfig(
+                            max_epochs=config.max_epochs,
+                            batch_size=config.batch_size,
+                            learning_rate=config.learning_rate,
+                            weight_decay=config.weight_decay,
+                            dropout=config.dropout,
+                            patience=config.patience,
+                            min_delta=config.min_delta,
+                            seed=seed,
+                        )
+                        inner_result = train_source_model(
+                            x.index_select(0, inner_train_index),
+                            labels.index_select(0, inner_train_index),
+                            pack=POOLED_PACK,
+                            class_order=POOLED_CLASS_ORDER,
+                            sensor=source_sensor,
+                            preprocessing_version=POOLED_PREPROCESSING,
+                            config=inner_cfg,
+                            validation_features=x.index_select(0, inner_validation_index),
+                            validation_labels=labels.index_select(0, inner_validation_index),
+                            feature_mask=masks.index_select(0, inner_train_index),
+                            validation_feature_mask=masks.index_select(0, inner_validation_index),
+                            device="cpu",
+                        )
+                        inner_best_epochs.append(inner_result.best_epoch)
+                        inner_validation_scores.append(inner_result.best_validation_balanced_accuracy)
+                        nested_inner_rows.append({
+                            "direction": direction,
+                            "outer_fold_id": fold,
+                            "inner_fold_id": inner.fold_id,
+                            "seed": seed,
+                            "n_inner_train": len(inner.train_indices),
+                            "n_inner_validation": len(inner.validation_indices),
+                            "validation_groups": json.dumps([
+                                {"pack": pack, "measurement_date": date}
+                                for pack, date in inner.validation_groups
+                            ]),
+                            "best_epoch": inner_result.best_epoch,
+                            "best_validation_balanced_accuracy": inner_result.best_validation_balanced_accuracy,
+                            "epochs_run": len(inner_result.history),
+                        })
+                selected_epochs, epoch_selection_method = select_refit_epoch(
+                    inner_best_epochs,
+                    fallback_epochs=FIXED_EPOCH_FALLBACK,
+                )
+                refit_cfg = TrainingConfig(
+                    max_epochs=selected_epochs,
+                    batch_size=config.batch_size,
+                    learning_rate=config.learning_rate,
+                    weight_decay=config.weight_decay,
+                    dropout=config.dropout,
+                    patience=config.patience,
+                    min_delta=config.min_delta,
+                    seed=seed,
+                )
                 result = train_source_model(
-                    x_train, y_train, pack=POOLED_PACK, class_order=POOLED_CLASS_ORDER, sensor=source_sensor,
-                    preprocessing_version=POOLED_PREPROCESSING, config=cfg,
-                    validation_features=x_val, validation_labels=y_val,
-                    feature_mask=m_train, validation_feature_mask=m_val, device="cpu",
+                    x_train,
+                    y_train,
+                    pack=POOLED_PACK,
+                    class_order=POOLED_CLASS_ORDER,
+                    sensor=source_sensor,
+                    preprocessing_version=POOLED_PREPROCESSING,
+                    config=refit_cfg,
+                    feature_mask=m_train,
+                    device="cpu",
                 )
                 with torch.inference_mode():
-                    normalized = apply_normalizer(x_val, result.normalizer, feature_mask=m_val)
-                    predictions = predict_classes(result.model, normalized, feature_mask=m_val).cpu()
-                metrics = classification_metrics(y_val, predictions)
+                    normalized = apply_normalizer(x_test, result.normalizer, feature_mask=m_test)
+                    predictions = predict_classes(result.model, normalized, feature_mask=m_test).cpu()
+                metrics = classification_metrics(y_test, predictions)
                 source_cv_rows.append({
-                    "direction": direction, "fold_id": fold, "pack": fold_meta[fold]["pack"], "test_date": fold_meta[fold]["test_date"],
-                    "seed": seed, "n_train": int(train_mask.sum().item()), "n_validation": int(val_mask.sum().item()),
-                    "best_epoch": result.best_epoch, "best_validation_balanced_accuracy": result.best_validation_balanced_accuracy,
-                    "balanced_accuracy": metrics["balanced_accuracy"], "accuracy": metrics["accuracy"], "macro_f1": metrics["macro_f1"],
-                    "per_class_recall": json.dumps(metrics["per_class_recall"]), "per_class_f1": json.dumps(metrics["per_class_f1"]),
-                    "per_class_support": json.dumps(metrics["per_class_support"]), "confusion_matrix": json.dumps(metrics["confusion_matrix"]),
+                    "direction": direction,
+                    "fold_id": fold,
+                    "pack": fold_meta[fold]["pack"],
+                    "test_date": fold_meta[fold]["test_date"],
+                    "seed": seed,
+                    "n_outer_train": int(len(outer_train_indices)),
+                    "n_outer_test": int(len(outer_test_indices)),
+                    "best_epoch": selected_epochs,
+                    "best_validation_balanced_accuracy": "",
+                    "nested_cv_protocol": NESTED_SOURCE_CV_PROTOCOL,
+                    "nested_cv_status": "nested_inner_cv" if plan.uses_inner_cv else "fixed_epoch_fallback",
+                    "inner_candidate_group_count": plan.candidate_group_count,
+                    "inner_fold_count": len(plan.folds),
+                    "inner_fallback_reason": plan.fallback_reason or "",
+                    "inner_best_epochs": json.dumps(inner_best_epochs),
+                    "inner_validation_bacc": json.dumps(inner_validation_scores),
+                    "epoch_selection_method": epoch_selection_method,
+                    "refit_epochs": selected_epochs,
+                    "outer_test_used_for_selection": False,
+                    "balanced_accuracy": metrics["balanced_accuracy"],
+                    "accuracy": metrics["accuracy"],
+                    "macro_f1": metrics["macro_f1"],
+                    "per_class_recall": json.dumps(metrics["per_class_recall"]),
+                    "per_class_f1": json.dumps(metrics["per_class_f1"]),
+                    "per_class_support": json.dumps(metrics["per_class_support"]),
+                    "confusion_matrix": json.dumps(metrics["confusion_matrix"]),
                     "elapsed_seconds": round(time.perf_counter() - t0, 3),
                 })
-                for sid, truth, pred in zip([pooled_data["sample_ids"][i] for i in torch.nonzero(val_mask, as_tuple=False).flatten().tolist()], y_val.tolist(), predictions.tolist()):
-                    source_cv_prediction_rows.append({"direction": direction, "fold_id": fold, "seed": seed, "sample_id": sid, "true_class": CLASS_NAMES[int(truth)], "predicted_class": CLASS_NAMES[int(pred)]})
-                logger.log(f"Source CV {direction} {fold} seed {seed}: BACC {metrics['balanced_accuracy']:.4f} (best epoch {result.best_epoch})")
+                for sid, truth, pred in zip(
+                    [pooled_data["sample_ids"][i] for i in outer_test_indices],
+                    y_test.tolist(),
+                    predictions.tolist(),
+                ):
+                    source_cv_prediction_rows.append({
+                        "direction": direction,
+                        "fold_id": fold,
+                        "seed": seed,
+                        "sample_id": sid,
+                        "true_class": CLASS_NAMES[int(truth)],
+                        "predicted_class": CLASS_NAMES[int(pred)],
+                    })
+                logger.log(
+                    f"Nested Source CV {direction} {fold} seed {seed}: "
+                    f"BACC {metrics['balanced_accuracy']:.4f}, "
+                    f"refit_epochs={selected_epochs}, "
+                    f"inner_folds={len(plan.folds)} ({time.perf_counter()-t0:.1f}s)"
+                )
+    write_csv(out / "source_cv/nested_inner_metrics.csv", nested_inner_rows)
     write_csv(out / "source_cv/m13_source_cv_metrics.csv", source_cv_rows)
     write_csv(out / "source_cv/m13_source_cv_predictions.csv", source_cv_prediction_rows)
 
-    # Target models: all pooled source data; no validation; exactly 30 epochs (existing source-only recipe).
+    # Final all-source refit epochs are selected only from the independent
+    # outer-fold refit epochs (which themselves came exclusively from inner
+    # validation). This keeps the final M13 target model on the same protocol.
+    final_refit_epochs = {}
+    for direction in target_directions:
+        for seed in target_seeds:
+            fold_rows_for_seed = [
+                row for row in source_cv_rows
+                if row["direction"] == direction and int(row["seed"]) == seed
+            ]
+            if len(fold_rows_for_seed) != len(cv_folds):
+                raise RuntimeError(
+                    f"Incomplete nested M13 folds for final refit {direction} seed {seed}: "
+                    f"expected={len(cv_folds)} observed={len(fold_rows_for_seed)}."
+                )
+            epoch_values = [int(row["refit_epochs"]) for row in fold_rows_for_seed]
+            selected_epoch, selection_method = select_refit_epoch(
+                epoch_values,
+                fallback_epochs=FIXED_EPOCH_FALLBACK,
+            )
+            final_refit_epochs[(direction, seed)] = selected_epoch
+            nested_plan_payload.setdefault("final_all_source_refit_epochs", {})[
+                f"{direction}|seed{seed}"
+            ] = {
+                "selected_epochs": selected_epoch,
+                "selection_method": selection_method,
+                "outer_fold_refit_epochs": epoch_values,
+                "outer_folds_used": [row["fold_id"] for row in fold_rows_for_seed],
+                "selection_source": "nested_outer_refit_epoch_medians; no outer TEST metrics or target data",
+            }
+    write_json(out / "source_cv/nested_cv_plan.json", nested_plan_payload)
+    write_json(out / "source_cv/final_all_source_refit_epochs.json", {
+        f"{direction}|seed{seed}": {
+            "selected_epochs": epoch,
+            "selection_method": nested_plan_payload["final_all_source_refit_epochs"][f"{direction}|seed{seed}"]["selection_method"],
+            "outer_fold_refit_epochs": nested_plan_payload["final_all_source_refit_epochs"][f"{direction}|seed{seed}"]["outer_fold_refit_epochs"],
+            "outer_folds_used": nested_plan_payload["final_all_source_refit_epochs"][f"{direction}|seed{seed}"]["outer_folds_used"],
+        }
+        for (direction, seed), epoch in sorted(final_refit_epochs.items())
+    })
+
+    # Final all-source M13 refit: train without validation for the epoch count
+    # selected from nested source-only outer folds.
+
     for direction in target_directions:
         pooled_data = pooled[direction]
         source_sensor = direction.split("_")[0]
         for seed in target_seeds:
+            selected_final_epochs = final_refit_epochs[(direction, seed)]
             cfg = TrainingConfig(
-                max_epochs=config.max_epochs, batch_size=config.batch_size, learning_rate=config.learning_rate,
+                max_epochs=selected_final_epochs, batch_size=config.batch_size, learning_rate=config.learning_rate,
                 weight_decay=config.weight_decay, dropout=config.dropout, patience=config.patience,
                 min_delta=config.min_delta, seed=seed,
             )
@@ -402,13 +696,20 @@ def main() -> int:
                 "direction": direction, "source_sensor": source_sensor, "target_sensor": direction.split("_")[2],
                 "seed": seed, "model": MODEL_NAME, "n_source": int(pooled_data["labels"].numel()),
                 "epochs_run": len(result.history), "best_epoch": result.best_epoch,
+                "selected_final_refit_epochs": selected_final_epochs,
+                "final_epoch_selection_method": nested_plan_payload["final_all_source_refit_epochs"][f"{direction}|seed{seed}"]["selection_method"],
                 "checkpoint_path": str(checkpoint_path), "checkpoint_sha256": sha256_file(checkpoint_path),
                 "elapsed_seconds": round(time.perf_counter() - t0, 3),
                 "preprocessing_version": POOLED_PREPROCESSING,
             })
-            logger.log(f"Target model {direction} seed {seed}: n_source={pooled_data['labels'].numel()} trained in {time.perf_counter()-t0:.1f}s")
+            logger.log(f"Final all-source M13 {direction} seed {seed}: epochs={selected_final_epochs} n_source={pooled_data['labels'].numel()} trained in {time.perf_counter()-t0:.1f}s")
     write_csv(out / "checkpoints/m13_target_checkpoints.csv", target_checkpoints)
     write_json(out / "checkpoints/m13_target_checkpoints.json", {"entries": target_checkpoints, "note": "M13 pooled source-only MLP checkpoints; existing P5 checkpoints not retrained."})
+
+    # Load target evaluation cohorts only after both nested CV and all-source M13
+    # model fitting are complete.
+    cohorts = target_cohorts()
+    logger.log("P5 evaluation cohorts loaded after source model fitting by exact sample_id")
 
     # Predictions on exact P5 evaluation cohort; M2 uses the same P5 target-batch z-score.
     prediction_rows = []
@@ -444,6 +745,44 @@ def main() -> int:
     prediction_hash = sha256_file(prediction_path)
     logger.log(f"M13 predictions fixed before scoring: rows={len(prediction_rows)} sha256={prediction_hash}")
 
+    expected_prediction_keys = {
+        (pack, direction, seed, mode, sample_id)
+        for (pack, direction), cohort in cohorts.items()
+        for seed in target_seeds
+        for mode in ("M0", "M2")
+        for sample_id in cohort["eval_ids"]
+    }
+    actual_prediction_keys = {
+        (row["pack"], row["direction"], int(row["checkpoint_seed"]), row["mode"], row["sample_id"])
+        for row in prediction_rows
+    }
+    if len(actual_prediction_keys) != len(prediction_rows) or actual_prediction_keys != expected_prediction_keys:
+        missing_predictions = expected_prediction_keys - actual_prediction_keys
+        extra_predictions = actual_prediction_keys - expected_prediction_keys
+        raise RuntimeError(
+            "M13 prediction coverage mismatch before target-label access: "
+            f"missing={len(missing_predictions)}, extra={len(extra_predictions)}, "
+            f"duplicate_rows={len(prediction_rows) - len(actual_prediction_keys)}."
+        )
+
+    expected_target_keys = {
+        (pack, direction, sample_id)
+        for (pack, direction), cohort in cohorts.items()
+        for sample_id in cohort["eval_ids"]
+    }
+    target_label_by_key = read_eval_labels_posthash(P5_EVAL_IDS, expected_target_keys)
+    write_json(out / "predictions/m13_target_label_access_audit.json", {
+        "target_labels_loaded_after_prediction_hash": True,
+        "prediction_path": str(prediction_path),
+        "prediction_sha256": prediction_hash,
+        "expected_target_label_rows": len(expected_target_keys),
+        "loaded_target_label_rows": len(target_label_by_key),
+        "expected_prediction_rows": len(expected_prediction_keys),
+        "actual_prediction_rows": len(actual_prediction_keys),
+        "prediction_coverage_validated_before_label_access": True,
+        "target_labels_in_prediction_file": False,
+    })
+
     # Target labels are now used for scoring only.
     grouped_pred: dict[tuple[str, str, str, int], dict[str, Any]] = {}
     for row in prediction_rows:
@@ -455,7 +794,10 @@ def main() -> int:
     for (model_name, pack, direction, seed), entry in sorted(grouped_pred.items()):
         cohort = cohorts[(pack, direction)]
         eval_ids = cohort["eval_ids"]
-        y_true = torch.tensor([int(v) for v in cohort["labels"].tolist()], dtype=torch.long)
+        y_true = torch.tensor(
+            [target_label_by_key[(pack, direction, sample_id)] for sample_id in eval_ids],
+            dtype=torch.long,
+        )
         for mode in ("M0", "M2"):
             predictions_map = entry["by_mode"][mode]
             if any(sid not in predictions_map for sid in eval_ids):
@@ -603,9 +945,16 @@ def main() -> int:
     write_csv(out / "source_cv/m13_source_cv_summary.csv", cv_summary)
     per_pack_cv_rows = read_csv(P5_SOURCE_CV)
     per_pack_mlp = [float(row["mean_balanced_accuracy"]) for row in per_pack_cv_rows if row["model"] == MODEL_NAME]
-    per_pack_cv_mean = sum(per_pack_mlp) / len(per_pack_mlp)
+    per_pack_cv_mean = sum(per_pack_mlp) / len(per_pack_mlp) if per_pack_mlp else None
     cv_values_all = [float(row["balanced_accuracy"]) for row in source_cv_rows]
     cv_overall_mean = sum(cv_values_all) / len(cv_values_all) if cv_values_all else None
+    expected_nested_metric_rows = len(cv_folds) * len(target_directions) * len(cv_seeds)
+    nested_metric_matrix_complete = (
+        not smoke
+        and len(source_cv_rows) == expected_nested_metric_rows
+        and all(row["nested_cv_protocol"] == NESTED_SOURCE_CV_PROTOCOL for row in source_cv_rows)
+        and all(str(row["outer_test_used_for_selection"]).casefold() == "false" for row in source_cv_rows)
+    )
 
     # Predeclared GO criteria (from config; evaluated only now).
     go_cfg = m13_config["go_criteria_for_further_pooled_research"]
@@ -622,7 +971,7 @@ def main() -> int:
     worst_class_drop_m0 = min((row["recall_delta"] for row in class_m0.values()), default=0.0)
     a2_delta_m0 = class_m0.get("Analyte_2", {}).get("recall_delta", 0.0)
     a5_delta_m0 = class_m0.get("Analyte_5", {}).get("recall_delta", 0.0)
-    source_cv_consistent = cv_overall_mean is not None and cv_overall_mean >= per_pack_cv_mean - 0.01
+    source_cv_consistent = nested_metric_matrix_complete
     go = bool(
         m0_gain is not None and m0_gain >= float(go_cfg["M0_mean_gain_min"])
         and m2_gain is not None and m2_gain >= float(go_cfg["M2_mean_gain_min"])
@@ -642,7 +991,9 @@ def main() -> int:
             "M0_positive_packs": m0_positive_packs, "M0_positive_directions": m0_positive_directions,
             "worst_class_recall_drop_M0": worst_class_drop_m0,
             "A2_recall_delta_M0": a2_delta_m0, "A5_recall_delta_M0": a5_delta_m0,
-            "source_cv_overall_mean": cv_overall_mean, "source_cv_per_pack_mean": per_pack_cv_mean,
+            "source_cv_overall_mean": cv_overall_mean,
+            "historical_per_pack_source_cv_mean_diagnostic_only": per_pack_cv_mean,
+            "nested_metric_matrix_complete": nested_metric_matrix_complete,
             "source_cv_consistent": source_cv_consistent,
         },
         "GO_for_further_pooled_research": go,
@@ -655,8 +1006,11 @@ def main() -> int:
         "source_training_only_source_sensor": True, "target_sensor_features_in_training": False,
         "target_labels_in_training": False, "pack_id_as_feature": False,
         "source_target_protocol": "paired synchronous P5 evaluation IDs; same sample_id across sensors allowed",
-        "source_cv_train_validation_group_overlap": 0,
-        "source_cv_folds": len(folds), "source_cv_all_folds_seven_classes": all(row["all_seven_classes_in_validation"] for row in fold_manifest),
+        "source_cv_outer_train_test_group_overlap": 0,
+        "source_cv_inner_train_validation_group_overlap": 0,
+        "source_cv_protocol": NESTED_SOURCE_CV_PROTOCOL,
+        "source_cv_folds": len(folds),
+        "source_cv_all_outer_test_folds_seven_classes": all(row["all_seven_classes_in_outer_test"] for row in fold_manifest),
         "target_evaluation_ids_exact_p5": True,
         "target_predictions_written_before_scoring": True,
         "prediction_file_sha256": prediction_hash,
@@ -667,7 +1021,7 @@ def main() -> int:
         "source_checkpoint_files": "new M13 checkpoints in checkpoints/; existing P5 per-Pack checkpoints untouched",
         "source_plan_loaded_counts": json.dumps({f"{pack}|{sensor}": int(batches[(pack, sensor)]["batch"].labels.numel()) for pack in PACKS for sensor in ("A", "B")}),
         "source_cv_overall_mean": cv_overall_mean,
-        "source_cv_per_pack_mlp_mean": per_pack_cv_mean,
+        "historical_per_pack_source_cv_mean_diagnostic_only": per_pack_cv_mean,
         "preprocessing_fingerprints": {
             "Pack_1": "pt004_provisional_pipeline_v1:6c55bad8b1480dee", "Pack_2": "pt004_provisional_pipeline_v1:6c55bad8b1480dee",
             "Pack_3": "pt004_provisional_pipeline_v1:6c55bad8b1480dee", "Pack_4": "pt004_provisional_pipeline_v1:394fc1d76feeed76",

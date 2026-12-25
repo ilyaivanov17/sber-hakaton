@@ -1,4 +1,455 @@
+# Latest status — W0028 integration verified / W0027 EXP-026 complete (25.12.2026)
+**Release integration:** local feature branch includes W0027 commit e276079 and merge commit a0aa699 integrating origin/main at 4ac23ff, including Target-label access isolation. Remote main publication through PR #5 remains pending.
+**Latest full regression after integration:** 431 collected, 421 executed, 411 PASS, 0 FAIL, 0 ERROR, 10 CUDA SKIP; 20.769 s; success=true. Report: reports/test_tiers/full_after_main_merge_20261225.json.
+**Next release action:** commit/push the W0028 documentation refresh, then verify and merge PR #5 into main. Do not push directly to main.
+
+**Current research finding:** under matched Pack/date/source/seed controls, the registered PT-005 same-sensor Source BACC is 0.487901 versus cross-side BACC 0.283834; mean paired difference −0.204068. Cross-side is lower in 71/72 paired runs. This is a Source-only file-side distribution-shift finding, not Target BACC and not proof of physical chip identity.
+
+## Current engineering/data state
+- PT-005 Source cache: 5,736/5,736 raw files; 5,731 feature-ready; 5 selector rejections; 0 processing exceptions. Independent cache integrity audit PASS; fingerprint 50d14f5d67895cc3f9aa10ff93e64e2a0af575f68391158d078147ccaafb6743. Cache remains local.
+- EXP-025: 12 date folds; 72 fits; independent OOF audit PASS. A→A 0.490973; B→B 0.504948; A→B 0.298496; B→A 0.264680. Source-only.
+- EXP-026: 72 fits; 17,193 predictions; prediction lock and integrity audit PASS; zero Target label access. Exact training metadata match against EXP-025 in 72/72 pairs. Twelve run pairs have different TEST ID sets; common-ID comparison covers 2,863 IDs. Keep 2,867-ID EXP-025 and 2,868-ID EXP-026 preregistration cohorts distinct.
+- Latest full regression AFTER integrating origin/main: 431 collected; 421 executed; 411 PASS, 0 FAIL, 0 ERROR, 10 CUDA SKIP; 20.769 s. Evidence: reports/test_tiers/full_after_main_merge_20261225.json. Target-label access isolation tests from the four main-side commits passed.
+- Latest historical strict-zero-shot Target research reference is M18: BACC 0.406282 / Macro-F1 0.365621. M20 Target 0.404075 and M22 Target 0.403021 are NO-GO. Do not equate Source CV with Target performance.
+- Production M0, production preprocessing and P8 defaults are unchanged. PT-005 is not an official Q40-approved production pipeline.
+
+## Current blockers
+- Q40: organizer-defined permitted V-cycle boundaries and UserLabel-to-physical-cycle mapping remain unresolved. Do not use the approximately 300 °C hold, gas replacement transitions or service zones in a target model/demo.
+- Q58: Pack-local Analyte suffixes may identify different chemicals. No cross-Pack pooling until a real-substance mapping is supplied. M23 remains frozen, unimplemented and untrained.
+- Q43/Q55/Q57: official BA₁/BA₂ aggregation, Pack/direction weights and official calibration/scoring mode remain open.
+- Experiment ID → physical sensor A/B mapping remains unconfirmed. Q59 additional self-check data was a planned attempt, not a guaranteed official test.
+
+## Next action
+Perform a **read-only review of existing EXP-026 diagnostics** (paired feature shift, standardized shift, R1/R2 affine relations, heating outlier census and per-class confusions). Separate stable evidence from low mask coverage and sparse outliers; then preregister at most one Source-only EXP-027 hypothesis. No new training, Target access, production changes or broad model sweep before the Q40/Q58 blockers are resolved.
+
+Detailed chronology: docs/RESEARCH_WORKLOG.md W0027. This snapshot supersedes older “next action” statements below.
+
+---
+# Historical status — W0026 / EXP-025 complete (superseded by W0027)
+
+**PT-005 Source cache:** 5,736/5,736 sensor CSV files processed; 5,731 feature-ready; 5 segmentation_not_ready; zero exceptions. Independent cache integrity audit PASS: all raw and tensor hashes checked; 5,736/5,736 exact parity with the previous full Source audit. Four workers; full cache build 601.92 s.
+
+**Cache reader:** six new unit tests PASS; 8/8 real Pack × sensor Source batches loaded and validated, all seven local classes present. New code: src/torch_native/preprocessing/pt005_cache_reader.py; tests and batch audit scripts under tests/torch_native/ and scripts/.
+
+**Regression:** fast 55/55 PASS; preprocessing 194 PASS + 4 expected SKIP; full 407 PASS + 10 expected CUDA SKIP; zero failures/errors.
+
+**EXP-025 preregistered pack-local date-held-out Source CV:** 12/12 folds preflight PASS. Seventy-two fits, exactly 30 epochs each, three seeds; 144 same/cross sensor prediction sets. Independent checkpoint/OOF audit: 72/72 files valid, complete duplicate-free OOF coverage, 48 aggregates independently recomputed, zero audit errors.
+
+| Source OOF mode | BACC |
+|---|---:|
+| A→A same-sensor | 0.490973 |
+| B→B same-sensor | 0.504948 |
+| A→B cross-sensor | 0.298496 |
+| B→A cross-sensor | 0.264680 |
+| Cross-sensor mean | 0.281588 |
+| Same-sensor mean | 0.497961 |
+
+Cross-sensor by Pack: P1 0.319785; P2 0.255798; P3 0.276243; P4 0.274526.
+
+**Interpretation:** reproducible PT-005 preprocessing does not remove domain shift. The same/cross sensor penalty is large (~0.216 BACC). Cross-sensor recall is strong for air (~0.89) but weak for several local analyte indices, particularly Analyte_2 (~0.046) and Analyte_4 (~0.029); these indices are not asserted chemically equivalent across Packs. These are Source-only date-held-out metrics, not Target BACC and not evidence of reaching 0.90.
+
+**Next:** source-only mechanistic analysis of sensor baseline/gain/temperature-response effects and class confusion; preregister one hypothesis/ablation. No Target access, no pooled cross-Pack chemistry, no production PT-005 promotion. Q40/Q58 remain blockers. Full details: docs/RESEARCH_WORKLOG.md W0026 and docs/EXP-025_PT005_PACK_LOCAL_SOURCE_CV_PREREGISTRATION.md.
+
+---
+# Latest engineering update — PT-005 cache builder, resume and worker benchmark (25.12.2026)
+
+W0025 implemented a separate resumable Source-only PT-005 cache. It does not replace PT-004 and does not authorize training or Target evaluation.
+
+- New files: src/torch_native/preprocessing/pt005_source_cache.py, scripts/build_pt005_source_cache.py, tests/torch_native/test_pt005_source_cache.py. The fast test tier includes the new cache utility tests.
+- Exact M13 SourceTrainPlan selection, pack-scoped labels, Source-only labels, per-file raw/config/code/runtime fingerprints, atomic .pt writes, JSONL result ledger, progress checkpoints, cache integrity verification and restart support are implemented.
+- 56-file benchmark across all 4 Packs × 7 pack-local classes × A/B: workers 1/2/4/8 took 16.942/11.050/8.660/8.454 s. Exact output parity held for statuses, feature tensors and masks. Four workers selected; 8 workers add only ~2.4% throughput over 4.
+- Smoke cache: 8/8 ready; repeated run reused 8/8 with no rebuild; after deliberate corruption, only the damaged 1/8 entry was rebuilt.
+- Latest fast tier: **49/49 PASS**, 0 SKIP/FAIL/ERROR, 8.297 s including compileall.
+- Full cache completed: **5,736 planned files**, fingerprint 50d14f5d67895cc3f9aa10ff93e64e2a0af575f68391158d078147ccaafb6743, local folder %LOCALAPPDATA%\mox_pt005_source_cache_v2\50d14f5d67895cc3. Completed 5,736/5,736 files in 601.92 s (10:02) with four workers: 5,731 feature-ready, 5 selector rejections (Pack_2 A=4, Pack_4 A=1), zero no_feature_support, exceptions or preflight errors.
+- No Target data, training, inference, or production/MT0/P8 changes. No Git staging/commit/push/merge.
+- Q40 remains not officially confirmed: PT-005 broad source diagnostics do not establish organizer numeric bounds or UserLabel-to-physical-cycle mapping. Q58 chemistry ontology remains unresolved, so do not pool local Analyte suffixes across Packs. Pack_3 count reconciliation: measurement_manifest, strict_sync row_alignment and fold_assignments all contain the same 1,025 IDs; the historical P5 repeat-0 ID cohort has 1,024 per direction and omits only Pack_3__Analyte_4__20261019_184001. That record is still primary-CV-eligible and present in both paired raw files; its reason for omission from the P5 cohort is not documented. Keep it in the SourcePlan; do not label it officially excluded.
+
+Independent cache integrity audit **PASS**: rehashed all 5,736 raw Source CSVs (0 raw-hash mismatches), loaded and hash-checked all 5,731 `.pt` entries, revalidated every feature/mask contract, matched all 5,736 statuses and diagnostics to the earlier full feature audit (0 differences), and found no missing/extra cache entries. Report: `reports/pt005_source_pilot_20261225/pt005_cache_integrity_audit.json` (35.625 s). Full chronology: `docs/RESEARCH_WORKLOG.md` W0025. Next: preregister a **Pack-local** Source CV using PT-005 cache. Pack_3 cohort discrepancy is now narrowed to the P5 repeat-0 ID list, but official per-ID pairing membership is not locally documented. No cross-Pack local-analyte pooling, Target inference or production promotion.
+
+---
+# Current project status - 2026-12-25
+
+## Latest engineering update — PT-005 v2 Source audit and test tiers (25.12.2026)
+
+PT-005 v2 full Source audit completed on 2,868 Source IDs / 5,736 A/B CSV files:
+- Selector audit: 17,202 phase segments accepted, 11 phase blocks rejected, 0 audit exceptions; elapsed 20:31.2. Accepted sweeps satisfy the broad source-derived full-V diagnostic envelope (start peak ≥349.081 °C, trough 172.863–174.201 °C, end peak ≥346.328 °C, cooling/heating spans ≥175.024/172.330 °C, peak mismatch ≤13.759 °C, maximum contiguous 295–305 °C dwell ≤0.703 s).
+- Feature build: 5,731/5,736 feature-ready, classification-eligible, finite tensors with valid masks; 5 rejected; 0 no_feature_support and 0 exceptions; elapsed 55:03.0. All successful tensors are [36,100], masks [2,17,100].
+- Pack readiness: P1 1,586/1,586; P2 826/830; P3 2,050/2,050; P4 1,269/1,270. Pack_3 SourcePlan still has 1,025 IDs vs 1,024 previously confirmed paired core; reconcile one extra ID before calling all P3 IDs paired.
+- PT-005 v2 fingerprint: `87451a925e42f75970a051b335374fa020c36ae4ae60ddc45356eb99765c0d8d`; phase-specific median timestamp cadence controls filtering; native cadence retained without resampling/decimation.
+
+**Interpretation:** this is distinct from W0023's old PT-004 Pack_4 selector audit (0/3,811 full-V diagnostic matches). PT-005 v2 has strong Source-only full-cycle evidence, but it is not an official Q40 PASS: exact organizer bounds and UserLabel-to-physical-thermocycle mapping remain unresolved. Keep PT-004 historical caches/results separate. Q58 Pack-local chemistry mapping remains a hard stop for pooled M23/M24+ training.
+
+**Test infrastructure:** `scripts/run_test_tiers.py` verified on Python 3.12.1 / P5 clean CPU environment:
+- fast: 42 PASS, 0 SKIP/FAIL/ERROR, 15.341 s runner elapsed;
+- preprocessing: 181 PASS, 4 SKIP, 0 FAIL/ERROR, 19.254 s;
+- full: 394 PASS, 10 SKIP, 0 FAIL/ERROR; 404 tests run from 414 collected, 38.156 s including compileall.
+The previous single full-suite failure was the M22 `torch.bincount` AST policy violation. It was replaced with equivalent Torch `zeros + scatter_add_`; fast and full tests confirm the dependency policy and M22 weighting invariants. Test execution strategy and measured runtimes: `docs/TEST_EXECUTION_OPTIMIZATION.md`.
+
+**Measured long-run cost:** selector audit 20:31.2 + full feature build 55:03.0 = 75:34.2 across two separate full CSV passes. The unit test suites take ~15–38 seconds, not 90 minutes. Do not repeat full data passes for small edits; prioritize fingerprinted resumable caches and measured CPU-worker benchmarks.
+
+Chronology and full evidence: `docs/RESEARCH_WORKLOG.md` W0024; `experiments/exp024_paired_vcycle_preprocessing_preregistration.md` §10; reports under `reports/pt005_source_pilot_20261225/` and test tier JSON under `reports/test_tiers/`.
+
+## Latest result - M22 Source GO / Target NO-GO; M23 preregistered
+
+M22 passed the preregistered nested Source CV gate but failed the strict-zero-shot Target research gate. M18 remains the best validated local target research reference. Production M0, preprocessing and P8 defaults are unchanged.
+
+- M22 Source: BACC 0.599583; Macro-F1 0.571029; independent source audit PASS.
+- M22 Target: BACC 0.403021; Macro-F1 0.361270. M18: BACC 0.406282; Macro-F1 0.365621. M22 minus M18: -0.003261 BACC / -0.004351 Macro-F1.
+- M22 independent Target audit: 10/10 checks PASS; checkpoint/prediction hashes, coverage and target-label access order verified.
+- Source-only inner post-hoc: M22 gained recall on Analyte_2/6 and lost on Analyte_3/5 versus M21; inner validation is epoch-selection data, not an unbiased test.
+- M23 is preregistered but not implemented or trained. Its single hypothesis is a softer Pack-by-class weighting exponent alpha=0.25; all other model/training controls remain frozen. Source-only gates are defined; target inference is disabled.
+- Authoritative M22/M23 chronology: docs/RESEARCH_WORKLOG.md W0016-W0022. Code audit: docs/AUDIT_Q58_Q40_2026-12-25.md. Reports: experiments/exp022_pack_class_balanced_loss_results.md and experiments/exp023_softened_pack_class_balanced_loss_preregistration.md.
+
+## Organizer meeting update — 2026-12-25
+
+The organizer meeting transcript and updated answer register are recorded in docs/ORGANIZER_MEETING_2026-12-25.md and docs/ORGANIZER_QA_REGISTER_2026-12-21.md.
+
+Critical new clarifications:
+- Q40: only the informative V-shaped cooling/heating sweep segments may be used for the target model and final demonstration. Gas-replacement transitions, the approximately 300 °C hold and related service segments are explicitly prohibited for target training/demo.
+- Q58: local Analyte_1…Analyte_6 identifiers may represent different substances in different Pack folders. Do not pool/merge labels across Pack by suffix until an organizer-provided real-substance mapping is available.
+- Q41: official competition evaluation is expected on the same four provided Pack datasets with a held-out time segment; evaluation on physically new chips is a separate, practically valuable test.
+- Q52/Q56: three possible target-input scenarios were described (unlabeled target pack; target pack plus labeled examples; target pack plus labeled timestamp-synchronized examples). Strict zero-shot remains the preferred operating scenario; official scoring selection is still pending.
+- Q43/Q55/Q57 remain open: official BA aggregation and which calibration regime determines the official score have not been confirmed.
+- Q59: organizers will try to provide an additional paired dataset, possibly with one previously seen chip and one new chip, for team self-check by 2026-12-28. This is not guaranteed and is not confirmed as the official test.
+
+### Code-audit findings — Q58/Q40 (25.12.2026)
+
+Detailed evidence: [AUDIT_Q58_Q40_2026-12-25.md](AUDIT_Q58_Q40_2026-12-25.md).
+
+- **Q58 — critical blocker confirmed in code.** Per-Pack labels are preserved as `Pack::run_type`, but M13 `stack_batches()` strips the Pack prefix and converts the suffix to a shared global class id (scripts/run_m13_multipack_source_training.py:243–253). M22 pools all Packs via this loader (scripts/run_m22_source_cv.py:199–203) and its weighting compares the same numeric class id across Packs (src/torch_native/m22_pack_class_balanced_loss.py:70–145). Since organizers said local Analyte suffixes may mean different substances, pooled chemical semantics are unverified and block further pooled training until the Pack × local label → real substance mapping is available.
+- **Q40 — current Pack_4 feature path BLOCKED by full Source-cohort audit.** The static builder selects the longest cooling and heating subsequences independently within each phase, without proving they are the two halves of one complete V-cycle. The full Pack_4 Source audit processed 635 SourceTrainPlan IDs × files A/B = 1,270 CSVs (3,811 selected phase pairs): the broad diagnostic V-envelope matched 0/3,811; Sensor B median selected ranges were approximately 286→344 °C around the service region, and Sensor A also showed incomplete/mismatched halves. `feature_ready` remained 634/635 for side A and 635/635 for side B, so the readiness gate does not detect Q40 violations. See `docs/AUDIT_Q58_Q40_2026-12-25.md` §7 and W0023.
+- **M23 remains frozen and blocked.** Its preregistration must not be retroactively edited. If organizer chemistry mapping changes the pooled class contract, register a separate/amended protocol before code or training.
+- Optional BME fallback remains mandatory; zero means missing. Common-frequency decimation is allowed but needs a documented source-cadence/anti-aliasing audit before preprocessing changes.
+
+### Mandatory blockers before new pooled training
+
+1. Obtain the organizer's real-substance mapping for every Pack-local Analyte label and the experiment-ID → physical-sensor mapping.
+2. Complete a source-only sample-boundary audit of all eligible phase/sweep bounds, temperatures and timestamps against Q40 service zones; also reconcile Q33's temperature-separation preference with the existing UserLabel-phase + temperature-sweep pipeline.
+3. Do not implement/train M23 or start M24+ pooled experiments until the class mapping is resolved and Q40 sample-level audit is complete. No Target inference is authorized under M23.
+4. Keep M23 preregistration immutable; if the mapping requires a different label ontology, register a new protocol before any code changes/training.
+5. Keep optional BME fallback and document sampling cadence/anti-aliasing before any resampling or filter change.
+
+## Distance to the target KPI
+
+- Primary Target BACC 0.80: latest 0.403021; gap 0.396979 (39.70 percentage points).
+- Stretch Target BACC 0.90: latest 0.403021; gap 0.496979 (49.70 percentage points).
+- Source BACC 0.599583 is not target performance and must not be used to calculate the target gap.
+- No reliable number of future experiments can be estimated from the current evidence.
+
+## Next mandatory work
+
+1. **Organizer dependency — chemical mapping.** Obtain the Pack × local Analyte label → actual chemical substance table and experiment ID → physical sensor mapping. M13/M22 currently collapse matching suffixes into one global class ID; do not infer chemical equivalence from numeric suffix.
+2. **Organizer dependency — Q40 physical phase mapping.** Ask for explicit boundaries of the three informative V-shaped cooling/heating sweeps per phase, how they map to UserLabel purge/analyte/air, and how the 300 °C service sub-cycle is separated. The current Pack_4 feature path is blocked by the full Source audit (W0023): 0/3,811 selected phase pairs satisfy the broad full-V diagnostic envelope.
+3. **Preprocessing redesign protocol (not implementation yet).** After organizer clarification, design a new separately preregistered feature-extraction rule that pairs cooling/heating halves from the same complete V-cycle and rejects service zones. Preserve historical pipeline/cache fingerprints and do not patch production defaults ad hoc.
+4. **M23 decision after blockers.** Keep alpha=0.25 preregistration immutable. Do not implement/train M23 or start M24+ experiments until the chemical mapping and Q40 feature definition are resolved. If the class ontology or feature pipeline changes, preregister a new/amended experiment first.
+5. **Scoring/calibration clarification.** Close Q43/Q55/Q57 and confirm the exact calibration budget, whether calibration samples are excluded from BA, and which mode determines official score.
+6. Await Q59 additional self-check Pack (target date 2026-12-28); delivery is not guaranteed and it is not confirmed as official test. M18 remains the best historical local strict-zero-shot Target reference, but not yet evidence of Q40-compliant final features. Production M0 and P8 defaults remain unchanged.
+
+---
+
+Historical M21 and earlier project status entries follow. They are retained for chronology and must not override this current snapshot.
+
+---
+
+## Последнее обновление — M21 закрыт, source-only diagnosis завершена (25.12.2026)
+
+**Текущий исследовательский статус: M21 Research NO-GO; M18 остаётся target research reference; Production M0 / preprocessing / P8 defaults не менялись.**
+
+- M21 whole-humidity-modality dropout p=0.20 завершён на 72 outer run/seed rows и 216 inner folds. Source BACC 0.582499 (порог 0.585809); macro-F1 0.553692 (порог 0.556899). Оба primary source gate не пройдены.
+- Independent integrity audit PASS: outer/inner predictions воспроизводят сохранённые метрики; outer sample keys/true classes совпадают с M18/M20; inner split keys/groups совпадают с M20.
+- Target stage не запускался: target_used=false, target_inference_authorized=false. Target features/labels, final checkpoints и target predictions M21 не создавались.
+- Последующая paired source-only diagnosis M18/M20/M21 завершена: 16,737 prediction keys, 72 fold/seed groups; результаты в artifacts/m21_humidity_modality_dropout_20261225/source_cv/posthoc_error_structure/REPORT.md.
+- Полная хронология и hashes: docs/RESEARCH_WORKLOG.md (W0009–W0012). Следующий этап P6: сформулировать и preregister одну M22 гипотезу на source-only evidence; не начинать обучение до регистрации протокола.
+- Git publication: 67 files уже опубликованы commit 9522a2d в feature branch fix/audit-corrections-20261224; raw/sample-level predictions, run JSON, checkpoints и dataset/cache files в Git не включались.
+
+---
+
 # Текущий статус проекта
+
+## Последний разбор — M18/M20 nested Source-CV diagnostics (25.12.2026)
+
+**Статус: COMPLETE — source-only post-hoc diagnostics. No training, no target data/labels, no model selection/tuning.** Полная хронология и anti-repeat журнал: docs/RESEARCH_WORKLOG.md.
+
+### Outer Source CV — exact paired comparison
+
+- M18/M20: 72 outer run/seed rows and 16,737 source outer-test prediction rows per model.
+- Exact key parity on (direction, fold_id, seed, sample_id); exact true-class parity; 5,579 unique source sample identifiers.
+- Both source gates PASS; M18 legacy audit TargetUsed=false; M20 independent source audit PASS, target_used=false.
+- 1,440 recomputed scalar values matched saved metrics (BACC, accuracy, macro-F1, seven class recalls); confusion matrices exact; maximum absolute difference 5.0e-7.
+- M18: BACC 0.587424, accuracy 0.579619, macro-F1 0.557488.
+- M20: BACC 0.590809, accuracy 0.581826, macro-F1 0.561899.
+- Δ M20−M18: BACC +0.003385, accuracy +0.002207, macro-F1 +0.004412.
+- M20 BACC higher in 34/72 run/seed rows, lower in 38/72, ties 0. Paired correctness: M20-only 974, M18-only 954, net +20 on 16,737 seed-level decisions.
+
+### Direction, class and date heterogeneity
+
+- Direction Δ BACC: A→B +0.008103; B→A −0.001333.
+- Pack×direction Δ BACC: P1 A→B −0.001838 / B→A +0.001174; P2 +0.012763 / −0.001650; P3 +0.010821 / +0.002966; P4 +0.011315 / −0.009359.
+- Mean-run class recall shows opposing direction-specific trade-offs: B→A Analyte_1 −0.0304, Analyte_2 −0.0142, Analyte_3 −0.0220, while Analyte_5 +0.0296 and Analyte_6 +0.0179. A→B has small gains in most classes but Analyte_6 −0.0130.
+- Across all 72 source runs, largest mean-run class-recall drop is Analyte_3 −0.010542 (still within the M20 source guard); Analyte_5 +0.016612, air +0.013537.
+- Date effects can reverse within the same Pack/direction: P1 A→B 2026-10-07 −0.036474 vs 2026-10-06 +0.018731; P3 A→B 2026-10-19 +0.046986 vs 2026-10-18 −0.025212; P4 B→A 2026-10-19 +0.021391 vs 2026-10-20 −0.026906 and 2026-10-21 −0.022563.
+- Class transitions are reciprocal: M20 corrects some M18 errors (e.g. Analyte_4←Analyte_2 104 rows) but also reverses correct M18 decisions into errors (Analyte_2→Analyte_4 112 rows). No single class-independent M20 gain was established.
+
+### Existing inner validation — paired comparison
+
+- 216 inner rows/model; exact inner key parity and exact validation_groups parity; 72 outer run/seed groups, each with three inner folds.
+- Mean best inner validation BACC: M18 0.610834; M20 0.618851; Δ +0.008017.
+- M20 higher on 140/216 inner folds; averaged across three inner folds, higher in 57/72 outer run/seed groups.
+- Inner direction deltas: A→B +0.008134; B→A +0.007900.
+- Inner-vs-outer delta correlation is weak: Pearson 0.1780, Spearman 0.2298. Inner values were already used in epoch selection and are not an independent holdout; this is descriptive only.
+- Artifact inventory: M18/M20 saved inner BACC/best-epoch/validation-group metrics only; no inner sample-level predictions/confusion matrices exist. Do not infer inner class-level errors or choose class-weight corrections from outer TEST confusion.
+
+### Reproducible files and decision
+
+- Scripts: scripts/analyze_m18_m20_source_cv.py; scripts/analyze_m18_m20_inner_validation.py.
+- Main report: experiments/exp020_source_cv_posthoc_analysis.md.
+- Outputs: artifacts/m20_residual_humidity_gating_20261225/source_cv_comparison_M18_M20_20261225/ (outer), plus inner_validation/.
+- M20 remains Target Research NO-GO; M18 remains the stronger target research reference; Production GO=false.
+- These source outer-test diagnostics are descriptive after the completed experiments. Do not use them to tune M21. M21 must be predeclared and selected using its own source TRAIN/inner-validation protocol; target labels must never enter fit or selection.
+- No training, target inference/label access, M0/preprocessing/P8 changes, staging, commit, push or merge in this diagnostic stage.
+
+---
+## Актуальное обновление — M20 sample-wise residual humidity gating (25.12.2026)
+
+**Статус: COMPLETE. Source GO; Target Research NO-GO; Production GO = false.** M20 завершён по заранее объявленному протоколу. Этот блок supersedes промежуточные записи о текущем исполнении M20.
+
+### Гипотеза и архитектура
+
+M20 сохранил без изменений M18 versioned 14-feature humidity input и M13 mask-aware MOX encoder. Единственное новое звено — sample-wise scalar residual gate:
+- MOX: 7000 → 128 → 64;
+- humidity: 14 → 32 → 16, затем projection 16 → 64;
+- gate: sigmoid(Linear(concat(MOX_64, humidity_16), 1)), initial weights zero, bias −1;
+- fusion: MOX_64 + gate(sample) × projected_humidity_64;
+- head: 64 → 7.
+
+Humidity CSV использован read-only и с тем же SHA-256, что M18: ca49401f26f41242bf5f70202af1e1fc41bdc0858f58993774f7a0bea3ea0422. Feature schema остаётся m18_humidity_feature_schema_v2_h_available_contract. Никакие target-side statistics, adaptation, few-shot calibration или новые environmental inputs не применялись.
+
+### Nested Source CV — Source GO
+
+Протокол nested_pack_date_grouped_3fold_v1, 72 outer runs (4 Pack × 3 даты × 2 направления × 3 seeds):
+- M13: mean BACC 0.437603, macro-F1 0.397099.
+- M18: mean BACC 0.587424, macro-F1 0.557488.
+- M20: mean BACC 0.590809, macro-F1 0.561899.
+- M20−M18: BACC +0.003385, macro-F1 +0.004411; M20−M13 BACC +0.153206.
+- Направления: A→B 0.566641 vs M18 0.558538; B→A 0.614977 vs M18 0.616310. Прирост не одинаков по направлениям.
+- Самое большое снижение mean class recall относительно M18 — 0.010542 (Analyte_3), ниже лимита 0.05.
+- Все 8/8 Pack × direction контекстов не хуже M18 более чем на 0.01 BACC.
+- H-signal gate: 12/12 folds в A→B и 12/12 в B→A; all-source eta² A→B 0.339464, B→A 0.393722 при threshold 0.01.
+
+Заранее заданные source thresholds выполнены: mean BACC ≥0.577424; macro-F1 ≥0.547488; max mean class-recall drop ≤0.05; минимум 5/8 контекстов не хуже M18−0.01. Source gate = PASS.
+
+### Независимая source integrity audit
+
+- 72/72 run JSON; M13/M18/M20 — по 72 unique metric rows.
+- 16,737 outer-test prediction keys на каждую модель; точный ID/key parity M13/M18/M20.
+- 216 inner metrics; duplicate keys — 0; outer TEST нигде не использовался для выбора.
+- Все 14 integrity checks — PASS; target data/labels на source этапе не использованы.
+
+### M20 Final — Target Research NO-GO
+
+После Source GO обучены 6 final source-only checkpoints (3 seeds × 2 направления). Target metrics получены в strict zero-shot режиме и сравнены с тем же M18 M0 reference:
+- M13 target BACC 0.297723.
+- M18 target BACC 0.406282, accuracy 0.404818, macro-F1 0.365621.
+- M20 target BACC 0.404075, accuracy 0.403618, macro-F1 0.364652.
+- M20−M18: BACC −0.002207, accuracy −0.001200, macro-F1 −0.000969; M20−M13 BACC +0.106352.
+
+Post-hoc sample-gate diagnostic (target inference outputs only; not used for fitting, tuning or GO selection):
+| Pack | A→B mean gate | B→A mean gate | Humidity usable |
+|---|---:|---:|---:|
+| Pack_1 | 0.9908 | 0.6846 | 100% |
+| Pack_2 | 0.9882 | 0.9922 | 100% |
+| Pack_3 | 0.9965 | 0.6352 | 100% |
+| Pack_4 | 0.9229 | 0.5483 | 100% |
+
+Gate >0.95 frequency was 93.9–98.8% in A→B Pack_1–3, 66.4% in Pack_4; in B→A it was 4.7% in Pack_1, 99.6% in Pack_2, 6.1% in Pack_3 and 0.2% in Pack_4. This direction/Pack asymmetry is a diagnostic hypothesis for source→target mismatch, not a proven causal explanation.
+- Средний target class-recall drop максимален у Analyte_3: 0.025340, всё ещё ниже 0.05; Analyte_5 drop 0.022777. Но class-recall guard сам по себе не компенсирует отсутствие target BACC gain.
+
+Pack × direction BACC deltas (M20−M18):
+| Контекст | Δ BACC |
+|---|---:|
+| Pack_1 A→B | −0.020561 |
+| Pack_1 B→A | −0.008331 |
+| Pack_2 A→B | +0.039447 |
+| Pack_2 B→A | +0.002026 |
+| Pack_3 A→B | −0.010390 |
+| Pack_3 B→A | −0.010425 |
+| Pack_4 A→B | +0.002368 |
+| Pack_4 B→A | −0.011792 |
+
+Target research criteria не выполнены:
+- средний BACC gain ≥0.02 — FAIL (факт −0.002207);
+- положительные Pack × direction contexts ≥5/8 — FAIL (факт 3/8);
+- положительные Packs ≥3/4 — FAIL (факт 1/4);
+- улучшение в обоих направлениях — FAIL (A→B +0.002716; B→A −0.007130);
+- macro-F1 не ниже M18 — FAIL;
+- положительные seeds ≥2/3 — PASS (2/3);
+- class recall drop ≤0.05 — PASS;
+- fallback integrity — PASS.
+
+Итог M20: Research NO-GO. Production GO = false. M20 не заменяет M18 и не меняет production M0. Target BACC 0.90 не достигнут; gap M20 до 0.90 — 0.495925.
+
+### Target-label, hash, checkpoint и fallback integrity
+
+- 6/6 checkpoint SHA-256 совпали; reloaded inference — 0 differing predictions.
+- M13, M20 и M20 fallback prediction files имеют по 15,462 строк каждый; missing/extra/duplicate — 0.
+- Все prediction files были записаны и SHA-256 сохранены до доступа к labels; затем загружено 5,154 target labels. Labels в prediction files отсутствуют.
+- Prediction SHA-256: M13 a0d1ccbc26607785a495b63966daadd168f75fa9b4af627c83ed3e17698df872; M20 120393b529bf31ed3ceae560cebfda57af7ebefa3db9f9227d62ec1aeaef9698; M20 fallback e963fb5239ff53a83a1443be687205649be5b0f7815682ee0e7653b3be84d511.
+- Fallback tests all_missing, all_zero, coverage_025, coverage_075: по 15,462 rows, 0 mismatches — PASS.
+- Strict zero-shot: source-only fit; target features открыты после source fit; target labels после hashes; target statistics/adaptation/few-shot не использовались.
+
+### Локальные проверки и файлы
+
+- test_m20_residual_humidity.py: 6/6 passed.
+- Real-data smoke: PASS, source A 2,730 samples, 7 classes, 64 inference rows; target не использовался.
+- M13/M18 preflight: PASS; M20 source preflight: PASS; M20 Final preflight: PASS.
+- py_compile и git diff --check — PASS.
+- Финальный audit: artifacts/m20_residual_humidity_gating_20261225/audit_summary.json; target decision: go_no_go_decision.json; source gate: source_cv/source_gate.json; independent integrity audit: source_cv/m20_postrun_audit.json; hashes/leakage/fallback: evaluation/.
+- Код, checkpoints, raw data, feature CSV/cache и sample-level predictions остаются локальными; в Git ничего не staged/committed/pushed. Production M0/preprocessing/P8 defaults не менялись.
+
+### Вывод и единственный следующий шаг
+
+Post-hoc target и source CV diagnostics завершены; подробная хронология находится в docs/RESEARCH_WORKLOG.md. Target-диагностика не подтвердила gate как объяснение relative M20/M18 target gains. Source-диагностика выявила небольшой и неоднородный outer BACC прирост M20 (+0.003385), 34/72 положительных run/seed, парный баланс +20; inner BACC выше на +0.008017, но связь inner/outer deltas слабая (Spearman 0.2298). На момент этой записи следующей гипотезой был M21; его последующий исход Research NO-GO и source-only error-structure diagnosis описаны в разделах M21 ниже. Outer TEST использовать только как описательный анализ, не для подбора. Target labels не использовать для fit/selection; M18 оставить target research reference; production M0 не менять. См. experiments/exp020_source_cv_posthoc_analysis.md.
+
+## Актуальное обновление — M18 Nested Source CV и Final (25.12.2026)
+
+**Статус: COMPLETE. Research GO; Production GO = false.** Этот блок supersedes все более ранние промежуточные пометки ниже о том, что M18 Source CV выполняется, M18 Final ожидает допуска или Final ещё заблокирован.
+
+### Nested Source CV — завершён
+
+Протокол: `nested_pack_date_grouped_3fold_v1`; полный run, не smoke.
+
+- M13 и M18: **72/72 outer metric rows** у каждой модели; M18 inner metrics — **216**. Метрики и prediction IDs/key parity совпадают между моделями; duplicate metric/prediction keys — 0.
+- H-gate прошёл **12/12 fold в A→B и 12/12 в B→A** (минимум протокола — 6 на направление). Source gate — PASS; target data/labels на source этапе не использовались.
+- Source CV mean BACC: M13 **0.437603**, M18 **0.587424**, Δ **+0.149821**. Mean macro-F1: **0.397099 → 0.557488**, Δ **+0.160389**. Наибольшее снижение class recall — **0.022850**, ниже порога 0.05.
+- Final all-source H-signal gate также прошёл отдельно по направлениям: eta² A→B **0.339464**, B→A **0.393722** при threshold 0.01.
+
+### I-01 schema/data gate и M18 Final — завершены
+
+- Versioned feature schema: `m18_humidity_feature_schema_v2_h_available_contract`; 14-feature order validated; checkpoint schema v3.
+- Отдельный rebuild реальных humidity features подтвердил **точное совпадение SHA-256** с CSV, использованным в Source CV: `ca49401f26f41242bf5f70202af1e1fc41bdc0858f58993774f7a0bea3ea0422`. Feature CSV не менялся.
+- Final обучил шесть source-only моделей. Checkpoint hashes совпали; reloaded inference exact, различий в предсказанных классах — 0.
+- Target Final: 24 run rows (4 Packs × 2 направления × 3 seeds). Mean BACC M13 **0.297723**, M18 **0.406282**, Δ **+0.108559**. Mean accuracy: **0.298662 → 0.404818**. Mean macro-F1: **0.243322 → 0.365621**, Δ **+0.122299**.
+- Улучшение положительное во всех 4 Packs, обоих направлениях, всех 8 Pack × direction contexts и во всех 3 seeds. По class recall улучшились 6/7 классов; у air изменение **−0.003378** (небольшое снижение), новых collapsed classes нет.
+- Порог целевого BACC **0.90 не достигнут**; расстояние от M18 — **0.493718**. Это сильный исследовательский прирост относительно M13, но не решение конкурсной задачи.
+
+### Target-label / fallback / integrity audit
+
+- M13, M18 и fallback prediction files имеют по **15,462** строк; уникальность ID и точное покрытие подтверждены до чтения labels: missing/extra/duplicate — 0.
+- Все три prediction files были записаны и SHA-256 сохранены **до** чтения target labels. После этого загружено 5,154 target labels; labels в prediction files отсутствуют.
+- Prediction SHA-256: M13 `a0d1ccbc26607785a495b63966daadd168f75fa9b4af627c83ed3e17698df872`; M18 `303cbf559ceed2543e647e336edffca53a43636c2eb86c447c00944ed99bcf6a`; fallback `dd21a28bfa922ed454ccf062ab462b4fe7944ea70eb9fff73cafd487db77c5dc`.
+- Fallback validation passed для отсутствующей H-колонки, полностью отсутствующих humidity values, all-zero/constant humidity, частичного покрытия и отсутствия всех BME-колонок. В реальном primary target set humidity была доступна во всех строках, поэтому primary fallback не активировался.
+- Все заранее объявленные research criteria — PASS. No target adaptation, target-statistics fitting или M2 в M18 Final не использовались.
+
+### Проверки и решение
+
+- `test_m18_humidity.py`: **9/9 passed**; ранее `test_nested_source_cv.py`: **5/5**, `test_target_label_access.py`: **8/8**; `py_compile` и `git diff --check` — OK.
+- Production M0, production preprocessing и P8 defaults не изменялись. M18 остаётся research-only; **Production GO = false**.
+- Raw data, feature CSV/cache, checkpoints и sample-level prediction files остаются локальными и не включались в Git.
+- Полные локальные отчёты: `artifacts/m18_optional_humidity_transfer_20261224_nested_cv/audit_summary.json`, `go_no_go_decision.json`, `source_cv/autonomous_postrun_audit.json`, `source_cv/autonomous_pipeline_report.json`.
+
+
+
+## Обновление I-01 — M18 humidity feature contract (24.12.2026)
+
+**Кодовая ветка:** `fix/audit-corrections-20261224`; PR #5 открыт как Draft. Реализация опубликована двумя commits: `df03bcb` (единый CSV/parser contract и integration test) и `78aeabc` (полная inventory-запись при missing raw file).
+
+### Что изменено
+
+- `src/torch_native/m18_humidity.py`: добавлен общий `humidity_values_from_row()`; parser требует `h_available` и `humidity_available`, проверяет бинарные значения 0/1 и их согласованность; stale/malformed CSV отклоняется с явной ошибкой.
+- `src/torch_native/m18_humidity.py`: versioned feature/checkpoint schemas и fail-closed validators; старый M18 checkpoint v2 без корректной версии/feature order явно несовместим и отклоняется.
+- `scripts/build_m18_humidity_features.py`: builder записывает `h_available` в обычные и fallback-строки, включая missing raw file; inventory missing-file path теперь задаёт все три `column_present_H/T/P=False`. Builder теперь экспортирует `schema_version` в `humidity_feature_definitions.json` и использует канонический `HUMIDITY_FEATURES` из общего модуля.
+- `scripts/run_m18_source_cv.py` и `scripts/run_m18_final.py`: обе реализации `humv()` делегируют общий parser.
+- `tests/torch_native/test_m18_humidity.py`: добавлен integration test builder → serialized CSV → оба runner parser → 14-value vector → humidity tensor. Проверяются доступные H-данные, отсутствующие BME688 columns, all-zero H/T/P и missing sensor files; отдельно проверяется fail-closed поведение для stale/inconsistent schema.
+- Сохранён порядок и размерность `HUMIDITY_FEATURES`: 14 признаков, `h_available` находится на индексе 13. Production M0/defaults не менялись.
+
+### Локальная проверка владельца
+
+Окружение: P5 clean venv, Python 3.12.1, PyTorch 2.16.0+cpu, Windows.
+
+- `py_compile` пяти изменённых Python-файлов — успешно.
+- `python -m unittest discover -s tests/torch_native -p "test_m18_humidity.py" -v` — **9/9 passed** after schema/checkpoint compatibility tests.
+- `git diff --check` — успешно.
+- Первый integration-test запуск выявил неполную inventory-запись missing-file path; исправление опубликовано в `78aeabc`, повторный запуск прошёл.
+
+### Пересборка реальных humidity features
+
+Пользователь локально запустил builder на manifest из `reports/competition_transfer_7class/measurement_manifest.csv` и raw data из локального каталога датасетов. Успешный запуск: 2 876 manifest samples/pairs, 5 752 sensor files/feature rows; Pack_1 — 1 586 sensor rows, Pack_2 — 830, Pack_3 — 2 050, Pack_4 — 1 286. Все 5 752 строки имеют `h_available=1` и `humidity_available=1`; missing/invalid availability rows — 0; duplicate (sample_id, sensor) keys — 0; A/B — по 2 876 строк. Builder inventory: все H/T/P columns присутствуют, 5 752 numeric-H records, all-zero/constant-H/disabled-sensor candidates — 0. Отчёт builder показал `H_delta_eta2=0.36601`; это descriptive feature diagnostic, не оценка predictive transfer performance.
+
+Локальный output: `artifacts/m18_optional_humidity_transfer_20261224_i01_contract/`. Raw data и generated artifacts не добавлялись в Git; в Git фиксируется только агрегированная сводка.
+
+### Статус и ограничения
+
+**I-01 implementation, integration validation и explicit compatibility guard реализованы.** Добавлены `HUMIDITY_FEATURE_SCHEMA_VERSION = m18_humidity_feature_schema_v2_h_available_contract` и `M18_CHECKPOINT_SCHEMA = m18_optional_humidity_checkpoint_v3_feature_schema_v2`; builder пишет schema version и берёт порядок признаков из единого модуля. M18 Source CV/Final fail-closed отклоняют отсутствующую/устаревшую schema definition; Final checkpoint validator отклоняет старые v2/unversioned weights и проверяет architecture + точный 14-feature order. Новые focused tests — **9/9 passed**, включая builder→versioned schema и rejection старого checkpoint. Реальный M18 humidity CSV будет повторно сформирован с версией после завершения текущего Source CV; его SHA-256 должен остаться неизменным, чтобы подтвердить, что metadata-only versioning не изменило feature data. Старые M18 checkpoints и historical BACC 0.406691 не переиспользовать.
+
+**Статус I-02:** полный M13 Nested Source CV и аудит завершены; матрица валидна (72 outer + 216 inner rows). Полный M18 Nested Source CV сейчас выполняется на том же M13 split protocol. M18 Final может стартовать только при полном 72-row matrix, совпадении split/metric/prediction keys, успешных H/source gates и реальной versioned schema rebuild с неизменным humidity CSV hash. M0 остаётся production/reference baseline.
+
+---
+
+
+## Реализация I-02 — nested Source CV для M13/M18 (24.12.2026)
+
+**Кодовая ветка:** `fix/audit-corrections-20261224`; PR #5 остаётся Draft. M13 Nested Source CV завершён и прошёл post-run audit; M18 Nested Source CV запущен непосредственно на подключённом Windows PC через P5 clean venv. Local run сохраняет каждый fold/seed отдельным JSON record; отдельный local orchestrator ожидает завершения source CV, проверяет matrix/gates и условно запускает M18 Final только при полном GO. Target labels не используются на source этапе. Активный process был загружен до logging-only фикса raw `train_humidity_available_fraction`: его `history` поле может показывать 0 из-за стандартизации постоянного `h_available=1`; это не участвует в training, H-gate, metrics или fallback. Обновлённая функция считает исходный availability flag; `py_compile` и `test_m18_humidity.py` 9/9 повторно прошли.
+
+### Единый протокол
+
+Версия: `nested_pack_date_grouped_3fold_v1`.
+
+- Outer folds сохраняют существующие 12 групп `(Pack, measurement_date)`. Для каждого fold все sample IDs held-out Pack/date образуют outer TEST, остальные source IDs — outer TRAIN.
+- Внутри outer TRAIN строятся три deterministic inner folds по целым `(Pack, measurement_date)` groups: сортировка групп, round-robin назначение в validation buckets; sample-level random split не используется.
+- Inner validation применяется только для early stopping / определения best epoch. Normalizer, class weights и M18 humidity scaler fit только на соответствующем inner TRAIN.
+- При валидных трёх inner folds с полными семью классами выбирается lower median из трёх `best_epoch`.
+- Если валидные inner folds построить нельзя (менее трёх групп или неполный класс в inner TRAIN/validation), используется predeclared fixed fallback **30 epochs**; причина записывается. Outer TEST не используется для выбора fallback.
+- Модель переинициализируется и refit на полном outer TRAIN ровно выбранное число эпох; outer TEST не передаётся в training API и используется один раз после refit для scoring.
+- M13/M18 используют одинаковые outer/inner group assignments и seeds. M18 повторно строит split и сравнивает его с M13 nested plan; mismatch останавливает запуск.
+- M18 H_delta gate вычисляется отдельно на каждом outer TRAIN. Если gate не проходит, M18 не fit-ится на этом fold, а для этой outer TEST группы используется corrected M13 prediction. Global H diagnostic не влияет на nested fold selection; all-source gate сохраняется для допуска последующего all-source M18 Final.
+- M13 runner откладывает загрузку target cohorts до завершения nested Source CV и all-source M13 fitting. M18 Final откладывает target cohort loading до завершения source-only M18 fitting.
+
+### Изменённые файлы
+
+- `src/torch_native/nested_source_cv.py` — protocol constants, deterministic grouped splitter, validation/fallback metadata, lower-median epoch selector.
+- `tests/torch_native/test_nested_source_cv.py` — проверки group integrity, отсутствия outer TEST в inner splits, deterministic assignment, incomplete-class fallback, epoch selector и invalid partitions.
+- `scripts/run_m13_multipack_source_training.py` — Pack/date metadata, outer/inner plan manifest, inner tuning, lower-median epoch selection, outer TRAIN refit, untouched outer TEST scoring; target loading deferred until after source fitting.
+- `scripts/run_m18_source_cv.py` — same split protocol as M13, split/key parity guards, per-outer-TRAIN H gate, nested M18 tuning/refit/scoring, fail-closed rejection of stale non-nested run JSON, explicit all-source Final gate artifact.
+- `scripts/run_m18_final.py` — requires M13 `nested_cv_plan.json` with expected protocol version and points to new M13 output directory by default; target loading is deferred until M18 source fit/checkpoints are complete.
+- `scripts/build_m18_humidity_features.py` — supports explicit `--out`, defaults to the new nested M18 output directory, and does not read class labels during feature extraction.
+- `src/torch_native/target_eval.py` — label-free target IDs/feature metadata and explicit post-hash target-label reader.
+- `scripts/preflight_m13_nested_source_cv.py` — no-training local preflight of source batches, 24 outer plans, inner folds, P5 ID inventory and 72-row expected matrix.
+- `tests/torch_native/test_target_label_access.py` — covers label-free ID/feature-metadata outputs, exact post-hash label mapping and fail-closed missing/unknown labels.
+- `configs/m13_multipack_source_training.json`, `configs/m18_optional_humidity_transfer.json` — nested protocol and gate policy predeclared; historical non-nested M18/M13 Source CV values labelled non-independent and excluded from corrected baseline comparison.
+
+### Новые output directories (локальные, не добавлять в Git)
+
+- M13: `artifacts/m13_nested_source_cv_20261224/`
+- M18 humidity + Source CV + subsequent Final: `artifacts/m18_optional_humidity_transfer_20261224_nested_cv/`
+
+### Дополнительные safeguards I-02
+
+- Final all-source M13 model per direction/seed is refit for the lower median of that direction/seed's nested outer-fold `refit_epochs`; these epoch counts originated from inner validation only. The previous unconditional 30-epoch all-source refit is no longer used (30 epochs remains only the declared fallback for invalid inner CV).
+- M18 Final follows the same selection rule using outer folds whose outer-TRAIN H gate passed; the selected epochs and contributing fold IDs are written to `source_cv/final_all_source_refit_epochs.json` and checkpoint metadata.
+- M18 source GO additionally requires available/reliable H-signal eta-squared to pass on at least 6 of 12 outer TRAIN folds independently for A→B and B→A. The eta calculation excludes unavailable or low-reliability humidity rows. The all-source Final H gate is also checked separately by direction.
+- M18 Source CV and M18 Final stream/filter humidity CSV rows by the exact source `(sample_id, sensor)` set before fit; M18 Final loads only the target humidity subset after all source-only M18 models are trained and checkpointed. Target humidity is not part of inner/outer fit or source gate.
+- New `src/torch_native/target_eval.py` separates target-ID/technical-metadata access from label extraction. M13 reads measurement metadata/eligibility without class fields, then extracts `run_type` only for sample IDs selected into the source TRAIN plan; rows outside that source ID set do not have `run_type`/`class_label` extracted. M13 target cohorts construct a label-free `PairedTransferPlan`; the target feature manifest is streamed using only sensor paths/date/status/version, without extracting `class_label`. M13 validates full M0/M2 prediction coverage for every evaluation ID/seed before opening labels. M18 validates P5 ID coverage plus M13/M18/fallback prediction coverage for every evaluation ID/seed before opening labels. M13 and M18 read target class labels only after prediction artifacts are written and SHA-256 hashes persisted; exact `(pack, direction, sample_id)` label coverage and canonical class names are validated.
+- `scripts/build_m18_humidity_features.py` now reads only `sample_id`, Pack, date and raw file paths from the measurement manifest; it does not read `class_label` and no longer writes a class-separability report during feature build. M18 source diagnostics use source-only labels and source humidity rows.
+- The historical per-Pack Source CV mean is now retained as a descriptive diagnostic only; it is no longer compared against nested Source CV to decide M13 GO.
+
+### Проверка / ограничения
+
+- Локальная проверка владельца после schema/checkpoint hardening: `py_compile` пяти изменённых M18 files — успешно; `test_m18_humidity.py` — **9/9 passed**; test suite проверяет schema version, exact feature order и rejection старого checkpoint v2. Ранее: `test_nested_source_cv.py` — **5/5**, `test_target_label_access.py` — **8/8**; `git diff --check` и `git diff --check origin/main...HEAD` — успешно.
+- Ошибка первого M18 integration-test запуска устранена: builder принимает явный `argv`, тест вызывает `main([])` (commits `7ccb59d`, `d6c8049`).
+- Добавлен `scripts/preflight_m13_nested_source_cv.py`: локально проверяет source cache/manifest availability, source tensor/metadata alignment, все 24 direction/fold plans, outer TEST class coverage, inner-fold validity/fallback, 72 expected metrics и P5 evaluation ID inventory. Он не обучает модель, не загружает target features и не читает target labels.
+- Preflight владельца: **`PREFLIGHT_PASS`**; 12 outer folds, 24 direction/fold plans, 3 inner folds на каждый план, 0 fixed-epoch fallbacks; source rows A→B — 2 730, B→A — 2 849; P5 evaluation IDs — 5 154.
+- Полный M13 run: **COMPLETE**, `smoke=false`, runtime 1 783.108 s; outer metrics — **72/72**, inner metrics — **216/216**. Directional source BACC: A→B **0.414893**, B→A **0.460313**, overall **0.437603**.
+- Post-run protocol audit: duplicate metric keys — 0; invalid protocol rows — 0; `outer_test_used_for_selection=true` — 0; fallback rows — 0. Target-label audit: 5 154/5 154 labels, 30 924/30 924 prediction rows, `target_labels_loaded_after_prediction_hash=true`, target labels absent from prediction CSV.
+- Predictions SHA-256 recorded by runner and independently re-hashed via locally composed PowerShell path: `8a9e4adee6661e2211652053c923ca18c4c4c2a3213e49124c5267fd4c5da99d`; exact match confirmed.
+- M13 target comparison: M0 BACC **0.297723** vs P5 **0.260567** (Δ **+0.037156**); M2 BACC **0.300779** vs P5 **0.292416** (Δ **+0.008363**). M0: positive across 3/3 seeds and 5/8 contexts, both directions, all four Packs; worst class-recall delta **−0.070208**. `Analyte_2` (−0.005740) and `Analyte_5` (−0.018821) are both slightly below P5 M0. Predeclared M13 research GO is **NO-GO** because M2 gain is below +0.02 and A2/A5 are both worse; production GO remains false. M13 M0 result remains a useful research comparator, not a production change.
+- M13 pooled source loading has asymmetric exclusions worth retaining in interpretation: Pack_3 B — 1/1 025 unsupported; Pack_4 A — 138/635 excluded (137 `no_feature_support`, 1 absent manifest row); Pack_4 B — 18/635 unsupported. All 24 outer plans still retained seven classes.
+- M18 Nested Source CV is running as a separately predeclared test of whether humidity improves the corrected M13 baseline; it does not require M13's pooled-research GO to be true. Feature build completed: 5,752 rows; duplicate `(sample_id, sensor)` keys — 0; invalid availability flags — 0. Source runner filters to exact source keys and verifies M13/M18 split and prediction-key parity. A post-run orchestrator performs an isolated versioned real-data rebuild and requires the humidity CSV SHA-256 to remain identical before M18 Final is considered.
+- M18 Final/target evaluation remains blocked until M18 nested source gate passes and the separate I-01 feature-schema/checkpoint-compatibility gate is explicitly closed. Do not reuse historical M18 checkpoints or historical non-nested metrics.
+- Focused validation by owner: `py_compile` OK; `test_nested_source_cv.py` 5/5, `test_target_label_access.py` 8/8, `test_m18_humidity.py` **9/9**; `git diff --check` OK. The latest one-line availability-diagnostic correction was separately recompiled and the 9-test suite passed again. M0 production/reference baseline, production preprocessing and P8 defaults unchanged. M0 production/reference baseline, production preprocessing and P8 defaults unchanged. Raw data, feature caches, checkpoints and sample-level predictions are not committed.
+
+**Текущий локальный процесс:** M18 Nested Source CV выполняется; каждый завершённый fold/seed сохраняется атомарно в `source_cv/runs/`. `m18_autonomous_pipeline_20261224.ps1` ожидает завершения процесса, независимо проверяет 72/72 metric keys, prediction ID parity и inner-metric coverage (ровно 3 inner rows на каждый gate-positive direction/fold/seed; gate-negative runs не обучаются и inner rows не создают). Он также проверяет H/source gates. При source NO-GO Final пропускается; при GO builder rebuild выполняется в отдельной validation directory, сравнивается SHA-256 humidity CSV, versioned schema переносится только при exact hash match, после чего запускается M18 Final. Скрипт локальный/untracked, не включать в Git.
+
+---
 
 ## Актуальный статус EXP-014 — 22.12.2026
 
@@ -17,7 +468,7 @@
 ## Актуальный статус проекта — 21.12.2026
 
 **Кодовый baseline:** commit 333829e (P4 runtime/scripts/tests); **публикация P4/P5 отчётов:** commit 5115a4c; последующие изменения этой ветки — документационная синхронизация. **PR #1:** открыт как Draft из exp011-model-development в main; main не обновлялась.
-**Последний code commit:** 333829e (P4 runtime/scripts/tests); **последний documentation/report commit:** 5115a4c.  
+**Последний code commit:** 333829e (P4 runtime/scripts/tests); **последний documentation/report commit:** 5115a4c.
 **PR #1:** открыт как Draft из exp011-model-development в main; main пока не обновлялась.
 
 - **P4 завершён:** полный 7-class source-domain CV (48 runs) и strict zero-shot transfer evaluation (32 runs), 0 errors. Агрегированные отчёты, метрики, confusion matrices и Pack_4 diagnosis опубликованы в Git.
@@ -40,7 +491,7 @@
 
 > Ниже сохранён журнал на момент соответствующих локальных checkpoints. Любые старые формулировки «локально/не закоммичено» и прежние следующие шаги superseded актуальным snapshot выше; история экспериментов не переписывается.
 
-**Ветка:** exp011-model-development  
+**Ветка:** exp011-model-development
 **Последний локально проверенный P3 code HEAD:** 910ebdb10618f097101f9afd129bd7639a8e9dd9
 
 - **PT-004H source-only workflow интегрирован.** На code HEAD 539accb56fc8f307be5d3ec599839358eafa6099 пользователь подтвердил py_compile, focused source-only workflow **6/6 OK** и полный tests/torch_native **272/272 OK**. Эти результаты получены из Windows CMD лога пользователя.
@@ -199,10 +650,10 @@
 - Следующий шаг: выполнить локальные `py_compile` и focused torch-native tests на commit с P2.3 synchronization, затем bounded differential readiness audit на существующих локальных raw CSV (сравнить прежний bounds-exist predicate с новым min-four + exact-three gate). Не строить cache и не обучать модель. После приёмки перейти к следующему отдельному unresolved preprocessing policy; см. [WORK_PLAN_PYTORCH_ONLY.md](WORK_PLAN_PYTORCH_ONLY.md).
 
 **Дата актуализации:** 20.12.2026
-**Рабочая ветка эксперимента:** exp011-model-development; полный EXP-013 опубликован commit ce5d327.  
+**Рабочая ветка эксперимента:** exp011-model-development; полный EXP-013 опубликован commit ce5d327.
 **План этапов и текущая инженерная задача:** [WORK_PLAN_PYTORCH_ONLY.md](WORK_PLAN_PYTORCH_ONLY.md). Обновлять после каждой рабочей сессии; он является единственным источником текущего этапа PyTorch-only миграции.
-**Подробный промт для нового чата:** [CHATGPT_HANDOFF.md](CHATGPT_HANDOFF.md).  
-**Ответы организаторов 18.12.2026:** [ORGANIZER_CLARIFICATIONS_2026-12-18.md](ORGANIZER_CLARIFICATIONS_2026-12-18.md).  
+**Подробный промт для нового чата:** [CHATGPT_HANDOFF.md](CHATGPT_HANDOFF.md).
+**Ответы организаторов 18.12.2026:** [ORGANIZER_CLARIFICATIONS_2026-12-18.md](ORGANIZER_CLARIFICATIONS_2026-12-18.md).
 **Последняя завершённая модельная оценка:** EXP-013 PyTorch source-only top-2 — 12/12 outer folds, 48 metric rows, 80 inner tuning records, 0 fold errors на CUDA. Средняя BA: A→B 0.2110, B→A 0.2078; controls A→A 0.3290 и B→B 0.3594. Относительно EXP-012 transfer немного снизился: Δ A→B −0.0014, Δ B→A −0.0022. Top-2 selector на всех 24 outer source-model runs выбрал R1/R2 для cooling и heating; адаптивного выигрыша не обнаружено. Pack_2 (4 runs) и Pack_4 (4 runs) использовали tuning fallback. EXP-013 не становится новым лучшим кандидатом. Исторические EXP-012/013 были шестиклассовыми и остаются исследовательскими. Организаторы подтвердили конкурсный 7-й класс air, предпочтение strict zero-shot, синхронные target TEST пары и оба направления переноса. Точная агрегация четырёх экспериментов и конкретная карта exp-pairs ещё требуют подтверждения; preprocessing parity не подтверждён.
 **Следующая официальная дата загрузки решения по текущему README:** 11.01.2027 23:59 МСК; защита — 30.01.2027. Сверить даты с последней версией положения.
 
@@ -690,3 +1141,36 @@ Runner compilation succeeded, four focused tests passed, and one-fold CUDA smoke
 - **Исторический следующий приоритет после EXP-013 (до PT-004F/G/H):** запросить оригинальный organizer notebook/transform code, выполнить parity audit и уточнить split/scoring, class mapping, target-data policy и inference scenario. Он заменён более поздним активным приоритетом из актуального snapshot в начале этого документа: получить ответы на шесть текущих вопросов и пройти preprocessing decision gate.
 
 Агрегаты: reports/exp013_pytorch_source_top2/. Подробный экспериментальный разбор: experiments/exp013_pytorch_source_top2.md. Исторический раздел 21 ниже описывает состояние до полного запуска EXP-013; текущим считается этот раздел 22.
+
+## M21 — humidity modality dropout (25.12.2026; PRE-REGISTERED, NOT STARTED)
+
+- Registered one source-only research hypothesis in configs/m21_humidity_modality_dropout.json and experiments/exp021_humidity_modality_dropout.md.
+- Intervention is fixed sample-wise whole-humidity-modality dropout p=0.20 in training only; inference architecture and full M18 14-feature input remain unchanged. No probability sweep.
+- Motivation uses only saved source-side evidence: M20 source BACC +0.003385 over M18, inner-validation +0.008017 (descriptive; already used for epoch selection), weak inner/outer delta Spearman 0.2298, and high gate means in six all-source source-only refit histories. Training gate telemetry is not validation evidence and does not prove overfitting. No target errors/gates/labels informed the hypothesis.
+- Frozen protocol: same nested_pack_date_grouped_3fold_v1, seeds 42/43/44, 72 outer / 216 inner rows, source-only normalization and epoch selection, plus inner sample predictions/per-class metrics/confusion matrices/gate trajectories.
+- Source GO: BACC ≥0.585809, macro-F1 ≥0.556899, max mean class-recall drop vs M18 ≤0.05, ≥5/8 Pack×direction contexts no worse than M18−0.01, ≥6/12 outer-TRAIN H-signal gates per direction, and all integrity gates pass.
+- Target stage remains conditional on Source GO; strict zero-shot, source-only fit, prediction hash/key coverage before labels; research-only, never automatic production promotion.
+- Pre-registration file hashes and all evidence hashes are recorded in W0009 of docs/RESEARCH_WORKLOG.md.
+- No M21 code/training, target access, M0/preprocessing/P8 changes, staging, commit, push or merge.
+
+**Next single task:** implement M21 in isolated module/runner and focused tests; validate compile and source-only smoke before any nested Source CV.
+
+
+## M21 Source CV result — Research NO-GO (25.12.2026)
+
+- Full registered source-only matrix completed: 72 outer run/seed rows, 216 inner folds; predictions, inner validation diagnostics and gate histories persisted.
+- M21 mean Source BACC 0.582499 vs frozen minimum 0.585809; macro-F1 0.553692 vs minimum 0.556899. Both primary source gates failed.
+- Delta vs M18: BACC -0.004925; macro-F1 -0.003796. Delta vs M20: BACC -0.008310; macro-F1 -0.008207.
+- Other checks: max mean class-recall drop 0.034030 (limit 0.05); Pack-by-direction contexts 5/8 (minimum 5); H-signal gates A-to-B 12/12; B-to-A 12/12.
+- Independent audit: PASS. Outer/inner predictions reproduce stored metrics, split/key/true-class parity verified; exact details in artifacts/m21_humidity_modality_dropout_20261225/source_cv/INDEPENDENT_AUDIT_REPORT.md.
+- Target stage blocked: target_used=false; target_inference_authorized=false. No target labels/features/checkpoints/predictions used or created. Production M0/preprocessing/P8 unchanged.
+- See W0010 in docs/RESEARCH_WORKLOG.md and experiments/exp021_humidity_modality_dropout_results.md.
+
+
+## M21 source error-structure diagnosis — descriptive only (25.12.2026)
+
+- Completed paired outer source prediction diagnosis across M18/M20/M21: 16,737 prediction keys, 72 direction/fold/seed groups; key and true-class parity preserved.
+- Mean-run BACC: M18 0.587424; M20 0.590809; M21 0.582499. Mean-run macro-F1: M18 0.557488; M20 0.561899; M21 0.553692.
+- Paired correctness transitions, Pack×direction results, class recalls and confusion transitions are in artifacts/m21_humidity_modality_dropout_20261225/source_cv/posthoc_error_structure/.
+- This is descriptive only; M21 remains Research NO-GO. No M21 retuning and no target features/labels accessed.
+- W0011 in docs/RESEARCH_WORKLOG.md records methods, limitations and hashes.

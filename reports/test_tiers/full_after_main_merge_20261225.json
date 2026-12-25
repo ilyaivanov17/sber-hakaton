@@ -1,0 +1,12 @@
+{
+  "tier": "full",
+  "python": "3.12.1 (tags/v3.12.1:2305ca5, Dec  7 2023, 22:03:25) [MSC v.1937 64 bit (AMD64)]",
+  "tests_collected": 431,
+  "tests_run": 421,
+  "passed": 411,
+  "failed": 0,
+  "errors": 0,
+  "skipped": 10,
+  "elapsed_s": 20.769,
+  "success": true
+}

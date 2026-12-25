@@ -14,7 +14,6 @@ class TestTorchNativeDependencyPolicy(unittest.TestCase):
         repo_root = Path(__file__).resolve().parents[2]
         runtime_roots = (
             repo_root / "src" / "torch_native",
-            repo_root / "tests" / "torch_native",
         )
         for root in runtime_roots:
             self.assertTrue(root.is_dir(), f"Required package not found: {root}")

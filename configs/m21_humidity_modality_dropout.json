@@ -1,0 +1,163 @@
+{
+  "schema": "m21_source_only_humidity_modality_dropout_v1",
+  "date": "2026-12-25",
+  "status": "predeclared_before_M21_implementation_and_training; not_started",
+  "stage": "P6 research support; strict zero-shot; production unchanged",
+  "hypothesis": "M20's humidity residual can become dominant during source fitting. A fixed sample-wise modality dropout may force the MOX pathway to retain predictive information while preserving the M18 humidity residual when it is present at inference. This is a single regularization test, not a threshold or architecture sweep.",
+  "evidence_and_limits": {
+    "m18_source_cv_mean_bacc": 0.587424,
+    "m18_source_cv_mean_macro_f1": 0.557488,
+    "m20_source_cv_mean_bacc": 0.590809,
+    "m20_source_cv_mean_macro_f1": 0.561899,
+    "m20_minus_m18_inner_validation_bacc": 0.008017,
+    "m20_minus_m18_outer_source_cv_bacc": 0.003385,
+    "inner_outer_delta_spearman": 0.2298,
+    "source_only_refit_gate_end_A_to_B_by_seed": [
+      0.972192,
+      0.987064,
+      0.985971
+    ],
+    "source_only_refit_gate_end_B_to_A_by_seed": [
+      0.839765,
+      0.846169,
+      0.8445
+    ],
+    "caveat": "Gate trajectories are source-training telemetry from the six final source refits, not validation or target evidence. Previous M20 inner-fold validation gate trajectories and sample-level predictions were not persisted. No target error/gate result is used to set this intervention."
+  },
+  "feature_contract": {
+    "MOX": "unchanged M13 mask-aware [N,2,17,100] M_feature and feature mask; 7000->128->64 encoder",
+    "humidity": "unchanged M18 14-feature order/schema and exact existing humidity_features.csv",
+    "humidity_features_csv_sha256": "ca49401f26f41242bf5f70202af1e1fc41bdc0858f58993774f7a0bea3ea0422",
+    "forbidden": [
+      "BME688_T/P as model features",
+      "temperature branch",
+      "phase-boundary heuristics",
+      "PDS",
+      "hard-pair loss",
+      "structured channel dropout",
+      "ensembles",
+      "target adaptation",
+      "target statistics",
+      "target-based feature selection"
+    ]
+  },
+  "intervention": {
+    "name": "sample-wise humidity modality dropout",
+    "probability": 0.2,
+    "scope": "one Bernoulli keep/drop mask per source sample, shared over the complete 16-dimensional humidity embedding and its 64-dimensional projected residual",
+    "dropped_sample": "humidity embedding supplied to the gate is zero and the humidity residual contribution is exactly zero",
+    "retained_sample": "projected residual uses inverted-dropout scaling 1/(1-0.20); gate sees the unscaled retained embedding",
+    "inference": "dropout disabled in eval/inference; complete M20 humidity branch is active",
+    "rationale_for_fixed_probability": "0.20 matches the existing hidden-layer dropout probability in M18/M20; chosen as one fixed conventional regularization strength, not tuned on any validation or target output",
+    "only_change": "training-time whole-modality regularization; architecture widths, feature schema, preprocessing, loss, optimizer, learning rate, weight decay, batch size and epoch policy unchanged"
+  },
+  "architecture": {
+    "MOX_encoder": "7000->128->64, GELU, dropout 0.20",
+    "humidity_encoder": "14->32->16, GELU, dropout 0.20",
+    "humidity_projection": "16->64 linear residual projection",
+    "sample_gate": "sigmoid(Linear(concat(MOX_64, humidity_16),1))",
+    "fusion": "MOX_64 + gate(sample)*projected_humidity_64",
+    "classifier": "64->7"
+  },
+  "training": {
+    "optimizer": "AdamW",
+    "learning_rate": 0.001,
+    "weight_decay": 0.0001,
+    "batch_size": 128,
+    "max_epochs": 30,
+    "patience": 6,
+    "hidden_dropout": 0.2,
+    "humidity_modality_dropout_probability": 0.2,
+    "loss": "same M18 source class-weighted CrossEntropyLoss",
+    "seeds": [
+      42,
+      43,
+      44
+    ],
+    "directions": [
+      "A_to_B",
+      "B_to_A"
+    ],
+    "source": "same four-Pack pooled M13 source records; selected source sensor only",
+    "normalization": "MOX normalizer and 14-feature humidity scaler fitted on the current source TRAIN partition only",
+    "epoch_selection": "same nested_pack_date_grouped_3fold_v1; 3 inner group folds; select best epoch by inner-validation BACC; outer-refit epochs are the lower median of the three inner best epochs using existing select_refit_epoch policy"
+  },
+  "source_cv": {
+    "protocol": "nested_pack_date_grouped_3fold_v1",
+    "outer_metric_rows": 72,
+    "expected_inner_metric_rows": 216,
+    "outer_folds": "4 Packs x 3 held-out dates x 2 directions",
+    "seeds": [
+      42,
+      43,
+      44
+    ],
+    "splits": "recompute and require exact equality to M13/M18/M20 source-only outer and inner group assignments",
+    "target_used": false,
+    "outer_test_used_for_selection": false,
+    "inner_artifacts": [
+      "best-epoch validation metrics",
+      "per-class precision/recall/F1 and 7x7 confusion matrix for every inner fold",
+      "inner sample-level validation predictions with true/predicted class, sample_id and gate value",
+      "per-epoch source-train and inner-validation gate means"
+    ]
+  },
+  "baselines_reused": [
+    "M18 nested source CV outputs",
+    "M20 nested source CV outputs"
+  ],
+  "source_gate": {
+    "predeclared": true,
+    "require_72_unique_outer_rows": true,
+    "require_exact_prediction_key_and_true_class_parity_vs_M20": true,
+    "require_216_unique_inner_rows": true,
+    "require_exact_nested_split_and_validation_group_parity": true,
+    "require_outer_test_unused_for_selection": true,
+    "minimum_outer_train_h_signal_gate_pass_folds_per_direction": 6,
+    "mean_bacc_min": 0.585809,
+    "mean_macro_f1_min": 0.556899,
+    "thresholds_rationale": "M20 mean metric minus 0.005; more conservative than the earlier M18-0.01 floor for BACC and macro-F1",
+    "maximum_mean_class_recall_drop_vs_M18": 0.05,
+    "minimum_pack_direction_contexts_with_BACC_at_least_M18_minus_0_01": 5,
+    "gate_failure_action": "NO-GO; stop after source CV; do not train final M21 checkpoints; do not load target features or labels"
+  },
+  "target_stage": {
+    "conditional_on": "all source gates and integrity audits PASS",
+    "mode": "strict zero-shot; source-only fit",
+    "final_models": 6,
+    "source_fit": "one model per direction and seed on source sensor only; epochs from M21 outer-fold selected epochs using existing lower-median policy",
+    "target_order": "complete and hash source-only checkpoints; fit source-only models; only then open target features and run frozen inference; save and hash all predictions and verify exact key coverage before loading target labels",
+    "forbidden": [
+      "target TRAIN",
+      "target labels during fit or selection",
+      "target statistics",
+      "target batch calibration",
+      "pseudo-labeling",
+      "alignment or adaptation",
+      "using target outputs to modify the model"
+    ],
+    "target_research_go": {
+      "predeclared": true,
+      "mean_target_bacc_gain_vs_M18_min": 0.02,
+      "positive_pack_direction_contexts_min": 5,
+      "positive_packs_min": 3,
+      "positive_both_directions": true,
+      "positive_seeds_min": 2,
+      "macro_f1_not_below_M18": true,
+      "maximum_mean_class_recall_drop_vs_M18": 0.05,
+      "full_prediction_key_coverage": true,
+      "fallback_tests_pass": true
+    },
+    "no_production_promotion": true
+  },
+  "stop_rules": [
+    "Stop on any feature hash/schema mismatch, split/key mismatch, non-finite value, missing class, duplicate key or leakage-audit failure.",
+    "Do not run target-stage training/inference if the predeclared source gate fails.",
+    "Do not tune or repeat M21 after inspecting outer source TEST or target metrics.",
+    "M21 Research GO, if achieved, does not change Production M0, preprocessing or P8 defaults."
+  ],
+  "output_root": "artifacts/m21_humidity_modality_dropout_20261225/",
+  "no_training_started": true,
+  "no_target_data_or_labels_accessed": true,
+  "production_changed": false
+}

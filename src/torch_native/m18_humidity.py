@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import math
 from dataclasses import dataclass
-from typing import Any
+from typing import Any, Mapping
 
 import torch
 from torch import nn
@@ -19,6 +19,96 @@ HUMIDITY_FEATURES = ["h_delta", "h_air_baseline", "h_analyte", "h_pre_air", "h_p
                      "h_within_analyte_std", "h_within_air_std", "h_purge_coverage", "h_analyte_coverage", "h_air_coverage",
                      "h_overall_coverage", "h_reliability", "h_available"]
 HUMIDITY_RELIABILITY_FALLBACK_THRESHOLD = 0.5
+HUMIDITY_FEATURE_SCHEMA_VERSION = "m18_humidity_feature_schema_v2_h_available_contract"
+M18_CHECKPOINT_SCHEMA = "m18_optional_humidity_checkpoint_v3_feature_schema_v2"
+M18_ARCHITECTURE = "m18_mask_aware_mlp_7000_128_64_humidity32_16_7_gelu"
+
+
+def validate_humidity_feature_schema(payload: Mapping[str, Any]) -> None:
+    """Fail closed unless feature order and h_available semantics are versioned."""
+    if payload.get("schema_version") != HUMIDITY_FEATURE_SCHEMA_VERSION:
+        raise ValueError(
+            "M18 humidity feature schema version mismatch: expected "
+            f"{HUMIDITY_FEATURE_SCHEMA_VERSION!r}; rebuild humidity_features.csv "
+            "and humidity_feature_definitions.json with the current builder."
+        )
+    if payload.get("features") != HUMIDITY_FEATURES:
+        raise ValueError(
+            "M18 humidity feature schema mismatch: feature order/names differ "
+            "from the versioned 14-feature contract."
+        )
+    definitions = payload.get("definitions")
+    if not isinstance(definitions, Mapping) or not isinstance(definitions.get("h_available"), str):
+        raise ValueError("M18 humidity feature schema is missing the h_available definition.")
+
+
+def validate_m18_checkpoint_metadata(checkpoint: Mapping[str, Any]) -> None:
+    """Reject historical M18 weights trained before the h_available contract."""
+    if checkpoint.get("schema") != M18_CHECKPOINT_SCHEMA:
+        raise ValueError(
+            "Incompatible M18 checkpoint schema: historical/unversioned checkpoints "
+            "are not reusable after the h_available input-semantic correction; "
+            "train a new checkpoint with the current humidity feature schema."
+        )
+    if checkpoint.get("humidity_feature_schema_version") != HUMIDITY_FEATURE_SCHEMA_VERSION:
+        raise ValueError("M18 checkpoint humidity feature schema version mismatch.")
+    if checkpoint.get("humidity_features") != HUMIDITY_FEATURES:
+        raise ValueError("M18 checkpoint humidity feature order/names mismatch.")
+    if checkpoint.get("architecture") != M18_ARCHITECTURE:
+        raise ValueError("M18 checkpoint architecture mismatch.")
+
+
+def humidity_values_from_row(row: Mapping[str, Any]) -> list[float | None]:
+    """Parse one serialized M18 humidity row using the canonical 14-feature order.
+
+    The CSV contract carries both the model feature (h_available) and the
+    existing availability metadata flag (humidity_available). They must be
+    present, binary, and agree; this rejects stale or malformed feature files
+    instead of silently turning the final model feature into zero.
+    """
+    if "h_available" not in row:
+        raise ValueError(
+            "M18 humidity CSV schema mismatch: missing required 'h_available'; "
+            "rebuild humidity_features.csv"
+        )
+    if "humidity_available" not in row:
+        raise ValueError(
+            "M18 humidity CSV schema mismatch: missing required 'humidity_available'"
+        )
+
+    def binary_flag(name: str) -> int:
+        try:
+            value = float(row.get(name))
+        except (TypeError, ValueError):
+            raise ValueError(f"M18 humidity CSV field '{name}' must be 0 or 1") from None
+        if not math.isfinite(value) or value not in (0.0, 1.0):
+            raise ValueError(f"M18 humidity CSV field '{name}' must be 0 or 1")
+        return int(value)
+
+    feature_available = binary_flag("h_available")
+    metadata_available = binary_flag("humidity_available")
+    if feature_available != metadata_available:
+        raise ValueError(
+            "M18 humidity CSV contract mismatch: 'h_available' and "
+            "'humidity_available' disagree"
+        )
+
+    values: list[float | None] = []
+    for feature in HUMIDITY_FEATURES:
+        if feature == "h_available":
+            values.append(float(feature_available))
+            continue
+        raw = row.get(feature)
+        if raw is None or raw == "":
+            values.append(None)
+            continue
+        try:
+            value = float(raw)
+        except (TypeError, ValueError):
+            values.append(None)
+            continue
+        values.append(value if math.isfinite(value) else None)
+    return values
 
 
 class HumidityAwareMLP(nn.Module):
@@ -124,7 +214,16 @@ def train_m18(x, y, mask, hum_rows, *, seed, max_epochs=30, batch_size=128, lr=1
                 if par.grad is not None and not bool(torch.isfinite(par.grad).all().item()):
                     raise FloatingPointError("non-finite gradient")
             opt.step(); bs = by.numel(); processed += bs; loss_sum += float(loss.detach().item()) * bs
-            avail_count += int((bh[:, -1] > 0.5).sum().item())
+            # Availability is metadata, not a standardized model-space value.
+            # Count the raw h_available flag before humidity scaling; otherwise
+            # an all-available source cohort centers to zero and is misreported.
+            avail_count += sum(
+                1
+                for position in idx.tolist()
+                if hum_rows[position][-1] is not None
+                and math.isfinite(float(hum_rows[position][-1]))
+                and float(hum_rows[position][-1]) > 0.5
+            )
         train_loss = loss_sum / processed; val_ba = None; val_rec = None
         if val_x_n is not None:
             model.eval()

@@ -1,0 +1,158 @@
+{
+  "summary": {
+    "outer_run_json_count": 72,
+    "outer_metric_rows": 72,
+    "outer_prediction_rows": 16737,
+    "inner_metric_rows": 216,
+    "inner_prediction_rows": 184107,
+    "inner_gate_history_rows": 5479,
+    "inner_predictions_expected": 184107,
+    "inner_history_expected_rows": 5479,
+    "source_metrics": {
+      "M21_mean_bacc": 0.5824990972222223,
+      "M21_mean_macro_f1": 0.5536921111111112,
+      "M18_mean_bacc": 0.58742375,
+      "M18_mean_macro_f1": 0.5574876805555555,
+      "M20_mean_bacc": 0.5908091111111111,
+      "M20_mean_macro_f1": 0.5618993055555556,
+      "delta_M21_vs_M18_bacc": -0.0049246527777777604,
+      "delta_M21_vs_M18_macro_f1": -0.003795569444444369,
+      "delta_M21_vs_M20_bacc": -0.008310013888888856,
+      "delta_M21_vs_M20_macro_f1": -0.008207194444444399,
+      "frozen_threshold_bacc": 0.585809,
+      "frozen_threshold_macro_f1": 0.556899
+    },
+    "class_recall_M21": [
+      0.92147,
+      0.402104,
+      0.461512,
+      0.668142,
+      0.640713,
+      0.445377,
+      0.538176
+    ],
+    "class_recall_M18": [
+      0.917764,
+      0.420376,
+      0.495542,
+      0.667579,
+      0.649686,
+      0.408913,
+      0.552107
+    ],
+    "max_class_recall_drop_vs_M18": 0.03403,
+    "largest_class_recall_drop": "Analyte_2",
+    "pack_direction_contexts_M21": {
+      "Pack_1|A_to_B": 0.565961,
+      "Pack_1|B_to_A": 0.646218,
+      "Pack_2|A_to_B": 0.571554,
+      "Pack_2|B_to_A": 0.430523,
+      "Pack_3|A_to_B": 0.672354,
+      "Pack_3|B_to_A": 0.751557,
+      "Pack_4|A_to_B": 0.403464,
+      "Pack_4|B_to_A": 0.47775
+    },
+    "pack_direction_context_deltas_vs_M18": {
+      "Pack_1|A_to_B": -0.008148,
+      "Pack_1|B_to_A": 0.00266,
+      "Pack_2|A_to_B": 0.02765,
+      "Pack_2|B_to_A": -0.009574,
+      "Pack_3|A_to_B": 0.012407,
+      "Pack_3|B_to_A": -0.023926,
+      "Pack_4|A_to_B": -0.014045,
+      "Pack_4|B_to_A": -0.016556
+    },
+    "contexts_at_least_M18_minus_0_01": [
+      "Pack_1|A_to_B",
+      "Pack_1|B_to_A",
+      "Pack_2|A_to_B",
+      "Pack_2|B_to_A",
+      "Pack_3|A_to_B"
+    ],
+    "h_signal_pass_folds": {
+      "A_to_B": 12,
+      "B_to_A": 12
+    },
+    "target_used": false,
+    "target_inference_authorized": false,
+    "source_gate_pass": false
+  },
+  "checks": {
+    "outer_run_json_count_72": true,
+    "outer_metrics_rows_72": true,
+    "inner_metrics_rows_216": true,
+    "run_json_metric_key_parity": true,
+    "every_run_three_inner_folds": true,
+    "outer_test_never_used_for_selection_run_json": true,
+    "every_inner_run_has_history_predictions_metrics": true,
+    "outer_predictions_reproduce_all_saved_metrics": true,
+    "outer_prediction_keys_match_M18_M20": true,
+    "outer_true_classes_match_M18_M20": true,
+    "inner_fold_keys_match_M20": true,
+    "inner_validation_groups_match_M20": true,
+    "inner_outer_test_selection_all_false": true,
+    "inner_prediction_keys_unique": true,
+    "inner_prediction_coverage_matches_n": true,
+    "inner_prediction_group_count_216": true,
+    "inner_predictions_reproduce_saved_metrics": true,
+    "inner_predictions_reproduce_saved_gate_mean": true,
+    "inner_gate_history_row_coverage": true,
+    "inner_gate_history_216_groups": true,
+    "inner_gate_history_values_finite_and_bounded": true,
+    "inner_gate_history_epochs_complete": true,
+    "source_gate_is_NO_GO": true,
+    "target_not_used_or_authorized": true,
+    "candidate_metrics_match_source_gate": true,
+    "candidate_below_frozen_source_thresholds": true,
+    "candidate_not_better_than_M18": true,
+    "h_signal_gate_12_of_12_each_direction": true
+  },
+  "failed_checks": [],
+  "input_hashes": {
+    "m21_model": {
+      "path": "src\\torch_native\\m21_humidity_modality_dropout.py",
+      "sha256": "ff375f7023f896090c31a21eac8a38af9997d9a5a7016f3a43c8d7146aef8ac0"
+    },
+    "m21_runner": {
+      "path": "scripts\\run_m21_source_cv.py",
+      "sha256": "ce50a144ef93bea59825f6817bca37e25111e7b9a69c48e94a2c10de8f19c951"
+    },
+    "m21_config": {
+      "path": "configs\\m21_humidity_modality_dropout.json",
+      "sha256": "0e7251b493a9443d85fc78e7b25127d703dafa13a929feadbb483555b4d24435"
+    },
+    "m20_model": {
+      "path": "src\\torch_native\\m20_residual_humidity.py",
+      "sha256": "9fac249d20512ea094bb0cb3d6aab20f6bbb6e54adf652f7a51ba34eabfee550"
+    },
+    "m20_runner": {
+      "path": "scripts\\run_m20_source_cv.py",
+      "sha256": "0f228fddd60bfbfa241c717cd335de72317108592957a36adf63db10af96c676"
+    },
+    "m20_config": {
+      "path": "configs\\m20_residual_humidity_gating.json",
+      "sha256": "3b323e97139ae17141751faf38afa6fd6a85ca7c42bc9354b5d4d95526d00be0"
+    },
+    "m20_metrics": {
+      "path": "artifacts\\m20_residual_humidity_gating_20261225\\source_cv\\m20_source_cv_metrics.csv",
+      "sha256": "8e3ccfc7aa61dcb630070f0c58bd856a32157a2e1f8b2dd2ef50d6be3d6334f3"
+    },
+    "m20_predictions": {
+      "path": "artifacts\\m20_residual_humidity_gating_20261225\\source_cv\\m20_source_cv_predictions.csv",
+      "sha256": "a395780a02ef2b8cfbad8cc88267e9c044959f1b5501ae13e1ff41584045c7b8"
+    },
+    "m20_inner_metrics": {
+      "path": "artifacts\\m20_residual_humidity_gating_20261225\\source_cv\\m20_nested_inner_metrics.csv",
+      "sha256": "1b6a7a611b2188306e9ef83440f2430f8d468bb2417891a1ab8a09d94e5b433b"
+    },
+    "m18_metrics": {
+      "path": "artifacts\\m18_optional_humidity_transfer_20261224_nested_cv\\source_cv\\m18_source_cv_metrics.csv",
+      "sha256": "0d7ece48fc8c0e9abc641cafe7ce38ab768c0cbbf0beef5cd6a9948c6e2933b4"
+    },
+    "humidity_features": {
+      "path": "artifacts\\m18_optional_humidity_transfer_20261224_nested_cv\\humidity\\humidity_features.csv",
+      "sha256": "ca49401f26f41242bf5f70202af1e1fc41bdc0858f58993774f7a0bea3ea0422"
+    }
+  },
+  "overall_audit_pass": true
+}

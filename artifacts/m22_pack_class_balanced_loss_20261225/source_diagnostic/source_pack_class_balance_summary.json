@@ -1,0 +1,89 @@
+{
+  "schema": "m22_source_only_pack_class_balance_precheck_v1",
+  "tested_fixed_alpha": 0.5,
+  "date": "2026-12-25",
+  "status": "diagnostic_only_no_training",
+  "target_used": false,
+  "target_features_or_labels_accessed": false,
+  "nested_cv_protocol": "nested_pack_date_grouped_3fold_v1",
+  "outer_train_partitions": 24,
+  "inner_train_partitions": 72,
+  "total_train_partitions_audited": 96,
+  "source_sample_counts": {
+    "A_to_B": {
+      "n": 2730
+    },
+    "B_to_A": {
+      "n": 2849
+    }
+  },
+  "pack_source_shares": {
+    "A_to_B": {
+      "Pack_1": 0.2904761904761905,
+      "Pack_2": 0.152014652014652,
+      "Pack_3": 0.37545787545787546,
+      "Pack_4": 0.18205128205128204
+    },
+    "B_to_A": {
+      "Pack_1": 0.2783432783432783,
+      "Pack_2": 0.14566514566514566,
+      "Pack_3": 0.3594243594243594,
+      "Pack_4": 0.21656721656721656
+    }
+  },
+  "overall_source_pack_contribution_comparison": {
+    "A_to_B": {
+      "sample_share": {
+        "Pack_1": 0.2904761904761905,
+        "Pack_2": 0.152014652014652,
+        "Pack_3": 0.37545787545787546,
+        "Pack_4": 0.18205128205128204
+      },
+      "alpha_0p5_weighted_share": {
+        "Pack_1": 0.27387872528216467,
+        "Pack_2": 0.1978681492011044,
+        "Pack_3": 0.31161408454383993,
+        "Pack_4": 0.21663904097289108
+      }
+    },
+    "B_to_A": {
+      "sample_share": {
+        "Pack_1": 0.2783432783432783,
+        "Pack_2": 0.14566514566514566,
+        "Pack_3": 0.3594243594243594,
+        "Pack_4": 0.21656721656721656
+      },
+      "alpha_0p5_weighted_share": {
+        "Pack_1": 0.2671976981530576,
+        "Pack_2": 0.1930397952963996,
+        "Pack_3": 0.30386052193100876,
+        "Pack_4": 0.23590198461953402
+      }
+    }
+  },
+  "partition_envelope": {
+    "minimum_cell_count": 4,
+    "maximum_weight_ratio": 6.237129475663969,
+    "minimum_weight_ratio": 1.544475242682371,
+    "maximum_within_class_cell_mass_spread": 80.82078561670721,
+    "maximum_class_total_mass_spread": 1.1368683772161603e-13,
+    "minimum_active_pack_count": 3,
+    "missing_pack_class_cells": 28,
+    "partitions_with_missing_pack_class_cells": 4
+  },
+  "source_gate_checks": {
+    "m20_source_gate_pass": true,
+    "m20_target_used_false": true
+  },
+  "inputs_sha256": {
+    "scripts\\run_m13_multipack_source_training.py": "ce9e2fa4b98808eda00956735184a2a1b95e8537678134987925756afcf24a29",
+    "src\\torch_native\\nested_source_cv.py": "250acf76f39618b9a521ab38903087db26919bc8e686eacc7d7fb29fdf1a2c0c",
+    "reports\\competition_transfer_7class\\measurement_manifest.csv": "05798a8858c0a2752a3f56384760ff6d729d1c28e0c5897aa0617e8af2898b97",
+    "reports\\competition_transfer_7class\\fold_assignments.csv": "628ba543bbacc2c91cb634e0188444ab86b8429eae0dbde6a39edcd65aadd61b",
+    "artifacts\\m13_nested_source_cv_20261224\\source_cv\\nested_cv_plan.json": "88d10f845f488ea1bd9a0fc6eefcdaaadea21111eb63f419bd7a487e487594be",
+    "artifacts\\m13_nested_source_cv_20261224\\source_cv\\source_cv_fold_sample_ids.csv": "fa3cf6ba52145259f8a8909aad974ed21a324e41c489f1e7acd1934528f330e4",
+    "artifacts\\m13_nested_source_cv_20261224\\source_cv\\m13_source_cv_metrics.csv": "9d2d7a7b4e424ba593983d129c3c204a36802a906967b0c3926bc13e964fc416",
+    "artifacts\\m20_residual_humidity_gating_20261225\\source_cv\\m20_source_cv_metrics.csv": "8e3ccfc7aa61dcb630070f0c58bd856a32157a2e1f8b2dd2ef50d6be3d6334f3",
+    "artifacts\\m20_residual_humidity_gating_20261225\\source_cv\\source_gate.json": "afffa62b44eb1afb70d558899c78c651d8f4fe668f0d4ab13159cde27a2083d0"
+  }
+}

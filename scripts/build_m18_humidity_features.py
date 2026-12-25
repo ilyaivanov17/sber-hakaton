@@ -3,6 +3,7 @@
 """M18 BME688 inventory + per-file humidity feature extraction (read-only; no training)."""
 from __future__ import annotations
 
+import argparse
 import csv
 import json
 import math
@@ -15,25 +16,19 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
+from src.torch_native.m18_humidity import HUMIDITY_FEATURES, HUMIDITY_FEATURE_SCHEMA_VERSION  # noqa: E402
 from src.torch_native.preprocessing.normalization import PHASE_ALIASES  # noqa: E402
+from src.torch_native.target_eval import read_measurement_metadata_without_labels  # noqa: E402
 
-OUT = ROOT / "artifacts/m18_optional_humidity_transfer_20261223"
+OUT = ROOT / "artifacts/m18_optional_humidity_transfer_20261224_nested_cv"
 MANIFEST = ROOT / "reports/competition_transfer_7class/measurement_manifest.csv"
 DATA = Path(r"C:\Users\User\Desktop\Датасеты для хакатона")
 PACKS = ("Pack_1", "Pack_2", "Pack_3", "Pack_4")
-HUMIDITY_FEATURES = ["h_delta", "h_air_baseline", "h_analyte", "h_pre_air", "h_post_air", "h_pre_post_diff",
-                     "h_within_analyte_std", "h_within_air_std", "h_purge_coverage", "h_analyte_coverage", "h_air_coverage",
-                     "h_overall_coverage", "h_reliability", "h_available"]
 PHASE_MAP = {"pre_air": "purge", "analyte": "analyte", "post_air": "air"}
 
 
 def now():
     return datetime.now(timezone.utc).isoformat()
-
-
-def read_csv(p):
-    with p.open("r", encoding="utf-8-sig", newline="") as f:
-        return list(csv.DictReader(f))
 
 
 def write_csv(p, rows):
@@ -70,18 +65,23 @@ def phase_of(label):
     return ph, cycle or None
 
 
-def main():
-    started = time.perf_counter(); (OUT / "inventory").mkdir(parents=True, exist_ok=True); (OUT / "humidity").mkdir(parents=True, exist_ok=True)
-    manifest = read_csv(MANIFEST)
-    inv_rows = []; feat_rows = []; classes = {}
+def main(argv: list[str] | None = None):
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--out", default=str(OUT), help="Output directory for inventory and humidity feature artifacts.")
+    args = parser.parse_args(argv)
+    out = Path(args.out).resolve()
+    started = time.perf_counter()
+    (out / "inventory").mkdir(parents=True, exist_ok=True)
+    (out / "humidity").mkdir(parents=True, exist_ok=True)
+    manifest = read_measurement_metadata_without_labels(MANIFEST)
+    inv_rows = []; feat_rows = []
     for r in manifest:
-        sid = r["sample_id"]; p = r["pack"]; cls = r["class_label"].split("::")[-1]; date = r["measurement_date"]
-        classes[sid] = cls
+        sid = r["sample_id"]; p = r["pack"]; date = r["measurement_date"]
         for sensor in ("A", "B"):
             path = DATA / r["file_" + sensor].replace("\\", "/")
-            row = {"sample_id": sid, "pack": p, "sensor": sensor, "class": cls, "measurement_date": date, "file": r["file_" + sensor], "file_exists": path.exists()}
+            row = {"sample_id": sid, "pack": p, "sensor": sensor, "measurement_date": date, "file": r["file_" + sensor], "file_exists": path.exists()}
             if not path.exists():
-                inv_rows.append({**row, "column_present_H": False}); feat_rows.append({"sample_id": sid, "pack": p, "sensor": sensor, "humidity_available": 0, "fallback_reason": "file_missing"}); continue
+                inv_rows.append({**row, "column_present_H": False, "column_present_T": False, "column_present_P": False}); feat_rows.append({"sample_id": sid, "pack": p, "sensor": sensor, "humidity_available": 0, "h_available": 0, "fallback_reason": "file_missing"}); continue
             with path.open("r", encoding="utf-8-sig", newline="") as f:
                 reader = csv.DictReader(f)
                 cols = reader.fieldnames or []
@@ -130,7 +130,7 @@ def main():
                 if all(k in phm for k in ("purge", "analyte", "air")):
                     cycle_deltas[cyc] = statistics.median(phm["analyte"]) - 0.5 * (statistics.median(phm["purge"]) + statistics.median(phm["air"]))
             cycle_consistency = (statistics.pstdev(list(cycle_deltas.values())) if len(cycle_deltas) > 1 else None)
-            inv_rows.append({"sample_id": sid, "pack": p, "sensor": sensor, "class": cls, "measurement_date": date, "file": r["file_" + sensor], "rows": rows,
+            inv_rows.append({"sample_id": sid, "pack": p, "sensor": sensor, "measurement_date": date, "file": r["file_" + sensor], "rows": rows,
                              "column_present_H": has["BME688_H"], "column_present_T": has["BME688_T"], "column_present_P": has["BME688_P"],
                              "numeric_H": len(h_vals), "numeric_T": len(t_vals), "numeric_P": len(p_vals), "coverage_H": round(overall_cov, 6),
                              "nonfinite_H": rows - len(h_vals), "all_zero_candidate_HTP": all_zero_htp, "all_zero_bme_rows": bme_zero_rows,
@@ -144,15 +144,15 @@ def main():
                              "h_pre_post_difference": h_pre_post, "H_delta": h_delta, "sensitivity_alt_allzero_available": bool(has["BME688_H"] and h_vals and pre_h is not None and ana_h is not None and post_h is not None)})
             reliability = min(cov["purge"], cov["analyte"], cov["air"]) * (1.0 if not h_const else 0.0)
             feat_rows.append({"sample_id": sid, "pack": p, "sensor": sensor, "humidity_available": 1 if availability else 0,
-                              "fallback_reason": ";".join(reasons), "h_delta": h_delta, "h_air_baseline": air_base, "h_analyte": ana_h, "h_pre_air": pre_h, "h_post_air": post_h,
+                              "h_available": 1 if availability else 0, "fallback_reason": ";".join(reasons), "h_delta": h_delta, "h_air_baseline": air_base, "h_analyte": ana_h, "h_pre_air": pre_h, "h_post_air": post_h,
                               "h_pre_post_diff": h_pre_post, "h_within_analyte_std": stdev(phase_h.get("analyte", [])), "h_within_air_std": stdev(phase_h.get("air", [])),
                               "h_purge_coverage": round(cov["purge"], 6), "h_analyte_coverage": round(cov["analyte"], 6), "h_air_coverage": round(cov["air"], 6),
                               "h_overall_coverage": round(overall_cov, 6), "h_reliability": round(reliability, 6), "h_constant": 1 if h_const else 0,
                               "all_zero_htp": 1 if all_zero_htp else 0, "H_mean": round(sum(h_vals) / len(h_vals), 6) if h_vals else None, "H_min": h_vals_range[0], "H_max": h_vals_range[1],
                               "cycle_count": len(cycles), "cycle_delta_consistency_std": cycle_consistency})
-    write_csv(OUT / "inventory/bme688_inventory.csv", inv_rows)
-    write_csv(OUT / "humidity/humidity_features.csv", feat_rows)
-    write_json(OUT / "humidity/humidity_feature_definitions.json", {"features": HUMIDITY_FEATURES, "definitions": {"h_delta": "H_analyte - (H_pre_air + H_post_air)/2; medians from raw UserLabel phases; pre_air=purge, post_air=air", "h_air_baseline": "(H_pre_air+H_post_air)/2", "h_pre_post_diff": "H_pre_air - H_post_air", "h_within_analyte_std": "population std of H within analyte phase", "h_within_air_std": "population std of H within air/post-purge phase", "h_purge_coverage": "valid H rows / rows in purge", "h_analyte_coverage": "valid H rows / rows in analyte", "h_air_coverage": "valid H rows / rows in air", "h_overall_coverage": "valid H rows / all rows", "h_reliability": "min phase H coverage, zero if H constant", "h_available": "1 iff H column present, numeric H present, not all-zero HTP, nonconstant H, all three phase medians and coverage >0"}, "source": "own raw file; Timestamp/UserLabel/BME688_H/T/P; no target labels; no paired target data; no cache/preprocessing changes", "phase_order": "purge (pre_air) -> analyte -> air (post_air)", "q44_policy": "all-zero HTP is flagged suspected_disabled_sensor and primary availability=0; sensitivity flag retained; not declared official sentinel"})
+    write_csv(out / "inventory/bme688_inventory.csv", inv_rows)
+    write_csv(out / "humidity/humidity_features.csv", feat_rows)
+    write_json(out / "humidity/humidity_feature_definitions.json", {"schema_version": HUMIDITY_FEATURE_SCHEMA_VERSION, "features": HUMIDITY_FEATURES, "definitions": {"h_delta": "H_analyte - (H_pre_air + H_post_air)/2; medians from raw UserLabel phases; pre_air=purge, post_air=air", "h_air_baseline": "(H_pre_air+H_post_air)/2", "h_pre_post_diff": "H_pre_air - H_post_air", "h_within_analyte_std": "population std of H within analyte phase", "h_within_air_std": "population std of H within air/post-purge phase", "h_purge_coverage": "valid H rows / rows in purge", "h_analyte_coverage": "valid H rows / rows in analyte", "h_air_coverage": "valid H rows / rows in air", "h_overall_coverage": "valid H rows / all rows", "h_reliability": "min phase H coverage, zero if H constant", "h_available": "1 iff H column present, numeric H present, not all-zero HTP, nonconstant H, all three phase medians and coverage >0"}, "source": "own raw file; Timestamp/UserLabel/BME688_H/T/P; class_label is not read; no target class labels; no paired target data; no cache/preprocessing changes", "phase_order": "purge (pre_air) -> analyte -> air (post_air)", "q44_policy": "all-zero HTP is flagged suspected_disabled_sensor and primary availability=0; sensitivity flag retained; not declared official sentinel"})
     # Inventory summary.
     def count(pred): return sum(1 for r in inv_rows if pred(r))
     inv_summary = {"created_at_utc": now(), "files": len(inv_rows), "pairs": len(manifest), "packs": {p: count(lambda r, p=p: r["pack"] == p) for p in PACKS}, "sensors": {s: count(lambda r, s=s: r["sensor"] == s) for s in ("A", "B")},
@@ -164,36 +164,11 @@ def main():
                    "T_range": [min(r["T_min"] for r in inv_rows if r.get("T_min") is not None), max(r["T_max"] for r in inv_rows if r.get("T_max") is not None)],
                    "P_range": [min(r["P_min"] for r in inv_rows if r.get("P_min") is not None), max(r["P_max"] for r in inv_rows if r.get("P_max") is not None)],
                    "availability_reasons": dict(Counter(r.get("availability_reason", "") for r in inv_rows if r.get("availability_reason")))}
-    write_json(OUT / "inventory/bme688_inventory_summary.json", inv_summary)
-    # H_delta source separability (class labels only for descriptive source diagnostic; no target selection).
-    hrows = { (r["sample_id"], r["sensor"]): r for r in feat_rows }
-    sep_rows = []; h_by_class = defaultdict(list); h_by_pack_sensor_class = defaultdict(list); h_by_date_class = defaultdict(list)
-    for r in manifest:
-        sid = r["sample_id"]; cls = r["class_label"].split("::")[-1]
-        for sensor in ("A", "B"):
-            hr = hrows.get((sid, sensor))
-            if not hr or not hr["humidity_available"] or hr["h_delta"] is None: continue
-            h_by_class[cls].append(hr["h_delta"]); h_by_pack_sensor_class[(r["pack"], sensor, cls)].append(hr["h_delta"]); h_by_date_class[(r["pack"], r["measurement_date"], cls)].append(hr["h_delta"])
-    def stats(xs):
-        if not xs: return {"n": 0}
-        m = sum(xs) / len(xs); sd = (sum((x - m) ** 2 for x in xs) / len(xs)) ** 0.5
-        s = sorted(xs); return {"n": len(xs), "mean": round(m, 6), "std": round(sd, 6), "p10": round(s[int(0.1 * (len(s) - 1))], 6), "median": round(s[len(s) // 2], 6), "p90": round(s[int(0.9 * (len(s) - 1))], 6)}
-    def eta(groups):
-        vals = [v for g in groups.values() for v in g]
-        if len(vals) < 3: return None
-        m = sum(vals) / len(vals); sst = sum((v - m) ** 2 for v in vals); ssb = sum(len(g) * (sum(g) / len(g) - m) ** 2 for g in groups.values() if g)
-        return round(ssb / sst, 6) if sst > 0 else None
-    cmeans = {c: stats(v) for c, v in h_by_class.items()}
-    sep_rows.append({"scope": "overall", "class": "all", "eta2": eta(h_by_class), "class_stats": json.dumps(cmeans)})
-    for pack in PACKS:
-        for sensor in ("A", "B"):
-            groups = {c: h_by_pack_sensor_class[(pack, sensor, c)] for c in cmeans}
-            sep_rows.append({"scope": f"{pack}|{sensor}", "class": "all", "eta2": eta(groups), "class_stats": json.dumps({c: stats(v) for c, v in groups.items()})})
-    for cls, xs in h_by_class.items():
-        sep_rows.append({"scope": "overall", "class": cls, "eta2": None, "class_stats": json.dumps(stats(xs))})
-    write_csv(OUT / "humidity/h_delta_class_separability.csv", sep_rows)
-    write_json(OUT / "humidity/h_delta_summary.json", {"created_at_utc": now(), "overall_eta2": eta(h_by_class), "class_stats": cmeans, "availability": inv_summary["humidity_available_primary"], "note": "source descriptive; class labels used only for diagnostic; no target labels; H definition fixed before target"})
-    print(json.dumps({"inventory": inv_summary, "H_delta_eta2": eta(h_by_class), "class_stats": cmeans}, indent=2, ensure_ascii=False))
+    write_json(out / "inventory/bme688_inventory_summary.json", inv_summary)
+    # Class-separability diagnostics are intentionally not built here.
+    # This feature builder never reads class_label; class-aware reports belong
+    # to a separate post-prediction-hash scoring/diagnostic stage.
+    print(json.dumps({"inventory": inv_summary, "humidity_feature_rows": len(feat_rows)}, indent=2, ensure_ascii=False))
     return 0
 
 

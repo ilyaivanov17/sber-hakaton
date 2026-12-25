@@ -1,11 +1,25 @@
 # COMPETITION MISSION — Сколтех × Сбер AI Hackathon 2026–2027
 
-**Актуальная сверка:** 21.12.2026. P4/P5 code and reports интегрированы в main через PR #1 (merge commit `e5e8a88861810801e1fe29b648fc7a0901c2476b`); main дополнительно содержит LFS pointer записи `1234.webm` (commit `716e2e5f893e08665ad913712edcc39096898671`). P6 — фиксация official scoring/held-out rules, отдельных режимов калибровки и подготовка submission. Актуальные ответы встречи — в `docs/ORGANIZER_QA_REGISTER_2026-12-21.md`.
+**Актуальная сверка:** 25.12.2026 — W0027 / EXP-026 complete. Development is in fix/audit-corrections-20261224; it has integrated origin/main at 4ac23ff locally. P6 remains the governing competition scoring, held-out protocol and submission workstream. Research priority is read-only EXP-026 mechanism review; no new model training before Q40/Q58 blockers are resolved. Актуальные ответы организаторов: docs/ORGANIZER_QA_REGISTER_2026-12-21.md, встречи docs/ORGANIZER_MEETING_2026-12-21.md и docs/ORGANIZER_MEETING_2026-12-25.md.
 **Официальные технические требования (Положение хакатона, PDF в корне репозитория):** Windows 10–11 или Ubuntu 22.04+, Python 3.11+, x64, RAM до 32 GB; локальное обучение и проверка, внешние сервисы запрещены; допускаются PyTorch и/или TensorFlow, готовые модели с локальным inference; обязательны воспроизводимое повторное обучение, seeds, configs и версии библиотек. **Локальная среда проекта по решению пользователя:** только Windows; не устанавливать WSL/Linux/VM/Docker. Ubuntu runtime не проверялся.
 **Главная цель:** получить воспроизводимое конкурсное решение для переноса классификации MOX между сенсорами A и B.  
-**Рабочая ветка:** `exp011-model-development`.  
+**Рабочая ветка на последней проверке:** `fix/audit-corrections-20261224`.
 **Срок сдачи по опубликованному Положению:** 11.01.2027, 23:59 МСК.  
 **Очный финал:** 30.01.2027.
+
+
+## 0. Текущий исследовательский snapshot — W0027 (25.12.2026)
+
+- PT-005 Source cache is complete and independently integrity-audited: 5,736 raw files; 5,731 feature-ready; five selector rejections; zero processing exceptions. Reuse the local cache fingerprint; do not rebuild without a changed input/config/code fingerprint.
+- EXP-025 registered Source date-held-out CV is complete: 72 fits / 144 OOF sets; A→A 0.490973, B→B 0.504948, A→B 0.298496, B→A 0.264680; independent OOF audit PASS.
+- EXP-026 matched same-side control is complete: 72 fits / 17,193 predictions; prediction lock and integrity audit PASS. Paired comparison: cross BACC 0.283834, same BACC 0.487901, mean difference −0.204068; cross-side lower in 71/72 runs. This is a Source-only file-side distribution-shift signal, not Target BACC or proof of physical chip identity.
+- Target research reference M18 BACC 0.406282 remains historical and is not evidence of Q40-compliant final performance. M20/M22 Target research variants were NO-GO. Target KPI 0.80/0.90 remains unmet.
+- Q40 and Q58 remain hard blockers: physical allowed sweep boundaries/UserLabel mapping, and real chemical mapping of Pack-local Analyte labels. M23 remains frozen, unimplemented and untrained. Do not pool Pack-local labels or start M24+ pooled training.
+- Current next research action: read-only scientific review of EXP-026 feature-domain shift, standardized shifts, R1/R2 affine relations, heating outliers and per-class confusion, while accounting for mask coverage. No new training or Target access in this step.
+- Full regression after integrating origin/main Target-label access hardening: 411 PASS, 0 FAIL, 0 ERROR, 10 CUDA SKIP (431 collected / 421 executed, 20.769 s).
+- Chronological evidence and one next step: docs/RESEARCH_WORKLOG.md W0027; full current status: docs/PROJECT_STATUS.md; handoff: docs/CHATGPT_HANDOFF.md.
+
+This snapshot updates the research priority but does not change the mission: build a reproducible 7-class strict zero-shot cross-sensor solution and complete the P6 submission package.
 
 Этот документ — обязательный project mission для разработчиков и AI coding agents. Перед каждой задачей его нужно читать. Любая работа должна быть связана с одним из этапов P1–P6 ниже. Не начинать побочные исследования без объяснения, как они помогают получить и проверить конкурсное решение.
 
@@ -31,7 +45,7 @@
 6. `Analyte_5`
 7. `Analyte_6`
 
-`air` — полноценный supervised target class, а не служебный фон или control-only класс. Class mapping строго Pack-scoped: одинаковые условные названия в разных Pack не следует объединять без подтверждения, что это одно вещество.
+`air` — полноценный supervised target class, а не служебный фон или control-only класс. **Q58 от 25.12.2026 прямо подтвердил, что локальные обозначения Analyte_1…Analyte_6 могут соответствовать разным веществам в разных папках.** Поэтому mapping строго Pack-scoped: не переносить numeric suffix/label mapping между папками и не объединять одноимённые классы при pooled training без таблицы соответствия реальным химическим веществам от организаторов. До получения таблицы считать меж-Pack semantic mapping открытым blocker.
 
 ### 2.2. Режимы переноса: strict zero-shot и отдельные режимы калибровки
 
@@ -50,6 +64,8 @@
 - **Cross-Pack calibration:** организатор разрешил строить межчиповую функцию/матрицу расхождения по данным других Pack, но рекомендовал минимизировать объём калибровочных данных. Прикладной предпочтительный сценарий — небольшое число известных файлов из самого оцениваемого Pack.
 
 Эти варианты должны быть самостоятельными экспериментальными режимами с явным указанием использованных данных, меток, количества файлов и синхронных пар. Few-shot/cross-Pack calibration нельзя называть strict zero-shot. Калибровочную часть необходимо заранее отделять от evaluation; метки evaluation-файлов запрещено использовать для адаптации или выбора модели. Точный максимальный бюджет калибровки организаторами пока не установлен.
+
+На встрече 25.12.2026 организатор описал три возможных состава входа для целевого сенсора: (1) только Pack откликов для распознавания; (2) Pack плюс несколько размеченных откликов второго сенсора; (3) Pack плюс размеченные отклики с timestamps для синхронизации с sensor-1 examples. Вариант 1 наиболее предпочтителен, затем 1+2, затем 1+3. Точный калибровочный budget и то, какой режим определяет официальный score, остаются открытыми (Q43/Q55/Q57).
 
 Тестовые файлы второго сенсора будут поданы целиком, однако организатор рекомендовал стремиться к независимому распознаванию каждого отдельного измерения. Поэтому пакетный интерфейс допустим, но алгоритм не должен без необходимости зависеть от статистик остальных evaluation-файлов.
 
@@ -86,6 +102,23 @@ A→A и B→B — диагностические same-sensor controls, не tra
 
 Перед интеграцией выполнить read-only аудит coverage, finite/missing/zero values, units/semantics, duplicate-Timestamp handling и доступности на обоих сенсорах во всех Pack. Сохранить fallback, который полностью работает без BME. Не считать нули корректными значениями без проверки.
 
+### 2.7. Обязательное ограничение по информативным температурным зонам (Q40, 25.12.2026)
+
+Организаторы прямо сообщили, что целевой модели и финальной демонстрации разрешено использовать только информативные V-образные температурные sweeps: охлаждение от высокой температуры к примерно 175–200 °C и последующий нагрев с анализом температурной зависимости отклика.
+
+**Не использовать для обучения целевой модели или демонстрации решения:**
+- переходные участки замещения воздуха аналитом и аналита воздухом;
+- выдержки около 300 °C;
+- служебные переходы наподобие 390→295→300→390 °C;
+- другие нестабилизированные service segments, повторяемость которых организаторы не гарантируют.
+
+Их можно исследовать только для понимания процесса. До нового обучения необходимо read-only проследить границы сегментации и доказать, что все входные признаки, включая M_feature, строятся только по разрешённым cooling/heating sweeps. Не считать текущие M18/M22 автоматически соответствующими этому требованию без аудита фактического feature path. Mapping UserLabel phases к p1/p2/p3 остаётся отдельным открытым вопросом.
+
+**Результат статического code audit W0022 (25.12.2026):** pipeline требует три упорядоченных phase-блока `purge → analyte → air` одного Cycle и выбирает cooling/heating sweeps внутри каждого блока; затем строит компенсированные признаки. См. `docs/AUDIT_Q58_Q40_2026-12-25.md`.
+
+**Результат полного Source-only аудита W0023:** для Pack_4 проверены 635 SourceTrainPlan IDs и оба файла A/B (1,270 CSV), 3,811 выбранных пар phase-sweep. Ноль пар соответствует широкому диагностическому диапазону полного V-цикла (~395→175→395 °C с cooling до heating по времени). На стороне B медианные выбранные участки образуют локальный диапазон около 286→344 °C; сторона A также имеет неполные/несопоставленные половины. При этом `feature_ready` почти 100%, то есть текущий readiness gate не обнаруживает проблему. **Q40 BLOCKED для текущего Pack_4 feature path.** Диагностический диапазон не является числовым порогом организаторов. Исторические M18/M22 метрики сохраняются, но не доказывают Q40-compliant final performance. См. `docs/AUDIT_Q58_Q40_2026-12-25.md` §7 и `docs/RESEARCH_WORKLOG.md` W0023.
+
+**Результат статического code audit W0022 по Q58:** M13 `stack_batches()` снимает Pack-префикс с `Pack::Analyte_i` и превращает одинаковые суффиксы разных Pack в общий class_id; M22 использует этот pooled loader и балансирует те же numeric class_id между Pack. Поскольку организаторы подтвердили, что local Analyte suffixes могут обозначать разные вещества, меж-Pack class mapping является blocker до получения таблицы `Pack + local label → real chemical substance`. M23 preregistration остаётся неизменной; не запускать M23 или другие pooled training до разрешения mapping. Подробные доказательства: `docs/AUDIT_Q58_Q40_2026-12-25.md`.
 
 ## 3. Не смешивать независимые семантические оси
 

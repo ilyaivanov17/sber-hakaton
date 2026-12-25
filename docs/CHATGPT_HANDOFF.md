@@ -1,13 +1,85 @@
-# ChatGPT handoff — Sber hackathon MOX
+# W0028 — release integration and continuation handoff (25.12.2026)
 
-> **Актуальный handoff:** для нового чата в первую очередь использовать `docs/NEXT_CHAT_HANDOFF_2026-12-21.md`; этот файл сохранён как прежняя техническая сводка и должен сверяться с новыми organizer Q&A документами.
+- Research branch: fix/audit-corrections-20261224. Local branch includes W0027 commit e276079 and merge commit a0aa699, which integrates origin/main at 4ac23ff (four commits including Target-label access isolation).
+- Full regression AFTER this integration: 431 collected, 421 executed, 411 PASS, 0 FAIL, 0 ERROR, 10 CUDA-only SKIP; JSON elapsed 20.769 s; success=true. Report: reports/test_tiers/full_after_main_merge_20261225.json.
+- Canonical EXP-025 registration used by actual preflight: docs/EXP-025_PT005_PACK_LOCAL_SOURCE_CV_PREREGISTRATION.md, SHA-256 174b8b80a6646638f5d73771ca1a73c2f6a5694deb85948b923d7d7f9f113fd0. Do not cite the unregistered alternative experiments/exp025... file.
+- Current documentation includes W0027 results, W0028 integration and latest full regression. Chronology is append-only in docs/RESEARCH_WORKLOG.md.
+- PR #5 is the intended release vehicle. At this checkpoint, the local feature branch still needs its W0028 documentation commit pushed; then verify PR #5 head/base, mark ready, merge into main through the authorized PR flow, and verify the resulting main SHA.
+- Preserve all untracked/local files. Raw CSV, feature caches, checkpoints, per-sample predictions, sample IDs, outlier-level diagnostics and submission/runs artifacts must not be published.
+- After main publication, the single research next step remains read-only scientific review of EXP-026 paired feature/domain shifts, standardized shifts, R1/R2 affine relations, heating outliers and per-class confusions. No new training or Target access in that step.
+- Hard blockers remain Q40 and Q58; M23 stays frozen, unimplemented and untrained. Do not pool Pack-local Analyte suffixes or promote PT-005 to production.
 
-**Актуальность:** 21.12.2026  
-**Репозиторий:** ilyaivanov17/sber-hakaton  
-**Рабочая ветка:** exp011-model-development  
-**Кодовый baseline:** 333829e  
-**P4/P5 reports publication:** 5115a4c  
-**Documentation:** последующие docs-only updates синхронизируют актуальный P4/P5 статус и ответы организаторов.  
+---
+
+# Historical continuation handoff — W0027 / EXP-026 complete (25.12.2026)
+
+- Repo: C:\Users\User\Desktop\гит хакатон\sber-hakaton-git.
+- Research branch: fix/audit-corrections-20261224. Release integration must preserve the latest four commits from origin/main, especially Target-label access isolation.
+- Latest verified full regression after integrating origin/main: 411 PASS, 0 FAIL, 0 ERROR, 10 CUDA SKIP; 431 collected / 421 run; 20.769 s. JSON: reports/test_tiers/full_after_main_merge_20261225.json.
+- PT-005 cache: 5,736 files; 5,731 ready; five explicit selector rejections; zero exceptions; independent raw/tensor integrity PASS. Fingerprint 50d14f5d67895cc3f9aa10ff93e64e2a0af575f68391158d078147ccaafb6743. Reuse it; do not rebuild without a changed fingerprint.
+- EXP-025 Source OOF: A→A 0.490973; B→B 0.504948; A→B 0.298496; B→A 0.264680. Independent OOF audit PASS.
+- EXP-026 Source matched control: same BACC 0.487901; cross BACC 0.283834; paired delta −0.204068; cross lower in 71/72. Prediction integrity PASS; 17,193 predictions. Common-sample analysis: 2,863 IDs; 12/72 compared runs have different TEST sets.
+- EXP-025 cohort has 2,867 preregistered IDs; EXP-026 has 2,868. Never describe them as the same cohort.
+- Do not use Source BACC as Target performance. Best historical Target reference M18 BACC 0.406282; M20/M22 Target experiments were NO-GO.
+- Q40 exact allowed V-cycle boundary/phase mapping is unresolved; Q58 real chemical mapping across Pack is unresolved. No cross-Pack class pooling; M23 preregistration remains frozen. No Target access or inference in the next task.
+- Production M0, production preprocessing and P8 defaults remain unchanged.
+- **Next task:** read-only scientific review of the existing EXP-026 paired feature/domain-shift, standardized-shift, affine R1/R2, heating outlier and per-class confusion reports. Then decide whether one EXP-027 Source-only hypothesis is justified. No training until the official Q40/Q58 blockers are resolved or a narrowly scoped compliant diagnostic is documented.
+- Read in order: AGENTS.md → docs/COMPETITION_MISSION.md → docs/PROJECT_STATUS.md → docs/WORK_PLAN_PYTORCH_ONLY.md → docs/RESEARCH_WORKLOG.md → docs/AUDIT_Q58_Q40_2026-12-25.md → EXP-025/026 preregistrations.
+- Preserve all local artifacts and dirty/untracked user files. Never stage broadly; no raw data, caches, checkpoints or sample-level predictions in Git.
+
+---
+# Historical continuation handoff — W0026 / EXP-025 complete (superseded by W0027)
+
+- Repo root C:\Users\User\Desktop\гит хакатон\sber-hakaton-git; preserve existing dirty worktree. Last checked branch fix/audit-corrections-20261224, HEAD 4c095ad. No staging/commit/push/merge/reset/clean/bulk add.
+- Full PT-005 Source cache: 5,736/5,736 tasks; 5,731 ready, 5 rejected, zero exceptions. Run fingerprint 50d14f5d67895cc3f9aa10ff93e64e2a0af575f68391158d078147ccaafb6743; local cache %LOCALAPPDATA%\mox_pt005_source_cache_v2\50d14f5d67895cc3.
+- Independent cache audit PASS: all 5,736 raw SHA, all 5,731 tensor/mask entries, exact parity with previous full Source audit.
+- New PT-005 cache reader passes 6/6 tests and 8/8 real Pack × sensor batch validations.
+- Latest tests: fast 55/55 PASS; preprocessing 194 PASS + 4 expected SKIP; full 407 PASS + 10 expected CUDA SKIP; zero failures/errors.
+- EXP-025 preregistration frozen: docs/EXP-025_PT005_PACK_LOCAL_SOURCE_CV_PREREGISTRATION.md; preflight 12/12 folds PASS. One disputed Pack_3 ID excluded under preregistration. 72 fit checkpoints local, 144 OOF prediction sets, 48 aggregate rows. Four Torch threads chosen after exact prediction parity against one thread.
+- EXP-025 independent OOF audit PASS: 72/72 fits valid, all OOF IDs unique and complete, 48 aggregates independently recomputed, zero errors.
+- EXP-025 Source OOF BACC: A→A 0.490973; B→B 0.504948; A→B 0.298496; B→A 0.264680; overall cross 0.281588; overall same 0.497961. By-Pack cross means: P1 .319785, P2 .255798, P3 .276243, P4 .274526.
+- Interpretation: a substantial same/cross-sensor penalty (~0.216). PT-005 does not solve the sensor transfer problem. These are Source-only date-held-out metrics, not Target scores and not directly comparable to M18/M22 Target metrics.
+- Do not access Target, train pooled class suffixes across Packs, or promote PT-005 production. Q40 exact bounds/physical-cycle mapping and Q58 chemistry ontology remain blockers. M0/P8 and frozen M23 remain unchanged.
+- Complete chronology/results: docs/RESEARCH_WORKLOG.md W0026. Latest summary: docs/PROJECT_STATUS.md. Performance details: docs/TEST_EXECUTION_OPTIMIZATION.md.
+- Next: inspect fold-level confusions/per-class recall and preregister one Source-only mechanistic hypothesis to diagnose baseline/gain/temperature domain shift. No model zoo and no Target.
+
+---
+# Current continuation status — W0025 (25.12.2026)
+
+- Current branch remains fix/audit-corrections-20261224, HEAD last verified 4c095ad; worktree is dirty with thousands of pre-existing/user-generated artifacts. Preserve everything. No staging, commit, push, merge, reset, clean or broad add.
+- New Source-only resumable PT-005 cache implementation: src/torch_native/preprocessing/pt005_source_cache.py and scripts/build_pt005_source_cache.py. It follows M13 SourceTrainPlan, pack-scoped classes, hashes raw/config/protocol/code/runtime inputs, writes atomic per-file .pt entries, append-only records and progress; it resumes only hash/contract-valid entries. Cache is local under %LOCALAPPDATA%\mox_pt005_source_cache_v2, outside Git.
+- 56-file benchmark, all 4 Packs × 7 local classes × A/B: workers 1/2/4/8 = 16.942/11.050/8.660/8.454 s; exact parity of statuses, features and masks across all worker counts. Use **4 workers**.
+- Smoke proof: 8/8 ready; same-run resume 8 reused / 0 rebuilt; after deliberately corrupting one generated smoke entry, 7 reused / 1 rebuilt.
+- Latest fast tier: 49/49 PASS, zero failures/errors/skips, 8.297 s. JSON: reports/test_tiers/fast_pt005_source_cache_20261225.json.
+- Full Source cache completed at fingerprint 50d14f5d67895cc3f9aa10ff93e64e2a0af575f68391158d078147ccaafb6743, local folder %LOCALAPPDATA%\mox_pt005_source_cache_v2\50d14f5d67895cc3. Completed 5,736/5,736 files in 601.92 s: 5,731 ready, 5 selector rejections, 0 no_feature_support, exceptions or preflight errors. Independent integrity audit PASS across all raw hashes and 5,731 tensor/mask payloads; report: reports/pt005_source_pilot_20261225/pt005_cache_integrity_audit.json.
+- No Target access, training, validation, checkpoint inference or model selection has occurred. M0/PT-004/P8 defaults, M18/M22 history and M23 preregistration unchanged.
+- PT-005 is not an official Q40 PASS; organizer numeric V-cycle limits and UserLabel-to-physical mapping remain unresolved. Q58 cross-Pack chemistry mapping still blocks pooled training. Pack_3: local measurement_manifest, strict_sync and fold assignments all contain the same 1,025 IDs. The historical P5 repeat-0 list has 1,024 per direction and omits only Pack_3__Analyte_4__20261019_184001; it is primary-CV-eligible and present in both strict-synced raw files. Its P5 omission reason is undocumented; retain it in SourcePlan and do not claim official exclusion.
+- Full worklog: docs/RESEARCH_WORKLOG.md W0025. See docs/TEST_EXECUTION_OPTIMIZATION.md for measured runtime and the 4-worker decision.
+
+**Independent integrity audit PASS:** rehashed all 5,736 Source CSVs; SHA-256 checked, loaded and validated all 5,731 tensor/mask entries; zero mismatches versus the prior full feature audit; zero missing/extra cache entries. Report: reports/pt005_source_pilot_20261225/pt005_cache_integrity_audit.json. **Next:** preregister pack-local Source CV using the PT-005 cache. Pack_3 count difference is narrowed to the P5 evaluation-ID subset; the exact official per-ID paired-core list is not present locally. No cross-Pack pooling, M23/M24+ pooled training, Target inference or production promotion.
+
+---
+# ChatGPT handoff - Sber hackathon MOX
+
+> Current status (2026-12-25, W0025): M22 Source Research GO / strict-zero-shot Target Research NO-GO. M22 target BACC 0.403021 / Macro-F1 0.361270; M18 remains the best historical local reference at BACC 0.406282 / Macro-F1 0.365621. Target KPI: 0.80 primary / 0.90 stretch; Source BACC is not Target performance.
+> Current branch: fix/audit-corrections-20261224; verify live refs and preserve the dirty worktree before Git actions; do not touch main.
+> M23 alpha=0.25 remains preregistered, unimplemented and untrained. Q58 chemistry mapping across Pack is unresolved, so no pooled training is allowed.
+> **PT-005 v2 Source audit (W0024 / EXP-024 §10):** 2,868 Source IDs / 5,736 CSVs; 17,202 selector phase segments accepted, 11 rejected, 0 exceptions; 5,731/5,736 full feature builds ready, finite and mask-valid, 5 rejected; no no_feature_support. Selector 20:31.2; feature build 55:03.0. Config fingerprint `87451a925e42f75970a051b335374fa020c36ae4ae60ddc45356eb99765c0d8d`. This is a source-derived broad full-V diagnostic pass, not official Q40 approval: exact UserLabel-to-physical-thermocycle mapping and organizer bounds remain open.
+> **Q40 distinction:** W0023 old PT-004 Pack_4 audit remains blocked (0/3,811 broad full-V matches). Do not merge it with PT-005 v2 results or treat historical M18/M22 caches as PT-005.
+> **Test execution:** `scripts/run_test_tiers.py` — fast 42 PASS (15.341 s); preprocessing 181 PASS + 4 SKIP (19.254 s); full 394 PASS + 10 SKIP (38.156 s); zero failures/errors. See `docs/TEST_EXECUTION_OPTIMIZATION.md`.
+> **Next engineering action:** implement resumable local Source cache keyed by raw SHA-256 + full config/code/schema/runtime fingerprint; validate atomic per-file entries and resume safely; then benchmark 1/2/4/8 CPU workers against a deterministic serial Source reference. Do not run M23/M24+ training or Target inference while Q58/Q40 blockers remain.
+> Q43/Q55/Q57 official score aggregation/calibration rules remain open. Q59 additional paired self-check by 2026-12-28 is not guaranteed or confirmed official.
+> Detailed records: docs/RESEARCH_WORKLOG.md W0021–W0024; docs/AUDIT_Q58_Q40_2026-12-25.md; experiments/exp024_paired_vcycle_preprocessing_preregistration.md §§9–10; docs/TEST_EXECUTION_OPTIMIZATION.md; docs/PROJECT_STATUS.md; docs/WORK_PLAN_PYTORCH_ONLY.md.
+> Local Target set is already a repeated research holdout, not untouched. Production M0, preprocessing and P8 defaults unchanged. Preserve all unrelated dirty/untracked worktree files.
+
+The remaining content below is historical project context; this current W0024 snapshot and W0021–W0024 chronology take precedence.
+
+**Актуальность:** 21.12.2026
+**Репозиторий:** ilyaivanov17/sber-hakaton
+**Рабочая ветка:** exp011-model-development
+**Кодовый baseline:** 333829e
+**P4/P5 reports publication:** 5115a4c
+**Documentation:** последующие docs-only updates синхронизируют актуальный P4/P5 статус и ответы организаторов.
 **PR #1:** слит в main коммитом `e5e8a88861810801e1fe29b648fc7a0901c2476b`; текущий main HEAD после добавления Git LFS pointer `1234.webm` — `716e2e5f893e08665ad913712edcc39096898671`. Более новые ответы встречи 21.12.2026 находятся в `docs/ORGANIZER_QA_REGISTER_2026-12-21.md` и `docs/ORGANIZER_MEETING_2026-12-21.md`; они уточняют нижеследующие исторические сведения.
 
 ## Актуальная точка восстановления контекста — 21.12.2026
