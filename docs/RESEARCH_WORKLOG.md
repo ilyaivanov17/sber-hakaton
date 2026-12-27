@@ -2138,3 +2138,10 @@ Every future experiment must document, before code/compute: (1) a decision quest
 **Decision:** This advances the W0045 compatibility and resource specification only. W0036 gate 7 remains OPEN because no measured per-fit compute budget exists. Candidate implementation, tests, preprocessing changes, cache build, training, inference, Target access and experiment remain NOT AUTHORIZED.
 
 **Scope/validation:** Source-code inspection only. No raw data, cache tensor, Target content, model object, checkpoint or predictions were loaded. No files under `src/` or `tests/` were changed; no tests or runtime benchmark were run. Documentation-only changes; `git diff --check` is required before commit.
+
+### W0045-B - Git publication (27.12.2026)
+
+- Committed the nine-file documentation allowlist as `f6c63985ae262137e5888623c7441975c494b945` (`docs: record W0045 phase-residual compatibility review`).
+- Pushed branch `research/w0045-phase-residual-static-review-20261227`; remote ref verified at the same SHA; local worktree clean after push.
+- Opened draft stacked PR #9 against `research/exp026-aggregate-review-20261226` (parent PR #8): https://github.com/ilyaivanov17/sber-hakaton/pull/9. Re-queried PR state: open, unmerged, draft, mergeable; one commit, nine changed files. PR #8 remains unchanged.
+- Pre-commit `git diff --check` and staged `git diff --cached --check` passed. No tests were run because this was documentation-only/static code inspection. No source/test code, raw dataset, cache, checkpoint or prediction artifact was committed.

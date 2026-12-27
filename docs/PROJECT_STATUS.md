@@ -5,6 +5,7 @@
 - Local Pack_3 working cohort is owner-confirmed at 1,025 paired IDs. Use all 1,025 consistently for a local Source-only comparison; do not claim official 1,024-core membership.
 - NO RUN AUTHORIZED: Q40 event-level eligibility, independent authorized Target evaluation, measured compute cap and final preregistration remain open.
 - Next single action: obtain organizer-backed labelled Q40 normal-V versus service-event example intervals and event-boundary handling.
+- Git publication: commit `f6c63985ae262137e5888623c7441975c494b945` on `research/w0045-phase-residual-static-review-20261227`; draft PR #9 is open/unmerged and stacked on PR #8 (https://github.com/ilyaivanov17/sber-hakaton/pull/9). Nine documentation files only; working tree was clean after commit/push.
 
 
 ## W0045 static implementation-compatibility review (read-only)

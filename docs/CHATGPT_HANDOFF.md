@@ -23,11 +23,12 @@ W0036 remains active: **no candidate implementation, tests, preprocessing/cache 
 
 Production M0/PT-004/P8 and the PT-005 cache remain unchanged. Do not stage raw CSV, cache tensors, checkpoints or sample-level predictions.
 
-## Repository state before publication
+## Repository and Git publication state
 
 - Parent PR #8 is open/unmerged against `main`, head `6c4d9506b445a3cd3cc8e2b3ed17c539cd4b379b`.
-- This W0045 work is on a separate follow-up branch based on that exact PR #8 head; do not write directly to `main` or update PR #8's head branch.
-- The original clone and its local dataset/untracked artifacts remain untouched. Only an explicit allowlist of documentation files is to be staged.
+- W0045 commit is published on `research/w0045-phase-residual-static-review-20261227`: `f6c63985ae262137e5888623c7441975c494b945` (`docs: record W0045 phase-residual compatibility review`).
+- Draft PR #9 is open/unmerged against the PR #8 branch: https://github.com/ilyaivanov17/sber-hakaton/pull/9. It is intentionally stacked; PR #8 remains the parent and its head was not modified. Keep both PRs separate; do not merge automatically.
+- The original clone and its local dataset/untracked artifacts remain untouched. The W0045 commit contains exactly nine documentation paths. The original clone and its local dataset/untracked artifacts remain untouched.
 
 **Next single task:** close Q40 event-level eligibility with organizer-backed labelled normal-V and service-event intervals plus boundary handling. Until then, keep the candidate design-only; do not repeat W0044 or the Pack_3 inventory.
 

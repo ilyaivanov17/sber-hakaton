@@ -1,6 +1,6 @@
 # Current research overlay - W0045 phase-residual candidate and static compatibility review / 2026-12-27
 
-Release state: PR #8 remains open against `main`, unmerged, at head `6c4d9506b445a3cd3cc8e2b3ed17c539cd4b379b`. This W0045 branch is based on that exact head. The original clone, its local raw dataset and untracked artifacts remain untouched.
+Release state: PR #8 remains open against `main`, unmerged, at head `6c4d9506b445a3cd3cc8e2b3ed17c539cd4b379b`. This W0045 branch is based on that exact head. The original clone, its local raw dataset and untracked artifacts remain untouched. W0045 is published at `f6c63985ae262137e5888623c7441975c494b945` on `research/w0045-phase-residual-static-review-20261227`; draft PR #9 is stacked on the PR #8 branch (https://github.com/ilyaivanov17/sber-hakaton/pull/9).
 
 ## Selected model candidate (design only)
 

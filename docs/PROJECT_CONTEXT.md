@@ -1,6 +1,6 @@
 # MOX Gas Sensor Transfer - Current project context
 
-Last verified: 2026-12-27 / W0045 phase-residual static compatibility review. Repository: ilyaivanov17/sber-hakaton. Main: a04df4714ea844e38de31f34a296ab8f4c67b1e7. PR #8 remains open/unmerged at head 6c4d9506b445a3cd3cc8e2b3ed17c539cd4b379b. Current local working copy: separate worktree branch research/w0045-phase-residual-static-review-20261227 based on the PR #8 head. Original clone and its untracked artifacts are preserved. W0044 is read-only Source A-side selector evidence; Q40 official eligibility and Pack_3 official roster remain unresolved. W0036 experiment hold remains active.
+Last verified: 2026-12-27 / W0045 phase-residual static compatibility review. Repository: ilyaivanov17/sber-hakaton. Main: a04df4714ea844e38de31f34a296ab8f4c67b1e7. PR #8 remains open/unmerged at head 6c4d9506b445a3cd3cc8e2b3ed17c539cd4b379b. W0045 is published as commit f6c63985ae262137e5888623c7441975c494b945 on `research/w0045-phase-residual-static-review-20261227`, with draft PR #9 stacked on PR #8: https://github.com/ilyaivanov17/sber-hakaton/pull/9. Current local working copy: clean separate worktree branch research/w0045-phase-residual-static-review-20261227 at f6c63985ae262137e5888623c7441975c494b945. Original clone and its untracked artifacts are preserved. W0044 is read-only Source A-side selector evidence; Q40 official eligibility and Pack_3 official roster remain unresolved. W0036 experiment hold remains active.
 
 ## Current snapshot - W0045 (2026-12-27)
 
