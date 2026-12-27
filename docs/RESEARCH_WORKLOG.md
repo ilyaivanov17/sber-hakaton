@@ -2,7 +2,7 @@
 
 **Repository:** ilyaivanov17/sber-hakaton
 **Working branch at last verified checkpoint:** research/exp026-aggregate-review-20261226
-**Last updated:** 2026-12-27 / W0042
+**Last updated:** 2026-12-27 / W0043
 **Purpose:** chronological, append-only record of completed work, exact evidence, decisions and the next step. This file is the anti-repeat index for future sessions.
 
 ## Mandatory continuation protocol
@@ -2060,3 +2060,32 @@ Every future experiment must document, before code/compute: (1) a decision quest
 **Scope:** No raw CSV rows, sample-level feature JSONL, cache tensor, Target labels, checkpoints or sample-level predictions opened. No raw-data audit, preprocessing, training, inference, cache rebuild, tests, code edit or local working-tree update performed in W0042-A. Only existing aggregate JSON metadata and hashes were inspected.
 
 **Next single task:** revise the data/feature contract to include authoritative Pack_3 core membership and explicit physical Q40/Q61 eligibility before an experiment proposal is submitted to the eight W0036 gates.
+
+
+## W0043 — MOX data contract and phase-aware raw-Source builder design (27.12.2026)
+
+**Objective:** Convert W0040 active MOX answers and W0042/W0042-A evidence into an explicit data/feature contract and a single phase-aware candidate design, without starting an experiment.
+
+**Pack_3 roster reconciliation (local inventory/aggregates only):**
+- Raw Pack_3 directory filename inventory: 2,050 files, 1,025 exp167 and 1,025 exp168. Per side filename counts: air 156; Analyte_1 136; Analyte_2 173; Analyte_3 130; Analyte_4 141; Analyte_5 143; Analyte_6 146.
+- Local measurement manifest, strict-sync roster and fold assignments each contain the same 1,025 IDs; all 1,025 are marked primary_cv_eligible.
+- Organizer-confirmed paired-core cardinality recorded in project history is 1,024; exact official ID membership list is absent from the inspected local reconciliation.
+- The P5 repeat-0 1,024-ID cohort excludes only `Pack_3__Analyte_4__20261019_184001` from both directions. Its two raw files exist; local strict sync reports 3,655 one-to-one matched rows, A coverage 99.9726%, B coverage 100%, phase agreement 99.9176%, Cycle agreement 99.6443%. The separate cadence summary records 50 ms median in all phases on both sides, unlike the usual 100 ms Pack_3 median. This is not a documented reason for exclusion.
+- No official 1,024-ID roster was located in the inspected local evidence. Do not infer the official core by adopting the P5 subset or by dropping the 50 ms pair.
+
+**Active semantic/data contract:**
+- Keep `run_type` (file class) separate from `UserLabel` (within-file phase). Class IDs remain `Pack::run_type`.
+- Active UserLabel phase semantics are `purge → analyte → air`; temperature profile/peak corroborates sweep structure. The physical p1/p2/p3 alias map is not inferred.
+- Q40 is implemented qualitatively: only informative V-sweep cooling/heating may enter target features; gas replacement, holds and unstable service transitions are excluded. Normal monotonic crossings through ~300 °C are not globally discarded.
+- Current 295–305 °C / 2.5 s selector setting is engineering-only; it is not an official boundary or complete event mask. No universal numeric lower-temperature cutoff appears in the active MOX answer record; no arbitrary 200 °C truncation is introduced.
+- Preserve measured common support without extrapolation, ADC/missing-channel masks and native per-phase cadence. Deduplicate Pack_2/3 only under a deterministic recorded rule.
+
+**Design drafted:** New `docs/W0043_DATA_CONTRACT_AND_PHASE_AWARE_BUILDER_DESIGN_2026-12-27.md` specifies a separate raw-Source builder, three independent phase curves/masks, derived pre-air / analyte-minus-pre / post-air-minus-pre blocks, PT-005 recomputed compensation as paired control, parity invariants, a single matched date-held-out Source OOF comparison and draft GO/NO-GO criteria.
+
+**Decision:** semantic data contract = DRAFTED; Pack_3 official 1,024 membership = BLOCKED; Q40 event-level target eligibility = NOT PROVEN; phase-aware builder = design only; experiment registration/execution = NOT AUTHORIZED. The resource gate still needs a measured representative builder/fit pilot before a bounded compute cap can be set. W0036's eight gates remain mandatory.
+
+**Scope:** Read only filenames/counts, pre-existing aggregate JSON/CSV metadata and tracked code/docs. No raw CSV rows, feature-row JSONL, cache tensor, checkpoint, sample-level prediction, Target data or label was opened. No new data processing, cache read/rebuild, code/preprocessing/model/config change, tests, training, inference, calibration, transform fitting, experiment or Target operation occurred. The local clone was not synced or modified; its 287 untracked paths remain untouched.
+
+**Scope correction:** W0040 defines the two supplied transcript fragments as the complete active MOX answer source. Unanswered/shared multi-team question rows are archive-only. Earlier W0036/W0042 references to the old low-temperature row identifier are superseded: it is not an active MOX blocker. The active answer record simply contains no universal lower-temperature cutoff.
+
+**Next single task:** close the Pack_3 official roster only if an authoritative 1,024-ID source artifact exists; validate it as a set. Otherwise retain the blocker explicitly. Do not substitute historical P5 IDs or send the archived organizer follow-up.
