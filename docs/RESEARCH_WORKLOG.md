@@ -1978,3 +1978,24 @@ Every future experiment must document, before code/compute: (1) a decision quest
 **Scope:** documentation-only. No raw CSV, cache tensor, checkpoint, sample-level prediction, Target data or label was opened. No training, inference, calibration, transform fitting, preprocessing/cache changes or experiments were performed.
 
 **Next action:** incorporate any further transcripts supplied by the owner, update statuses only where the organizer's answer is explicit, then freeze the final minimal follow-up list. EXP-029 remains NOT authorized.
+
+
+## W0040 — project-scoped organizer answers fixed; shared inventory quarantined (2026-12-27)
+
+**Trigger:** the owner clarified that the consolidated Q1–Q115 table is shared across participants and that only questions relevant to the MOX project should be used. The two supplied transcript fragments are the complete set; there are no further recordings.
+
+**Work performed:**
+- Created `docs/ORGANIZER_OUR_ANSWERED_QA_2026-12-27.md` as the active project-scoped record, consolidating received answers from Q18–Q34 (21.12.2026) and Q38–Q59 (25.12.2026).
+- Kept only statements directly answered or confirmed in those meeting fragments and relevant to MOX. No unanswered topics, future promises or other participants' methods/results were copied into the active record.
+- Replaced `docs/ORGANIZER_TRANSCRIPT_RECONCILIATION_2026-12-27.md` with a provenance pointer to the scoped answer record.
+- Marked the shared 1–115 index and applicability analysis as archive-only; they are not the MOX question list or an active blocker source.
+- Archived `docs/ORGANIZER_BLOCKER_FOLLOWUP_2026-12-27.md`; it is not to be sent or used to generate tasks.
+- Updated the project status, ChatGPT handoff and Q&A register to point to the scoped answer record and prevent already answered questions from being repeated.
+
+**Validation and scope:**
+- Checked that the two meeting fragments remain distinguished by date and sign-off boundary.
+- Documentation-only change. No raw Source/Target data, cache tensor, checkpoint, sample-level prediction or label was opened.
+- No training, inference, calibration, transform fitting, preprocessing/cache changes or experiments were performed.
+- EXP-029 remains NOT authorized. Main remains untouched; all changes are made on `research/exp026-aggregate-review-20261226` for PR #8.
+
+**Next action:** continue the existing W0036 research hold. Use the scoped answer record for any project decisions; no organizer follow-up is active.
