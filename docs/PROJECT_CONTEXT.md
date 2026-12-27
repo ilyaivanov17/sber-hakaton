@@ -1,8 +1,36 @@
 # MOX Gas Sensor Transfer - Current project context
 
-Last verified: 2026-12-27 / W0036 strategy reset. Repository: ilyaivanov17/sber-hakaton. Local main and origin/main: a04df4714ea844e38de31f34a296ab8f4c67b1e7. Work branch: research/exp026-aggregate-review-20261226. PR #8 is open against main, not merged. W0035 added the corrected EXP-028 report and EXP-025 metric provenance erratum; W0036 places EXP-029 on hold and resets experiment governance. This branch is the publication vehicle, with no direct main write or merge.
+Last verified: 2026-12-27 / W0046 organizer transcript supplement. Repository: ilyaivanov17/sber-hakaton. Main: a04df4714ea844e38de31f34a296ab8f4c67b1e7. PR #8 remains open/unmerged at head 6c4d9506b445a3cd3cc8e2b3ed17c539cd4b379b. W0045/W0046 are published on `research/w0045-phase-residual-static-review-20261227`, latest commit 0c95068b2472013d487ed98895020663e5bc0ee6; draft PR #9 is stacked on PR #8: https://github.com/ilyaivanov17/sber-hakaton/pull/9. Current local working copy: separate worktree branch `research/w0045-phase-residual-static-review-20261227` at 0c95068b2472013d487ed98895020663e5bc0ee6. Original clone and its untracked artifacts are preserved. W0044 is read-only Source A-side selector evidence; W0046 clarifies Q40 organizer semantics, while executable event-mask validation remains open. Pack_3 official-roster membership remains unresolved only for official-coverage claims; local 1,025-pair cohort is fixed. W0036 experiment hold remains active.
 
-## Current snapshot - W0037
+## Current snapshot - W0046 (2026-12-27)
+
+- Additional organizer ASR transcript has been incorporated; the Q&A register and W0046 supplement separate direct answers from pending scoring/calibration questions and unfulfilled promises.
+- Q40 semantic meaning is now clarified: only informative V-shaped cooling/heating sweeps are target-eligible; gas replacement, ~300 °C service holds, short transition loops and unstable service segments are excluded. Ordinary monotonic V-sweep crossings near 300 °C remain eligible. ~175 °C was a setpoint description, not a universal lower cutoff; exact event boundaries remain unvalidated.
+- BME remains optional, weakly informative and absent/all-zero tolerant. Per-Pack target batches contain all seven classes; expected size ~100+; batches are evaluated Pack-by-Pack, but per-file inference is the operational objective.
+- Organizer-described target information modes: unlabelled target Pack (preferred), Pack plus a few labelled target samples, or Pack plus labelled synchronized examples. Exact allowed counts and official scoring mode remain unresolved.
+- Common-frequency downsampling is allowed; exact anti-alias/resampling details are not specified. Pack-local analyte semantics remain mandatory.
+- Q43/Q55/Q57 (official mode, BA aggregation and exact calibration rules), Q50 (OS), physical exp→A/B/p1-p2-p3 map and delivery of the promised two-chip dataset remain open/unconfirmed.
+- W0036 hold remains: no candidate implementation/tests/training/inference/Target access/calibration/cache build/experiment. Q40 organizer semantics are clarified, but event-mask implementation/validation is still open.
+- Current source: `docs/ORGANIZER_OUR_ANSWERED_QA_2026-12-27.md`; detail: `docs/W0046_ORGANIZER_TRANSCRIPT_SUPPLEMENT_2026-12-27.md`; event contract: `docs/Q40_TARGET_FEATURE_ELIGIBILITY_CONTRACT_2026-12-27.md`; pending questions: `docs/ORGANIZER_OPEN_QUESTIONS_MOX_W0046_2026-12-27.md`.
+
+## Historical/current-previous snapshot - W0045 (2026-12-27)
+
+- Selected one design-only candidate: three separate masked blocks (purge reference, analyte-minus-purge response, post-air-minus-purge recovery residual) on the same 128/64 GELU/dropout-0.20 MLP topology; matched control is PT-005 recomputed on identical raw observations and eligibility support.
+- Owner-confirmed local Pack_3 Source working cohort: 1,025 paired IDs. Retain all 1,025 for local Source-only work; do not claim official 1,024-core membership. This is no longer a blocker to the local cohort.
+- Static code review: baseline MLP consumes 7,000 inputs; the phase candidate draft consumes 20,400 (three 3,400-value blocks plus their masks). Dense-layer forward cost is 904,640 vs 2,619,840 MAC/sample (2.896x). This is an analytical count only, not a measured per-fit compute budget.
+- The existing model, contracts, normalizer and trainer are fixed to baseline `[N,36,100]` + `[N,2,17,100]` interfaces. Candidate requires a separately versioned phase-input contract, Source-TRAIN-only normalizer and trainer/model adapter. No code change is authorized yet.
+- W0036 hold remains: Q40 event-level eligibility, independent authorized Target validation for final KPI claims, complete preregistration and measured per-fit compute budget remain open. No implementation, tests, training, inference, Target access, cache build or experiment.
+- Current design/status: `docs/W0045_PHASE_RESIDUAL_MODEL_STRATEGY_REVIEW_2026-12-27.md`; W0044 evidence: `docs/W0044_SOURCE_A_Q40_SELECTOR_TRACE_AUDIT_2026-12-27.md`.
+
+## Historical snapshot - W0044 (superseded by W0045)
+
+- Dataset extraction: 6,021 CSV files; all four Pack filename sets match the prior extraction. No roster sidecar is included.
+- Read-only W0044 Source A-side trace audit: 2,863 feature-ready files from the per-file metadata JSONL / 8,589 phases; exactly two smoothed 295–305 °C crossings per selected phase, no within-band reversals; maximum dwell 0.703 s.
+- Duplicate caveat: 2,629,698 repeated-timestamp rows skipped by existing `keep_first`; 2,169 later rows differed on audited phase/mean-temperature fields. No policy change.
+- Q40 remains not officially proven; Pack_3 exact 1,024-ID core remains blocked. No model experiment, Target access, training, inference, cache rebuild or preprocessing change. W0036 hold remains active.
+- Full audit and scope: `docs/W0044_SOURCE_A_Q40_SELECTOR_TRACE_AUDIT_2026-12-27.md`.
+
+## Historical snapshot — W0037 (superseded by W0044)
 - PR #5/#6/#7 merged. PR #8 remains open against main and unmerged. The worktree snapshot previously showed 3,277 untracked paths; they remain preserved.
 - PT-005 cache fingerprint unchanged: 50d14f5d67895cc3f9aa10ff93e64e2a0af575f68391158d078147ccaafb6743. No rebuild; 4 workers selected by exact-parity benchmark.
 - Actual EXP-025 run-bound Source CV: 72 fits, 12 date folds, 72 prediction files / 17,193 prediction rows; equal-weight 8-context mean run BACC 0.281841 and mean across 72 run rows 0.283834. A->B 0.303006; B->A 0.260676. Actual run is cross-sensor only; no same-sensor controls.
@@ -600,3 +628,10 @@ EXP-012 на тех же folds:
 - experiments/exp013_pytorch_source_top2.md;
 - docs/PROJECT_STATUS.md, раздел 22;
 - docs/CHATGPT_HANDOFF.md — актуальный рабочий промт для нового чата.
+
+
+## W0045 model strategy decision (2026-12-27)
+
+One phase-residual mask-aware MLP candidate is selected for design: keep semantic purge reference, analyte-minus-purge response and post-air-minus-purge recovery residual separate; independent masks; current MLP family, no architecture sweep. It is motivated by EXP-026/028 and M10 but is not yet validated. Compare to PT-005 using identical raw observations, cohort/support/folds/directions/seeds. Never reconstruct independent phases from the compensated PT-005 cache.
+
+The local Pack_3 working cohort is fixed at 1,025 paired IDs by the owner for local Source-only work. The separate official-core count remains 1,024 with unavailable membership; do not claim official coverage or silently drop one ID. W0036 hold remains active until Q40 event eligibility, independent final Target evaluation, measured compute cap and final preregistration are satisfied. No model run is currently authorized.

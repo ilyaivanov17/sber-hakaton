@@ -1,8 +1,8 @@
 # MOX Gas Sensor Transfer — Research Work Log
 
 **Repository:** ilyaivanov17/sber-hakaton
-**Working branch at last verified checkpoint:** research/exp026-aggregate-review-20261226
-**Last updated:** 2026-12-27 / W0043
+**Working branch at last verified checkpoint:** research/w0045-phase-residual-static-review-20261227
+**Last updated:** 2026-12-27 / W0046 / published commit 0c95068
 **Purpose:** chronological, append-only record of completed work, exact evidence, decisions and the next step. This file is the anti-repeat index for future sessions.
 
 ## Mandatory continuation protocol
@@ -2089,3 +2089,83 @@ Every future experiment must document, before code/compute: (1) a decision quest
 **Scope correction:** W0040 defines the two supplied transcript fragments as the complete active MOX answer source. Unanswered/shared multi-team question rows are archive-only. Earlier W0036/W0042 references to the old low-temperature row identifier are superseded: it is not an active MOX blocker. The active answer record simply contains no universal lower-temperature cutoff.
 
 **Next single task:** close the Pack_3 official roster only if an authoritative 1,024-ID source artifact exists; validate it as a set. Otherwise retain the blocker explicitly. Do not substitute historical P5 IDs or send the archived organizer follow-up.
+
+
+## W0044 — complete-cohort Source A-side PT-005 selector trace audit (27.12.2026)
+
+**Objective:** Use the owner's completed local dataset extraction to test, on accepted Source-side raw traces, whether the frozen PT-005 selector keeps ordinary monotonic crossings through 295–305 °C inside its selected informative V windows. This is a bounded data-eligibility audit, not a model experiment and not organizer certification.
+
+**Dataset extraction confirmation:**
+- `dataset/` inside the original local clone contains 6,021 CSV files: Pack_1 1,855; Pack_2 830; Pack_3 2,050; Pack_4 1,286.
+- All new Pack folder filename sets exactly match the prior extraction. The new extracted tree contains no non-CSV sidecar, archive, roster, manifest, README, JSON or spreadsheet.
+- Pack_3 remains 1,025 files/IDs per side. The recorded organizer-confirmed core count is 1,024; the authoritative 1,024-ID membership list is unavailable. The historical P5 subset is not a valid proxy for the official roster.
+
+**Audit protocol:**
+- Read only the M13/PT-005 Source A-side files marked `feature_ready` in the per-file metadata JSONL, in the provisional A→B direction: Pack_1 793, Pack_2 411, Pack_3 1,025, Pack_4 634; total 2,863.
+- Repeated the exact frozen `PairedVCycleSelectionSpec` and `select_paired_vcycle_bounds` logic on three `UserLabel` phases per file, after the existing stable `keep_first` timestamp grouping.
+- Raw columns read: `Timestamp`, `UserLabel`, `Chip_T0_C`, `Chip_T1_C` only. Temperature = mean of Chip_T0_C and Chip_T1_C. No `file_B`, Target row/label, resistance or BME column, cache tensor, checkpoint or prediction was opened.
+- The five existing non-ready Source A records remain excluded from the accepted-window audit; no attempt was made to repair or reclassify them. Eight broader Pack_4 measurement-manifest rows without a corresponding `sensor=A` entry in the feature-readiness JSONL are outside the registered SourcePlan.
+- No feature build, preprocessing/cache-tensor read/write, training, inference, calibration, transform fitting or test suite was run.
+
+**Results:**
+- 2,863 A-side Source files marked `feature_ready` in the per-file metadata JSONL; 8,589 accepted phase windows (three per file).
+- In all 8,589 accepted windows there were exactly two rolling-median 295–305 °C runs (cooling and heating); zero windows had an additional run or within-band reversal.
+- Maximum contiguous selected-window dwell by Pack/phase: P1 0.703 s; P2 0.600 s; P3 0.649 s; P4 0.701 s. Global maximum 0.703 s, below the frozen engineering selector limit 2.5 s.
+- The accepted raw windows reproduced the existing feature-ready file population recorded in the per-file metadata JSONL. No new selector mismatch, structural mismatch or missing raw file was observed.
+- Duplicate accounting: 9,033,471 valid Timestamp/temperature rows before dedup; 6,403,773 unique timestamps retained; 2,629,698 later rows skipped under `keep_first`. Of the skipped rows, 2,169 occurrences differed from the first row at that timestamp on the audited `UserLabel` + mean-temperature signature (P1 10, P2 610, P3 1,548, P4 1). These are discordant later-row occurrences, not unique timestamp-group counts and not comparisons of every sensor column. Q22 permits duplicate removal in Pack_2/Pack_3; the existing policy was not changed.
+
+**Decision:** Positive empirical evidence for the frozen PT-005 selector on its accepted Source A-side windows. The selector preserves two monotonic crossings through 295–305 °C and clips the long service-like prelude from the selected V window in this cohort. However, **official Q40 eligibility remains NOT PROVEN**: engineering temperature/dwell values are not organizer limits; no event classifier or organizer sign-off exists; physical phase aliases remain unconfirmed; and this audit does not prove all deployment conditions. PT-005 remains research-only. The phase-aware builder/comparison remains design-only and W0036's eight gates still apply. EXP-029 remains NOT AUTHORIZED. Production M0/PT-004/P8 and the existing PT-005 cache are unchanged.
+
+**Report:** `docs/W0044_SOURCE_A_Q40_SELECTOR_TRACE_AUDIT_2026-12-27.md`.
+
+**Git state:** separate worktree `sber-hakaton-w0044`, branch `research/w0044-q40-source-audit-20261227`, based on PR #8 HEAD `6c4d9506b445a3cd3cc8e2b3ed17c539cd4b379b`. Original clone `sber-hakaton-git`, its untracked artifacts and local `dataset/` remain preserved. Raw data was not staged or published. PR #8 remains open/unmerged. Docs-only validation: `git diff --check` exited 0; changed paths and exact top-level diffs were inspected. No Python test suite was run (documentation-only).
+
+**Next single task:** close the Pack_3 official-core gate only from an authoritative organizer 1,024-ID artifact if it becomes available; otherwise retain the blocker. Do not substitute historical P5 IDs or start the phase-aware builder/experiment.
+| 2026-12-27 | W0045 phase-residual model strategy review | Selected one candidate: separate purge reference, analyte-minus-purge response and post-air-minus-purge recovery residual blocks with independent masks on the existing mask-aware MLP; PT-005 compensation is the matched control on the same raw observations and support. Owner-confirmed local Pack_3 working cohort is 1,025 pairs; retain all IDs and do not claim official 1,024-core membership. | Reviewed existing W0036/W0043/W0044 and EXP-025-028 evidence; added W0045 design note and handoff/status updates only. | DESIGN ONLY; W0036 hold retained; no code, tests, preprocessing, cache, training, inference, Target access or experiment. Next: organizer-backed labelled Q40 normal-V versus service-event intervals and boundaries.
+
+### W0045-A - phase-residual model input compatibility review (27.12.2026)
+
+**Objective:** Determine whether the selected W0045 phase-residual candidate can use the current mask-aware MLP, normalization and training interfaces without implementation or execution.
+
+**Read-only code reviewed:** `src/torch_native/model.py`, `src/torch_native/contracts.py`, `src/torch_native/normalization.py`, `src/torch_native/training.py`, plus W0043/W0045 tensor contracts.
+
+**Findings:**
+- Current baseline MLP consumes 7,000 values: `X[36,100]` (3,600) plus `M_feature[2,17,100]` (3,400); layers are `7000 -> 128 -> 64 -> 7`.
+- Draft phase representation consumes 20,400 values: three `[2,17,100]` blocks (10,200) plus three matching independent masks (10,200). Phase-temperature masks `[3,2,100]` remain support/provenance metadata, not neural inputs in the current draft.
+- Dense-layer forward work: baseline 904,640 MAC/sample; candidate 2,619,840 MAC/sample; ratio 2.896x. Parameter counts: 904,839 vs 2,620,039. These are analytical shape-based counts, not measured training FLOPs/runtime.
+- Current validators and normalizer require baseline shapes; `train_source_model` validates the baseline tensors and limits `model_factory` to `MLPClassifier` or `MaskedCNN1D`. A separately versioned phase-input contract, Source-TRAIN-only normalizer and trainer/model adapter will be required. Production M0/PT-004/P8 path must remain unchanged.
+
+**Decision:** This advances the W0045 compatibility and resource specification only. W0036 gate 7 remains OPEN because no measured per-fit compute budget exists. Candidate implementation, tests, preprocessing changes, cache build, training, inference, Target access and experiment remain NOT AUTHORIZED.
+
+**Scope/validation:** Source-code inspection only. No raw data, cache tensor, Target content, model object, checkpoint or predictions were loaded. No files under `src/` or `tests/` were changed; no tests or runtime benchmark were run. Documentation-only changes; `git diff --check` is required before commit.
+
+### W0045-B - Git publication (27.12.2026)
+
+- Committed the nine-file documentation allowlist as `f6c63985ae262137e5888623c7441975c494b945` (`docs: record W0045 phase-residual compatibility review`).
+- Pushed branch `research/w0045-phase-residual-static-review-20261227`; remote ref verified at the same SHA; local worktree clean after push.
+- Opened draft stacked PR #9 against `research/exp026-aggregate-review-20261226` (parent PR #8): https://github.com/ilyaivanov17/sber-hakaton/pull/9. Re-queried PR state: open, unmerged, draft, mergeable; one commit, nine changed files. PR #8 remains unchanged.
+- Pre-commit `git diff --check` and staged `git diff --cached --check` passed. No tests were run because this was documentation-only/static code inspection. No source/test code, raw dataset, cache, checkpoint or prediction artifact was committed.
+
+## W0046 — additional organizer transcript and Q40 eligibility contract (27.12.2026)
+
+**Objective:** Integrate the owner's additional ASR transcript, distinguish repeated answers from genuinely clarified constraints, draft the target-feature eligibility contract and prepare a concise list of outstanding organizer questions.
+
+**Source/provenance:** Transcript text supplied by the owner in chat on 27.12.2026. It includes overlapping Q38–Q59 material already represented in the Q&A register and another mentoring-session segment with no explicit meeting date. No audio replay or external transcript verification was performed; no new question numbers were invented.
+
+**Q40 clarification:**
+- Organizer explicitly states only informative V-shaped cooling/heating sweeps may be used for target features/demo.
+- Exclude gas replacement/displacement, approximately 300 °C service holds, short transition loops such as 390→295→300→390 and other unstable/non-repeatable service segments. They may be researched separately but not used in target model/demo.
+- Keep ordinary monotonic V-sweep cooling/heating crossings near 300 °C.
+- Approximately 175 °C was a low setpoint description which the hardware did not always reach; it is not a universal numeric cutoff. Exact event/timestamp boundaries were not provided.
+- **Decision:** organizer-semantic Q40 = CLARIFIED; executable event-mask logic and validation = OPEN. W0044 is not a full service-event detector. Do not ask the same broad Q40 question again; do not invent numeric limits.
+
+**Additional protocol facts consolidated:** BME optional/weak with missing/all-zero fallback; test batches per Pack, all seven classes, approximately 100+ files; full batch supplied but per-file prediction desired; official test expected from the same four Packs with internal holdout; target input regimes have a stated preference order but official scoring mode and exact calibration limits are open; downsampling to a common lower rate is allowed; physical exp-to-A/B and p1/p2/p3 mapping not delivered; extra two-chip dataset remains a best-effort promise only.
+
+**New documents:**
+- `docs/W0046_ORGANIZER_TRANSCRIPT_SUPPLEMENT_2026-12-27.md` — full interpretation, source limitations, confirmed facts and open items.
+- `docs/Q40_TARGET_FEATURE_ELIGIBILITY_CONTRACT_2026-12-27.md` — positive/negative event classes, boundary rules and future validation acceptance criteria.
+- `docs/ORGANIZER_OPEN_QUESTIONS_MOX_W0046_2026-12-27.md` — paste-ready draft wording for Q55, Q43/Q57, Q58 mapping, Q40 timestamp examples, Q50 and Q59.
+
+**Decision/scope:** Q40 semantic guidance is sufficiently clear to formalize, but numeric boundaries/event masks are not approved or proven. W0036 hold remains. No code/tests, raw CSV, cache, checkpoint, sample-level output, Target data, preprocessing, feature builder, training, inference, calibration, transform fitting or experiment was touched. Documentation-only.
+
+**Next single task:** resolve the official-score/calibration open items (Q55/Q43/Q57) or keep them explicitly open; no implementation or run.

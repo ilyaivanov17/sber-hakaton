@@ -1,4 +1,43 @@
-# W0043 handoff — current MOX data contract and phase-aware design (2026-12-27)
+# Current handoff - W0046 organizer transcript incorporated (2026-12-27)
+
+Read `docs/W0046_ORGANIZER_TRANSCRIPT_SUPPLEMENT_2026-12-27.md`, `docs/Q40_TARGET_FEATURE_ELIGIBILITY_CONTRACT_2026-12-27.md`, and `docs/ORGANIZER_OPEN_QUESTIONS_MOX_W0046_2026-12-27.md`, then `docs/ORGANIZER_OUR_ANSWERED_QA_2026-12-27.md` and the W0045 strategy review.
+
+## Current decision
+
+The newly supplied organizer transcript clarifies Q40: target features and target demos may use only informative V-shaped cooling/heating sweeps. Gas replacement, ~300 °C holds, short transition loops such as 390→295→300→390 and unstable service segments are excluded. Ordinary monotonic legs of the valid V-sweep, including crossings near 300 °C, remain eligible. The ~175 °C value was a setpoint description, not a universal cutoff. Exact event/timestamp boundaries were not provided.
+
+This means the organizer-semantic Q40 question is answered; the executable service-event mask and validation are still open. Do not ask the organizers the same broad Q40 question again. W0044's audit is supportive evidence about accepted PT-005 windows, not proof of a complete event detector. The documentation contract is `docs/Q40_TARGET_FEATURE_ELIGIBILITY_CONTRACT_2026-12-27.md`; the narrow outstanding organizer questions are listed in `docs/ORGANIZER_OPEN_QUESTIONS_MOX_W0046_2026-12-27.md`.
+
+## Additional protocol facts
+
+- BME688 is permitted but optional/weakly informative; absent and all-zero data must be handled without failure. Phase deltas may be explored but are not a validated physical correction.
+- Competition test is expected on the same four Packs, with internally withheld data. Test batches are supplied per Pack, expected to contain all seven classes and roughly 100+ files. The batch is visible as a whole, but independent per-file inference is the desired operational capability.
+- Organizer-described target input regimes, from most to least preferred: (1) unlabelled target Pack only; (2) target Pack plus a few labelled target examples; (3) target Pack plus labelled synchronized examples/timestamps. Exact limits and official scoring treatment remain unresolved.
+- Synchronized calibration examples are provided separately from the Pack being scored; cross-Pack label-free discrepancy tables were verbally allowed with minimal sample usage. The exact sample cap and official score mode are not specified.
+- Downsampling to a common lower sampling frequency is allowed; exact anti-alias/resampling implementation is unspecified.
+- The extra two-chip dataset is only a promise that organizers would try to prepare it for self-validation; it has not been confirmed delivered and is not an official test source.
+
+## Open organizer protocol items
+
+Q43/Q55/Q57: official scoring mode, exact `BA1`/`BA2` aggregation and Pack weights, exact target calibration quantity/selection/exclusion from BA. Q50: final Windows/Ubuntu environment. Q58: verified physical exp-to-A/B and p1/p2/p3 mapping. Do not assume answers from the ASR where it only records a promise.
+
+## Model/research status
+
+W0045 phase-residual candidate remains DESIGN ONLY. Local Pack_3 Source cohort remains owner-confirmed at 1,025 paired IDs. Static candidate input compatibility and compute are documented in W0045; no model improvement has been measured.
+
+W0036 hold remains: **no candidate implementation, tests, preprocessing/cache changes, training, inference, Target access, calibration, transform fitting or experiment** until all eight gates pass. Current open gates include Q40 event-mask validation, independent authorized evaluation, measured per-fit compute budget and complete preregistration. Production M0/PT-004/P8 and PT-005 remain unchanged.
+
+## Git publication
+
+- PR #8 remains open/unmerged against `main`.
+- W0045 is on `research/w0045-phase-residual-static-review-20261227`; draft PR #9 is stacked on PR #8: https://github.com/ilyaivanov17/sber-hakaton/pull/9.
+- W0046 documentation is published in commit `0c95068b2472013d487ed98895020663e5bc0ee6` on `research/w0045-phase-residual-static-review-20261227`; draft PR #9 is updated and remains open/unmerged: https://github.com/ilyaivanov17/sber-hakaton/pull/9. The PR contains three commits / 14 files and is stacked on PR #8. PR #8 remains open/unmerged and its head is unchanged. Do not merge automatically or touch `main`.
+
+**Next single task:** resolve the outstanding official scoring/calibration clarifications (Q43/Q55/Q57) and request labelled boundary examples only if organizers can provide them. Q40's semantic contract is written; no implementation or run until W0036 gates pass.
+
+---
+
+# Previous handoff — W0043 data contract and phase-aware design (2026-12-27)
 
 ## Current decision
 
@@ -424,3 +463,12 @@ git status --short
 - **Clean full eval:** 3.12 CPU-only from `%TEMP%` absolute paths -> 48 CV + 32 transfer runs, 0 errors, fit sum 540.8 s; all metrics/confusions/per-class/source+target counts match P4 exactly; transfer/source predictions and summaries SHA-256 identical. Only differences: expected args/torch build in `run_config`; P4 manual auxiliary `cohort_counts.json` had unscoped keys and Pack_3 `sensor_no_support=0` vs correct 1; corrected from P5 auto-generated authoritative counts (P4 metrics/report/predictions unchanged); after correction P4/P5 cohort_counts and cache metadata/manifests agree. Fresh raw→cache smoke 2 samples: fingerprint same, gap cutoffs 1000/500; works from repo root and `%TEMP%`.
 - **Python 3.10:** full tests, Pack_1 1-epoch transfer smoke, Pack_4 diagnosis smoke pass; 3.11 untested; Linux untested. **P6:** MLP remains provisional default by predeclared source-CV rule (0.432 vs 0.402; target diagnostic mean 0.2581 vs 0.2541, MLP 5/8 primary contexts; CNN lower MAD but unstable source-only Pack_3 A→B=0.145), not definitive winner. Open: BA₁/BA₂ aggregation and four-scenario weights; explicit A/B mapping/pairing rule; target labeled/unlabeled data and adaptation permission; deferred/held-out/hidden-test protocol; plus production timestamp-gap and UserLabel→p1/p2/p3 mapping. No new experiments run; target adaptation/calibration/pseudo-labeling not used.
 - Verification artifact: `reports\p5_windows_clean_venv_verification_20261220.json`; clean eval artifacts: `reports\p5_eval_clean_venv_20261220\`. No commit/push. Linux portability risks remain unverified (runtime/wheels, Windows-oriented README commands, case sensitivity, UTF-8 BOM/CRLF).
+
+
+## W0045 current model-improvement direction (2026-12-27)
+
+The only candidate under design is the phase-residual mask-aware MLP: semantic purge reference, analyte-minus-purge response and post-air-minus-purge recovery residual, each with independent masks. Reuse the existing MLP 128/64 GELU dropout .20; do not sweep architectures. Compare to PT-005 compensation computed from the exact same raw rows/IDs/support. Do not invert the old PT-005 cache.
+
+Pack_3 local working cohort is owner-confirmed **1,025 paired IDs**. Retain all 1,025 in a clearly labelled local Source-only analysis and use an identical cohort in control/candidate; do not claim official 1,024-pair-core coverage. This resolves the local cohort choice without inventing an official exclusion.
+
+W0036 hold remains active. W0044 validates only the frozen selector on accepted Source A windows, not the complete Q40 service-event mask. Independent authorized Target evaluation is not established, and wider candidate compute cap/preregistration are open. Do not implement, train, infer, rebuild cache or access Target until all gates pass. See docs/W0045_PHASE_RESIDUAL_MODEL_STRATEGY_REVIEW_2026-12-27.md. Exactly one next action: obtain organizer-backed labelled Q40 example intervals and event-boundary handling.

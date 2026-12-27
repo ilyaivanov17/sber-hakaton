@@ -1,12 +1,27 @@
 # COMPETITION MISSION — Сколтех × Сбер AI Hackathon 2026–2027
 
-**Current review:** 2026-12-27 - W0033 / PR #5/#6/#7 merged; live main HEAD a04df4714ea844e38de31f34a296ab8f4c67b1e7. EXP-027 diagnostic complete; broad hypothesis NO-GO. Provenance reconciliation is in the current PR branch, pending publication.
+**Current review:** 2026-12-27 - W0046 organizer transcript supplement; PR #8 remains parent and draft PR #9 carries documentation-only follow-up. Main remains unchanged at the previously verified HEAD.
 **Официальные технические требования (Положение хакатона, PDF в корне репозитория):** Windows 10–11 или Ubuntu 22.04+, Python 3.11+, x64, RAM до 32 GB; локальное обучение и проверка, внешние сервисы запрещены; допускаются PyTorch и/или TensorFlow, готовые модели с локальным inference; обязательны воспроизводимое повторное обучение, seeds, configs и версии библиотек. **Локальная среда проекта по решению пользователя:** только Windows; не устанавливать WSL/Linux/VM/Docker. Ubuntu runtime не проверялся.
 **Главная цель:** получить воспроизводимое конкурсное решение для переноса классификации MOX между сенсорами A и B.  
 **Verified main branch:** main; latest merge commit a04df4714ea844e38de31f34a296ab8f4c67b1e7 (PR #7 merged after PR #5/#6). Publish subsequent changes through a feature branch and PR.
 **Срок сдачи по опубликованному Положению:** 11.01.2027, 23:59 МСК.  
 **Очный финал:** 30.01.2027.
 
+
+## W0046 organizer clarification snapshot - 2026-12-27
+
+The additional organizer ASR transcript is curated in `docs/ORGANIZER_OUR_ANSWERED_QA_2026-12-27.md`; detailed provenance is in `docs/W0046_ORGANIZER_TRANSCRIPT_SUPPLEMENT_2026-12-27.md`, the Q40 contract in `docs/Q40_TARGET_FEATURE_ELIGIBILITY_CONTRACT_2026-12-27.md`, and remaining questions in `docs/ORGANIZER_OPEN_QUESTIONS_MOX_W0046_2026-12-27.md`.
+
+- Q40 semantic rule: only the informative V-shaped cooling/heating sweep portions are target-eligible. Gas replacement/purge transitions, ~300 °C service holds, short loops such as 390→295→300→390 and unstable service segments are excluded from target features/demo. Normal monotonic V-sweep passages through ~300 °C remain eligible. The approximate 175 °C low setpoint is not a universal numeric cutoff; exact event/timestamp boundaries were not supplied.
+- Q38: BME is optional and weakly informative; absence/all-zero fallback is mandatory. Phase deltas may be explored but are not a validated physical correction.
+- Evaluation: same four Packs with held-out internal portions for the stated contest; per-Pack separate test batches, all seven classes, ~100+ files expected. Whole Pack is provided as a batch, while per-file prediction remains the desired operational capability.
+- Target information modes (unlabelled Pack; Pack + labelled target examples; Pack + labelled synchronized examples) have an operational preference order but the official scoring mode is not defined.
+- Downsampling to a common lower acquisition frequency is allowed; exact signal-processing implementation remains the team's responsibility. Pack-local analyte ontology remains mandatory.
+- Q43/Q55/Q57 score and calibration details, Q50 OS confirmation and exact physical exp→A/B mapping remain open. The extra two-chip dataset is only a preparation promise, not yet a delivered evaluation source.
+
+This clarification does not authorize implementation, training, inference, Target access, calibration, cache rebuild or any experiment. W0036's eight gates remain in force.
+
+---
 
 ## 0. Current research snapshot - W0033 (2026-12-27)
 
