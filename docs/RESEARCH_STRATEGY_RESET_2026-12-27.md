@@ -1,5 +1,12 @@
 # Research strategy reset - W0036 (2026-12-27)
 
+
+## W0043 current-scope amendment — active MOX answers and temperature contract (2026-12-27)
+
+W0040 narrowed the active organizer record to the two supplied transcript fragments and answered MOX facts only. Shared-table unanswered rows are archive-only and must not be reactivated as MOX blockers or follow-ups. Earlier references in this W0036 document to the shared-table low-temperature question identifier are superseded: the active MOX answer record contains no universal numeric lower-temperature cutoff. Do not invent a 200 °C truncation.
+
+The current actionable temperature rule is the qualitative Q40 answer: exclude gas-replacement/service holds, short service loops/transitions and unstable segments from target features; retain normal monotonic crossings through approximately 300 °C when they are part of an informative V sweep. Do not treat the PT-005 295–305 °C / 2.5 s engineering setting as official policy. See W0043 data contract and builder design for the mask and failure policy. This amendment does not relax any W0036 experiment approval gate.
+
 ## Executive decision
 
 **Stop the experiment treadmill. EXP-029 is NOT authorized and must not be started.** The proposed EXP-029 class-destination separability diagnostic is another descriptive Source analysis; EXP-028 already shows where classes collapse, but neither establishes a mechanism that can improve valid Target performance. Running it now would add another report without a justified decision or credible path to the KPI.
