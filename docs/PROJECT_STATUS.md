@@ -1,4 +1,16 @@
-# Latest status - W0040 project-scoped organizer answers (2026-12-27)
+# Latest status — W0042 PT-005 phase/cache/labels audit (2026-12-27)
+
+## W0042 — read-only PT-005 audit complete; execution remains gated
+
+Report: `docs/W0042_PT005_PHASE_AND_LABEL_SOURCE_AUDIT_2026-12-27.md`.
+
+- Separate phase curves/masks exist only as temporary preprocessing intermediates. PT-005 FeatureBuildResult and cache preserve only compensated features and intersected masks; phase-aware views cannot be reconstructed from current cached tensors.
+- Pack-local label path passes static code inspection from measurement manifest parser to SourceTrainPlan, cache reader, training class-order validation and seven-class metrics. Actual manifest/sample labels were not opened; confusion-matrix outputs should serialize explicit `class_order`.
+- The selector finds paired high→low→high sweeps and rejects long 295–305 °C dwell, but does not explicitly mask every short service/transition sample. Q40 compliance is not proven. Selector limits are engineering-only; Q61 below-200 °C eligibility and physical phase alias mapping remain unresolved.
+- W0041 phase-aware candidate cannot use the existing cache. A separately versioned raw-Source feature path would be required, preserving current PT-005 as the unchanged control.
+- No raw CSV, cache tensor, checkpoint, sample-level prediction, Target data or label was opened. No tests, experiment, preprocessing change, cache rebuild, training or inference was run.
+
+**Decision:** W0042 closes the read-only code/provenance task, not the research hold. W0036's eight approval gates still apply. No new EXP number or model run is authorized. Current competition engineering stage remains P6; W0042 is a protocol/feature-contract audit within that stage.
 
 ## W0041 — one recovery candidate designed; no execution authorized (2026-12-27)
 
