@@ -1,4 +1,26 @@
-# W0040 handoff — project-scoped organizer answers; experiment hold retained (2026-12-27)
+# W0042 handoff — PT-005 phase/cache/labels audit (2026-12-27)
+
+## Current verified audit outcome
+
+Read `docs/W0042_PT005_PHASE_AND_LABEL_SOURCE_AUDIT_2026-12-27.md` first. The existing PT-005 path creates separate phase curves and masks transiently, but `FeatureBuildResult` and the saved cache contain only compensated `features [36,100]` and intersected `feature_mask [2,17,100]`. Do not reconstruct phases from cache. A phase-aware candidate requires a separate, versioned raw-Source builder that emits phase views before compensation.
+
+Pack-local label handling passes code inspection end-to-end, but actual manifest rows and sample labels were not opened. Metrics should carry explicit `class_order`. The current V-cycle selector rejects long service-band dwell but does not explicitly remove short service/transition samples; Q40 compliance is not proven. Q61 below-200 °C eligibility and phase-to-p1/p2/p3 aliases remain unresolved.
+
+## Current authorization
+
+W0042 is read-only code/provenance work only. No raw CSV/cache tensor, test run, training, inference, Target access or preprocessing change occurred. Keep PT-005 unchanged and production M0/PT-004/P8 unchanged. EXP-029 remains NOT authorized. W0036's eight approval gates still apply to any future Source experiment or Target evaluation. The reused local Target holdout is not an independent tuning set.
+
+## Five-step recovery plan
+
+1. PT-005 code/cache/label audit — complete as a static source review (W0042).
+2. Data eligibility — partially reviewed; label code is sound, but physical Q40 exclusion is not proven and actual source annotations were not audited.
+3. Candidate Source OOF experiment — blocked until a separate raw-Source phase builder and full preregistration/gates exist.
+4. Correct confirmed limitations — not started; no causal remedy has been validated.
+5. Independent Target evaluation — blocked until an independent and authorized test source is verified; evaluate only one frozen candidate.
+
+The 0.90 Target BACC remains an ambitious goal, not a forecast or a verified official threshold. Source BACC must not be described as Target progress.
+
+# Historical W0040 handoff — project-scoped organizer answers; experiment hold retained (2026-12-27)
 
 ## Current organizer Q&A source
 
