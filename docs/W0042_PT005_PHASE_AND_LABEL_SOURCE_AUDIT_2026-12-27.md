@@ -9,7 +9,7 @@ The Pack-local label contract passes static code inspection from measurement-man
 The PT-005 V-cycle selector is a genuine paired high→low→high selector and rejects a long service-band dwell. However, the current implementation does **not** explicitly remove every service-band or unstable-transition sample from the selected sweeps. It only rejects a candidate when the maximum contiguous dwell in the configured 295–305 °C band exceeds 2.5 s. Therefore current code and its synthetic tests do not establish full Q40 compliance. The numerical selector thresholds are engineering values, not organizer-approved limits; Q61 below-200 °C eligibility is still unresolved.
 **Overall:** W0041 phase-cache precondition = **NO-GO from existing cache**; Pack-local label code path = **PASS with reporting caveat**; strict Q40 data eligibility = **NOT PROVEN**. No new experiment, implementation, cache load/rebuild, raw CSV processing, model fit, inference, Target access or test suite was run.
 ## 2. Scope and evidence boundary
-This review inspected tracked source code, configuration, tests and existing documentation/provenance on the branch only. It did not:
+W0042 inspected tracked source code, configuration, tests and documentation/provenance on the branch. W0042-A additionally reused pre-existing local aggregate Source audit JSON reports created on 2026-12-25; those reports were not rerun. No individual Source/Target row or tensor was opened. It did not:
 - open or parse raw Source or Target CSV rows;
 - open a feature-cache tensor, cache ledger, local audit JSON, checkpoint or sample-level prediction;
 - recompute the PT-005 cache or run fingerprint from local files;
@@ -118,3 +118,82 @@ Before any new Source experiment, prepare a revised candidate design that:
 4. specifies a self-describing Pack-local class-order contract for metric/confusion outputs;
 5. passes all eight W0036 approval gates, including an independent authorized final evaluation source and a bounded runtime/resource plan.
 If these conditions cannot be established from available evidence and organizer-approved rules, the candidate remains blocked. No training, inference, cache rebuild, Target operation or preprocessing change is authorized by W0042.
+
+## 9. W0042-A — reuse of existing Source aggregate and cache audits (2026-12-27)
+
+This addendum advances step 2 using only pre-existing aggregate audit artifacts from the local ignored report directory. Their JSON structure, aggregate scalar fields, hashes and per-Pack counts were read. The raw CSVs, sample-level feature row JSONL, cache tensors, individual measurement rows and Target labels were not opened. No preprocessing or audit job was rerun.
+
+### 9.1 Full Source selector and feature audit
+
+The existing full-source reports identify scope as the M13 primary SourceTrainPlan only, both sensor sides, no Target, no training and no cache build:
+- Selector audit: 2,868 Source IDs and 5,736 CSV files processed; zero exceptions.
+- Feature audit: 2,868 Source IDs and 5,736 files expected/processed; 5,731 files feature-ready, classification-eligible and mask-contract-valid; zero exceptions.
+- Pair-level feature readiness: Pack_1 793/793; Pack_2 411/415; Pack_3 1,025/1,025; Pack_4 634/635.
+- The five one-sided failures are all on sensor A: four Pack_2 files rejected for `endpoint_peak_mismatch` (two purge, one analyte, one air); one Pack_4 file rejected in analyte/air because the trough is at a phase edge and a qualifying high-temperature run is missing. Their corresponding sensor-B files are feature-ready. All other files pass the frozen PT-005 feature builder.
+
+These exclusions are not evidence that the measurements are scientifically invalid; they are the output of the frozen selector. Do not lower thresholds or manually reinsert them to improve coverage.
+
+### 9.2 Existing cache integrity and Pack-local batch contract
+
+The existing Dec 25 cache audits report:
+- 5,736 planned and completed source-file records; 5,731 tensor entries expected and all 5,731 hash-checked/loaded by the independent audit;
+- 5,736 raw Source-file hashes checked, zero raw-hash mismatches;
+- 5,731 tensor entries checked, no missing/extra records, zero reference-row parity mismatches, exact parity with the prior 5,736-row feature audit;
+- four preprocessing workers, 601.92 s cache build, 35.625 s independent integrity audit;
+- Target access `none`, training `false`, zero audit errors, `passed=true`;
+- the separate cache batch audit validated all 8 Pack×sensor batches, `success=true`.
+
+The batch report stores the exact Pack-scoped orders:
+`Pack_n::air, Pack_n::Analyte_1, …, Pack_n::Analyte_6`.
+For every Pack and each loaded sensor batch, `all_seven_classes_present=true`. Loaded IDs by Pack/sensor are:
+- Pack_1: A 793, B 793 (no exclusions);
+- Pack_2: A 411, B 415 (four A exclusions);
+- Pack_3: A 1,025, B 1,025 (no exclusions);
+- Pack_4: A 634, B 635 (one A exclusion).
+
+This extends the earlier code-only label review to an already-produced aggregate batch audit: the seven Pack-local classes were present in each batch, and the cache reader accepted the Pack-specific class order. It does not independently validate the chemical identity or manual annotation of every source measurement.
+
+### 9.3 Aggregate temperature/service-band observations
+
+The existing full selector audit records phase-level aggregate diagnostics for 24 Pack×sensor×UserLabel groups. Within selected V-cycle intervals:
+- the maximum recorded contiguous 295–305 °C service-band dwell across all groups is 0.703 s; the largest group-level 95th percentile is 0.650 s;
+- all 24 group summaries report some non-zero time in that band;
+- selected trough temperatures span approximately 172.863–174.201 °C across the group-level minima/maxima.
+
+This does **not** prove that every short band crossing is an organizer-prohibited service event: no individual temperature trace or event sequence was inspected. It does establish that accepted sweeps can include brief 295–305 °C passages below the configured 2.5 s rejection threshold. The selector does not explicitly mask those samples, so current Q40 compliance remains unproven. The observed selected troughs are below 200 °C, so Q61 eligibility must also be resolved before claiming target-method compliance.
+
+### 9.4 Pack_3 cohort discrepancy
+
+The existing identifier-only reconciliation report records:
+- local measurement manifest: 1,025 Pack_3 IDs;
+- local strict-sync roster: 1,025 Pack_3 pairs;
+- fold-assignment roster: 1,025 unique IDs;
+- all 1,025 marked `primary_cv_eligible=true`;
+- the historical P5 repeat-0 evaluation cohort contained 1,024 IDs per direction;
+- the report explicitly says the organizer-confirmed exact 1,024-ID core list was not present in the inspected local manifests. Its scope states `target_labels_read=false`.
+
+This is a cohort-membership ambiguity, not evidence that the extra local ID is unpaired. Do not automatically delete it, count it as official, or substitute the historical 1,024-ID evaluation subset for the missing official core list. It must remain a named data-contract blocker for any future Pack_3 full Source/paired experiment.
+
+### 9.5 Local repository state
+
+The Desktop Commander local clone was read-only inspected. It remains on branch `research/exp026-aggregate-review-20261226` at local commit `c3b1653` (W0037); `git status --porcelain` showed 287 untracked entries and zero tracked modifications. The GitHub PR branch has advanced independently through W0042 documentation commits. No fetch/pull/checkout, staging, deletion or local-file modification was performed. Do not pull the remote PR branch into this working tree until the 287 untracked entries have been safely accounted for.
+
+Local aggregate report SHA-256 values:
+- `full_source_feature_audit_v2_compact.json`: `0108d5a2438d4233500b07bf136600a95386b65f7312c4592079fd32b7de3d8f`
+- `full_source_selector_audit.json`: `1bb32492923c2d4ba8cd4c0b15da4b981c2f1c5fc676dc71242012b8af41d191`
+- `pt005_cache_integrity_audit.json`: `eec38a891d1d1ca588b49cc93dcb36107b3787eea435b0809294b9b8648a5e13`
+- `pt005_source_cache_integrity_audit.json`: `39af68df2f47828f494420166507c80328b9850010242b5c48d2e10be2453bc6`
+- `pt005_source_cache_batch_audit.json`: `2b2449e21383fc62d6fcf74f994ac17d0aa4329abbd838def995ea1b82ebfba6`
+- `pack3_pair_cohort_reconciliation.json`: `bef7caf62f8827be6c8e2e9d89c85d8f7de59b112a618410729d2dea1a003edc`
+
+**Step-2 decision:** Source file accounting and saved-cache integrity = PASS according to the pre-existing Dec 25 audits; seven-class Pack-local batch contract = PASS; five selector exclusions = fully accounted; Pack_3 official cohort membership = BLOCKED; exact Q40 short-transition/service eligibility and Q61 below-200 °C permission = NOT PROVEN. Step 2 is therefore **PARTIAL / BLOCKED**, not a blanket data-quality PASS.
+
+## 10. Updated five-step status after W0042-A
+
+1. **PT-005 read-only source audit:** COMPLETE.
+2. **Data correctness / eligible-zone verification:** PARTIAL. Existing Source aggregate/cache/batch audits pass for file accounting, integrity and seven Pack-local classes. Pack_3 official core membership and Q40/Q61 eligibility remain blockers; no individual transition traces or manual chemical annotations were re-audited.
+3. **PT-005 vs phase-aware Source OOF:** NOT AUTHORIZED. Current cache lacks phase views; Pack_3 membership and eligible-zone contract are not yet resolved; a separate raw-Source builder and all W0036 gates remain prerequisites.
+4. **Remedy confirmed limitations:** NOT STARTED; no causal correction is validated.
+5. **Independent Target evaluation:** NOT AUTHORIZED; no genuinely independent, role-authorized evaluation set was established.
+
+No new EXP number is assigned. Existing reports were reused; no data processing, cache access/rebuild, model fit, inference, Target operation or code/preprocessing/model/config modification was performed in W0042-A.
