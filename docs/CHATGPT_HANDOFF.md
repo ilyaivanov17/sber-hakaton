@@ -12,6 +12,12 @@ The 1–115 shared table index, shared-table applicability note and old follow-u
 
 Older W0037 organizer-Q&A references are historical context only; do not convert them into follow-up questions or active blockers unless the owner explicitly reopens them.
 
+## W0041 candidate design — review only, do not execute
+
+Read `docs/RECOVERY_CANDIDATE_PHASE_AWARE_DESIGN_2026-12-27.md`. One phase-aware candidate has been selected for design review only: preserve pre-air, analyte-minus-pre and post-air-minus-pre as separate masked blocks; keep current PT-005 compensated representation as control. This is not a preregistration and does not authorize implementation or a run. M10 is not copied wholesale because its strict cross-sensor result did not improve and air recall degraded.
+
+Next safe task: read-only code/provenance audit of whether existing PT-005 artifacts preserve independently recoverable phase masks and Pack-local labels end-to-end. No raw sample/cache access, cache load/rebuild, transform fitting, inference or Target access. If either precondition cannot be verified from code/metadata, stop. EXP-029 remains NOT authorized.
+
 ## W0036 experiment hold remains in force
 
 - EXP-029 is NOT authorized.
