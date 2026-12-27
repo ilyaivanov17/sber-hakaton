@@ -2011,3 +2011,24 @@ Every future experiment must document, before code/compute: (1) a decision quest
 
 **Authorization:** DESIGN ONLY. No experiment number assigned; no implementation, training, inference, Target access, calibration, transform fitting, cache load/rebuild, preprocessing change or production promotion. EXP-029 remains NOT authorized. The next safe task is read-only code/provenance review of the Section 6 preconditions, without raw sample/cache access. If phase-1/2/3 masks are not independently recoverable or Pack-local labels are not preserved end-to-end, stop.
 
+
+
+## W0042 — PT-005 phase/cache/labels/Q40 source audit (27.12.2026)
+
+**Objective:** Resolve the W0041 read-only preconditions before considering any implementation or experiment.
+
+**Work performed (tracked source/config/tests/docs only):**
+- Reviewed PT-005 V-cycle selection, segmentation, phase-curve construction, three-segment compensation, FeatureBuildResult, cache writer/reader, Pack-local source plans, label encoder, training identity contract and confusion-matrix metric implementation.
+- Established that phase-specific curves/masks are created transiently, then collapsed to `(purge + air)/2 - analyte`; the result and PT-005 cache preserve only compensated features and intersected masks. Existing cache is not suitable for phase-aware candidate construction; inverse reconstruction is prohibited.
+- Verified Pack-scoped label handling by code inspection: manifest `run_type` → `Pack::class`; SourceTrainPlan checks aligned IDs/labels and all seven local classes; cache reader checks identity and canonical encoding; training validates Pack-specific order. Confusion-matrix payload does not explicitly serialize `class_order`; future candidate reports must include it.
+- Reviewed the frozen selector/config and synthetic unit-test cases. It detects a paired V and rejects prolonged 295–305 °C dwell, but it does not explicitly mask all short service/transition samples from accepted sweeps. Numeric limits remain engineering values; Q40 compliance is not demonstrated; Q61 below-200 °C and physical p1/p2/p3 phase aliases remain unresolved.
+- Recorded current code blob SHAs, PT-005 config fingerprint and cache run fingerprint in `docs/W0042_PT005_PHASE_AND_LABEL_SOURCE_AUDIT_2026-12-27.md`. The local cache/report was not loaded or rehashed.
+
+**Decision:** W0042 read-only audit is complete. W0041 phase-aware candidate cannot use the existing PT-005 cache. A separately versioned raw-Source feature path would be needed, with PT-005 unchanged as control. Pack-local label code path = PASS with reporting caveat. Q40 = NOT PROVEN. No EXP number assigned; W0036 hold remains in force.
+
+**Scope:** No raw Source/Target CSV, sample-level label, cache tensor/ledger, checkpoint or sample-level prediction was opened. No tests, raw processing, training, inference, calibration, transform fitting, Target operation, cache rebuild, code/preprocessing/model/config change or production promotion occurred.
+
+**Validation:** documentation-only branch updates. No Python tests were run. No local `git diff --check` was run in this GitHub-only edit path; tracked content, blob SHAs, changed paths and PR comparison were checked via GitHub. Do not describe this as a test-suite pass.
+
+**Next single task:** revise the phase-aware candidate design to require an independent raw-Source builder, explicit Q40/Q61 eligible-zone contract, Pack-local self-describing metrics and all eight W0036 gates. Remain design-only until those gates pass.
+
