@@ -1,24 +1,22 @@
-# Latest status - W0037 data/physics diagnosis; W0036 experiment hold retained (2026-12-27)
+# Latest status - W0040 project-scoped organizer answers (2026-12-27)
 
-## W0039 organizer Q&A reconciliation — complete 1–115 index (2026-12-27)
+# Latest status - W0040 project-scoped organizer answers (2026-12-27)
 
-The owner supplied the full 115-row organizer table and a long ASR transcript. The transcript is a concatenation of two separate meeting fragments: Q38–Q59 (25.12) and, after a sign-off/new introduction, Q18–Q34 (matching the 21.12 register). Reconciled status is documented in:
-- `docs/ORGANIZER_QUESTION_STATUS_INDEX_1-115_2026-12-27.md` — full 1–115 status index;
-- `docs/ORGANIZER_TRANSCRIPT_RECONCILIATION_2026-12-27.md` — meeting-fragment separation and answer reconciliation;
-- `docs/ORGANIZER_QA_REGISTER_2026-12-21.md` — detailed answer register correction;
-- `docs/ORGANIZER_BLOCKER_FOLLOWUP_2026-12-27.md` — residual questions only, draft/do-not-send pending remaining transcripts.
+## W0040 — project-scoped organizer answers recorded (2026-12-27)
 
-**Correction:** Q27 is ANSWERED with qualification: organizer agreed that post-Air residual can be due to analyte carryover. Q39 sensor-type metadata and Q40 prohibition of service zones are answered. Do not repeat them as open questions. Q47 same-Pack calibration-pair logistics and cross-Pack-as-bonus are partially answered. Q52's three input options/preference order are answered; official scoring selection remains open.
+The owner confirmed that the two supplied meeting fragments are the complete transcript set. The current MOX record has therefore been narrowed to answers relevant to this project from Q18–Q34 (21.12.2026) and Q38–Q59 (25.12.2026).
 
-No experiments or Target processing were run. EXP-029 remains NOT authorized.
+**Active source of truth:** `docs/ORGANIZER_OUR_ANSWERED_QA_2026-12-27.md`. It records the received answers and their direct MOX consequences. It does not import other participants' claims, unanswered rows, or future promises.
 
-## W0038 organizer blocker follow-up — prepared, awaiting organizer response (2026-12-27)
+The former 1–115 inventory and applicability analysis were produced from a shared multi-participant table; they are now archive-only and must not drive MOX planning. The old organizer follow-up draft is archived and must not be sent. The detailed transcript note is a provenance pointer to the scoped answer record.
 
-A consolidated organizer request is drafted in `docs/ORGANIZER_BLOCKER_FOLLOWUP_2026-12-27.md`. It covers four dependencies: Q58/Q75 chemical crosswalk and experiment→physical-chip mapping; Q40/Q60/Q61 V-sweep, service-zone and below-200 °C eligibility; Q11/Q15/Q43/Q47/Q55/Q57 official scoring/split/calibration; Q59/Q73 additional self-check data provenance and permitted use. Q13 semantic phase order is already answered and is not being re-asked.
+Core confirmed constraints captured: seven classes including `air`; Pack-local analyte semantics; one common preprocessing/model architecture across Packs; ADC overrange and unavailable R11/R12 as missing; optional BME with missing/all-zero fallback; target use restricted to informative V-shaped sweeps outside service zones; Pack-by-Pack test batches; independent per-file inference; distinct target-information modes; and granular per-Pack reporting.
 
-**No experiment was run.** EXP-029 remains NOT authorized. No Target access, training, inference, calibration, transform fitting, preprocessing/cache change or production promotion occurred. Next action: send the consolidated questions to organizers (expected follow-up 2026-12-28), record written answers, then revise the Pack-local data contract before any experiment proposal.
+**Scope:** documentation-only. No raw CSV, cache tensor, checkpoint, sample-level prediction, Target data or label was opened. No training, inference, calibration, transform fitting, preprocessing/cache change or experiment was run. W0036 still holds: EXP-029 is NOT authorized.
 
-Repository: `ilyaivanov17/sber-hakaton`. Work branch: `research/exp026-aggregate-review-20261226`. `main` and `origin/main` remain `a04df4714ea844e38de31f34a296ab8f4c67b1e7`. PR #8 is open against main, not merged. No direct main write or merge occurred.
+## Historical W0039/W0038 documentation is superseded for active MOX Q&A
+
+The former shared 1–115 index, broad applicability document and residual follow-up draft are retained only as archive/provenance artifacts. Do not treat their question rows as MOX-owned questions or active blockers. The project-scoped record above is authoritative for the answers contained in the supplied transcripts.
 
 ## W0037 data and measurement-physics diagnosis (2026-12-27)
 
