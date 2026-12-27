@@ -208,3 +208,25 @@ Do not register an experiment or assign a new EXP number while any gate remains 
 
 W0043 is a documentation/design milestone only. Inspection was limited to filenames/counts, pre-existing aggregate Source reports, derived cohort/pairing/phase-agreement metadata and tracked code/docs. No raw Source/Target CSV rows, cache tensor, checkpoint, sample-level feature row, prediction or Target label was opened. No new preprocessing code, event detector, feature builder, cache, test, training, inference, calibration, transform fitting or Target operation was run. The existing PT-005 and production M0/PT-004/P8 paths remain unchanged.
 
+
+
+## W0044 evidence amendment — Source A-side selector trace audit (2026-12-27)
+
+W0044 subsequently audited all 2,863 existing feature-ready A-side Source files using the frozen PT-005 selector and existing keep-first timestamp policy. Across 8,589 accepted phase windows, every selected window had exactly two monotonic 295–305 °C crossings after the 500 ms rolling median; no within-band reversal was observed and maximum selected-window dwell was 0.703 s. This supports PT-005 selector behavior on the accepted Source A cohort, but it does not provide official Q40 sign-off or prove a complete service-event detector. The engineering 295–305 °C / 2.5 s rule remains non-official.
+
+The owner's extracted local dataset contains 6,021 CSV files and filename sets identical to the earlier extraction; no official Pack_3 roster sidecar is present. Pack_3 remains 1,025 local IDs per side versus the recorded official-core cardinality of 1,024; exact membership remains BLOCKED.
+
+W0044 also found 2,169 later duplicate-timestamp row occurrences with a differing audited `UserLabel` + mean-temperature signature under stable `keep_first` accounting. The count is not a unique conflicting-timestamp-group count and does not compare all sensor channels. The deduplication policy was not changed; record this as a data-quality caveat.
+
+Full details and scope limits: `docs/W0044_SOURCE_A_Q40_SELECTOR_TRACE_AUDIT_2026-12-27.md`. Documentation-only validation: `git diff --check` exited 0; no Python suite was needed. This amendment does not authorize implementation, preprocessing changes, cache rebuild, training, inference, Target access or any experiment. W0036's eight gates remain mandatory.
+
+
+## W0045 strategy amendment — phase-residual model candidate and local Pack_3 decision (2026-12-27)
+
+The owner explicitly confirmed that the local Pack_3 extraction is complete and that **1,025 paired IDs are the working local cohort**. This supersedes any implication that missing official 1,024-ID membership blocks every local Source-only comparison. For a local diagnostic, lock/hash the 1,025 IDs, use the same cohort in control and candidate, retain the disputed ID, and never describe the cohort as the official 1,024-pair core. Official-core membership/coverage remains a separate unresolved claim.
+
+The single design candidate is now specified in docs/W0045_PHASE_RESIDUAL_MODEL_STRATEGY_REVIEW_2026-12-27.md: preserve semantic UserLabel phases separately as purge reference, analyte-minus-purge response and post-air-minus-purge recovery residual, with independent masks; compare against PT-005 compensation recomputed from the exact same raw observations. Use the existing mask-aware MLP family; no architecture sweep. The phase mapping comes from semantic UserLabel order, never guessed p1/p2/p3 aliases.
+
+This remains DESIGN ONLY. W0044 supports the frozen selector on accepted Source A windows but does not certify a complete Q40 service-event mask. No independent organizer-authorized Target evaluation set or measured candidate compute cap is established; final preregistration is incomplete. W0036 hold remains in force: no implementation, training, inference, cache build, Target access or experiment is authorized.
+
+A read-only code-compatibility review subsequently confirmed that the current `MLPClassifier`, tensor validators, normalizer and `train_source_model` are hard-coded to the baseline `[N,36,100]` feature plus `[N,2,17,100]` mask interface. The draft phase input is 20,400 values (three `[2,17,100]` blocks plus three masks) versus 7,000 baseline inputs. Dense-layer forward work is analytically 2.896x higher per sample; this is not a measured compute budget. A separately versioned phase-input contract, normalizer and trainer/model adapter will be required if the design is ever authorized. No implementation or tests were performed; production code remains untouched.

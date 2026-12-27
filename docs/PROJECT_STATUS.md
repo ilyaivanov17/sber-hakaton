@@ -1,4 +1,46 @@
-# Latest status — W0043 data contract and phase-aware builder design (2026-12-27)
+# Latest status - W0045 phase-residual model strategy review (2026-12-27)
+
+## W0045 current decision
+- One candidate only: preserve purge reference, analyte-minus-purge response and post-air-minus-purge recovery residual as separate masked blocks; keep the existing mask-aware MLP family. This is a hypothesis, not a measured improvement.
+- Local Pack_3 working cohort is owner-confirmed at 1,025 paired IDs. Use all 1,025 consistently for a local Source-only comparison; do not claim official 1,024-core membership.
+- NO RUN AUTHORIZED: Q40 event-level eligibility, independent authorized Target evaluation, measured compute cap and final preregistration remain open.
+- Next single action: obtain organizer-backed labelled Q40 normal-V versus service-event example intervals and event-boundary handling.
+
+
+## W0045 static implementation-compatibility review (read-only)
+- Baseline MLP input: 7,000 values (`X[36,100]` + `M_feature[2,17,100]`); candidate draft input: 20,400 values (three `[2,17,100]` blocks plus three matching masks).
+- Dense-layer forward work: 904,640 vs 2,619,840 MAC/sample, ratio 2.896x; parameter counts 904,839 vs 2,620,039. This is analytical, not a measured per-fit runtime/FLOPs cap.
+- Current model, validators, normalizer and `train_source_model` are hard-coded to baseline shapes/types. Candidate needs a versioned phase-input contract, Source-TRAIN-only normalizer and trainer/model adapter. No code or tests were changed/run.
+- W0036 gate 7 remains OPEN. This finding does not authorize implementation or execution.
+
+
+## W0044 — complete-cohort Source A trace audit; protocol gates retained
+
+Report: `docs/W0044_SOURCE_A_Q40_SELECTOR_TRACE_AUDIT_2026-12-27.md`.
+
+- Local dataset extraction is complete relative to the prior copy: 6,021 CSV files across four Packs; the new and previous Pack folder filename sets match exactly. The extracted tree contains no non-CSV sidecar or official roster.
+- Pack_3 has 1,025 files/IDs on each local side. The recorded official paired-core cardinality is 1,024; its exact member list is still absent. Do not infer the excluded ID from the historical P5 subset.
+- Read-only Source A-side trace audit reused the exact frozen PT-005 selector on all 2,863 Source files marked feature-ready in the existing per-file metadata JSONL (P1 793, P2 411, P3 1,025, P4 634); 8,589 phase windows were accepted. Every accepted phase window had exactly two monotonic 295–305 °C crossings after the existing 500 ms rolling median; no within-band reversal was observed. Maximum selected-window dwell was 0.703 s.
+- Five existing A-side selector failures remain excluded from the accepted-window audit (P2 four, P4 one); eight Pack_4 measurement-manifest rows have no corresponding `sensor=A` entry in the feature-readiness JSONL and are outside the registered SourcePlan.
+- Duplicate accounting under existing `keep_first`: 2,629,698 later rows with already-seen timestamps skipped; 2,169 of those later rows differed from the first on the audited `UserLabel` + mean-temperature signature. This is a caveat, not evidence that all duplicates are exact copies; no deduplication policy was changed.
+- **Q40 status remains NOT PROVEN as official eligibility.** The trace evidence supports the frozen selector on accepted Source A windows but does not constitute organizer sign-off, an event classifier, or full deployment validation. The 295–305 °C / 2.5 s rule remains engineering-only.
+- No `file_B`/Target raw rows, Target labels, resistance or BME channels were opened. No feature build, cache-tensor read/rebuild, code/model/config change, training, inference, calibration, transform fitting or experiment was performed.
+
+**W0036 decision:** EXP-029 and the W0043 phase-aware comparison remain NOT AUTHORIZED. Production M0/PT-004/P8 and the PT-005 cache are unchanged. Pack_3 official roster remains BLOCKED; phase-aware builder remains DESIGN ONLY.
+
+## Five-step plan status
+
+1. PT-005 audit — complete (W0042).
+2. Data correctness — partial: the extracted raw dataset and accepted Source A selector windows are accounted; Pack_3 exact official roster, discordant duplicate-row semantics and official Q40 eligibility remain unresolved.
+3. PT-005 vs phase-aware Source OOF — design only / not authorized.
+4. Remove confirmed limitations — not started.
+5. Independent Target evaluation — not authorized; no independent role-authorized cohort exists.
+
+**Historical W0044 next task (superseded by W0045):** the 1,025-ID local Pack_3 cohort is owner-confirmed for local Source-only work. The exact official 1,024-ID membership remains unresolved only for official-coverage claims; do not infer an omitted ID from P5.
+
+---
+
+# Previous status — W0043 data contract and phase-aware builder design (2026-12-27)
 
 ## W0043 — contract drafted; critical roster/eligibility gates remain open
 
@@ -1245,3 +1287,20 @@ Runner compilation succeeded, four focused tests passed, and one-fold CUDA smoke
 - Paired correctness transitions, Pack×direction results, class recalls and confusion transitions are in artifacts/m21_humidity_modality_dropout_20261225/source_cv/posthoc_error_structure/.
 - This is descriptive only; M21 remains Research NO-GO. No M21 retuning and no target features/labels accessed.
 - W0011 in docs/RESEARCH_WORKLOG.md records methods, limitations and hashes.
+
+
+## W0045 — phase-residual model strategy review (2026-12-27)
+
+- Selected one candidate for future review: phase-residual representation [purge reference, analyte−purge, post-air−purge] with independent masks, using the existing mask-aware MLP family. This preserves post-exposure recovery instead of averaging purge and post-air into one reference. It is a falsifiable hypothesis, not a measured improvement.
+- Owner-confirmed local Pack_3 working cohort: **1,025 paired IDs**. Lock all 1,025 for a local Source-only control/candidate comparison and retain the disputed ID. This is not relabelled as the organizer's official 1,024-pair core; official membership remains a separate caveat, not a blocker to local Source research.
+- The same control/candidate IDs, folds, directions, seeds and Source-TRAIN-only normalization are required. Draft gate: +0.03 equal-weight Source OOF BACC, ≥6/8 Pack×direction improvements, no context loss worse than -0.03, no new class zero-recall collapse, and air recall loss ≤0.03; exact uncertainty/aggregation and compute cap still need preregistration.
+- **No run authorized.** Q40 event-level eligibility is not fully validated; no independent authorized Target evaluation source is established; candidate compute budget and final preregistration remain open. Source OOF must not be presented as Target BACC.
+- Full rationale and single next action: docs/W0045_PHASE_RESIDUAL_MODEL_STRATEGY_REVIEW_2026-12-27.md. Production M0/PT-004/P8 and PT-005 remain unchanged.
+
+## W0045 - phase-residual model strategy review (2026-12-27)
+
+- Selected one candidate for future review: phase-residual representation [purge reference, analyte-minus-purge, post-air-minus-purge] with independent masks, using the existing mask-aware MLP family. It preserves post-exposure recovery instead of averaging purge and post-air into one reference. This is a falsifiable hypothesis, not a measured improvement.
+- Owner-confirmed local Pack_3 working cohort: 1,025 paired IDs. Lock all 1,025 for a local Source-only control/candidate comparison and retain the disputed ID. This is not the organizer official 1,024-pair core; official membership remains a separate caveat, not a blocker to local Source research.
+- Use the same IDs, folds, directions, seeds and Source-TRAIN-only normalization for control and candidate. Draft gate: +0.03 equal-weight Source OOF BACC, at least 6/8 Pack-by-direction improvements, no context loss worse than -0.03, no new class zero-recall collapse, and air-recall loss no greater than 0.03. Exact uncertainty, aggregation and compute cap still need preregistration.
+- NO RUN AUTHORIZED. Q40 event-level eligibility is not fully validated; no independent authorized Target evaluation source is established; candidate compute budget and final preregistration remain open. Source OOF is not Target BACC.
+- Full rationale and single next action: docs/W0045_PHASE_RESIDUAL_MODEL_STRATEGY_REVIEW_2026-12-27.md. Production M0/PT-004/P8 and PT-005 remain unchanged.

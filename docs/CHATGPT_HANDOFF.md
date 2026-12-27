@@ -1,4 +1,39 @@
-# W0043 handoff — current MOX data contract and phase-aware design (2026-12-27)
+# Current handoff - W0045 phase-residual candidate and static compatibility review (2026-12-27)
+
+Read `docs/W0045_PHASE_RESIDUAL_MODEL_STRATEGY_REVIEW_2026-12-27.md` first, then `docs/W0044_SOURCE_A_Q40_SELECTOR_TRACE_AUDIT_2026-12-27.md` for the bounded Source selector evidence.
+
+## Current decision
+
+One model-improvement candidate is selected for design only: separate purge reference, analyte-minus-purge response and post-air-minus-purge recovery residual, each with an independent validity mask, on a seven-class MLP with the existing 128/64 GELU/dropout-0.20 topology. PT-005 compensation recomputed from the same raw observations is the matched control. This is a hypothesis; no improvement has been measured.
+
+The local Pack_3 working cohort is owner-confirmed at **1,025 paired IDs**. Retain all 1,025 for a local Source-only comparison; do not describe them as the official 1,024-pair core. Do not reopen or repeat the cohort inventory.
+
+## Static model-code compatibility findings
+
+- Current baseline input is 7,000 values: `X[36,100]` plus `M_feature[2,17,100]`; model layers are `7000 -> 128 -> 64 -> 7`.
+- Draft phase candidate input is 20,400 values: three `[2,17,100]` blocks plus three corresponding masks. Phase-temperature masks remain support/provenance metadata, not additional network inputs in the current draft.
+- Dense-layer forward cost is 904,640 MAC/sample for baseline versus 2,619,840 MAC/sample for the candidate (2.896x); this is an analytical shape-based count, not a measured runtime/FLOPs budget.
+- Current model validators, normalizer and `train_source_model` are hard-coded to the baseline shapes/model types. A versioned candidate input contract, Source-TRAIN-only normalization and trainer/model adapter are required; the baseline/production implementation must not be modified.
+
+This was read-only inspection of `model.py`, `contracts.py`, `normalization.py` and `training.py`. No code or test was run and no model was trained.
+
+## Authorization and blockers
+
+W0036 remains active: **no candidate implementation, tests, preprocessing/cache changes, training, inference, Target access or experiment** until all eight gates pass. W0044 shows the frozen PT-005 selector behaves consistently on accepted Source A windows, but full Q40 service-event eligibility remains NOT PROVEN. No independent organizer-authorized Target evaluation set exists for a final KPI claim. The measured per-fit compute budget and final preregistration remain open. Local Pack_3 official-core membership is unresolved only for official-coverage claims; it does not block the 1,025-ID local cohort.
+
+Production M0/PT-004/P8 and the PT-005 cache remain unchanged. Do not stage raw CSV, cache tensors, checkpoints or sample-level predictions.
+
+## Repository state before publication
+
+- Parent PR #8 is open/unmerged against `main`, head `6c4d9506b445a3cd3cc8e2b3ed17c539cd4b379b`.
+- This W0045 work is on a separate follow-up branch based on that exact PR #8 head; do not write directly to `main` or update PR #8's head branch.
+- The original clone and its local dataset/untracked artifacts remain untouched. Only an explicit allowlist of documentation files is to be staged.
+
+**Next single task:** close Q40 event-level eligibility with organizer-backed labelled normal-V and service-event intervals plus boundary handling. Until then, keep the candidate design-only; do not repeat W0044 or the Pack_3 inventory.
+
+---
+
+# Previous handoff — W0043 data contract and phase-aware design (2026-12-27)
 
 ## Current decision
 
@@ -424,3 +459,12 @@ git status --short
 - **Clean full eval:** 3.12 CPU-only from `%TEMP%` absolute paths -> 48 CV + 32 transfer runs, 0 errors, fit sum 540.8 s; all metrics/confusions/per-class/source+target counts match P4 exactly; transfer/source predictions and summaries SHA-256 identical. Only differences: expected args/torch build in `run_config`; P4 manual auxiliary `cohort_counts.json` had unscoped keys and Pack_3 `sensor_no_support=0` vs correct 1; corrected from P5 auto-generated authoritative counts (P4 metrics/report/predictions unchanged); after correction P4/P5 cohort_counts and cache metadata/manifests agree. Fresh raw→cache smoke 2 samples: fingerprint same, gap cutoffs 1000/500; works from repo root and `%TEMP%`.
 - **Python 3.10:** full tests, Pack_1 1-epoch transfer smoke, Pack_4 diagnosis smoke pass; 3.11 untested; Linux untested. **P6:** MLP remains provisional default by predeclared source-CV rule (0.432 vs 0.402; target diagnostic mean 0.2581 vs 0.2541, MLP 5/8 primary contexts; CNN lower MAD but unstable source-only Pack_3 A→B=0.145), not definitive winner. Open: BA₁/BA₂ aggregation and four-scenario weights; explicit A/B mapping/pairing rule; target labeled/unlabeled data and adaptation permission; deferred/held-out/hidden-test protocol; plus production timestamp-gap and UserLabel→p1/p2/p3 mapping. No new experiments run; target adaptation/calibration/pseudo-labeling not used.
 - Verification artifact: `reports\p5_windows_clean_venv_verification_20261220.json`; clean eval artifacts: `reports\p5_eval_clean_venv_20261220\`. No commit/push. Linux portability risks remain unverified (runtime/wheels, Windows-oriented README commands, case sensitivity, UTF-8 BOM/CRLF).
+
+
+## W0045 current model-improvement direction (2026-12-27)
+
+The only candidate under design is the phase-residual mask-aware MLP: semantic purge reference, analyte-minus-purge response and post-air-minus-purge recovery residual, each with independent masks. Reuse the existing MLP 128/64 GELU dropout .20; do not sweep architectures. Compare to PT-005 compensation computed from the exact same raw rows/IDs/support. Do not invert the old PT-005 cache.
+
+Pack_3 local working cohort is owner-confirmed **1,025 paired IDs**. Retain all 1,025 in a clearly labelled local Source-only analysis and use an identical cohort in control/candidate; do not claim official 1,024-pair-core coverage. This resolves the local cohort choice without inventing an official exclusion.
+
+W0036 hold remains active. W0044 validates only the frozen selector on accepted Source A windows, not the complete Q40 service-event mask. Independent authorized Target evaluation is not established, and wider candidate compute cap/preregistration are open. Do not implement, train, infer, rebuild cache or access Target until all gates pass. See docs/W0045_PHASE_RESIDUAL_MODEL_STRATEGY_REVIEW_2026-12-27.md. Exactly one next action: obtain organizer-backed labelled Q40 example intervals and event-boundary handling.

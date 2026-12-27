@@ -1,4 +1,32 @@
-# Current research overlay — W0043 data contract and phase-aware builder design / 2026-12-27
+# Current research overlay - W0045 phase-residual candidate and static compatibility review / 2026-12-27
+
+Release state: PR #8 remains open against `main`, unmerged, at head `6c4d9506b445a3cd3cc8e2b3ed17c539cd4b379b`. This W0045 branch is based on that exact head. The original clone, its local raw dataset and untracked artifacts remain untouched.
+
+## Selected model candidate (design only)
+
+One candidate only: preserve three semantic phase blocks separately - purge reference, analyte-minus-purge response, and post-air-minus-purge recovery residual - each with its own validity mask. Compare against PT-005 compensation recomputed from the exact same raw Source observations, IDs and common eligibility support. Retain the seven-class MLP topology (128/64, GELU, dropout 0.20); no CNN, loss, depth/width or hyperparameter sweep.
+
+The local Pack_3 working cohort is owner-confirmed at 1,025 paired IDs. Retain all 1,025 for a local Source-only comparison. Do not claim the cohort is the official 1,024-pair core; the unresolved official membership is a separate claim, not a local-cohort blocker.
+
+## Static implementation-compatibility review (read-only)
+
+- The current `src/torch_native/model.py` mask-aware MLP consumes `X[36,100]` (3,600 values) plus `M_feature[2,17,100]` (3,400 mask values), for a 7,000-wide first layer: `7000 -> 128 -> 64 -> 7`.
+- The W0045 candidate draft has three blocks of `[2,17,100]`, so the value tensor is `[3,2,17,100]` (10,200 values). Appending the corresponding three independent masks adds another 10,200 values: candidate input width **20,400**. `phase_temperature_masks[3,2,100]` are retained as support/provenance masks and are not extra neural input features in this draft; changing that choice would change the width and requires a new review.
+- Dense-layer forward cost per sample, excluding bias/activation: baseline `7000*128 + 128*64 + 64*7 = 904,640 MAC`; candidate `20400*128 + 128*64 + 64*7 = 2,619,840 MAC`, a **2.896x** ratio. Parameter counts are 904,839 and 2,620,039 respectively. This is an analytical count, not measured training runtime or a measured per-fit FLOPs cap.
+- The existing `MLPClassifier` validates only `X[N,36,100]` and `M_feature[N,2,17,100]`. `fit_normalizer`/`apply_normalizer` use that same fixed contract. `train_source_model` also validates the baseline shape and its custom factory accepts only `MLPClassifier` or `MaskedCNN1D`. Therefore the phase candidate cannot be plugged into the current pipeline by merely changing `input_dim`; it needs a separately versioned phase-input contract, Source-TRAIN-only normalization for the three blocks, and an explicitly validated trainer/model adapter. Production M0/PT-004/P8 code must remain unchanged.
+- No code, tests, preprocessing, cache, model, training or inference were changed/run in this review. The static review does not close the W0036 resource gate: a measured per-fit runtime/FLOPs budget remains open.
+
+## W0036 authorization and gates
+
+W0036 remains in force. EXP-029 and the W0045 phase-residual comparison are **NOT AUTHORIZED**. Q40 event-level eligibility is not proven by W0044: the audit validates the frozen selector on accepted Source A windows, not a complete service-event detector. No independent organizer-authorized Target evaluation set has been established for a final KPI claim. Final preregistration, uncertainty/failure rules and a measured per-fit compute budget are incomplete. Do not use the reused local Target holdout for iterative selection.
+
+Production M0/PT-004/P8 defaults, the PT-005 cache and prior experiment artifacts remain unchanged. No raw CSV, cache tensor, checkpoint, sample-level prediction or Target artifact may be staged.
+
+**Exactly one next task:** obtain organizer-backed labelled Q40 examples and boundary handling for normal V-sweeps versus service/gas-replacement/hold/transition intervals; until event-level eligibility can be validated, keep implementation and execution on hold. Do not reopen the Pack_3 local cohort decision or repeat W0044.
+
+---
+
+# Previous overlay — W0043 data contract and phase-aware builder design / 2026-12-27
 
 Release state: PR #8 remains open against `main`, unmerged. Branch: `research/exp026-aggregate-review-20261226`. Main remains `a04df4714ea844e38de31f34a296ab8f4c67b1e7`. Local clone remains at `c3b1653` with 287 untracked entries and zero tracked changes; do not pull/checkout, mass-stage, delete, reset or clean before reconciling those paths.
 
@@ -797,3 +825,12 @@ tests/torch_native/
 | 20.12.2026 | Full 7-class primary cache + source-domain CV | Построены четыре local cache из `reports\competition_transfer_7class\measurement_manifest.csv` (`--eligible-only`): 793/415/1 024/485 eligible pairs; target cohort 2 717 rows, все 7 классов; Pack_4 149 no-support pairs. Source-domain LODO CV: 12 folds × 2 sensors × 2 models = 48 runs, 0 errors; MLP mean BA 0.432 vs CNN 0.402 (MLP выше в 6/8 contexts; Pack_4 coverage ниже). | Actual run: `reports\competition_transfer_7class_eval_20261220\source_cv_metrics.csv/json`, `source_cv_summary.csv`, `cohort_counts.json`; `py_compile` exit 0; targeted tests 3/3 OK. | **DONE (provisional)**; MLP selected predeclared candidate; target transfer run follows. |
 **DONE (provisional, published in commits 333829e/5115a4c)**; official BA aggregation still pending; cross-sensor BA low, class recall skewed; no target adaptation.
 Linux NOT tested; P5 evidence and aggregate reports published in commits 333829e/5115a4c.
+
+
+## W0045 — model-improvement candidate (design only)
+
+Selected candidate: phase-residual representation on the existing mask-aware MLP. Input blocks are semantic purge reference, analyte-minus-purge and post-air-minus-purge, each with independent support masks. Keep the existing MLP family and all Source-only fitting rules; do not run architecture/hyperparameter sweeps. Use PT-005 compensation recomputed from the same raw inputs as the matched control. Full design and GO thresholds: docs/W0045_PHASE_RESIDUAL_MODEL_STRATEGY_REVIEW_2026-12-27.md.
+
+Local Pack_3 Source cohort is owner-confirmed 1,025 IDs; use all 1,025 consistently in both variants, but do not claim this is the official 1,024-pair core. This removes the local cohort choice as a blocker only.
+
+W0036 hold remains: no feature builder, preprocessing change, cache, training, inference or Target use. Q40 service-event eligibility, independent authorized Target evaluation source, measured compute budget and final preregistration remain open. Next single action: obtain organizer-backed labelled Q40 normal-V/service-event example intervals and boundary handling.
