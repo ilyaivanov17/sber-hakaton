@@ -1,4 +1,4 @@
-# W0036 handoff - strategy reset; EXP-029 on hold (2026-12-27)
+# W0037 handoff - data/physics root-cause audit; EXP-029 on hold (2026-12-27)
 
 ## Repository and Git state
 - Repository: `ilyaivanov17/sber-hakaton`.
@@ -47,6 +47,16 @@ W0035 proposed EXP-029, but W0036 explicitly places it on hold. Do not preregist
 - The local Target holdout has been reused; do not use it for repeated candidate selection. Close the official scoring, Q40/Q61 physical-feature, Q58 chemistry and A/B mapping blockers before selecting a candidate.
 - Next work is a strategy reset only: reconcile evidence, protocol and data eligibility; design one falsifiable end-to-end candidate; require genuinely independent evaluation. No fitting, inference, Target access, calibration, preprocessing changes or cache rebuild until W0036 gates pass.
 - Strategy source of truth: docs/RESEARCH_STRATEGY_RESET_2026-12-27.md. PR #8 remains open and unmerged.
+
+## W0037 data/physics audit - current evidence map
+
+- Read-only report: docs/DATA_AND_PHYSICS_ROOT_CAUSE_AUDIT_2026-12-27.md.
+- Confirmed ontology issue: old M13 pooled loader removes Pack scope from Analyte suffixes; Q58 says same suffix may represent different chemicals. Keep Pack-local labels.
+- Old PT-004 Pack_4 full-V diagnostic failed (0/3,811); PT-005 uses a newer shared-trough V selector but numerical Q40 boundaries and Q61 below-200 eligibility remain unresolved.
+- PT-005 compensation compresses phase curves into a baseline-referenced analyte response; old M10 summaries show post-purge residual signs reverse by Pack/file side. Its effect on current PT-005 features has not been isolated.
+- EXP-026 matched Source same/cross BACC .487901/.283834; EXP-027 heterogeneous shifts; M15 old within-Pack centroid distances expose several difficult pairs. These are diagnostics, not a causal explanation.
+- No raw CSV, cache tensor, sample-level predictions, Target access, training, inference, calibration, transform fitting, preprocessing changes or experiment were run in W0037.
+- EXP-029 remains NOT authorized. Next: consolidated organizer blocker follow-up for Q58/Q75, Q40/Q61, Q11/Q15/Q43/Q55/Q57 and Q59 self-check delivery/allowed use.
 
 ## Historical-note precedence
 Historical W0026 text below contains the superseded EXP-025 summary metrics. Apply the W0035 provenance erratum above and `docs/EXP-028_SOURCE_OOF_ERROR_DECOMPOSITION_2026-12-27.md`; do not reuse the stale 144-prediction / same-sensor EXP-025 numbers.

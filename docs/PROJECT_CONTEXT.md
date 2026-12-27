@@ -2,7 +2,7 @@
 
 Last verified: 2026-12-27 / W0036 strategy reset. Repository: ilyaivanov17/sber-hakaton. Local main and origin/main: a04df4714ea844e38de31f34a296ab8f4c67b1e7. Work branch: research/exp026-aggregate-review-20261226. PR #8 is open against main, not merged. W0035 added the corrected EXP-028 report and EXP-025 metric provenance erratum; W0036 places EXP-029 on hold and resets experiment governance. This branch is the publication vehicle, with no direct main write or merge.
 
-## Current snapshot - W0036
+## Current snapshot - W0037
 - PR #5/#6/#7 merged. PR #8 remains open against main and unmerged. The worktree snapshot previously showed 3,277 untracked paths; they remain preserved.
 - PT-005 cache fingerprint unchanged: 50d14f5d67895cc3f9aa10ff93e64e2a0af575f68391158d078147ccaafb6743. No rebuild; 4 workers selected by exact-parity benchmark.
 - Actual EXP-025 run-bound Source CV: 72 fits, 12 date folds, 72 prediction files / 17,193 prediction rows; equal-weight 8-context mean run BACC 0.281841 and mean across 72 run rows 0.283834. A->B 0.303006; B->A 0.260676. Actual run is cross-sensor only; no same-sensor controls.
@@ -14,6 +14,14 @@ Last verified: 2026-12-27 / W0036 strategy reset. Repository: ilyaivanov17/sber-
 - Organizer Q&A is a shared multi-participant register. Q13 confirms UserLabel order purge -> analyte -> air; Cycle=1 is historical. Q40 target restrictions, Q61 below-200 C eligibility, Q58 Pack-local chemistry and physical A/B mapping, and scoring/calibration aggregation remain blockers.
 - M23 remains frozen/unimplemented/untrained. M0/PT-004/P8 defaults unchanged. PT-005 is not production-approved. No Target access, training, inference, calibration, transform fitting, clipping or cache rebuild occurred in W0035.
 - Execution rules and progress-report format: docs/RESEARCH_EXECUTION_EFFICIENCY_2026-12-27.md. W0035 runner passed py_compile; full regression was not rerun because this was a read-only aggregate and documentation task.
+
+## W0037 data/physics root-cause review
+- New evidence synthesis: docs/DATA_AND_PHYSICS_ROOT_CAUSE_AUDIT_2026-12-27.md. No new experiment, raw CSV processing, cache read/rebuild, training or Target access.
+- Confirmed ontology issue: old M13 pooled loader strips Pack prefix from Analyte suffixes; Q58 says suffixes need not be chemically equivalent. Keep Pack-local labels.
+- PT-004 old Pack_4 selector failed the broad full-V diagnostic; PT-005 now uses a shared-trough paired V selector but exact Q40 boundary and Q61 below-200 eligibility remain unresolved.
+- M_feature compensation removes separate absolute pre/post phase levels; M10 suggests useful phase/residual information exists within sensor, but that representation did not improve mean cross-sensor transfer.
+- EXP-026 matched Source same/cross gap -0.204068; EXP-027 found heterogeneous shifts without a universal correction. R11/R12 support and ADC censoring are not uniform.
+- No causal root has been isolated. EXP-029 and new model runs remain on hold.
 
 ## W0036 strategy decision
 - Stop the sequence of diagnostics without a demonstrated path to Target performance. EXP-029 is explicitly NOT authorized; W0035's proposed next task is superseded.

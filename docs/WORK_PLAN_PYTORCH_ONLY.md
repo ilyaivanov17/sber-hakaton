@@ -1,4 +1,4 @@
-# Current research overlay - W0036 strategy hold / 2026-12-27
+# Current research overlay - W0037 data/physics audit / 2026-12-27
 
 Release state: PR #5/#6/#7 merged; PR #8 remains open against main and unmerged. Main remains `a04df4714ea844e38de31f34a296ab8f4c67b1e7`. Work branch: `research/exp026-aggregate-review-20261226`. Preserve 3,277 untracked paths; do not mass-stage or delete them.
 
@@ -30,6 +30,12 @@ Follow `docs/RESEARCH_EXECUTION_EFFICIENCY_2026-12-27.md`:
 - Successful baseline: fast 59/59 in 10.382 s; preprocessing 194 PASS + 4 SKIP in 15.123 s; full 411 PASS + 10 CUDA SKIP in 20.769 s.
 - No new fitting architecture sweeps. Do not repeat EXP-025/026/027 or use Target data.
 
+## W0037 data/physics root-cause review
+
+See docs/DATA_AND_PHYSICS_ROOT_CAUSE_AUDIT_2026-12-27.md. This is a read-only evidence synthesis, not an experiment. Main constraints: incorrect cross-Pack class suffix pooling in the historical M13 path (Q58); old PT-004 physical sweep selection failed the broad Pack_4 full-V diagnostic; PT-005 selector is improved but not numerically signed off by Q40/Q61; compensated M_feature removes absolute phase/residual information; channel support is asymmetric; same-sensor and cross-sensor Source performance differ substantially; sensor shifts are Pack/direction heterogeneous. Keep project-specific causes unproven unless directly measured.
+
+
+
 ## W0036 strategy hold
 M18 remains the best historical local Target reference (0.406282); M20 (0.404075) and M22 (0.403021) did not improve it, even though Source CV rose from 0.587424 to 0.590809/0.599583. M21 failed its Source gate. EXP-025-028 did not yield a validated correction. Source-only gains are not Target progress. No new experiment is approved until W0036 decision/mechanism/protocol/independent-validation/resource gates pass. The local Target holdout is reused and cannot be queried repeatedly for candidate selection.
 
@@ -37,7 +43,7 @@ M18 remains the best historical local Target reference (0.406282); M20 (0.404075
 Q13 phase semantics are `purge -> analyte -> air`; Cycle=1 is historical. Q40 excludes service/unstabilized zones from target model/demo; numeric boundary parity remains unconfirmed. Q61 below-200 C eligibility unanswered. Q58 prohibits cross-Pack chemistry pooling; physical A/B mapping unresolved. Q43/Q55/Q57 and Q11/Q15 scoring/calibration aggregation unanswered. M23 remains frozen; PT-005 not production-approved; M0/PT-004/P8 unchanged.
 
 ## Exactly one current task
-PR #8 is open for review; do not merge automatically. EXP-029 is on hold and must not be started. Next work is to reconcile evidence and protocol blockers using existing documentation/artifacts, then design one end-to-end recovery candidate with a falsifiable mechanism, valid independent evaluation and preregistered GO/NO-GO gates. No model fit, inference, Target-label access, calibration, cache rebuild or preprocessing change is authorized. See docs/RESEARCH_STRATEGY_RESET_2026-12-27.md.
+PR #8 is open for review; do not merge automatically. EXP-029 remains on hold. Next work: prepare one consolidated organizer blocker follow-up (Q58/Q75 chemistry and A/B mapping; Q40/Q61 cycle and low-temperature eligibility; Q11/Q15/Q43/Q55/Q57 official score/calibration) and verify Q59 self-check delivery/allowed use. Use the resulting answers to define a protocol-compliant Pack-local data/feature contract. No new model run, Target access, transform fit, calibration, preprocessing change or cache rebuild is authorized. See docs/DATA_AND_PHYSICS_ROOT_CAUSE_AUDIT_2026-12-27.md.
 
 ---
 > Historical W0026 EXP-025 figures below were derived from the alternate 2,867-ID lineage; its preflight and summary disagree on training status. W0035 provenance erratum in PROJECT_STATUS/RESEARCH_WORKLOG supersedes those metrics for the actual 72-fit run.

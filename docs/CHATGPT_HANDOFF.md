@@ -7,6 +7,13 @@
 - PR #8 is OPEN against main, not merged. URL: https://github.com/ilyaivanov17/sber-hakaton/pull/8. Do not merge automatically.
 - The previous worktree snapshot showed 3,277 untracked paths. Preserve them; do not bulk-stage or mass-delete. Stage an explicit allowlist only.
 
+## W0037 current data/physics diagnosis
+- Read-only audit: docs/DATA_AND_PHYSICS_ROOT_CAUSE_AUDIT_2026-12-27.md.
+- Main constraints: Q58 cross-Pack Analyte suffix pooling in old M13 path; incomplete official Q40/Q61 physical feature contract; PT-005 compensation discards independent phase/residual levels; channel/ADC support is heterogeneous; Source cross-sensor shift is Pack/direction dependent. No single project-specific causal mechanism has been proven.
+- M10 phase-sign table shows post-purge residual signs reverse by Pack/file side, so the third phase must not be assumed equivalent to clean air. This is a priority to audit after Q40/Q61 eligibility is resolved.
+- EXP-026 matched Source same/cross scores .487901/.283834; EXP-027 no universal shift; EXP-028 error destinations are descriptive only. No new model/Target run was done.
+- EXP-029 remains NOT authorized. Next: consolidated organizer blocker follow-up and Q59 delivery/use verification; no training, inference, calibration or preprocessing edits.
+
 ## Actual EXP-025 run-bound result - correction to W0026 historical text
 - Actual trained run fingerprint: `9cd68e79f8336f492ed06c94d00fc528af338356d729c8eef5aeb11a8ddc637a`.
 - Actual run-bound preregistration SHA-256: `3dfa7feb67b53557543a289fd7054ed5948b3a95178f08a721c9732ee1244684`.

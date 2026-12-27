@@ -1896,3 +1896,35 @@ Every future experiment must document, before code/compute: (1) a decision quest
 - Commit 576601eceda01d9e4401c35e57d45e72f3133ed2 (docs: reset research strategy and hold EXP-029) pushed successfully to research/exp026-aggregate-review-20261226; remote ref matched local HEAD.
 - PR #8 title/body updated to foreground the W0036 strategy reset and explicit EXP-029 hold. GitHub verification: OPEN, merged=false, mergeable=true, mergeable_state=clean; base main SHA a04df4714ea844e38de31f34a296ab8f4c67b1e7, head at verification 576601eceda01d9e4401c35e57d45e72f3133ed2.
 - main/origin/main were not changed. All pre-existing untracked paths were preserved (3,302 at post-commit count). No tests or experiments were run because W0036 is documentation-only; git diff --cached --check was the applicable validation.
+
+
+## W0037 - read-only data and measurement-physics root-cause audit (27.12.2026)
+
+**Purpose:** identify the best-supported data/measurement constraints behind seven-class separability and cross-sensor failure, using existing code and reports only. This is not a model experiment.
+
+### A. Scope and methods
+- Reviewed existing M10/M11/M14-M17 reports and aggregate summaries, M15 feature support/centroid diagnostics, EXP-025-028 documentation, PT-005 selector/feature/preprocessing source, and organizer Q&A applicability/Q40/Q58 audit.
+- No raw CSV processing, cache tensor load, sample-level prediction read, Target data, training, inference, calibration, transform fitting, preprocessing changes, cache rebuild or new experiment.
+- Full evidence map: docs/DATA_AND_PHYSICS_ROOT_CAUSE_AUDIT_2026-12-27.md.
+
+### B. Findings
+1. **Class ontology:** M13 stack_batches strips Pack:: from Analyte suffixes and pools them. Q58 explicitly says same suffix may represent different chemicals across Packs. This is a confirmed code/protocol mismatch for pooled M13/M18/M20/M22 training. Preserve their historical metric values but do not claim globally consistent chemical classes. Keep EXP-025/026 Pack-local Source studies distinct.
+2. **Physical phase eligibility:** old PT-004 Pack_4 selector returned 0/3,811 selected pairs inside a broad full-V diagnostic envelope while many rows remained feature_ready. PT-005 subsequently introduced a paired same-trough V selector. Its configured thresholds are source-derived, not official numerical Q40 bounds. Q61 below-200 C use remains unanswered.
+3. **Representation loss:** PT-005 compensated conductance representation references the mean of the first/third phase and subtracts the analyte phase; it does not retain independent absolute pre/post levels or post residual as separate inputs. M10's 255 phase-aware features improved same-sensor BACC (.4705 -> .5901 LDA) but mean strict cross-sensor BACC remained below M0 (.2399 vs .2581). M11 phase ablation suggests post residual can carry useful class information; it does not establish a transfer solution.
+4. **Residual heterogeneity:** M10 phase sign summary has positive R1/R2 analyte delta-logR in all Pack/file-side contexts, but post-purge residual signs differ. Examples: P1 A -0.121/-0.118 vs P1 B +0.197/+0.195; P2 A +0.103/+0.103 vs P2 B -0.070/-0.068; P3 A negative vs P3 B positive; P4 A strongly positive vs P4 B near/negative. This makes "post-purge air = clean baseline" an unproven assumption. The specific effect on PT-005 compensation has not been measured.
+5. **Support loss:** R11/R12 absent in Pack_4 in historical feature audits; R1/R2 support is low in some class/leg groups; ADC-censored values must remain missing. EXP-027 >=200 C common-valid coverage medians: P1 84.9%, P2 79.1%, P3 96.5%, P4 95.3%. Masks expose missingness but do not restore sensor information.
+6. **Class overlap:** M15 old within-Pack centroid distances are small for selected pairs, e.g. P1 A A4-A5 .163, P2 B A2-A4 .076, P4 A A2-A4 .090. Exploratory centroid measures are not a formal information ceiling. M16 hard-pair margin Target NO-GO (.297867 vs .301011); M17 support augmentation Source NO-GO (.465241 vs .478407).
+7. **Cross-sensor shift:** EXP-026 matched Source same/cross BACC .487901/.283834, delta -.204068 across 2,863 common IDs, cross lower 71/72. EXP-027 shifts differ by Pack and direction; only P3/P4 met breadth (2/4 vs 3/4 required). No universal affine correction. EXP-028 confusion collapse is descriptive, not causal.
+8. **MOX physical covariates:** literature supports sensitivity to operating temperature and humidity via adsorption/desorption and competing surface adsorption. M14's 27 thermal context features were NO-GO (+.000938 only). M18 humidity branch produced the historical local Target reference .406282; M20/M22 did not improve it. Environmental effects remain plausible but not isolated in this project.
+
+### C. Interpretation and limits
+- There is no single proven root cause. The evidence supports interacting limitations: label ontology, physical cycle eligibility, phase representation and residual handling, channel support, intrinsic local class overlap, and heterogeneous sensor response.
+- Old M10-M22 metrics are from earlier PT-004/M13 paths and in some cases pooled labels; they are hypothesis-generating, not final compliant competition evidence. M18/M20/M22 Target holdout is reused. PT-005 EXP-025-028 are Source-only and cannot be called Target score.
+- Q53 says organizers do not have a supported diagnosis for Source-Target loss. This audit's physical explanations are explicitly project hypotheses unless tied to direct measurements.
+- Q40 exact numeric boundary agreement, Q61 below-200 eligibility, Q58 chemical crosswalk, Q75 physical A/B mapping and official scoring/calibration rules remain blockers.
+
+### D. Decision and next step
+- EXP-029 remains on hold. No new model or diagnostic run is authorized.
+- Next: a single consolidated organizer blocker follow-up covering Q58/Q75 chemistry and physical mapping; Q40/Q61 phase/temperature eligibility; Q11/Q15/Q43/Q55/Q57 score/calibration; and factual verification of Q59 self-check delivery/allowed use.
+- Only after those answers should the project define a protocol-compliant Pack-local signal contract and assess whether one falsifiable end-to-end candidate is justified.
+- M0/PT-004/P8 defaults unchanged; M23 frozen; PT-005 research-only; all untracked files/caches/checkpoints preserved.

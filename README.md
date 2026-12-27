@@ -1,6 +1,6 @@
 # MOX Gas Sensor Transfer — Skoltech × Sber Hackathon 2026–2027
 
-**Last updated:** 2026-12-27 - W0036 / research strategy reset; EXP-029 on hold; W0035 results retained.
+**Last updated:** 2026-12-27 - W0037 / data and measurement-physics root-cause audit; EXP-029 remains on hold.
 **Репозиторий:** https://github.com/ilyaivanov17/sber-hakaton
 **Latest main HEAD:** `a04df4714ea844e38de31f34a296ab8f4c67b1e7` (PR #7 merge; PR #5/#6/#7 merged).
 **Цель:** воспроизводимый 7-class cross-sensor transfer MOX; основной benchmark — strict zero-shot A→B и B→A.
@@ -36,6 +36,8 @@
 | EXP-027 paired feature-shift diagnostic | 78/112 repeatable cells; 2/4 Packs pass breadth gate | Executed; broad hypothesis NO-GO |
 | EXP-028 Source OOF error decomposition | 72 run metrics; 504 per-class metrics; 8 matched common-ID contexts | Complete; read-only; Source-only |
 
+**W0037 data/physics audit:** historical evidence points to interacting constraints: Pack-local analyte ontology, incomplete official V-cycle/temperature eligibility, discarded phase/residual information, asymmetric channel support and heterogeneous sensor response. No single causal root has been proven; see docs/DATA_AND_PHYSICS_ROOT_CAUSE_AUDIT_2026-12-27.md. EXP-029 and all new model runs remain on hold.
+
 **W0036 strategy decision:** stop the experiment treadmill. EXP-029 is NOT authorized. M18 remains the best historical local Target reference (0.406282); M20 (0.404075) and M22 (0.403021) did not improve it despite Source-CV gains. No new experiment is approved until the decision, mechanism, protocol, independent-validation, GO/NO-GO and resource-budget gates in docs/RESEARCH_STRATEGY_RESET_2026-12-27.md pass. The reused local Target holdout must not be used for repeated candidate selection.
 
 **EXP-027:** 2,863 common-ready pairs. Pack_3 and Pack_4 show repeatable Pack-local R1/R2 shifts across many local classes; Pack_1 and Pack_2 do not pass the preregistered class-breadth criterion. The overall GO rule required 3/4 Packs and was not met. No model was trained, no Target data was accessed, and no transform was applied. Report: `docs/EXP-027_SOURCE_DIAGNOSTIC_RESULTS_2026-12-27.md`.
@@ -54,7 +56,7 @@
 
 **Execution speed:** latest successful fast tier 59/59 in 10.382 s; preprocessing tier 194 PASS + 4 expected SKIP in 15.123 s; integrated full regression 411 PASS + 10 expected CUDA SKIP in 20.769 s. Full PT-005 cache (5,736 files) already completed in 601.92 s with 4 workers. See `docs/RESEARCH_EXECUTION_EFFICIENCY_2026-12-27.md`; docs-only edits do not trigger test suites.
 
-**PR status:** PR #8 is open for review, not merged; main remains unchanged. Do not repeat EXP-025/026/027/028 or rebuild PT-005. The next task is to preregister EXP-029 as a Source-only diagnostic of Pack/direction-specific class-destination collapse against PT-005 feature-space separability; no model fit or Target access.
+**PR status:** PR #8 is open for review, not merged; main remains unchanged. W0037 read-only evidence map is in docs/DATA_AND_PHYSICS_ROOT_CAUSE_AUDIT_2026-12-27.md. EXP-029 is NOT authorized. Next: consolidate organizer blockers Q58/Q75, Q40/Q61, Q11/Q15/Q43/Q55/Q57 and verify Q59 self-check delivery/allowed use. No new model run or Target access.
 
 **Important:** EXP-025/026/027/028 are Source diagnostics; their BACC/feature-shift summaries are not competition Target score. M23 alpha=0.25 remains frozen. M0/PT-004/P8 defaults are unchanged. PT-005 is not officially production-approved.
 
@@ -178,10 +180,11 @@ Unit test tiers do not read raw MOX data, build the feature cache or train a mod
 | docs/EXP-027_SOURCE_DIAGNOSTIC_RESULTS_2026-12-27.md | Aggregate EXP-027 results and predeclared NO-GO decision |
 | docs/RESEARCH_EXECUTION_EFFICIENCY_2026-12-27.md | Measured test tiers, cache reuse, worker choice and standard progress-report format |
 | docs/EXP-028_SOURCE_OOF_ERROR_DECOMPOSITION_2026-12-27.md | Corrected run-bound Source OOF error decomposition and provenance correction |
+| docs/DATA_AND_PHYSICS_ROOT_CAUSE_AUDIT_2026-12-27.md | W0037 read-only data/measurement-physics root-cause evidence map |
 | experiments/exp028_source_oof_error_decomposition_preregistration.md | EXP-028 preregistration and append-only correction amendment |
 | scripts/run_exp028_source_oof_error_decomposition_runbound.py | Hash-bound, read-only EXP-028 aggregate runner |
 | docs/EXP-025_RUN_BOUND_PREREGISTRATION_PROVENANCE_2026-12-27.md | Reconciles the actual 72-fit EXP-025 run manifest to its original preregistration |
 | experiments/exp025_pack_local_cross_sensor_pt005_preregistration.md | Original run-bound 2,868-ID EXP-025 preregistration (no sample IDs) |
 | docs/TEST_EXECUTION_OPTIMIZATION.md | Measured runtimes and test-tier strategy |
 
-Historical experiment records are preserved; their old next-action statements do not override the latest W0034 snapshot.
+Historical experiment records are preserved; their old next-action statements do not override the latest W0037 snapshot.
