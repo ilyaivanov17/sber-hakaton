@@ -196,8 +196,8 @@ Historical statements in §§4–6 that the cache/parallel benchmark were merely
 ### EXP-025 Source OOF
 - Preregistered 12 date folds, 72 fits, 30 epochs and three seeds. Fit checkpoints saved individually outside Git.
 - Completed 72/72 in the initial+resume process. A status-reader collision with an atomic progress-file replacement stopped one invocation after 48 fit checkpoints; resume reused the 48 checkpoints and computed only the remainder. Do not query progress.json concurrently with its atomic replacement; poll process output.
-- Independent OOF audit verified all 72 fit files and all 144 prediction sets; all 48 Pack × direction × seed aggregates were independently recomputed; complete unique OOF coverage, zero errors.
-- Source-only BACC: same sensor 0.497961; cross sensor 0.281588. A→B 0.298496; B→A 0.264680. This is a scientific finding that the current PT-005/MLP baseline retains substantial domain shift, not a Target KPI result.
+- W0035 run-bound audit: the actual EXP-025 run has 72 prediction files / 17,193 prediction rows, 72 run-metric rows and 504 run x Pack-local class rows. Independent integrity audit PASS. An alternate 2,867-ID summary lineage reports 72 fits / 144 OOF sets, but its companion preflight marks preflight_only=true / training_performed=false; this provenance conflict is unresolved and the lineage is not the actual 2,868-ID run.
+- Actual EXP-025 cross-only BACC: equal-weight 8-context mean run BACC 0.281841; mean across 72 run-level BACC rows 0.283834; A->B 0.303006; B->A 0.260676. EXP-026 is the separate matched common-ID same-sensor comparator (cross 0.283834 / same 0.487901 / paired delta -0.204068).
 - Tests after cache reader: fast 55/55; preprocessing 194 PASS + 4 SKIP; full 407 PASS + 10 CUDA SKIP. Zero FAIL/ERROR.
 
 ### Recommended iteration loop

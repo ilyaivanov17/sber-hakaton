@@ -1,12 +1,24 @@
-# Current research overlay - W0034 / 2026-12-27
+# Current research overlay - W0035 / 2026-12-27
 
-Release state: PR #5, #6 and #7 merged. Main remains `a04df4714ea844e38de31f34a296ab8f4c67b1e7`. W0031-W0033 are committed/pushed; Initial W0034 documentation commit was `e69fcb0b3d8398f328d7d2c008001559eb10112f`. PR #8 is open against main, not merged; GitHub reports mergeable=true. Worktree snapshot: 3,277 untracked paths; do not mass-stage or delete them.
+Release state: PR #5/#6/#7 merged; PR #8 remains open against main and unmerged. Main remains `a04df4714ea844e38de31f34a296ab8f4c67b1e7`. Work branch: `research/exp026-aggregate-review-20261226`. Preserve 3,277 untracked paths; do not mass-stage or delete them.
 
 ## Completed research - no repeats
 - EXP-026 aggregate audit: complete; matched cross 0.283834 vs same 0.487901; paired delta -0.204068; 71/72 lower; 2,863 common IDs.
 - EXP-027 diagnostic-only Source analysis: complete; 2,863 common-ready pairs; 78/112 repeatable primary cells; P3/P4 breadth pass only; 2/4 vs 3/4 required = NO-GO. Do not rerun or relax gates.
-- EXP-025 provenance: original run-bound 2,868-ID prereg restored and raw SHA verified against the actual 72-fit manifest. The distinct 2,867-ID tracked prereg remains preflight-only/no-training.
+- EXP-025 provenance: original run-bound 2,868-ID prereg restored and raw SHA verified against the actual 72-fit manifest. The separate 2,867-ID preflight document is not the actual run-bound protocol; its associated summary/preflight lineage has conflicting training-status metadata (preflight says no training, summary claims 72 fits). Do not attribute its metrics to the actual run.
 - No training, inference, Target access, calibration, transform fitting, clipping, cache rebuild or production changes in W0031-W0034.
+
+## EXP-025 actual run-bound metric correction (W0035)
+- Actual 72-fit run is cross-sensor-only: 72 prediction files / 17,193 prediction rows; 72 run metrics and 504 per-class rows; 12 date folds x 2 directions x 3 seeds.
+- Equal-weight 8-context mean run BACC 0.281841; mean across 72 run-level BACC rows 0.283834; A->B 0.303006; B->A 0.260676.
+- The previously cited 144 prediction sets and EXP-025 same-sensor means (0.497961) came from a distinct 2,867-ID lineage whose preflight says no training while its summary claims 72 fits; this conflict is unresolved and the lineage does not match the actual run. Same-sensor comparator belongs to EXP-026 matched common-ID analysis: cross 0.283834 vs same 0.487901, paired delta -0.204068, 2,863 IDs.
+- Actual aggregate inputs and SHA-256 values are documented in `docs/EXP-025_RUN_BOUND_PREREGISTRATION_PROVENANCE_2026-12-27.md` and the W0035 erratum in `docs/RESEARCH_WORKLOG.md`.
+
+## EXP-028 completed - no repeat
+- Corrected run-bound Source OOF decomposition complete using actual EXP-025 metrics, EXP-026 common-ID confusion matrices and EXP-027 primary shift cells. See `docs/EXP-028_SOURCE_OOF_ERROR_DECOMPOSITION_2026-12-27.md`.
+- 24 date/direction summaries, 168 fold/class rows, 56 Pack/direction/class summaries, 1,176 confusion cells, 8 BACC context summaries, 56 EXP-026 common-ID class rows, 8 cohort reconciliation rows and 224 shift-overlay rows.
+- Dominant failures include Pack_2 B->A analytes mapped to air, Pack_3 A->B analytes mapped to Analyte_1, and Pack_4 B->A multiple analytes mapped to Analyte_3. These are Source-only diagnostics, not Target score or causal claims.
+- First exploratory output is superseded because it consumed the preflight-only summary. Do not use `reports/exp028_source_oof_error_decomposition_20261227/`; use only corrected local directory `reports/exp028_source_oof_error_decomposition_final_20261227/`.
 
 ## Faster execution protocol
 Follow `docs/RESEARCH_EXECUTION_EFFICIENCY_2026-12-27.md`:
@@ -22,10 +34,10 @@ Follow `docs/RESEARCH_EXECUTION_EFFICIENCY_2026-12-27.md`:
 Q13 phase semantics are `purge -> analyte -> air`; Cycle=1 is historical. Q40 excludes service/unstabilized zones from target model/demo; numeric boundary parity remains unconfirmed. Q61 below-200 C eligibility unanswered. Q58 prohibits cross-Pack chemistry pooling; physical A/B mapping unresolved. Q43/Q55/Q57 and Q11/Q15 scoring/calibration aggregation unanswered. M23 remains frozen; PT-005 not production-approved; M0/PT-004/P8 unchanged.
 
 ## Exactly one current task
-PR #8 is open for review; do not merge automatically. Begin EXP-028 with a read-only inventory of existing EXP-025/026 Source OOF confusion/aggregate outputs by Pack, direction, date fold and Pack-local class; no refit or Target access.
-
+PR #8 is open for review; do not merge automatically. Next task: preregister EXP-029 as a Source-only class-destination separability diagnostic against the existing PT-005 feature space. Begin with a bounded read-only aggregate/cache analysis; no model fit, Target access, calibration, cache rebuild or sample-level Git publication.
 
 ---
+> Historical W0026 EXP-025 figures below were derived from the alternate 2,867-ID lineage; its preflight and summary disagree on training status. W0035 provenance erratum in PROJECT_STATUS/RESEARCH_WORKLOG supersedes those metrics for the actual 72-fit run.
 # Historical research overlay - W0030 and earlier (superseded by W0031)
 ---
 # Historical research overlay — W0026 / 25.12.2026 (superseded by W0027)

@@ -1,6 +1,6 @@
 # MOX Gas Sensor Transfer — Skoltech × Sber Hackathon 2026–2027
 
-**Last updated:** 2026-12-27 - W0034 / EXP-026 and EXP-027 research closed; execution efficiency policy and current handoff updated.
+**Last updated:** 2026-12-27 - W0035 / EXP-028 corrected run-bound Source OOF decomposition complete; EXP-025 metrics provenance corrected.
 **Репозиторий:** https://github.com/ilyaivanov17/sber-hakaton
 **Latest main HEAD:** `a04df4714ea844e38de31f34a296ab8f4c67b1e7` (PR #7 merge; PR #5/#6/#7 merged).
 **Цель:** воспроизводимый 7-class cross-sensor transfer MOX; основной benchmark — strict zero-shot A→B и B→A.
@@ -22,7 +22,7 @@
 
 Целевые ориентиры: Target Balanced Accuracy 0.80, stretch goal 0.90. Пока ни один из этих показателей не достигнут.
 
-## 2. Current status - 2026-12-27 / W0034
+## 2. Current status - 2026-12-27 / W0035
 
 | Workstream | Latest measured result | Status |
 |---|---:|---|
@@ -31,25 +31,30 @@
 | M21 Source | BACC 0.582499; Source gate not passed | NO-GO |
 | M22 Source | BACC 0.599583; Macro-F1 0.571029 | Source GO |
 | M22 Target | BACC 0.403021; Macro-F1 0.361270 | NO-GO |
-| EXP-025 PT-005 Source cross-sensor CV | A->B 0.298496; B->A 0.264680 | Complete; Source-only |
+| EXP-025 actual run-bound Source cross-sensor CV | A->B 0.303006; B->A 0.260676; equal-8-context 0.281841 | Complete; 72 fits; Source-only |
 | EXP-026 matched same-sensor control | same 0.487901; cross 0.283834; paired delta -0.204068 | Complete; Source-only; audit W0031 |
 | EXP-027 paired feature-shift diagnostic | 78/112 repeatable cells; 2/4 Packs pass breadth gate | Executed; broad hypothesis NO-GO |
+| EXP-028 Source OOF error decomposition | 72 run metrics; 504 per-class metrics; 8 matched common-ID contexts | Complete; read-only; Source-only |
 
 **EXP-027:** 2,863 common-ready pairs. Pack_3 and Pack_4 show repeatable Pack-local R1/R2 shifts across many local classes; Pack_1 and Pack_2 do not pass the preregistered class-breadth criterion. The overall GO rule required 3/4 Packs and was not met. No model was trained, no Target data was accessed, and no transform was applied. Report: `docs/EXP-027_SOURCE_DIAGNOSTIC_RESULTS_2026-12-27.md`.
 
+**EXP-028:** actual EXP-025 cross-sensor OOF errors are strongly Pack-, direction- and class-dependent. Pack_2 B->A maps Analyte_1/2/3 to air (zero pooled recall); Pack_3 A->B maps multiple analytes to Analyte_1; Pack_4 B->A maps five analytes to Analyte_3 (zero pooled recall). EXP-026 matched common-ID comparison confirms cross BACC is lower than same-sensor in all 8 Pack/direction contexts. EXP-027 shift repeatability is not a direct proxy for classification harm; descriptive Pack/class Spearman rho is -0.4049 and counterexamples exist. Report: `docs/EXP-028_SOURCE_OOF_ERROR_DECOMPOSITION_2026-12-27.md`.
+
+**EXP-025 provenance erratum (W0035):** the actual trained run is cross-sensor-only: 72 prediction files / 17,193 rows; equal-weight 8-context mean run BACC 0.281841, mean across 72 run rows 0.283834, A->B 0.303006 and B->A 0.260676. The previously cited 144 prediction sets and EXP-025 same-sensor values came from a distinct 2,867-ID lineage: its companion preflight says no training, while its summary claims 72 fits. This conflict is unresolved and the lineage does not match the actual run-bound manifest.
+
 **Outlier/coverage correction:** the EXP-026 census `grid_temp_c` field disagrees with the PT-005 grid for 13/13 flagged positions. EXP-027 reconstructed temperature from `grid_index` and config; 7 flags are below 200 C and 6 are in the primary region. Removing these only in sensitivity did not change primary pooled medians, robust effects, signs or decisions. Below-200 C remains Source-only sensitivity because Q61 has no recorded answer.
 
-**EXP-025 provenance correction:** the actual trained 72-fit run is bound to the original 2,868-ID preregistration, restored in this branch at its original path (raw SHA-256 `3dfa7feb67b53557543a289fd7054ed5948b3a95178f08a721c9732ee1244684`). The tracked 2,867-ID docs preregistration is a separate preflight-only/no-training protocol. The reconciliation is committed and pushed on `research/exp026-aggregate-review-20261226`; PR creation is the current publication step. Sample-level data remain unpublished.
+**EXP-025 provenance correction:** the actual 72-fit run is bound to the original 2,868-ID preregistration (SHA-256 `3dfa7feb67b53557543a289fd7054ed5948b3a95178f08a721c9732ee1244684`). Actual run metrics are in `artifacts/exp025_pack_local_cross_sensor_pt005_registered_20261225/metrics/`; the alternative `reports/exp025_pt005_pack_local_source_cv_20261225/summary.json` belongs to a 2,867-ID lineage whose preflight and summary conflict on training status, and is not the actual run-bound metric source.
 
 **Organizer Q&A:** the supplied question table is shared among multiple teams. Q13 answers UserLabel phase order `purge -> analyte -> air`; Cycle=1 is historical. Q40 prohibits service zones for target model/demo but permits research. Q61 below-200 C eligibility, Q58/Q75 physical A/B mapping and Q43/Q55/Q57 official scoring/calibration remain unresolved. Never pool Pack-local Analyte suffixes.
 
-**Git checkpoint:** W0031-W0033 are committed and pushed at `f9152c72f63266fc803668a7d10f67035abe745a` on `research/exp026-aggregate-review-20261226`; main remains `a04df4714ea844e38de31f34a296ab8f4c67b1e7`. At the initial W0034 check there was no PR; PR #8 was subsequently opened and remains open, unmerged, and mergeable. Initial W0034 documentation commit `e69fcb0b3d8398f328d7d2c008001559eb10112f`. A snapshot showed 3,277 untracked paths; all were preserved and none were mass-staged or deleted.
+**Git checkpoint:** W0031-W0035 are being published on `research/exp026-aggregate-review-20261226` through PR #8, which remains open and unmerged; main remains `a04df4714ea844e38de31f34a296ab8f4c67b1e7`. A snapshot showed 3,277 untracked paths; all were preserved and none were mass-staged or deleted.
 
 **Execution speed:** latest successful fast tier 59/59 in 10.382 s; preprocessing tier 194 PASS + 4 expected SKIP in 15.123 s; integrated full regression 411 PASS + 10 expected CUDA SKIP in 20.769 s. Full PT-005 cache (5,736 files) already completed in 601.92 s with 4 workers. See `docs/RESEARCH_EXECUTION_EFFICIENCY_2026-12-27.md`; docs-only edits do not trigger test suites.
 
-**PR status:** PR #8 is open for review, not merged; main remains unchanged. Do not repeat EXP-025/026/027 or rebuild PT-005. The next research action is an EXP-028 read-only inventory of existing Source OOF confusion/aggregate outputs per Pack, direction and date fold; no refit or Target access.
+**PR status:** PR #8 is open for review, not merged; main remains unchanged. Do not repeat EXP-025/026/027/028 or rebuild PT-005. The next task is to preregister EXP-029 as a Source-only diagnostic of Pack/direction-specific class-destination collapse against PT-005 feature-space separability; no model fit or Target access.
 
-**Important:** EXP-025/026/027 are Source diagnostics; their BACC/feature-shift summaries are not competition Target score. M23 alpha=0.25 remains frozen. M0/PT-004/P8 defaults are unchanged. PT-005 is not officially production-approved.
+**Important:** EXP-025/026/027/028 are Source diagnostics; their BACC/feature-shift summaries are not competition Target score. M23 alpha=0.25 remains frozen. M0/PT-004/P8 defaults are unchanged. PT-005 is not officially production-approved.
 
 
 ## 3. Что уже сделано — по этапам
@@ -85,10 +90,10 @@
 
 ### 3.4. EXP-025 — Pack-local cross-sensor Source CV
 - 12 outer date folds; 72 fit runs; 3 seeds; фиксированные 30 epochs.
-- Independent OOF audit: 72/72 fit checkpoints и 144 prediction sets проверены; 48 агрегатов пересчитаны; ошибок нет.
-- BACC: A→A 0.490973; B→B 0.504948; A→B 0.298496; B→A 0.264680.
+- Actual run-bound lock/audit: 72 prediction files / 17,193 prediction rows; 72 fits; 504 run x Pack-local class aggregate rows. The alternate 2,867-ID lineage has conflicting preflight and summary training-status metadata and is not the actual run source.
+- Actual EXP-025 cross-sensor-only BACC: equal-weight 8-context mean run BACC 0.281841; mean across 72 run rows 0.283834; A->B 0.303006; B->A 0.260676. Same-sensor comparison is a separate EXP-026 matched common-ID result, not an EXP-025 metric.
 - Вывод: PT-005 сам по себе не устраняет sensor/file-side domain shift.
-- **EXP-025 provenance correction W0033:** the actual trained 72-fit manifest binds to the original 2,868-ID preregistration restored in this branch. The tracked docs 2,867-ID prereg is a separate preflight-only/no-training protocol and remains unchanged. See docs/EXP-025_RUN_BOUND_PREREGISTRATION_PROVENANCE_2026-12-27.md.
+- **EXP-025 provenance correction W0035:** the actual trained 72-fit manifest binds to the original 2,868-ID preregistration restored in this branch. The tracked 2,867-ID protocol is a separate lineage; its preflight and summary disagree on training status and it is not the source of actual-run metrics. See docs/EXP-025_RUN_BOUND_PREREGISTRATION_PROVENANCE_2026-12-27.md and the W0035 erratum in docs/RESEARCH_WORKLOG.md.
 
 ### 3.5. EXP-026 — matched same-sensor control
 - 12 folds × 2 same-side directions × 3 seeds = 72 fits; 17 193 predictions.
@@ -170,6 +175,9 @@ Unit test tiers do not read raw MOX data, build the feature cache or train a mod
 | experiments/exp027_source_paired_shift_robust_diagnostic_preregistration.md | Frozen EXP-027 diagnostic-only Source protocol and execution record |
 | docs/EXP-027_SOURCE_DIAGNOSTIC_RESULTS_2026-12-27.md | Aggregate EXP-027 results and predeclared NO-GO decision |
 | docs/RESEARCH_EXECUTION_EFFICIENCY_2026-12-27.md | Measured test tiers, cache reuse, worker choice and standard progress-report format |
+| docs/EXP-028_SOURCE_OOF_ERROR_DECOMPOSITION_2026-12-27.md | Corrected run-bound Source OOF error decomposition and provenance correction |
+| experiments/exp028_source_oof_error_decomposition_preregistration.md | EXP-028 preregistration and append-only correction amendment |
+| scripts/run_exp028_source_oof_error_decomposition_runbound.py | Hash-bound, read-only EXP-028 aggregate runner |
 | docs/EXP-025_RUN_BOUND_PREREGISTRATION_PROVENANCE_2026-12-27.md | Reconciles the actual 72-fit EXP-025 run manifest to its original preregistration |
 | experiments/exp025_pack_local_cross_sensor_pt005_preregistration.md | Original run-bound 2,868-ID EXP-025 preregistration (no sample IDs) |
 | docs/TEST_EXECUTION_OPTIMIZATION.md | Measured runtimes and test-tier strategy |

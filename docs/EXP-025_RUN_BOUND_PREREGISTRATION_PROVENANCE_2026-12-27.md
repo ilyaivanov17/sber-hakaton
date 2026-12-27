@@ -35,3 +35,26 @@ Both registration files are therefore retained with their distinct roles:
 - The 2,867-ID preflight-only protocol remains intact as a separate record; it is not deleted or retroactively relabelled as the training protocol.
 
 The EXP-026 aggregate audit and W0031/W0032 worklog entries retain the chronology of when the discrepancy was discovered. This file is the subsequent provenance closure; earlier history is not rewritten.
+
+## 4. Actual run-bound aggregate metrics and W0035 erratum (2026-12-27)
+
+W0035 inspected the actual trained run's metric outputs and compared them with the older summary in `reports/exp025_pt005_pack_local_source_cv_20261225/`. The actual run-bound metric files are:
+
+| Actual run-bound artifact | Content | SHA-256 |
+|---|---|---|
+| `artifacts/exp025_pack_local_cross_sensor_pt005_registered_20261225/metrics/exp025_run_metrics.csv` | 72 fit-level cross-sensor metric rows; each row includes a 7x7 confusion matrix and class support | `711272491b6dd52a0a439cb4793721108c7a6f46dd53d1b029750fb493fe00cd` |
+| `artifacts/exp025_pack_local_cross_sensor_pt005_registered_20261225/metrics/exp025_per_class_metrics.csv` | 504 run x Pack-local class rows | `69826e59fdd24eb763ab01fc7e296c5bd4c1c607f44bfaffd740cb22125b6b8e` |
+| `artifacts/exp025_pack_local_cross_sensor_pt005_registered_20261225/metrics/exp025_summary.json` | Actual 8 Pack x direction run-BACC contexts and global summaries | `21931658a9bd6fc36c397037e77a590d06944563dc15cd597cd99aed949f44f3` |
+
+The actual run is cross-sensor only: 72 fits, 12 date folds, 72 prediction files and 17,193 prediction rows. The independent audit reports PASS, no Target-label access and zero errors. Recomputed metrics from the actual run-bound files:
+
+- Equal-weight mean of the eight Pack/direction run-BACC contexts: **0.281841025**.
+- Mean across the 72 run-level BACC rows: **0.283833586**.
+- Mean context BACC over four Packs: A->B **0.303006164**; B->A **0.260675887**.
+- Pack/direction context means: Pack_1 A->B 0.301664 / B->A 0.322498; Pack_2 0.304448 / 0.216931; Pack_3 0.302990 / 0.266211; Pack_4 0.302923 / 0.237063.
+
+**Important: the older report summary is a different lineage, not the actual run-bound summary.** `reports/exp025_pt005_pack_local_source_cv_20261225/summary.json` has SHA-256 `96761b840f9656022e69e7b38392a3528e0c8f7c300c170e0e8884cf78ee3082`, run fingerprint `5cd08018603edace5d1a8b761ab57c06c9cf6c911156d2897cda81e6a0c34c61`, preregistration SHA `174b8b80a6646638f5d73771ca1a73c2f6a5694deb85948b923d7d7f9f113fd0`, and records 72 completed fits / 144 OOF prediction sets / training_performed=true. Its referenced `reports/exp025_pt005_pack_local_source_cv_20261225/preflight.json` has SHA-256 `8e46bdc5f3189d11fdcbacb8149ff873eb73e30cf1a454570ef2c8fb435c3921` and declares `preflight_only=true` / `training_performed=false`. The summary's `run_components` and the preflight metadata do not agree on the training status and belong to the separate 2,867-ID lineage, not the actual run manifest in section 1. This internal conflict is unresolved. The old summary's same-sensor values (A->A 0.490973 / B->B 0.504948 / mean 0.497961) and 144 prediction-set count must therefore **not** be attributed to the actual 2,868-ID run.
+
+The actual trained EXP-025 registration has one cross-sensor evaluation direction pair per fit, not a same-sensor control. Use EXP-026 as the separate matched common-ID cross-vs-same control: 2,863 IDs, cross BACC 0.283834, same-sensor BACC 0.487901, paired difference -0.204068. Keep these estimands distinct in all future documentation and analysis.
+
+W0035 does not change any experiment, split, fit, prediction or score. It corrects metric attribution and links the actual run-bound aggregate files to the restored preregistration and integrity audit. The chronological W0026 worklog is retained; the W0035 erratum supersedes its misattributed EXP-025 summary metrics.

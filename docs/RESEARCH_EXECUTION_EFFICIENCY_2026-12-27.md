@@ -83,7 +83,7 @@ The runner compiles `src/torch_native` unless `--no-compile` is supplied. Option
 
 Avoid waiting narration. Report completed actions and current blockers only. Use measured values; label estimates as estimates.
 
-## 7. W0034 current checkpoint
+## 7. Historical W0034 checkpoint (superseded by W0035)
 
 - Work branch: `research/exp026-aggregate-review-20261226`.
 - Previously committed branch head: `f9152c72f63266fc803668a7d10f67035abe745a`; remote branch ref was verified identical.
@@ -92,6 +92,16 @@ Avoid waiting narration. Report completed actions and current blockers only. Use
 - Worktree snapshot showed 3,277 untracked paths. They are preserved; no cleanup, broad staging or mass deletion is authorized.
 - W0034 edits are documentation-only. No tests/experiments should be rerun for them; use `git diff --check`, inspect exact diff and stage an explicit allowlist only.
 
-## 8. Next research candidate after publication
+## 8. Historical EXP-028 candidate (completed in W0035)
 
 EXP-028 should begin as a **read-only Source OOF error decomposition**, not another model fit: check whether existing EXP-025/EXP-026 aggregate outputs answer per-Pack, per-direction, per-date-fold and Pack-local per-class confusion questions. Reuse existing aggregates first; derive only missing summaries from existing local OOF predictions. Compare error patterns descriptively with EXP-026/EXP-027 shift evidence without asserting causality. No Target access, refit, calibration, transform fitting, cache rebuild or sample-level Git publication. Register exact outputs and GO/NO-GO criteria before running a script.
+
+## 9. W0035 current checkpoint - corrected EXP-025 provenance and EXP-028 completed
+
+- Actual EXP-025 run-bound manifest fingerprint: `9cd68e79f8336f492ed06c94d00fc528af338356729c8eef5aeb11a8ddc637a`; actual run-bound preregistration SHA `3dfa7feb67b53557543a289fd7054ed5948b3a95178f08a721c9732ee1244684`.
+- Actual EXP-025: 72 fits, 12 date folds, 72 prediction files / 17,193 rows; cross-sensor only. Equal-weight 8-context mean run BACC 0.281841; mean across 72 run rows 0.283834; A->B 0.303006; B->A 0.260676.
+- Same-sensor comparison is a separate EXP-026 matched common-ID analysis: 2,863 IDs, cross 0.283834 / same 0.487901 / paired delta -0.204068.
+- The alternate 2,867-ID summary lineage has conflicting metadata: its preflight says preflight_only=true/training_performed=false, while its summary claims training_performed=true, 72 fits and 144 OOF sets. Its provenance is unresolved and it is not the actual run-bound metric source.
+- EXP-028 completed from actual run-bound EXP-025 metrics, EXP-026 common-ID matrices and EXP-027 aggregate cells. Corrected report: `docs/EXP-028_SOURCE_OOF_ERROR_DECOMPOSITION_2026-12-27.md`. No training, Target access, cache rebuild, raw CSV or sample-level predictions.
+- Current branch: `research/exp026-aggregate-review-20261226`; PR #8 remains open and unmerged. W0035 is published as the next allowlisted branch update; never merge automatically.
+- Next research task: preregister EXP-029 as a Source-only class-destination separability diagnostic using the existing PT-005 feature space. Begin with a bounded read-only aggregate/cache analysis and no model fit or Target access.
