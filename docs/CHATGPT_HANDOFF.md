@@ -1,36 +1,39 @@
-# Current handoff - W0045 phase-residual candidate and static compatibility review (2026-12-27)
+# Current handoff - W0046 organizer transcript incorporated (2026-12-27)
 
-Read `docs/W0045_PHASE_RESIDUAL_MODEL_STRATEGY_REVIEW_2026-12-27.md` first, then `docs/W0044_SOURCE_A_Q40_SELECTOR_TRACE_AUDIT_2026-12-27.md` for the bounded Source selector evidence.
+Read `docs/W0046_ORGANIZER_TRANSCRIPT_SUPPLEMENT_2026-12-27.md`, `docs/Q40_TARGET_FEATURE_ELIGIBILITY_CONTRACT_2026-12-27.md`, and `docs/ORGANIZER_OPEN_QUESTIONS_MOX_W0046_2026-12-27.md`, then `docs/ORGANIZER_OUR_ANSWERED_QA_2026-12-27.md` and the W0045 strategy review.
 
 ## Current decision
 
-One model-improvement candidate is selected for design only: separate purge reference, analyte-minus-purge response and post-air-minus-purge recovery residual, each with an independent validity mask, on a seven-class MLP with the existing 128/64 GELU/dropout-0.20 topology. PT-005 compensation recomputed from the same raw observations is the matched control. This is a hypothesis; no improvement has been measured.
+The newly supplied organizer transcript clarifies Q40: target features and target demos may use only informative V-shaped cooling/heating sweeps. Gas replacement, ~300 °C holds, short transition loops such as 390→295→300→390 and unstable service segments are excluded. Ordinary monotonic legs of the valid V-sweep, including crossings near 300 °C, remain eligible. The ~175 °C value was a setpoint description, not a universal cutoff. Exact event/timestamp boundaries were not provided.
 
-The local Pack_3 working cohort is owner-confirmed at **1,025 paired IDs**. Retain all 1,025 for a local Source-only comparison; do not describe them as the official 1,024-pair core. Do not reopen or repeat the cohort inventory.
+This means the organizer-semantic Q40 question is answered; the executable service-event mask and validation are still open. Do not ask the organizers the same broad Q40 question again. W0044's audit is supportive evidence about accepted PT-005 windows, not proof of a complete event detector. The documentation contract is `docs/Q40_TARGET_FEATURE_ELIGIBILITY_CONTRACT_2026-12-27.md`; the narrow outstanding organizer questions are listed in `docs/ORGANIZER_OPEN_QUESTIONS_MOX_W0046_2026-12-27.md`.
 
-## Static model-code compatibility findings
+## Additional protocol facts
 
-- Current baseline input is 7,000 values: `X[36,100]` plus `M_feature[2,17,100]`; model layers are `7000 -> 128 -> 64 -> 7`.
-- Draft phase candidate input is 20,400 values: three `[2,17,100]` blocks plus three corresponding masks. Phase-temperature masks remain support/provenance metadata, not additional network inputs in the current draft.
-- Dense-layer forward cost is 904,640 MAC/sample for baseline versus 2,619,840 MAC/sample for the candidate (2.896x); this is an analytical shape-based count, not a measured runtime/FLOPs budget.
-- Current model validators, normalizer and `train_source_model` are hard-coded to the baseline shapes/model types. A versioned candidate input contract, Source-TRAIN-only normalization and trainer/model adapter are required; the baseline/production implementation must not be modified.
+- BME688 is permitted but optional/weakly informative; absent and all-zero data must be handled without failure. Phase deltas may be explored but are not a validated physical correction.
+- Competition test is expected on the same four Packs, with internally withheld data. Test batches are supplied per Pack, expected to contain all seven classes and roughly 100+ files. The batch is visible as a whole, but independent per-file inference is the desired operational capability.
+- Organizer-described target input regimes, from most to least preferred: (1) unlabelled target Pack only; (2) target Pack plus a few labelled target examples; (3) target Pack plus labelled synchronized examples/timestamps. Exact limits and official scoring treatment remain unresolved.
+- Synchronized calibration examples are provided separately from the Pack being scored; cross-Pack label-free discrepancy tables were verbally allowed with minimal sample usage. The exact sample cap and official score mode are not specified.
+- Downsampling to a common lower sampling frequency is allowed; exact anti-alias/resampling implementation is unspecified.
+- The extra two-chip dataset is only a promise that organizers would try to prepare it for self-validation; it has not been confirmed delivered and is not an official test source.
 
-This was read-only inspection of `model.py`, `contracts.py`, `normalization.py` and `training.py`. No code or test was run and no model was trained.
+## Open organizer protocol items
 
-## Authorization and blockers
+Q43/Q55/Q57: official scoring mode, exact `BA1`/`BA2` aggregation and Pack weights, exact target calibration quantity/selection/exclusion from BA. Q50: final Windows/Ubuntu environment. Q58: verified physical exp-to-A/B and p1/p2/p3 mapping. Do not assume answers from the ASR where it only records a promise.
 
-W0036 remains active: **no candidate implementation, tests, preprocessing/cache changes, training, inference, Target access or experiment** until all eight gates pass. W0044 shows the frozen PT-005 selector behaves consistently on accepted Source A windows, but full Q40 service-event eligibility remains NOT PROVEN. No independent organizer-authorized Target evaluation set exists for a final KPI claim. The measured per-fit compute budget and final preregistration remain open. Local Pack_3 official-core membership is unresolved only for official-coverage claims; it does not block the 1,025-ID local cohort.
+## Model/research status
 
-Production M0/PT-004/P8 and the PT-005 cache remain unchanged. Do not stage raw CSV, cache tensors, checkpoints or sample-level predictions.
+W0045 phase-residual candidate remains DESIGN ONLY. Local Pack_3 Source cohort remains owner-confirmed at 1,025 paired IDs. Static candidate input compatibility and compute are documented in W0045; no model improvement has been measured.
 
-## Repository and Git publication state
+W0036 hold remains: **no candidate implementation, tests, preprocessing/cache changes, training, inference, Target access, calibration, transform fitting or experiment** until all eight gates pass. Current open gates include Q40 event-mask validation, independent authorized evaluation, measured per-fit compute budget and complete preregistration. Production M0/PT-004/P8 and PT-005 remain unchanged.
 
-- Parent PR #8 is open/unmerged against `main`, head `6c4d9506b445a3cd3cc8e2b3ed17c539cd4b379b`.
-- W0045 commit is published on `research/w0045-phase-residual-static-review-20261227`: `f6c63985ae262137e5888623c7441975c494b945` (`docs: record W0045 phase-residual compatibility review`).
-- Draft PR #9 is open/unmerged against the PR #8 branch: https://github.com/ilyaivanov17/sber-hakaton/pull/9. It is intentionally stacked; PR #8 remains the parent and its head was not modified. Keep both PRs separate; do not merge automatically.
-- The original clone and its local dataset/untracked artifacts remain untouched. The W0045 commit contains exactly nine documentation paths. The original clone and its local dataset/untracked artifacts remain untouched.
+## Git publication
 
-**Next single task:** close Q40 event-level eligibility with organizer-backed labelled normal-V and service-event intervals plus boundary handling. Until then, keep the candidate design-only; do not repeat W0044 or the Pack_3 inventory.
+- PR #8 remains open/unmerged against `main`.
+- W0045 is on `research/w0045-phase-residual-static-review-20261227`; draft PR #9 is stacked on PR #8: https://github.com/ilyaivanov17/sber-hakaton/pull/9.
+- W0046 is a documentation-only supplement and will be committed to the same follow-up branch/PR #9. Do not merge automatically or touch `main`.
+
+**Next single task:** resolve the outstanding official scoring/calibration clarifications (Q43/Q55/Q57) and request labelled boundary examples only if organizers can provide them. Q40's semantic contract is written; no implementation or run until W0036 gates pass.
 
 ---
 

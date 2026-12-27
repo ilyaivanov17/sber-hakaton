@@ -107,3 +107,9 @@ Resolve Q40 eligibility using organizer-backed example timestamp intervals for n
 ## 8. Scope
 
 This is a strategy/design and read-only code-compatibility review only. Existing model, tensor-contract, normalizer and trainer source files were inspected; no raw CSV, cache tensor, checkpoint, prediction, Target feature or Target label was read. No code, tests, preprocessing, feature builder, cache, model, training, inference, calibration or experiment was run. Production M0/PT-004/P8 defaults, M18 research reference, PT-005 cache and prior experiment artifacts remain unchanged.
+
+## W0046 organizer Q40 amendment (27.12.2026)
+
+The additional organizer transcript clarifies the qualitative Q40 contract: target features/demo may use only informative V-shaped cooling/heating sweeps (approximately 395–400 °C high region toward a low setpoint described as ~175 °C, not always reached). Gas replacement, 300 °C service holds, short loops/transitions such as 390→295→300→390 and other unstable service segments are excluded. Normal monotonic cooling/heating crossings around 300 °C inside the informative V-sweep remain valid. The 175 °C description is not a universal cutoff; the organizer did not specify exact timestamp/derivative boundaries.
+
+**Gate interpretation:** the organizer-semantic part of Q40 is now CLARIFIED; the executable event-level eligibility mask and validation remain OPEN. W0044's accepted-window trace audit is supportive but is not a complete service-event detector. The previous W0045 next action to request broad organizer examples is superseded; do not re-ask the already answered semantic question. W0036 remains active and still does not authorize implementation/tests/training/Target access. The exact documentation contract is `docs/Q40_TARGET_FEATURE_ELIGIBILITY_CONTRACT_2026-12-27.md`; outstanding score/calibration questions are listed in `docs/ORGANIZER_OPEN_QUESTIONS_MOX_W0046_2026-12-27.md`.

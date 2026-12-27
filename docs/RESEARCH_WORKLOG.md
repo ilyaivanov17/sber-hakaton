@@ -1,8 +1,8 @@
 # MOX Gas Sensor Transfer — Research Work Log
 
 **Repository:** ilyaivanov17/sber-hakaton
-**Working branch at last verified checkpoint:** research/exp026-aggregate-review-20261226
-**Last updated:** 2026-12-27 / W0043
+**Working branch at last verified checkpoint:** research/w0045-phase-residual-static-review-20261227
+**Last updated:** 2026-12-27 / W0046
 **Purpose:** chronological, append-only record of completed work, exact evidence, decisions and the next step. This file is the anti-repeat index for future sessions.
 
 ## Mandatory continuation protocol
@@ -2145,3 +2145,27 @@ Every future experiment must document, before code/compute: (1) a decision quest
 - Pushed branch `research/w0045-phase-residual-static-review-20261227`; remote ref verified at the same SHA; local worktree clean after push.
 - Opened draft stacked PR #9 against `research/exp026-aggregate-review-20261226` (parent PR #8): https://github.com/ilyaivanov17/sber-hakaton/pull/9. Re-queried PR state: open, unmerged, draft, mergeable; one commit, nine changed files. PR #8 remains unchanged.
 - Pre-commit `git diff --check` and staged `git diff --cached --check` passed. No tests were run because this was documentation-only/static code inspection. No source/test code, raw dataset, cache, checkpoint or prediction artifact was committed.
+
+## W0046 — additional organizer transcript and Q40 eligibility contract (27.12.2026)
+
+**Objective:** Integrate the owner's additional ASR transcript, distinguish repeated answers from genuinely clarified constraints, draft the target-feature eligibility contract and prepare a concise list of outstanding organizer questions.
+
+**Source/provenance:** Transcript text supplied by the owner in chat on 27.12.2026. It includes overlapping Q38–Q59 material already represented in the Q&A register and another mentoring-session segment with no explicit meeting date. No audio replay or external transcript verification was performed; no new question numbers were invented.
+
+**Q40 clarification:**
+- Organizer explicitly states only informative V-shaped cooling/heating sweeps may be used for target features/demo.
+- Exclude gas replacement/displacement, approximately 300 °C service holds, short transition loops such as 390→295→300→390 and other unstable/non-repeatable service segments. They may be researched separately but not used in target model/demo.
+- Keep ordinary monotonic V-sweep cooling/heating crossings near 300 °C.
+- Approximately 175 °C was a low setpoint description which the hardware did not always reach; it is not a universal numeric cutoff. Exact event/timestamp boundaries were not provided.
+- **Decision:** organizer-semantic Q40 = CLARIFIED; executable event-mask logic and validation = OPEN. W0044 is not a full service-event detector. Do not ask the same broad Q40 question again; do not invent numeric limits.
+
+**Additional protocol facts consolidated:** BME optional/weak with missing/all-zero fallback; test batches per Pack, all seven classes, approximately 100+ files; full batch supplied but per-file prediction desired; official test expected from the same four Packs with internal holdout; target input regimes have a stated preference order but official scoring mode and exact calibration limits are open; downsampling to a common lower rate is allowed; physical exp-to-A/B and p1/p2/p3 mapping not delivered; extra two-chip dataset remains a best-effort promise only.
+
+**New documents:**
+- `docs/W0046_ORGANIZER_TRANSCRIPT_SUPPLEMENT_2026-12-27.md` — full interpretation, source limitations, confirmed facts and open items.
+- `docs/Q40_TARGET_FEATURE_ELIGIBILITY_CONTRACT_2026-12-27.md` — positive/negative event classes, boundary rules and future validation acceptance criteria.
+- `docs/ORGANIZER_OPEN_QUESTIONS_MOX_W0046_2026-12-27.md` — paste-ready draft wording for Q55, Q43/Q57, Q58 mapping, Q40 timestamp examples, Q50 and Q59.
+
+**Decision/scope:** Q40 semantic guidance is sufficiently clear to formalize, but numeric boundaries/event masks are not approved or proven. W0036 hold remains. No code/tests, raw CSV, cache, checkpoint, sample-level output, Target data, preprocessing, feature builder, training, inference, calibration, transform fitting or experiment was touched. Documentation-only.
+
+**Next single task:** resolve the official-score/calibration open items (Q55/Q43/Q57) or keep them explicitly open; no implementation or run.

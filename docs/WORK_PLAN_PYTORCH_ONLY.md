@@ -1,28 +1,36 @@
-# Current research overlay - W0045 phase-residual candidate and static compatibility review / 2026-12-27
+# Current research overlay - W0046 organizer transcript / Q40 eligibility contract / 2026-12-27
 
-Release state: PR #8 remains open against `main`, unmerged, at head `6c4d9506b445a3cd3cc8e2b3ed17c539cd4b379b`. This W0045 branch is based on that exact head. The original clone, its local raw dataset and untracked artifacts remain untouched. W0045 is published at `f6c63985ae262137e5888623c7441975c494b945` on `research/w0045-phase-residual-static-review-20261227`; draft PR #9 is stacked on the PR #8 branch (https://github.com/ilyaivanov17/sber-hakaton/pull/9).
+Release state: W0045 remains published on `research/w0045-phase-residual-static-review-20261227`; draft PR #9 is open/unmerged and stacked on PR #8. W0046 is a documentation-only extension on the same branch. The original clone, raw dataset and untracked artifacts remain untouched.
 
-## Selected model candidate (design only)
+## Current allowed work
 
-One candidate only: preserve three semantic phase blocks separately - purge reference, analyte-minus-purge response, and post-air-minus-purge recovery residual - each with its own validity mask. Compare against PT-005 compensation recomputed from the exact same raw Source observations, IDs and common eligibility support. Retain the seven-class MLP topology (128/64, GELU, dropout 0.20); no CNN, loss, depth/width or hyperparameter sweep.
+W0036 still prohibits candidate implementation, tests, preprocessing changes, cache rebuild, training, inference, Target access/calibration and new experiments. The newly supplied transcript answers the semantic Q40 question, so do not repeat broad organizer Q40 follow-up.
 
-The local Pack_3 working cohort is owner-confirmed at 1,025 paired IDs. Retain all 1,025 for a local Source-only comparison. Do not claim the cohort is the official 1,024-pair core; the unresolved official membership is a separate claim, not a local-cohort blocker.
+The sole next task is documentation-only: formalize Q40 eligibility in a compact contract:
+- retain the informative V-shaped cooling/heating sweeps within each semantic `UserLabel` phase (`purge -> analyte -> air`);
+- exclude gas replacement/displacement, ~300 °C service holds, short loops/transitions and unstable non-repeatable service regions from target features/demo;
+- retain ordinary monotonic V-sweep legs as they cross near 300 °C;
+- treat the spoken ~175 °C as an approximate setpoint, not a universal numeric cutoff;
+- do not invent event-boundary thresholds or claim that PT-005's 295–305 °C / 2.5 s engineering selector fully implements Q40.
 
-## Static implementation-compatibility review (read-only)
+## Updated organizer protocol
 
-- The current `src/torch_native/model.py` mask-aware MLP consumes `X[36,100]` (3,600 values) plus `M_feature[2,17,100]` (3,400 mask values), for a 7,000-wide first layer: `7000 -> 128 -> 64 -> 7`.
-- The W0045 candidate draft has three blocks of `[2,17,100]`, so the value tensor is `[3,2,17,100]` (10,200 values). Appending the corresponding three independent masks adds another 10,200 values: candidate input width **20,400**. `phase_temperature_masks[3,2,100]` are retained as support/provenance masks and are not extra neural input features in this draft; changing that choice would change the width and requires a new review.
-- Dense-layer forward cost per sample, excluding bias/activation: baseline `7000*128 + 128*64 + 64*7 = 904,640 MAC`; candidate `20400*128 + 128*64 + 64*7 = 2,619,840 MAC`, a **2.896x** ratio. Parameter counts are 904,839 and 2,620,039 respectively. This is an analytical count, not measured training runtime or a measured per-fit FLOPs cap.
-- The existing `MLPClassifier` validates only `X[N,36,100]` and `M_feature[N,2,17,100]`. `fit_normalizer`/`apply_normalizer` use that same fixed contract. `train_source_model` also validates the baseline shape and its custom factory accepts only `MLPClassifier` or `MaskedCNN1D`. Therefore the phase candidate cannot be plugged into the current pipeline by merely changing `input_dim`; it needs a separately versioned phase-input contract, Source-TRAIN-only normalization for the three blocks, and an explicitly validated trainer/model adapter. Production M0/PT-004/P8 code must remain unchanged.
-- No code, tests, preprocessing, cache, model, training or inference were changed/run in this review. The static review does not close the W0036 resource gate: a measured per-fit runtime/FLOPs budget remains open.
+- The four supplied Packs are the stated official contest data domain with an internal withheld portion; new physical chips were discussed as practical generalization, not the stated contest test.
+- Test Packs arrive separately, whole batch, with all seven classes and about 100+ target files expected. Preserve per-file inference capability.
+- BME is optional; missing/all-zero fallback is mandatory.
+- Target-input regimes (unlabelled Pack, Pack + labelled samples, Pack + labelled synchronized samples) are distinct options with a stated operational preference order, but exact allowed counts and official scoring mode are open.
+- Downsampling to a common lower acquisition frequency is allowed; implementation details are not prescribed.
+- A two-new-chip self-validation set was promised as a best-effort preparation, not confirmed delivered.
 
-## W0036 authorization and gates
+Full interpretation, Q40 contract and remaining organizer questions: `docs/W0046_ORGANIZER_TRANSCRIPT_SUPPLEMENT_2026-12-27.md`, `docs/Q40_TARGET_FEATURE_ELIGIBILITY_CONTRACT_2026-12-27.md`, `docs/ORGANIZER_OPEN_QUESTIONS_MOX_W0046_2026-12-27.md` and `docs/ORGANIZER_OUR_ANSWERED_QA_2026-12-27.md`.
 
-W0036 remains in force. EXP-029 and the W0045 phase-residual comparison are **NOT AUTHORIZED**. Q40 event-level eligibility is not proven by W0044: the audit validates the frozen selector on accepted Source A windows, not a complete service-event detector. No independent organizer-authorized Target evaluation set has been established for a final KPI claim. Final preregistration, uncertainty/failure rules and a measured per-fit compute budget are incomplete. Do not use the reused local Target holdout for iterative selection.
+## W0036 gates and prohibition
 
-Production M0/PT-004/P8 defaults, the PT-005 cache and prior experiment artifacts remain unchanged. No raw CSV, cache tensor, checkpoint, sample-level prediction or Target artifact may be staged.
+No run is authorized. Q40 semantic guidance is clarified, but executable event masking and validation remain open. Independent authorized evaluation, complete scoring/calibration protocol (Q43/Q55/Q57), measured candidate compute budget and final preregistration remain open. Keep the 1,025-ID local Pack_3 cohort as already decided; do not reopen or recount it.
 
-**Exactly one next task:** obtain organizer-backed labelled Q40 examples and boundary handling for normal V-sweeps versus service/gas-replacement/hold/transition intervals; until event-level eligibility can be validated, keep implementation and execution on hold. Do not reopen the Pack_3 local cohort decision or repeat W0044.
+Production M0/PT-004/P8, PT-005 cache and prior experiment artifacts remain unchanged. No raw CSV, cache tensor, checkpoint or sample-level prediction may be staged.
+
+**Exactly one next task:** obtain the authoritative official-score/calibration clarification (Q55/Q43/Q57) or record that it remains unavailable; keep all candidate implementation and experiments on W0036 hold. No code or run.
 
 ---
 

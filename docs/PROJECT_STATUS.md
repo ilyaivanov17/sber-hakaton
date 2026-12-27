@@ -1,10 +1,21 @@
-# Latest status - W0045 phase-residual model strategy review (2026-12-27)
+# Latest status - W0046 organizer transcript incorporated (2026-12-27)
 
-## W0045 current decision
+## W0046 organizer clarification
+- Q40 semantic rule is now explicit: only informative V-shaped cooling/heating sweeps enter target features/demo; gas replacement, ~300 °C service holds, short 390→295→300→390 loops and unstable transitions are excluded. Normal V-sweep crossings near 300 °C remain valid. ~175 °C is a described setpoint, not a universal cutoff.
+- Q40 event-level implementation/validation remains OPEN: no exact numeric event boundaries or labelled timestamp intervals were provided. W0044 does not certify a complete service-event detector.
+- BME is allowed but optional; all-zero/absent fallback is required. Target Pack is provided as a whole per-Pack batch, all seven classes expected, approximately 100+ files; the implementation should still support per-file prediction.
+- Target information regimes were described in priority order: unlabelled target Pack; target Pack plus a few labelled target examples; target Pack plus labelled synchronized examples. Exact counts and official regime remain unresolved.
+- Downsampling to a common lower sampling frequency is allowed; exact resampling/anti-aliasing rule not specified.
+- Still open: Q43/Q55/Q57 official mode, BA1/BA2 aggregation and Pack weights, exact calibration restrictions; Q50 OS confirmation; physical experiment-to-A/B and p1/p2/p3 map. Additional two-chip dataset is a promise to try, not received.
+- No experiment or implementation is authorized; W0036 gates remain mandatory.
+- Q40 documentation contract: `docs/Q40_TARGET_FEATURE_ELIGIBILITY_CONTRACT_2026-12-27.md`; remaining organizer clarifications and paste-ready wording: `docs/ORGANIZER_OPEN_QUESTIONS_MOX_W0046_2026-12-27.md`.
+- Next single action: resolve the official-score/calibration clarification (Q55/Q43/Q57) or keep it explicitly open; no implementation/run while W0036 gates remain unpassed.
+
+## Historical W0045 decision — superseded by W0046
 - One candidate only: preserve purge reference, analyte-minus-purge response and post-air-minus-purge recovery residual as separate masked blocks; keep the existing mask-aware MLP family. This is a hypothesis, not a measured improvement.
 - Local Pack_3 working cohort is owner-confirmed at 1,025 paired IDs. Use all 1,025 consistently for a local Source-only comparison; do not claim official 1,024-core membership.
-- NO RUN AUTHORIZED: Q40 event-level eligibility, independent authorized Target evaluation, measured compute cap and final preregistration remain open.
-- Next single action: obtain organizer-backed labelled Q40 normal-V versus service-event example intervals and event-boundary handling.
+- NO RUN AUTHORIZED: Q40 executable event-mask validation, independent authorized Target evaluation, measured compute cap and final preregistration remain open.
+- Historical W0045 next action superseded: request broad Q40 semantics no longer needed; W0046 has clarified them. Exact timestamp-level boundary examples remain a narrow open item.
 - Git publication: commit `f6c63985ae262137e5888623c7441975c494b945` on `research/w0045-phase-residual-static-review-20261227`; draft PR #9 is open/unmerged and stacked on PR #8 (https://github.com/ilyaivanov17/sber-hakaton/pull/9). Nine documentation files only; working tree was clean after commit/push.
 
 
