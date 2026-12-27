@@ -1,27 +1,26 @@
 # COMPETITION MISSION — Сколтех × Сбер AI Hackathon 2026–2027
 
-**Актуальная сверка:** 25.12.2026 — W0030 / PR #5 and PR #6 merged into main (latest verified checkpoint after PR #6: 2bd4a3b6b2823a5f954f29fc125fb8a07106b88e). PT-005 and EXP-025/026 research code/tests and current handoff are now published. P6 remains the governing competition scoring, held-out protocol and submission workstream. Research priority is read-only EXP-026 mechanism review; no new model training before Q40/Q58 blockers are resolved. Актуальные ответы организаторов: docs/ORGANIZER_QA_REGISTER_2026-12-21.md, встречи docs/ORGANIZER_MEETING_2026-12-21.md и docs/ORGANIZER_MEETING_2026-12-25.md.
+**Current review:** 2026-12-27 - W0033 / PR #5/#6/#7 merged; live main HEAD a04df4714ea844e38de31f34a296ab8f4c67b1e7. EXP-027 diagnostic complete; broad hypothesis NO-GO. Provenance reconciliation is in the current PR branch, pending publication.
 **Официальные технические требования (Положение хакатона, PDF в корне репозитория):** Windows 10–11 или Ubuntu 22.04+, Python 3.11+, x64, RAM до 32 GB; локальное обучение и проверка, внешние сервисы запрещены; допускаются PyTorch и/или TensorFlow, готовые модели с локальным inference; обязательны воспроизводимое повторное обучение, seeds, configs и версии библиотек. **Локальная среда проекта по решению пользователя:** только Windows; не устанавливать WSL/Linux/VM/Docker. Ubuntu runtime не проверялся.
 **Главная цель:** получить воспроизводимое конкурсное решение для переноса классификации MOX между сенсорами A и B.  
-**Проверенная основная ветка:** main; latest merge commit ba0f94747951a5c8de3e8c8264981f256b97449d (PR #5 merged). Последующие изменения публиковать через отдельные feature branches и PR.
+**Verified main branch:** main; latest merge commit a04df4714ea844e38de31f34a296ab8f4c67b1e7 (PR #7 merged after PR #5/#6). Publish subsequent changes through a feature branch and PR.
 **Срок сдачи по опубликованному Положению:** 11.01.2027, 23:59 МСК.  
 **Очный финал:** 30.01.2027.
 
 
-## 0. Текущий исследовательский snapshot — W0030 (25.12.2026)
+## 0. Current research snapshot - W0033 (2026-12-27)
 
-- PT-005 Source cache is complete and independently integrity-audited: 5,736 raw files; 5,731 feature-ready; five selector rejections; zero processing exceptions. Reuse the local cache fingerprint; do not rebuild without a changed input/config/code fingerprint.
-- EXP-025 registered Source date-held-out CV is complete: 72 fits / 144 OOF sets; A→A 0.490973, B→B 0.504948, A→B 0.298496, B→A 0.264680; independent OOF audit PASS.
-- EXP-026 matched same-side control is complete: 72 fits / 17,193 predictions; prediction lock and integrity audit PASS. Paired comparison: cross BACC 0.283834, same BACC 0.487901, mean difference −0.204068; cross-side lower in 71/72 runs. This is a Source-only file-side distribution-shift signal, not Target BACC or proof of physical chip identity.
-- Target research reference M18 BACC 0.406282 remains historical and is not evidence of Q40-compliant final performance. M20/M22 Target research variants were NO-GO. Target KPI 0.80/0.90 remains unmet.
-- Q40 and Q58 remain hard blockers: physical allowed sweep boundaries/UserLabel mapping, and real chemical mapping of Pack-local Analyte labels. M23 remains frozen, unimplemented and untrained. Do not pool Pack-local labels or start M24+ pooled training.
-- Current next research action: read-only scientific review of EXP-026 feature-domain shift, standardized shifts, R1/R2 affine relations, heating outliers and per-class confusion, while accounting for mask coverage. No new training or Target access in this step.
-- Full regression after integrating origin/main Target-label access hardening: 411 PASS, 0 FAIL, 0 ERROR, 10 CUDA SKIP (431 collected / 421 executed, 20.769 s).
-- PR #5 and PR #6 are merged; GitHub main checkpoint after PR #6 is 2bd4a3b6b2823a5f954f29fc125fb8a07106b88e. Chronological evidence and one next step: docs/RESEARCH_WORKLOG.md W0027–W0029; full current status: docs/PROJECT_STATUS.md; handoff: docs/CHATGPT_HANDOFF.md.
-
-This snapshot updates the research priority but does not change the mission: build a reproducible 7-class strict zero-shot cross-sensor solution and complete the P6 submission package.
-
-Этот документ — обязательный project mission для разработчиков и AI coding agents. Перед каждой задачей его нужно читать. Любая работа должна быть связана с одним из этапов P1–P6 ниже. Не начинать побочные исследования без объяснения, как они помогают получить и проверить конкурсное решение.
+- Live GitHub main/local main HEAD: `a04df4714ea844e38de31f34a296ab8f4c67b1e7`; PR #5/#6/#7 merged.
+- PT-005 cache and EXP-025/026 are complete; do not rerun/rebuild without a proven integrity/input change. Latest integrated regression: 411 PASS, 0 FAIL, 0 ERROR, 10 CUDA SKIP (431 collected / 421 executed; 20.769 s). W0032 runner syntax and one diagnostic execution passed; W0033 finalizer and staged checks passed.
+- EXP-026 aggregate audit complete; Source cross-side penalty remains -0.204068 BACC vs same-side, cross lower in 71/72 matched pairs. This is a Source-only file-side result.
+- EXP-027 diagnostic-only Source study completed on 2,863 common-ready pairs: 78/112 pooled cells meet the repeatable-shift threshold. Only Pack_3 and Pack_4 pass the preregistered Pack-level breadth gate; P1/P2 do not. Broad 3-of-4 Pack hypothesis = NO-GO. No training, Target inference, calibration or transform applied.
+- EXP-026 outlier census grid_temp_c disagrees with the PT-005 grid for 13/13 flagged positions. EXP-027 used grid_index + PT-005 config; 7 points are below 200 C and 6 are in the primary >=200 C interval. Sensitivity removal changed no primary pooled median/effect/sign/repeatability decision.
+- The consolidated organizer Q&A is a shared multi-participant register. Q13 confirms UserLabel semantic order purge -> analyte -> air; Cycle=1 is historical. Q40 prohibits service/unstabilized zones for target model/demo but allows research. Q61 below-200 C eligibility remains unanswered.
+- Q58 forbids cross-Pack Analyte suffix pooling; physical experiment-to-sensor A/B mapping and Q43/Q55/Q57 scoring/calibration/BA1/BA2 details remain unresolved.
+- EXP-025 provenance correction: actual 72-fit run binds to the original 2,868-ID prereg restored in this branch; provenance note docs/EXP-025_RUN_BOUND_PREREGISTRATION_PROVENANCE_2026-12-27.md. Publication pending PR. Tracked 2,867-ID preflight-only preregistration remains separate and unchanged.
+- M23 stays frozen/unimplemented/untrained. PT-005 is not officially production-approved. M0/PT-004/P8 unchanged.
+- Next: publish the reconciled EXP-025 run-bound preregistration/provenance note through PR and request relevant organizer clarifications. No new model fits or Target evaluation.
+- Details: docs/EXP-026_AGGREGATE_AUDIT_2026-12-27.md; docs/ORGANIZER_QA_APPLICABILITY_2026-12-27.md; docs/EXP-027_SOURCE_DIAGNOSTIC_RESULTS_2026-12-27.md; docs/RESEARCH_WORKLOG.md W0031/W0032/W0033.
 
 ## 1. Что требуется построить
 
@@ -112,7 +111,7 @@ A→A и B→B — диагностические same-sensor controls, не tra
 - служебные переходы наподобие 390→295→300→390 °C;
 - другие нестабилизированные service segments, повторяемость которых организаторы не гарантируют.
 
-Их можно исследовать только для понимания процесса. До нового обучения необходимо read-only проследить границы сегментации и доказать, что все входные признаки, включая M_feature, строятся только по разрешённым cooling/heating sweeps. Не считать текущие M18/M22 автоматически соответствующими этому требованию без аудита фактического feature path. Mapping UserLabel phases к p1/p2/p3 остаётся отдельным открытым вопросом.
+These service zones may be studied for process understanding only. Before new target-model training, read-only inspection must verify that all model inputs, including M_feature, are built only from permitted cooling/heating sweeps. Do not assume historical M18/M22 feature paths comply without auditing the actual code. Organizer Q13 confirms the semantic UserLabel order purge -> analyte -> air; Cycle=1 is historical and is not a physical cycle index. Exact numeric V-sweep bounds and permission for points below 200 C remain unresolved (Q61). Software aliases p1/p2/p3 must be checked against code, not inferred from their names.
 
 **Результат статического code audit W0022 (25.12.2026):** pipeline требует три упорядоченных phase-блока `purge → analyte → air` одного Cycle и выбирает cooling/heating sweeps внутри каждого блока; затем строит компенсированные признаки. См. `docs/AUDIT_Q58_Q40_2026-12-25.md`.
 

@@ -1,20 +1,65 @@
-# W0030 handoff — PR #5 and PR #6 both merged (25.12.2026)
+# W0037 handoff - data/physics root-cause audit; EXP-029 on hold (2026-12-27)
 
-## Repository/release state
-- PR #5 code/research release merged: https://github.com/ilyaivanov17/sber-hakaton/pull/5 (merge SHA ba0f94747951a5c8de3e8c8264981f256b97449d).
-- PR #6 post-merge documentation sync merged: https://github.com/ilyaivanov17/sber-hakaton/pull/6 (merge SHA; verified main checkpoint 2bd4a3b6b2823a5f954f29fc125fb8a07106b88e).
-- Main includes the PT-005 cache builder/reader, EXP-025/026 runners/preflight/audits/tests, canonical registration and current W0027–W0030 docs.
-- Full regression after main code integration: 431 collected; 421 executed; 411 PASS, 0 FAIL, 0 ERROR, 10 CUDA SKIP; 20.769 s; success=true. JSON: reports/test_tiers/full_after_main_merge_20261225.json.
-- PR content audit: aggregate M20–M22 diagnostic reports are included; raw CSV, caches, checkpoints, sample IDs, per-sample prediction files and submission/runs are not included.
-- Canonical EXP-025 registration: docs/EXP-025_PT005_PACK_LOCAL_SOURCE_CV_PREREGISTRATION.md, SHA-256 174b8b80a6646638f5d73771ca1a73c2f6a5694deb85948b923d7d7f9f113fd0.
+## Repository and Git state
+- Repository: `ilyaivanov17/sber-hakaton`.
+- Work branch: `research/exp026-aggregate-review-20261226`.
+- Main and origin/main remain `a04df4714ea844e38de31f34a296ab8f4c67b1e7`.
+- PR #8 is OPEN against main, not merged. URL: https://github.com/ilyaivanov17/sber-hakaton/pull/8. Do not merge automatically.
+- The previous worktree snapshot showed 3,277 untracked paths. Preserve them; do not bulk-stage or mass-delete. Stage an explicit allowlist only.
 
-## Exactly one next research task
-Read-only scientific review of EXP-026 aggregates: paired feature/domain shift, standardized shift, R1/R2 affine relations, heating outlier census and per-class confusion. Account for common-mask coverage and Pack/direction heterogeneity. Do not train or run Target inference.
+## Actual EXP-025 run-bound result - correction to W0026 historical text
+- Actual trained run fingerprint: `9cd68e79f8336f492ed06c94d00fc528af338356d729c8eef5aeb11a8ddc637a`.
+- Actual run-bound preregistration SHA-256: `3dfa7feb67b53557543a289fd7054ed5948b3a95178f08a721c9732ee1244684`.
+- Actual run: 72 fits, 12 date folds, 72 prediction files / 17,193 prediction rows; independent integrity audit PASS.
+- Actual run is **cross-sensor only**; do not attribute same-sensor A->A/B->B numbers to this 72-fit run.
+- Equal-weight mean of 8 Pack/direction run-BACC contexts: 0.281841. Mean across 72 run-level BACC records: 0.283834. Direction context means: A->B 0.303006, B->A 0.260676.
+- Authoritative actual run aggregates: `artifacts/exp025_pack_local_cross_sensor_pt005_registered_20261225/metrics/exp025_run_metrics.csv`, `exp025_per_class_metrics.csv`, `exp025_summary.json`.
+- The old `reports/exp025_pt005_pack_local_source_cv_20261225/summary.json` belongs to a distinct 2,867-ID lineage (fingerprint 5cd080..., prereg SHA 174b8b80...). Its preflight says no training but its summary claims 72 fits / 144 OOF prediction sets; this conflict is unresolved. It is not the actual run summary. Old W0026 statements of 144 OOF prediction sets and EXP-025 same-sensor BACC 0.497961 must not be used for the actual run. The historic log remains but W0035 erratum supersedes those metrics.
 
-## Hard stops
-Q40 allowed V-cycle boundaries and UserLabel/physical-cycle mapping unresolved. Q58 cross-Pack chemical mapping unresolved. M23 frozen/unimplemented. No cross-Pack Analyte pooling, PT-005 production promotion, M0/P8 changes, Target access or model sweep.
+## EXP-026 matched common-ID control
+- 2,863 common Source IDs; cross BACC 0.283834, same-sensor BACC 0.487901, paired difference -0.204068; cross lower in 71/72 matched pairs.
+- EXP-026 supplies the same-sensor comparator on the 2,863-ID intersection. Keep it separate from full direction-specific EXP-025 cohorts.
+- Full EXP-025 feature-ready cohorts: Pack1 793/793; Pack2 415 A->B / 411 B->A; Pack3 1,025/1,025; Pack4 635/634. EXP-026 common intersection excludes four Pack2 A->B and one Pack4 A->B measurement, with no other matrix-cell differences.
 
----
+## EXP-027 and EXP-028
+- EXP-027 remains diagnostic-only: 2,863 common-ready pairs, 78/112 primary shift cells repeatable; only P3/P4 pass Pack breadth; 2/4 vs 3/4 required = NO-GO. Do not rerun or relax gates.
+- EXP-028 corrected run-bound decomposition is complete. It used the actual EXP-025 run-level/per-class aggregate metric files, EXP-026 common-ID confusion matrices and EXP-027 primary shift aggregate cells.
+- Key class failures: P2 B->A Analyte_1/2/3 are all mapped to air (zero pooled recall); P3 A->B Analyte_4/5 zero recall with dominant errors to Analyte_1; P4 B->A five analytes have zero pooled recall with dominant errors to Analyte_3. P3 A->B has a repeated Analyte_1 prediction destination.
+- EXP-026 common-ID cross BACC is lower than same-sensor BACC in all 8 Pack/direction contexts. EXP-027 feature-shift repeatability is not a direct proxy for classification harm; descriptive Pack/class Spearman rho is -0.4049 with clear counterexamples.
+- Full report: `docs/EXP-028_SOURCE_OOF_ERROR_DECOMPOSITION_2026-12-27.md`.
+- Corrected local outputs: `reports/exp028_source_oof_error_decomposition_final_20261227/`; integrity summary SHA-256 `01b4d66039d0e19e3900fba315fd8e8a373cde5d2dd33b057138706296fb94ab`.
+- Corrected runner: `scripts/run_exp028_source_oof_error_decomposition_runbound.py`; SHA-256 `400bb267d14a1506ab876011db9a0e815078c518cbe47d78a7a7dcf80ad4b6c0`; py_compile PASS. Initial exploratory runner/output used the wrong summary and is explicitly marked superseded; do not use it.
+
+## Runtime, validation and boundaries
+- Existing successful test baseline: fast 59/59 PASS (10.382 s); preprocessing 194 PASS + 4 expected SKIP (15.123 s); full 411 PASS + 10 CUDA-only SKIP (20.769 s). No full suite rerun for W0035 aggregate/docs work.
+- PT-005 cache fingerprint remains `50d14f5d67895cc3f9aa10ff93e64e2a0af575f68391158d078147ccaafb6743`; no rebuild; 4 preprocessing workers remain selected.
+- No sample-level prediction CSV, sample IDs, raw CSV, cache tensors, checkpoints or Target files were read or committed. No training, inference, calibration, transform fitting, threshold tuning or production changes.
+- Q13 phase order `purge -> analyte -> air`; Q40 service/unstabilized target restriction, Q61 below-200 C eligibility, Q58 Pack-local chemistry and physical A/B mapping, and scoring/calibration aggregation remain blockers. M23 stays frozen; M0/PT-004/P8 unchanged; PT-005 not production-promoted.
+
+## Historical W0035 next-task proposal (superseded by W0036)
+W0035 proposed EXP-029, but W0036 explicitly places it on hold. Do not preregister or execute EXP-029 without a new strategy decision.
+
+## W0036 current decision - no further experiment by default
+
+- **EXP-029 is NOT authorized.** The W0035 proposal was another descriptive Source diagnostic and does not have a demonstrated path to a Target improvement.
+- Best historical local Target reference: M18 BACC 0.406282 / Macro-F1 0.365621. M20 Target 0.404075 and M22 Target 0.403021 did not improve it. M20/M22 Source-CV improvements did not transfer to Target; M21 did not pass its Source gate and had no Target evaluation.
+- EXP-025-028 remain completed evidence. Do not rerun them, loosen registered gates or treat Source BACC as Target progress.
+- The local Target holdout has been reused; do not use it for repeated candidate selection. Close the official scoring, Q40/Q61 physical-feature, Q58 chemistry and A/B mapping blockers before selecting a candidate.
+- Next work is a strategy reset only: reconcile evidence, protocol and data eligibility; design one falsifiable end-to-end candidate; require genuinely independent evaluation. No fitting, inference, Target access, calibration, preprocessing changes or cache rebuild until W0036 gates pass.
+- Strategy source of truth: docs/RESEARCH_STRATEGY_RESET_2026-12-27.md. PR #8 remains open and unmerged.
+
+## W0037 data/physics audit - current evidence map
+
+- Read-only report: docs/DATA_AND_PHYSICS_ROOT_CAUSE_AUDIT_2026-12-27.md.
+- Confirmed ontology issue: old M13 pooled loader removes Pack scope from Analyte suffixes; Q58 says same suffix may represent different chemicals. Keep Pack-local labels.
+- Old PT-004 Pack_4 full-V diagnostic failed (0/3,811); PT-005 uses a newer shared-trough V selector but numerical Q40 boundaries and Q61 below-200 eligibility remain unresolved.
+- PT-005 compensation compresses phase curves into a baseline-referenced analyte response; old M10 summaries show post-purge residual signs reverse by Pack/file side. Its effect on current PT-005 features has not been isolated.
+- EXP-026 matched Source same/cross BACC .487901/.283834; EXP-027 heterogeneous shifts; M15 old within-Pack centroid distances expose several difficult pairs. These are diagnostics, not a causal explanation.
+- No raw CSV, cache tensor, sample-level predictions, Target access, training, inference, calibration, transform fitting, preprocessing changes or experiment were run in W0037.
+- EXP-029 remains NOT authorized. Next: consolidated organizer blocker follow-up for Q58/Q75, Q40/Q61, Q11/Q15/Q43/Q55/Q57 and Q59 self-check delivery/allowed use.
+
+## Historical-note precedence
+Historical W0026 text below contains the superseded EXP-025 summary metrics. Apply the W0035 provenance erratum above and `docs/EXP-028_SOURCE_OOF_ERROR_DECOMPOSITION_2026-12-27.md`; do not reuse the stale 144-prediction / same-sensor EXP-025 numbers.
 
 # Historical W0029 handoff — PR #5 merged and main verified (25.12.2026)
 

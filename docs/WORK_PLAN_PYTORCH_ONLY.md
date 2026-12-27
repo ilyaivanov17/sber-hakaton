@@ -1,39 +1,47 @@
-# Current research overlay — W0030 / 25.12.2026
-**Release status (W0030):** PR #5 and PR #6 are both merged. Latest verified GitHub main checkpoint after PR #6 is 2bd4a3b6b2823a5f954f29fc125fb8a07106b88e. PT-005 and EXP-025/026 source/tests and current handoff are now in main. No additional code release is pending.
+# Current research overlay — W0043 data contract and phase-aware builder design / 2026-12-27
 
+Release state: PR #8 remains open against `main`, unmerged. Branch: `research/exp026-aggregate-review-20261226`. Main remains `a04df4714ea844e38de31f34a296ab8f4c67b1e7`. Local clone remains at `c3b1653` with 287 untracked entries and zero tracked changes; do not pull/checkout, mass-stage, delete, reset or clean before reconciling those paths.
 
-**Latest completed milestone:** EXP-026 preregistered matched same-sensor Source control, including paired comparison against EXP-025 and Source-side sensor/file-side diagnostics. PT-005 cache and EXP-025/026 must not be rerun without a concrete integrity defect or changed input fingerprint.
+## Research objective and evidence guard
 
-## Current evidence
-- PT-005 cache fingerprint: 50d14f5d67895cc3f9aa10ff93e64e2a0af575f68391158d078147ccaafb6743; 5,736 raw files, 5,731 feature-ready, five selector rejections, zero processing exceptions; independent cache integrity PASS.
-- EXP-025: same-side A→A 0.490973 / B→B 0.504948; cross-side A→B 0.298496 / B→A 0.264680; independent OOF audit PASS.
-- EXP-026: 72 fits and 17,193 predictions; prediction lock/integrity PASS; paired cross BACC 0.283834 versus same BACC 0.487901; paired difference −0.204068; cross lower in 71/72.
-- Comparison caveat: EXP-025 preregistration has 2,867 IDs, EXP-026 2,868 IDs; 12/72 matched runs have different TEST IDs; common-ID comparison covers 2,863 IDs.
-- Latest full suite after integrating origin/main security fixes: 411 PASS, 0 FAIL, 0 ERROR, 10 CUDA SKIP (431 collected / 421 executed; 20.769 s). Target-label isolation regression tests passed.
+The owner's long-term stretch KPI is **Target BACC 0.90**; **0.80** remains an intermediate research objective. Neither is an achieved result or a confirmed official minimum. Source OOF BACC is not Target progress. M18 remains a historical reused local Target reference, not an independent final test.
 
-## Current research task
-Read-only scientific review of EXP-026 paired feature/domain shifts, standardized shifts, R1/R2 affine relations, heating outliers and per-class confusions. Establish what is robust, what is mask-coverage-dependent and what is due to a small number of outliers. Do not derive/apply a calibration from post-hoc data and do not train a new candidate in this step.
+Completed evidence is retained: EXP-025 actual run-bound cross-sensor Source OOF, EXP-026 matched common-ID cross/same comparison, EXP-027 heterogeneous-shift NO-GO, EXP-028 corrected Source OOF error decomposition, W0036 strategy reset, W0037 measurement-physics audit, W0040 project-scoped organizer answers, W0041 phase-aware candidate design, W0042 code/cache audit and W0042-A aggregate Source/cache review. Do not repeat these studies or revive the shared multi-team Q&A inventory.
 
-## Non-negotiable blockers
-- Q40 exact V-cycle boundaries and UserLabel→physical cycle mapping unresolved; PT-005 is not production approved.
-- Q58 Pack-local Analyte labels may represent different chemicals; no pooled cross-Pack training until official chemical mapping.
-- M23 alpha=0.25 preregistration stays frozen, unimplemented and untrained.
-- Q43/Q55/Q57 official score aggregation/calibration mode unresolved.
-- No Target access, Target inference, target adaptation, cross-Pack label pooling or M0/PT-004/P8 default changes.
-- All source/target predictions with sample IDs, raw CSVs, feature caches and checkpoints stay local.
+## W0043 — current data contract and builder design
 
-## Strict next-step sequence
-1. Review the existing EXP-026 aggregates read-only and record the stable physical/statistical findings.
-2. Obtain/record organizer answers for Q40, Q58, experiment→physical-sensor mapping and Q43/Q55/Q57.
-3. Complete a source-only sample-boundary audit for the selected PT-005 sweeps across Packs; do not assume broad full-V diagnostics equal organizer acceptance.
-4. Only after the ontology and allowed feature boundaries are clear, preregister one pack-local follow-up (EXP-027) with frozen split, controls, metrics, stop rule and leakage checks.
-5. Keep Target evaluation for a separately authorized and predeclared competition/research protocol.
-6. Continue P6 submission preparation once the scoring contract and allowed feature definition are sufficiently fixed.
+Full design: `docs/W0043_DATA_CONTRACT_AND_PHASE_AWARE_BUILDER_DESIGN_2026-12-27.md`.
 
-**Do not run a model zoo or M23/M24+ pooled training.** Source BACC is not Target BACC. The 0.90 Target KPI remains unmet and no credible number of experiments-to-goal can be estimated.
+- Pack_3 has 1,025 files/IDs on each local side (2,050 files total); local measurement manifest, strict-sync roster and fold assignments all have 1,025 IDs. The recorded organizer-confirmed paired-core size is 1,024, but the exact official 1,024-ID membership list is not present locally.
+- The one local ID absent from the historical P5 repeat-0 1,024-ID subset is `Pack_3__Analyte_4__20261019_184001`. Both files exist, strict-sync coverage is high, and it has a 50 ms cadence on both sides versus the common 100 ms Pack_3 cadence. This is not a proven exclusion reason. Do not silently include or exclude it as official.
+- Active MOX phase semantics: `UserLabel` means `purge → analyte → air`; `run_type` is the file-level class. Keep them separate. Use the temperature profile/peak to corroborate phase/sweep structure, not to infer the chemical class.
+- Q40 requires only informative V-shaped cooling/heating observations in target features. Exclude gas-replacement, approx. 300 °C service holds, short service loops/transitions and unstable segments. Do not blanket-delete ordinary monotonic crossings through 300 °C; ambiguous events fail closed. Current PT-005's 295–305 °C / 2.5 s rule is engineering-only and not a complete event mask.
+- The active project-scoped MOX answers provide no universal numeric lower-temperature cutoff. Do not invent a 200 °C exclusion. Use measured common support only, no extrapolation; preserve ADC-censored and structurally missing channels as missing.
+- W0043 defines a separate raw-Source phase builder that stores three phase curves and independent masks before compensation. Existing PT-005 cache/code remains unchanged as the historical control.
 
-Chronology/evidence: docs/RESEARCH_WORKLOG.md W0027; docs/EXP-025_PT005_PACK_LOCAL_SOURCE_CV_PREREGISTRATION.md; experiments/exp026_pack_local_same_sensor_control_pt005_preregistration.md; reports/exp026_registered_20261225/ (local-only detailed artifacts).
+## Current decision and authorization
 
+The semantic data contract is drafted. **Pack_3 official exact roster remains BLOCKED; Q40 event-level eligibility remains NOT PROVEN.** W0043 proposes the phase-aware builder and one matched Source OOF comparison but is design-only, not preregistered and not authorized to implement/run.
+
+W0036's eight gates still apply: decision question, falsifiable mechanism, novelty/evidence, protocol eligibility, independent validation, preregistered GO/NO-GO, bounded resource plan and expected KPI relevance. The resource gate still needs a measured representative builder/fit pilot before a full-run cap can be registered. No new EXP number, training, inference, Target use, calibration, transform fitting, preprocessing edit or cache rebuild is authorized. The reused local Target holdout must not be used for iterative selection.
+
+## Five-step plan status
+
+1. **PT-005 audit:** complete (W0042).
+2. **Data correctness / data contract:** partial. Pack-local labels, Source file accounting and saved-cache integrity pass. Pack_3 exact official roster and Q40 event-level eligibility remain open.
+3. **PT-005 vs phase-aware Source OOF:** design only / not authorized. Requires exact cohort, validated service-event mask, new raw-Source builder, parity checks and all W0036 gates.
+4. **Remove confirmed limitations:** not started; no causal correction has been experimentally validated.
+5. **Independent Target evaluation:** not authorized; no independent, role-authorized evaluation cohort is established.
+
+## Exactly one next task
+
+Close the Pack_3 roster gate using an authoritative 1,024-ID organizer artifact if one exists in the source materials; validate its set against local exp167/exp168 files, strict-sync and Pack-local class coverage. If no such artifact is available, keep the official-core gate explicitly BLOCKED—do not substitute the historical P5 1,024-ID subset. Do not send the archived W0035/W0037 follow-up or infer a roster.
+
+---
+
+---
+> Historical W0026 EXP-025 figures below were derived from the alternate 2,867-ID lineage; its preflight and summary disagree on training status. W0035 provenance erratum in PROJECT_STATUS/RESEARCH_WORKLOG supersedes those metrics for the actual 72-fit run.
+# Historical research overlay - W0030 and earlier (superseded by W0031)
 ---
 # Historical research overlay — W0026 / 25.12.2026 (superseded by W0027)
 

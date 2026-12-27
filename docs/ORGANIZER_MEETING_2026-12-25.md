@@ -211,3 +211,12 @@ Q40 — прямое ограничение организатора. До сл�
 - Ответы, прямо произнесённые организатором, описаны как разъяснения.
 - Рекомендации и блокеры в разделе 3–5 — инженерные выводы команды из этих разъяснений, а не буквальные требования организаторов.
 - Фразы «попробуем подготовить», «скорее всего» и «вернусь позже» не трактуются как гарантии.
+
+
+## Transcript supplement received 2026-12-27
+
+The owner later supplied a longer ASR transcript containing the Q38–Q59 discussion. It confirms the central Q40 restriction, Q43/Q55/Q57 deferral, Q58 local chemical labels and promised experiment→sensor mapping, and Q59's tentative extra paired set. It also confirms Q47 calibration-pair logistics: pairs are supplied separately for the Pack under evaluation, with cross-Pack calibration treated as a practical advantage.
+
+The pasted transcript then contains a clear sign-off and a fresh meeting introduction before continuing with Q18–Q34. That second fragment is not appended as if it were part of the 25.12 meeting; it is reconciled separately against the 21.12 register in [ORGANIZER_TRANSCRIPT_RECONCILIATION_2026-12-27.md](ORGANIZER_TRANSCRIPT_RECONCILIATION_2026-12-27.md).
+
+**No new organizer answers were received in this transcript for Q43/Q55/Q57.** They remain open. Q59 remains planned, not confirmed delivered.

@@ -196,8 +196,8 @@ Historical statements in §§4–6 that the cache/parallel benchmark were merely
 ### EXP-025 Source OOF
 - Preregistered 12 date folds, 72 fits, 30 epochs and three seeds. Fit checkpoints saved individually outside Git.
 - Completed 72/72 in the initial+resume process. A status-reader collision with an atomic progress-file replacement stopped one invocation after 48 fit checkpoints; resume reused the 48 checkpoints and computed only the remainder. Do not query progress.json concurrently with its atomic replacement; poll process output.
-- Independent OOF audit verified all 72 fit files and all 144 prediction sets; all 48 Pack × direction × seed aggregates were independently recomputed; complete unique OOF coverage, zero errors.
-- Source-only BACC: same sensor 0.497961; cross sensor 0.281588. A→B 0.298496; B→A 0.264680. This is a scientific finding that the current PT-005/MLP baseline retains substantial domain shift, not a Target KPI result.
+- W0035 run-bound audit: the actual EXP-025 run has 72 prediction files / 17,193 prediction rows, 72 run-metric rows and 504 run x Pack-local class rows. Independent integrity audit PASS. An alternate 2,867-ID summary lineage reports 72 fits / 144 OOF sets, but its companion preflight marks preflight_only=true / training_performed=false; this provenance conflict is unresolved and the lineage is not the actual 2,868-ID run.
+- Actual EXP-025 cross-only BACC: equal-weight 8-context mean run BACC 0.281841; mean across 72 run-level BACC rows 0.283834; A->B 0.303006; B->A 0.260676. EXP-026 is the separate matched common-ID same-sensor comparator (cross 0.283834 / same 0.487901 / paired delta -0.204068).
 - Tests after cache reader: fast 55/55; preprocessing 194 PASS + 4 SKIP; full 407 PASS + 10 CUDA SKIP. Zero FAIL/ERROR.
 
 ### Recommended iteration loop
@@ -250,3 +250,24 @@ The feature branch merged the four newer commits from origin/main at 4ac23ff (me
 - All Target-label isolation tests passed. The ten skips require CUDA and are expected in the CPU-only P5 environment.
 
 This is the current full-suite evidence for the integrated feature branch and supersedes the pre-merge checkpoint in §9. Do not rerun PT-005 cache construction or EXP-025/026; those are separate, completed registered research runs.
+
+## 9. W0034 measured update and current use policy (27.12.2026)
+
+The current runner is `scripts/run_test_tiers.py`; fast now includes EXP-025/EXP-026 controls, paired V-cycle, PT-005 cache/reader, feature pipeline, phase segmentation, M22 weighting and dependency-policy checks.
+
+| Tier | Latest successful recorded run | Result | Elapsed |
+|---|---|---|---:|
+| fast | `fast_exp026_20261225_retry1.json` | 59/59 PASS, 0 SKIP/FAIL/ERROR | 10.382 s |
+| preprocessing | `preprocessing_pt005_cache_reader_20261225.json` | 194 PASS, 4 expected SKIP; 198/202 executed | 15.123 s |
+| full | `full_after_main_merge_20261225.json` | 411 PASS, 10 expected CUDA SKIP; 421/431 executed | 20.769 s |
+
+The first EXP-026 fast attempt recorded 58 PASS / 1 FAIL (59 run); the immediate retry passed 59/59. Record both; do not cherry-pick only the successful rerun. The integrated full regression passed with 0 failures and 0 errors.
+
+**Decision rules:**
+- Documentation-only: `git diff --check`; no test tier.
+- Isolated non-preprocessing Python: `py_compile` plus directly affected focused/fast tests.
+- Preprocessing/segmentation/mask/cache-reader: fast then preprocessing.
+- Full suite only for milestone, shared-core contract or release gate after focused checks.
+- Full PT-005 cache and EXP-025/026/027 are completed evidence. Reuse exact-fingerprint artifacts; no routine rerun or cache rebuild.
+
+Detailed policy, cache fingerprint, four-worker choice, progress-report structure and EXP-028 candidate: `docs/RESEARCH_EXECUTION_EFFICIENCY_2026-12-27.md`.
