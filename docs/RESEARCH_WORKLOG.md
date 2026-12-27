@@ -2,7 +2,7 @@
 
 **Repository:** ilyaivanov17/sber-hakaton
 **Working branch at last verified checkpoint:** research/exp026-aggregate-review-20261226
-**Last updated:** 2026-12-27 / W0035
+**Last updated:** 2026-12-27 / W0042
 **Purpose:** chronological, append-only record of completed work, exact evidence, decisions and the next step. This file is the anti-repeat index for future sessions.
 
 ## Mandatory continuation protocol
