@@ -206,5 +206,5 @@ Do not register an experiment or assign a new EXP number while any gate remains 
 
 ## 8. Scope and prohibitions
 
-W0043 is a documentation/design milestone only. No raw Source/Target CSV rows, cache tensor, checkpoint, sample-level feature row, prediction or Target label was opened. No new preprocessing code, event detector, feature builder, cache, test, training, inference, calibration, transform fitting or Target operation was run. The existing PT-005 and production M0/PT-004/P8 paths remain unchanged.
+W0043 is a documentation/design milestone only. Inspection was limited to filenames/counts, pre-existing aggregate Source reports, derived cohort/pairing/phase-agreement metadata and tracked code/docs. No raw Source/Target CSV rows, cache tensor, checkpoint, sample-level feature row, prediction or Target label was opened. No new preprocessing code, event detector, feature builder, cache, test, training, inference, calibration, transform fitting or Target operation was run. The existing PT-005 and production M0/PT-004/P8 paths remain unchanged.
 
