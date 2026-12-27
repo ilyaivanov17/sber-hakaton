@@ -1,5 +1,17 @@
 # Latest status - W0037 data/physics diagnosis; W0036 experiment hold retained (2026-12-27)
 
+## W0039 organizer Q&A reconciliation — complete 1–115 index (2026-12-27)
+
+The owner supplied the full 115-row organizer table and a long ASR transcript. The transcript is a concatenation of two separate meeting fragments: Q38–Q59 (25.12) and, after a sign-off/new introduction, Q18–Q34 (matching the 21.12 register). Reconciled status is documented in:
+- `docs/ORGANIZER_QUESTION_STATUS_INDEX_1-115_2026-12-27.md` — full 1–115 status index;
+- `docs/ORGANIZER_TRANSCRIPT_RECONCILIATION_2026-12-27.md` — meeting-fragment separation and answer reconciliation;
+- `docs/ORGANIZER_QA_REGISTER_2026-12-21.md` — detailed answer register correction;
+- `docs/ORGANIZER_BLOCKER_FOLLOWUP_2026-12-27.md` — residual questions only, draft/do-not-send pending remaining transcripts.
+
+**Correction:** Q27 is ANSWERED with qualification: organizer agreed that post-Air residual can be due to analyte carryover. Q39 sensor-type metadata and Q40 prohibition of service zones are answered. Do not repeat them as open questions. Q47 same-Pack calibration-pair logistics and cross-Pack-as-bonus are partially answered. Q52's three input options/preference order are answered; official scoring selection remains open.
+
+No experiments or Target processing were run. EXP-029 remains NOT authorized.
+
 ## W0038 organizer blocker follow-up — prepared, awaiting organizer response (2026-12-27)
 
 A consolidated organizer request is drafted in `docs/ORGANIZER_BLOCKER_FOLLOWUP_2026-12-27.md`. It covers four dependencies: Q58/Q75 chemical crosswalk and experiment→physical-chip mapping; Q40/Q60/Q61 V-sweep, service-zone and below-200 °C eligibility; Q11/Q15/Q43/Q47/Q55/Q57 official scoring/split/calibration; Q59/Q73 additional self-check data provenance and permitted use. Q13 semantic phase order is already answered and is not being re-asked.

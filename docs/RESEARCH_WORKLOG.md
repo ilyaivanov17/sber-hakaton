@@ -1958,3 +1958,23 @@ Every future experiment must document, before code/compute: (1) a decision quest
 - No test suite was run because no code changed. Repository whitespace/content checks and branch/PR verification are the applicable validation.
 
 **Next action:** send the consolidated request at the 2026-12-28 organizer follow-up; update the Q&A register only from explicit written answers. Then define the protocol-compliant Pack-local data/feature contract. EXP-029 remains NOT authorized.
+
+
+## W0039 — full organizer Q&A and transcript reconciliation (2026-12-27)
+
+**Trigger:** owner identified that the W0038 follow-up had been drafted from a reduced blocker summary and had not been reconciled against the complete 115-row table and the newly supplied transcript. The W0038 follow-up must not be sent in its previous form.
+
+**Work performed:**
+- Created a 1–115 master status index from the complete table pasted by the owner: `docs/ORGANIZER_QUESTION_STATUS_INDEX_1-115_2026-12-27.md`.
+- Reconciled the long ASR transcript into two separate fragments: Q38–Q59 (25.12 meeting) and Q18–Q34 after a clear sign-off/new introduction (corresponding to the 21.12 register). Details: `docs/ORGANIZER_TRANSCRIPT_RECONCILIATION_2026-12-27.md`.
+- Corrected Q27 from PARTIAL to ANSWERED WITH QUALIFICATION: organizer agreed that residual analyte/carryover can explain post-Air residual.
+- Reaffirmed that Q39 sensor identification metadata and Q40 target-service-zone prohibition are answered; these must not be asked again as broad questions.
+- Reconciled Q47: calibration pairs are supplied separately for the Pack being evaluated; cross-Pack calibration is a practical bonus; exact sample budget and BA-denominator treatment remain open.
+- Reconciled Q52: three input options and their preference order are described; only the officially scored mode/multiple-track policy remains open.
+- Replaced the previous broad organizer request with a residual-only draft and marked it **DO NOT SEND YET** until all remaining transcript recordings are supplied and reconciled.
+
+**Evidence limits:** ASR text was not independently checked against audio. The question table may be a shared multi-team register; do not attribute other participants' proposed algorithms, scores or experimental claims to this project without provenance.
+
+**Scope:** documentation-only. No raw CSV, cache tensor, checkpoint, sample-level prediction, Target data or label was opened. No training, inference, calibration, transform fitting, preprocessing/cache changes or experiments were performed.
+
+**Next action:** incorporate any further transcripts supplied by the owner, update statuses only where the organizer's answer is explicit, then freeze the final minimal follow-up list. EXP-029 remains NOT authorized.

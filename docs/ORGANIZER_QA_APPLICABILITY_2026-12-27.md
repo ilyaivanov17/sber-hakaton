@@ -87,3 +87,16 @@ The supplied table contains many unanswered rows (especially Q60–Q115) that di
 - EXP-027 must remain Source-only, diagnostic-only and Pack-local. It must not turn a descriptive shift into a target-side calibration or a production transform.
 - Use the existing PT-005 cache fingerprint. Do not rebuild it just to revisit these aggregate findings.
 - Preserve the strict-zero-shot primary path and the M23 frozen preregistration. Do not use any other participant's reported score or method as this project's result.
+
+
+## 6. Reconciled full question inventory 1–115
+
+The complete status table is maintained in [ORGANIZER_QUESTION_STATUS_INDEX_1-115_2026-12-27.md](ORGANIZER_QUESTION_STATUS_INDEX_1-115_2026-12-27.md). It distinguishes answered questions, partial answers, genuinely open questions and planned-but-unconfirmed deliverables. In particular:
+- Q27 is answered (carryover accepted as a possible cause), not left open.
+- Q39 sensor-type identification is answered; Q75 physical chip mapping remains open.
+- Q40 prohibition on service-zone use is answered; Q60/Q61/Q76 concern narrower unresolved details.
+- Q47 logistics are partially answered; calibration-file budget and BA-denominator treatment remain open.
+- Q52's three options and preference hierarchy are already described; Q43/Q57/Q66/Q111 concern the official scoring decision.
+- Q13 phase semantics are answered; Q76's p1/p2/p3 aliases remain a distinct unresolved point.
+
+Rows Q60–Q115 are retained as a shared-table inventory. Their presence does not establish that the associated method, score or proposed experiment belongs to this project.
