@@ -197,3 +197,13 @@ Local aggregate report SHA-256 values:
 5. **Independent Target evaluation:** NOT AUTHORIZED; no genuinely independent, role-authorized evaluation set was established.
 
 No new EXP number is assigned. Existing reports were reused; no data processing, cache access/rebuild, model fit, inference, Target operation or code/preprocessing/model/config modification was performed in W0042-A.
+
+
+## 11. W0043 scope correction — active MOX temperature contract (2026-12-27)
+
+W0043 rechecked the active project-scoped answer record created under W0040. The active MOX record contains Q18–Q34 and Q38–Q59 facts from the two supplied meeting fragments; it does not contain a separate answered MOX item establishing a numeric lower-temperature cutoff. Unanswered rows from the shared multi-participant Q1–Q115 table are archive-only under W0040 and must not be revived as active MOX blockers.
+
+Therefore the earlier W0042 references to the archived low-temperature question identifier are superseded. Do not treat that shared-table row as an active MOX follow-up, and do not invent a 200 °C truncation. Retain physically measured points only when they belong to an informative, validated V leg and pass the ADC/channel/service-event masks. Q22 still requires comparison on actually observed common temperature support with no extrapolation.
+
+W0043 also clarifies that Q40's prohibition is about service/gas-replacement/unstable events, not every ordinary monotonic crossing of approximately 300 °C. The current PT-005 dwell threshold is an engineering diagnostic and does not by itself establish the organizer's qualitative eligibility rule. See `docs/W0043_DATA_CONTRACT_AND_PHASE_AWARE_BUILDER_DESIGN_2026-12-27.md`.
+
