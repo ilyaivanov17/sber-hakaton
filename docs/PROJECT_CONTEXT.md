@@ -1,8 +1,8 @@
 # MOX Gas Sensor Transfer - Current project context
 
-Last verified: 2026-12-27 / W0035. Repository: ilyaivanov17/sber-hakaton. Local main and origin/main: a04df4714ea844e38de31f34a296ab8f4c67b1e7. Work branch: research/exp026-aggregate-review-20261226. PR #8 is open against main, not merged. W0035 adds the corrected EXP-028 report and EXP-025 metric provenance erratum; this branch is the publication vehicle, with no direct main write or merge.
+Last verified: 2026-12-27 / W0036 strategy reset. Repository: ilyaivanov17/sber-hakaton. Local main and origin/main: a04df4714ea844e38de31f34a296ab8f4c67b1e7. Work branch: research/exp026-aggregate-review-20261226. PR #8 is open against main, not merged. W0035 added the corrected EXP-028 report and EXP-025 metric provenance erratum; W0036 places EXP-029 on hold and resets experiment governance. This branch is the publication vehicle, with no direct main write or merge.
 
-## Current snapshot - W0035
+## Current snapshot - W0036
 - PR #5/#6/#7 merged. PR #8 remains open against main and unmerged. The worktree snapshot previously showed 3,277 untracked paths; they remain preserved.
 - PT-005 cache fingerprint unchanged: 50d14f5d67895cc3f9aa10ff93e64e2a0af575f68391158d078147ccaafb6743. No rebuild; 4 workers selected by exact-parity benchmark.
 - Actual EXP-025 run-bound Source CV: 72 fits, 12 date folds, 72 prediction files / 17,193 prediction rows; equal-weight 8-context mean run BACC 0.281841 and mean across 72 run rows 0.283834. A->B 0.303006; B->A 0.260676. Actual run is cross-sensor only; no same-sensor controls.
@@ -14,6 +14,13 @@ Last verified: 2026-12-27 / W0035. Repository: ilyaivanov17/sber-hakaton. Local 
 - Organizer Q&A is a shared multi-participant register. Q13 confirms UserLabel order purge -> analyte -> air; Cycle=1 is historical. Q40 target restrictions, Q61 below-200 C eligibility, Q58 Pack-local chemistry and physical A/B mapping, and scoring/calibration aggregation remain blockers.
 - M23 remains frozen/unimplemented/untrained. M0/PT-004/P8 defaults unchanged. PT-005 is not production-approved. No Target access, training, inference, calibration, transform fitting, clipping or cache rebuild occurred in W0035.
 - Execution rules and progress-report format: docs/RESEARCH_EXECUTION_EFFICIENCY_2026-12-27.md. W0035 runner passed py_compile; full regression was not rerun because this was a read-only aggregate and documentation task.
+
+## W0036 strategy decision
+- Stop the sequence of diagnostics without a demonstrated path to Target performance. EXP-029 is explicitly NOT authorized; W0035's proposed next task is superseded.
+- M18 remains best historical Target reference 0.406282. M20 Target 0.404075 and M22 Target 0.403021 did not improve it; Source CV gains did not translate to Target. M21 failed Source gate and was not Target-evaluated.
+- EXP-025-028 are completed evidence, not a reason for another numbered diagnostic. EXP-026's matched Source same/cross gap is 0.487901 vs 0.283834; EXP-027 broad hypothesis is NO-GO; EXP-028 is descriptive, not causal.
+- The local Target holdout is reused. Do not use it for repeated candidate selection. Resolve official scoring, Q40/Q61 feature eligibility, Q58 pack-local chemistry and physical A/B mapping before final candidate design.
+- No new model run, Target access, preprocessing change, calibration, cache rebuild or production promotion until the W0036 decision gates pass. See docs/RESEARCH_STRATEGY_RESET_2026-12-27.md.
 
 ## Historical snapshot - W0033 (superseded by W0034)
 - PR #5/#6/#7 merged. Existing untracked data/artifacts preserved.

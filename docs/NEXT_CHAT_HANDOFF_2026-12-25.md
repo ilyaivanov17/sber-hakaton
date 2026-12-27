@@ -1,4 +1,4 @@
-# W0035 handoff - EXP-028 completed, EXP-025 provenance corrected (2026-12-27)
+# W0036 handoff - strategy reset; EXP-029 on hold (2026-12-27)
 
 ## Repository and Git state
 - Repository: `ilyaivanov17/sber-hakaton`.
@@ -36,8 +36,17 @@
 - No sample-level prediction CSV, sample IDs, raw CSV, cache tensors, checkpoints or Target files were read or committed. No training, inference, calibration, transform fitting, threshold tuning or production changes.
 - Q13 phase order `purge -> analyte -> air`; Q40 service/unstabilized target restriction, Q61 below-200 C eligibility, Q58 Pack-local chemistry and physical A/B mapping, and scoring/calibration aggregation remain blockers. M23 stays frozen; M0/PT-004/P8 unchanged; PT-005 not production-promoted.
 
-## Exactly one next task
-Preregister EXP-029 as a Source-only class-destination separability diagnostic: assess whether Pack/direction-specific collapsed prediction destinations correspond to weak or shifted class separation in the already-built PT-005 feature space. Start with a bounded read-only aggregate/cache analysis; no model fit, Target access, calibration, cache rebuild or sample-level Git publication.
+## Historical W0035 next-task proposal (superseded by W0036)
+W0035 proposed EXP-029, but W0036 explicitly places it on hold. Do not preregister or execute EXP-029 without a new strategy decision.
+
+## W0036 current decision - no further experiment by default
+
+- **EXP-029 is NOT authorized.** The W0035 proposal was another descriptive Source diagnostic and does not have a demonstrated path to a Target improvement.
+- Best historical local Target reference: M18 BACC 0.406282 / Macro-F1 0.365621. M20 Target 0.404075 and M22 Target 0.403021 did not improve it. M20/M22 Source-CV improvements did not transfer to Target; M21 did not pass its Source gate and had no Target evaluation.
+- EXP-025-028 remain completed evidence. Do not rerun them, loosen registered gates or treat Source BACC as Target progress.
+- The local Target holdout has been reused; do not use it for repeated candidate selection. Close the official scoring, Q40/Q61 physical-feature, Q58 chemistry and A/B mapping blockers before selecting a candidate.
+- Next work is a strategy reset only: reconcile evidence, protocol and data eligibility; design one falsifiable end-to-end candidate; require genuinely independent evaluation. No fitting, inference, Target access, calibration, preprocessing changes or cache rebuild until W0036 gates pass.
+- Strategy source of truth: docs/RESEARCH_STRATEGY_RESET_2026-12-27.md. PR #8 remains open and unmerged.
 
 ## Historical-note precedence
 Historical W0026 text below contains the superseded EXP-025 summary metrics. Apply the W0035 provenance erratum above and `docs/EXP-028_SOURCE_OOF_ERROR_DECOMPOSITION_2026-12-27.md`; do not reuse the stale 144-prediction / same-sensor EXP-025 numbers.

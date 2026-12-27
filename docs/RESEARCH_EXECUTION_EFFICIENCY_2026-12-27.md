@@ -104,4 +104,16 @@ EXP-028 should begin as a **read-only Source OOF error decomposition**, not anot
 - The alternate 2,867-ID summary lineage has conflicting metadata: its preflight says preflight_only=true/training_performed=false, while its summary claims training_performed=true, 72 fits and 144 OOF sets. Its provenance is unresolved and it is not the actual run-bound metric source.
 - EXP-028 completed from actual run-bound EXP-025 metrics, EXP-026 common-ID matrices and EXP-027 aggregate cells. Corrected report: `docs/EXP-028_SOURCE_OOF_ERROR_DECOMPOSITION_2026-12-27.md`. No training, Target access, cache rebuild, raw CSV or sample-level predictions.
 - Current branch: `research/exp026-aggregate-review-20261226`; PR #8 remains open and unmerged. W0035 is published as the next allowlisted branch update; never merge automatically.
-- Next research task: preregister EXP-029 as a Source-only class-destination separability diagnostic using the existing PT-005 feature space. Begin with a bounded read-only aggregate/cache analysis and no model fit or Target access.
+- W0035's EXP-029 proposal is superseded by W0036. **Do not start EXP-029.** No new experiment is authorized until a falsifiable mechanism, protocol eligibility, independent validation path, preregistered GO/NO-GO criteria and bounded resource budget are documented. See docs/RESEARCH_STRATEGY_RESET_2026-12-27.md.
+
+
+## 10. W0036 - research strategy hold (2026-12-27)
+
+Execution efficiency is not only about faster runs; it is also about refusing runs that cannot settle a useful decision. The M18/M20/M22 sequence showed modest Source-CV gains without Target gains. EXP-025-028 established important diagnostics but did not identify a causal remedy. The proposed EXP-029 is therefore not approved.
+
+- Do not launch an experiment by sequence number alone.
+- Reuse existing aggregates and reports before opening caches or running code.
+- No model fitting, Target inference/label access, threshold/calibration/transform fitting, preprocessing changes or cache rebuild under the current hold.
+- Every future proposal must pass the eight approval gates in docs/RESEARCH_STRATEGY_RESET_2026-12-27.md.
+- The repeated local Target holdout is not independent and cannot be used for repeated model selection.
+- Documentation-only W0036 validation: git diff --check and exact path/diff review; no Python test suite, cache pass or model experiment is needed.

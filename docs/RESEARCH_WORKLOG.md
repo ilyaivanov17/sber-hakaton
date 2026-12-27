@@ -1850,3 +1850,41 @@ Local output directory: reports/exp027_source_paired_shift_robust_20261227/
 - No full test suite was rerun. W0035 runner passed `py_compile`; this was a read-only aggregate/data-provenance and documentation task.
 - Current branch remains `research/exp026-aggregate-review-20261226`; PR #8 remains open against main and unmerged. W0035 publication is pending exact documentation/script allowlist verification, commit and push.
 - Exactly one next task: preregister EXP-029 as a Source-only class-destination separability diagnostic against the already-built PT-005 feature space; no model fit, Target access, calibration, cache rebuild or sample-level Git publication.
+
+
+## W0036 - research strategy reset; EXP-029 placed on hold (27.12.2026)
+
+**Purpose:** stop open-ended sequential experiments and make the next phase decision-driven. This is a documentation/research-governance milestone. No new model, cache, Source or Target experiment was run.
+
+### A. Why the strategy changed
+- M18 remains the best historical local strict-zero-shot Target reference: BACC 0.406282 / Macro-F1 0.365621.
+- M20 Target: BACC 0.404075 / Macro-F1 0.364652 (BACC -0.002207 vs M18).
+- M22 Target: BACC 0.403021 / Macro-F1 0.361270 (BACC -0.003261 vs M18).
+- M20/M22 Source-CV BACC rose from M18 0.587424 to 0.590809/0.599583, while their Target results did not improve. M21 Source BACC 0.582499 failed its registered Source gate and had no Target evaluation.
+- EXP-025 actual cross-sensor Source OOF equal-weight 8-context BACC was 0.281841. EXP-026 matched Source comparison was same-sensor 0.487901 vs cross-sensor 0.283834, paired delta -0.204068 over 2,863 common IDs.
+- EXP-027 broad shift hypothesis was NO-GO (2/4 Packs passed vs 3/4 required). EXP-028 completed descriptive error decomposition but found no causal remedy.
+- The local Target holdout has been used by multiple research models and is not an untouched independent test. Repeated model selection against it is prohibited.
+
+### B. Decision
+- **EXP-029 is NOT authorized.** Its proposed descriptive class-destination/separability analysis is not currently tied to a concrete model decision or credible Target-performance mechanism.
+- No new model fitting, training, inference, Target-label access, calibration, transform fitting, threshold tuning, preprocessing changes or PT-005 cache rebuild under this hold.
+- M23 remains frozen, unimplemented and untrained. Production M0/PT-004/P8 stay unchanged. PT-005 is not production-promoted.
+- W0036 supersedes W0035's "next task = EXP-029" proposal. W0035 experiment history/results remain intact.
+
+### C. New experiment approval contract
+Every future experiment must document, before code/compute: (1) a decision question; (2) a falsifiable mechanism; (3) the exact unknown not answered by existing artifacts; (4) protocol/data eligibility including Q40/Q58 constraints; (5) independent evaluation and per-Pack/direction/class metrics; (6) preregistered GO/NO-GO thresholds; (7) bounded runtime/resource/smoke/resume plan; and (8) why the metric is expected to translate into Target BACC. If either outcome would not change the next action, do not run it.
+
+### D. Ordered recovery plan
+1. Freeze completed experiments and reconcile existing evidence; no repeats.
+2. Close official scoring/calibration, Q40 physical sweep/phase eligibility, Q61 temperature eligibility, Q58 Pack-local chemistry crosswalk and physical A/B mapping.
+3. Confirm whether additional paired organizer self-check data exists and its permitted use; do not assume it is available or official.
+4. Define a protocol-compliant Pack-local data/feature contract, versioned separately from PT-004/PT-005.
+5. Design one end-to-end candidate for class-information limitations and cross-sensor transfer, validate it on source-only held-out data first, then use one genuinely independent authorized holdout after all gates pass.
+6. If independent evidence does not justify a large gain, report the 0.80 KPI as unsupported by available evidence rather than continue unbounded experimentation.
+
+### E. Documentation and Git boundary
+- Added docs/RESEARCH_STRATEGY_RESET_2026-12-27.md.
+- Updated AGENTS.md, docs/PROJECT_STATUS.md, docs/PROJECT_CONTEXT.md, docs/WORK_PLAN_PYTORCH_ONLY.md, docs/CHATGPT_HANDOFF.md, docs/NEXT_CHAT_HANDOFF_2026-12-25.md and docs/RESEARCH_EXECUTION_EFFICIENCY_2026-12-27.md.
+- No raw Source/Target data, sample-level predictions, identifiers, caches, checkpoints or local report directories are staged by this entry.
+- Validation is documentation-only: git diff --check and review of the explicit staged allowlist. No test suite or experiment is required.
+- Current branch/PR remain research/exp026-aggregate-review-20261226 / PR #8, open against main and unmerged. Preserve all untracked user artifacts. Publication must use an exact documentation allowlist; do not bulk-stage.

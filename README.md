@@ -1,6 +1,6 @@
 # MOX Gas Sensor Transfer — Skoltech × Sber Hackathon 2026–2027
 
-**Last updated:** 2026-12-27 - W0035 / EXP-028 corrected run-bound Source OOF decomposition complete; EXP-025 metrics provenance corrected.
+**Last updated:** 2026-12-27 - W0036 / research strategy reset; EXP-029 on hold; W0035 results retained.
 **Репозиторий:** https://github.com/ilyaivanov17/sber-hakaton
 **Latest main HEAD:** `a04df4714ea844e38de31f34a296ab8f4c67b1e7` (PR #7 merge; PR #5/#6/#7 merged).
 **Цель:** воспроизводимый 7-class cross-sensor transfer MOX; основной benchmark — strict zero-shot A→B и B→A.
@@ -22,7 +22,7 @@
 
 Целевые ориентиры: Target Balanced Accuracy 0.80, stretch goal 0.90. Пока ни один из этих показателей не достигнут.
 
-## 2. Current status - 2026-12-27 / W0035
+## 2. Current status - 2026-12-27 / W0036
 
 | Workstream | Latest measured result | Status |
 |---|---:|---|
@@ -35,6 +35,8 @@
 | EXP-026 matched same-sensor control | same 0.487901; cross 0.283834; paired delta -0.204068 | Complete; Source-only; audit W0031 |
 | EXP-027 paired feature-shift diagnostic | 78/112 repeatable cells; 2/4 Packs pass breadth gate | Executed; broad hypothesis NO-GO |
 | EXP-028 Source OOF error decomposition | 72 run metrics; 504 per-class metrics; 8 matched common-ID contexts | Complete; read-only; Source-only |
+
+**W0036 strategy decision:** stop the experiment treadmill. EXP-029 is NOT authorized. M18 remains the best historical local Target reference (0.406282); M20 (0.404075) and M22 (0.403021) did not improve it despite Source-CV gains. No new experiment is approved until the decision, mechanism, protocol, independent-validation, GO/NO-GO and resource-budget gates in docs/RESEARCH_STRATEGY_RESET_2026-12-27.md pass. The reused local Target holdout must not be used for repeated candidate selection.
 
 **EXP-027:** 2,863 common-ready pairs. Pack_3 and Pack_4 show repeatable Pack-local R1/R2 shifts across many local classes; Pack_1 and Pack_2 do not pass the preregistered class-breadth criterion. The overall GO rule required 3/4 Packs and was not met. No model was trained, no Target data was accessed, and no transform was applied. Report: `docs/EXP-027_SOURCE_DIAGNOSTIC_RESULTS_2026-12-27.md`.
 

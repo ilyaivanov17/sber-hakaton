@@ -1,6 +1,14 @@
-# Latest status - W0035 / EXP-028 completed, EXP-025 metrics provenance corrected (2026-12-27)
+# Latest status - W0036 strategy hold; W0035 results retained (2026-12-27)
 
 Repository: `ilyaivanov17/sber-hakaton`. Work branch: `research/exp026-aggregate-review-20261226`. `main` and `origin/main` remain `a04df4714ea844e38de31f34a296ab8f4c67b1e7`. PR #8 is open against main, not merged. No direct main write or merge occurred.
+
+## W0036 strategy reset - experiment hold (2026-12-27)
+
+**Decision: stop the experiment treadmill. EXP-029 is NOT authorized.** The W0035 EXP-029 proposal is superseded. Current evidence does not provide a validated route from the best historical Target BACC 0.406282 to the 0.80 KPI. M20 Target 0.404075 and M22 Target 0.403021 both failed to improve M18, despite modest Source-CV gains; M21 failed its Source gate and had no Target evaluation. The repeated local Target holdout is not an untouched test set and must not be used for iterative candidate selection.
+
+The bottleneck is not one proven cause: official score/calibration rules, Q40 physical phase eligibility, Q61 below-200 C eligibility, Q58 Pack-local chemistry mapping and physical A/B mapping remain unresolved. EXP-026 shows a large matched Source same/cross-sensor gap (0.487901 vs 0.283834); EXP-027 broad shift hypothesis was NO-GO; EXP-028 describes class-specific errors but does not prove a causal fix. Source BACC is not Target progress.
+
+**Current work is a strategy/protocol reset only:** reconcile existing evidence, close organizer blockers, define a Q40-compliant Pack-local data contract, and design one end-to-end candidate with a falsifiable mechanism and genuinely independent evaluation. No new training, inference, Target access, calibration, preprocessing change, cache rebuild or EXP-029 until all W0036 approval gates pass. Details: docs/RESEARCH_STRATEGY_RESET_2026-12-27.md.
 
 ## Current experiment status - do not repeat
 - **EXP-025 actual run-bound Source CV:** 72 fits, 12 date folds, 72 prediction files / 17,193 prediction rows; independent integrity audit PASS. Actual run preregistration SHA `3dfa7feb67b53557543a289fd7054ed5948b3a95178f08a721c9732ee1244684`. Equal-weight mean of 8 Pack/direction run-BACC contexts: **0.281841**; mean across 72 run-level BACC rows: **0.283834**. Direction context means: A->B **0.303006**, B->A **0.260676**. This EXP-025 run is cross-sensor only; it does not contain same-sensor A->A/B->B controls.
@@ -21,7 +29,7 @@ M23 alpha=0.25 remains frozen, unimplemented and untrained. M0/PT-004/P8 default
 Follow `docs/RESEARCH_EXECUTION_EFFICIENCY_2026-12-27.md`. EXP-028 runner `scripts/run_exp028_source_oof_error_decomposition_runbound.py` passed `py_compile` and completed the corrected read-only run with all registered input hashes and structural checks. W0035 was aggregate/report/documentation work only: no full test suite, raw CSV processing, cache access/rebuild, checkpoints, training or Target data. Use the narrowest applicable test tier; docs-only changes require `git diff --check`.
 
 ## Exactly one next action
-Preregister EXP-029 as a Source-only class-destination separability diagnostic: test whether the recurring Pack/direction-specific collapsed destinations (for example P3 A->B toward Analyte_1, P4 A->B toward Analyte_6, P4 B->A toward Analyte_3, P2 B->A toward air) correspond to weak or shifted class separation in the already-built PT-005 feature space. Start with a bounded read-only aggregate/cache analysis; no model fit, Target access, calibration, cache rebuild or sample-level Git publication.
+Do not start EXP-029. The next task is a bounded strategy review using already-documented results and organizer answers: determine what protocol blockers must be closed, what physical/data contract is valid, and whether one end-to-end candidate has a falsifiable route to improved Target BACC on independent data. No new experiment or model run is authorized. Follow docs/RESEARCH_STRATEGY_RESET_2026-12-27.md.
 
 ---
 # Historical status - W0030 and earlier (superseded by W0031)
