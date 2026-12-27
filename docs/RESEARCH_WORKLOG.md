@@ -1928,3 +1928,12 @@ Every future experiment must document, before code/compute: (1) a decision quest
 - Next: a single consolidated organizer blocker follow-up covering Q58/Q75 chemistry and physical mapping; Q40/Q61 phase/temperature eligibility; Q11/Q15/Q43/Q55/Q57 score/calibration; and factual verification of Q59 self-check delivery/allowed use.
 - Only after those answers should the project define a protocol-compliant Pack-local signal contract and assess whether one falsifiable end-to-end candidate is justified.
 - M0/PT-004/P8 defaults unchanged; M23 frozen; PT-005 research-only; all untracked files/caches/checkpoints preserved.
+
+
+### E. W0037 publication follow-up (27.12.2026)
+- Explicit documentation allowlist: eight paths (README plus seven status/context/handoff/worklog/plan files and the new data/physics audit).
+- git diff --cached --check PASS; exactly eight paths staged. No raw CSV, cache tensor, checkpoint, sample-level prediction, sample ID, UUID or local reports/artifacts were staged.
+- Commit efc01d109c7d8557fe731ba1ac2a9612c56906c2 (docs: map data and measurement physics constraints) pushed successfully to research/exp026-aggregate-review-20261226; remote ref matched local HEAD.
+- PR #8 title/body updated to foreground the W0037 data/physics root-cause audit and the W0036 EXP-029 hold. GitHub update confirmed PR OPEN, merged=false, mergeable=true; no merge was performed.
+- main and origin/main remain a04df4714ea844e38de31f34a296ab8f4c67b1e7. All pre-existing untracked paths were preserved (3,302 at post-commit count).
+- No tests or experiments were run for W0037 because this was a read-only documentation synthesis; git diff --cached --check was the applicable validation.
