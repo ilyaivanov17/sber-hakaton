@@ -1,12 +1,21 @@
-# W0036 handoff - strategy reset; EXP-029 on hold (2026-12-27)
+# W0040 handoff — project-scoped organizer answers; experiment hold retained (2026-12-27)
 
-## W0039 — immediate continuation after Q&A transcript (2026-12-27)
+## Current organizer Q&A source
 
-Read `docs/ORGANIZER_QUESTION_STATUS_INDEX_1-115_2026-12-27.md` and `docs/ORGANIZER_TRANSCRIPT_RECONCILIATION_2026-12-27.md` before any organizer communication. The owner supplied a full 1–115 question table and an ASR transcript containing two meeting fragments (Q38–59 / 25.12, then Q18–34 / 21.12). Q27 is answered with qualification (carryover can explain post-Air residual); Q39 sensor identity metadata and Q40 service-zone prohibition are answered; Q47 calibration logistics are partially answered; Q52 input options/preferences are described. The revised `ORGANIZER_BLOCKER_FOLLOWUP_2026-12-27.md` is a residual-only draft marked DO NOT SEND until all remaining transcripts are reconciled. Preserve all Q1–115 status records; do not import other teams' claims as project evidence. EXP-029 remains unauthorized.
+The owner confirmed that no additional transcripts exist. The two transcript fragments already supplied are the complete set for this review:
+- Q18–Q34 — meeting 21.12.2026;
+- Q38–Q59 — meeting 25.12.2026.
 
-## W0038 — immediate next action (2026-12-27)
+Use only [docs/ORGANIZER_OUR_ANSWERED_QA_2026-12-27.md](ORGANIZER_OUR_ANSWERED_QA_2026-12-27.md) as the current project-facing answer record. It contains the answers and confirmed facts relevant to MOX, with no unanswered items or other-team claims.
 
-Send `docs/ORGANIZER_BLOCKER_FOLLOWUP_2026-12-27.md` to organizers at the 2026-12-28 follow-up. It consolidates the unresolved Q58/Q75 chemistry and physical-chip mappings; Q40/Q60/Q61 V-sweep/service-zone/low-temperature rules; Q11/Q15/Q43/Q47/Q55/Q57 scoring and calibration contract; and Q59/Q73 additional self-check dataset provenance/use. Q13 `UserLabel` order is already answered and is not repeated. Keep Pack-local labels, do not use the extra set before permission is explicit, and do not start EXP-029. Wait for written answers, then freeze a Pack-local Q40-compliant feature/data contract before proposing any experiment.
+The 1–115 shared table index, shared-table applicability note and old follow-up draft are archive-only. Do not use them to infer MOX question ownership, generate blockers, or prepare organizer messages. The old follow-up draft must not be sent. Do not ask again about any answer already present in the scoped record.
+
+## W0036 experiment hold remains in force
+
+- EXP-029 is NOT authorized.
+- No new model run, training, Target access/inference, calibration, transform fitting, threshold tuning, preprocessing changes or PT-005 cache rebuild.
+- Preserve production M0/PT-004/P8 defaults; PT-005 remains research-only.
+- No experiment authorization is implied by organizer clarifications.
 
 ## Repository and Git state
 - Repository: `ilyaivanov17/sber-hakaton`.
