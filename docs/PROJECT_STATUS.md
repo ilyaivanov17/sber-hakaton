@@ -1,5 +1,14 @@
 # Latest status - W0040 project-scoped organizer answers (2026-12-27)
 
+## W0041 — one recovery candidate designed; no execution authorized (2026-12-27)
+
+Design artifact: `docs/RECOVERY_CANDIDATE_PHASE_AWARE_DESIGN_2026-12-27.md`.
+
+One candidate was selected for design review: retain pre-air reference, analyte-minus-pre response, and post-air-minus-pre recovery residual as separate masked blocks rather than averaging pre/post phases into one baseline. This is motivated by W0037's documented phase-information loss and pack/file-side variation in post-air residual signs. The old M10 representation is not copied wholesale because it did not improve strict cross-sensor performance and degraded air recall.
+
+**Decision: DESIGN ONLY / NO-GO for implementation or execution at this checkpoint.** The current PT-005 compensated representation remains the control; current PT-005 selector is frozen. The next safe task is read-only code/provenance review of phase recoverability and Pack-local label integrity. No raw samples, cache loading, fitting, inference or experiment is permitted. EXP-029 remains NOT authorized.
+
+
 ## W0040 — project-scoped organizer answers recorded (2026-12-27)
 
 The owner confirmed that the two supplied meeting fragments are the complete transcript set. The current MOX record has therefore been narrowed to answers relevant to this project from Q18–Q34 (21.12.2026) and Q38–Q59 (25.12.2026).
