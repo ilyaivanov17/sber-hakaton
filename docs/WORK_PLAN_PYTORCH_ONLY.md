@@ -1,39 +1,42 @@
-# Current research overlay — W0042 PT-005 source audit / 2026-12-27
+# Current research overlay — W0042-A Source data/cache reconciliation / 2026-12-27
 
-Release state: PR #8 remains open against `main`, unmerged. Branch: `research/exp026-aggregate-review-20261226`. Main remains `a04df4714ea844e38de31f34a296ab8f4c67b1e7`. Preserve all pre-existing untracked paths; do not mass-stage, delete, reset or clean them.
+Release state: PR #8 remains open against `main`, unmerged. Branch: `research/exp026-aggregate-review-20261226`. Main remains `a04df4714ea844e38de31f34a296ab8f4c67b1e7`. Preserve the local working tree: its clone is still at `c3b1653`, with 287 untracked entries and zero tracked modifications. Do not pull/checkout, mass-stage, delete, reset or clean before reconciling those paths.
 
 ## Research objective and evidence guard
 
-The owner's desired long-term stretch KPI is **Target BACC 0.90**; **0.80** remains an intermediate research objective. Neither is an achieved result or a confirmed official minimum. Source OOF BACC is not Target progress. M18 remains a historical reused local Target reference, not an independent final test.
+The owner's long-term stretch KPI is **Target BACC 0.90**; **0.80** remains an intermediate research objective. Neither is an achieved result or a confirmed official minimum. Source OOF BACC is not Target progress. M18 remains a historical reused local Target reference, not an independent final test.
 
-Completed evidence is retained: EXP-025 actual run-bound cross-sensor Source OOF, EXP-026 matched common-ID cross/same comparison, EXP-027 heterogeneous-shift NO-GO, EXP-028 corrected Source OOF error decomposition, W0036 strategy reset, W0037 measurement-physics audit, W0040 project-scoped organizer answers and W0041 phase-aware candidate design. Do not rerun these studies or revive the shared multi-team Q&A inventory.
+Completed evidence is retained: EXP-025 actual run-bound cross-sensor Source OOF, EXP-026 matched common-ID cross/same comparison, EXP-027 heterogeneous-shift NO-GO, EXP-028 corrected Source OOF error decomposition, W0036 strategy reset, W0037 measurement-physics audit, W0040 project-scoped organizer answers, W0041 candidate design and W0042 source/phase audit. Do not rerun these studies or revive the shared multi-team Q&A inventory.
 
-## W0042 — PT-005 audit result
+## W0042-A — existing Source aggregate/cache evidence reused
 
-Read-only report: `docs/W0042_PT005_PHASE_AND_LABEL_SOURCE_AUDIT_2026-12-27.md`.
+Report: `docs/W0042_PT005_PHASE_AND_LABEL_SOURCE_AUDIT_2026-12-27.md`.
 
-- PT-005 computes separate `purge/analyte/air` curves and masks transiently, but returns and caches only compensated `features [36,100]` and intersected `feature_mask [2,17,100]`. The three phase views cannot be recovered from the current cache. Do not attempt inverse reconstruction.
-- Pack-local labels pass static code review through manifest parsing, SourceTrainPlan, cache writer/reader, training contract and seven-class metrics. The audit did not open the actual measurement manifest or sample-level labels. Confusion-matrix outputs should add explicit `class_order`.
-- The frozen selector identifies paired high→low→high sweeps and rejects a long service-band dwell, but does not explicitly remove short 295–305 °C service/transition points. Numeric limits are engineering values, not organizer-approved values. Q40 compliance is NOT proven; Q61 below-200 °C eligibility and physical phase aliases remain unresolved.
-- PT-005 provenance recorded in tracked preregistration: config fingerprint `87451a925e42f75970a051b335374fa020c36ae4ae60ddc45356eb99765c0d8d`; cache run fingerprint `50d14f5d67895cc3f9aa10ff93e64e2a0af575f68391158d078147ccaafb6743`. These were not recomputed from local files in W0042.
+- Existing full Source audit processed 5,736 files / 2,868 Source IDs; 5,731 files feature-ready, classification-eligible and mask-contract-valid; zero exceptions.
+- Pair readiness: Pack_1 793/793; Pack_2 411/415; Pack_3 1,025/1,025; Pack_4 634/635. The five rejected files are four Pack_2 A and one Pack_4 A; each B counterpart is ready.
+- Existing cache integrity: 5,736 raw hashes checked, zero mismatches; all 5,731 tensors hash-checked; zero missing/extra records and zero parity mismatches; batch audit validated 8 Pack×sensor batches. All batches have the seven Pack-local labels in canonical `Pack_n::air, Analyte_1…Analyte_6` order.
+- Selected sweep aggregate diagnostics: max 295–305 °C dwell 0.703 s, but all 24 Pack×sensor×phase summaries include some non-zero dwell. Troughs span 172.863–174.201 °C. These aggregate statistics do not prove whether brief transition traces are prohibited; Q40 remains NOT PROVEN and Q61 below-200 °C permission unresolved.
+- Pack_3 local manifest, strict-sync and fold roster each have 1,025 IDs; organizer-confirmed paired core is 1,024. The identifier-only reconciliation does not contain the official exact core list. Do not silently add/drop an ID.
 
 ## Current decision and authorization
 
-W0041's candidate is **not implementable from the existing PT-005 cache**. A future design must use a separate, provenance-bound raw-Source builder and preserve PT-005 unchanged as the control. It must also define eligible physical sweeps and explicit service/transition masking before it can claim Q40 suitability.
+PT-005 creates separate phase curves/masks transiently but returns/caches only compensated `features [36,100]` and intersected `feature_mask [2,17,100]`. The three phase views cannot be recovered from the current cache. Any future phase-aware candidate requires a separately versioned raw-Source builder and must preserve PT-005 unchanged as the control.
+
+Pack-local label path and existing cache batch contract pass. Source file accounting/cache integrity pass according to pre-existing Dec 25 audits. Step 2 remains PARTIAL / BLOCKED due to Pack_3 core membership and unresolved Q40/Q61 physical eligibility.
 
 W0036's eight gates still apply: decision question, falsifiable mechanism, novelty/evidence, protocol eligibility, independent validation, preregistered GO/NO-GO, resource budget and expected KPI relevance. No new experiment number, training, inference, Target use, calibration, transform fitting, preprocessing edit or cache rebuild is authorized at this checkpoint. The reused local Target holdout must not be used for iterative selection.
 
 ## Current five-step plan status
 
 1. **PT-005 source audit:** complete (W0042).
-2. **Data correctness / permitted-zone review:** static label contract passes; physical Q40 compliance and below-200 °C eligibility remain blocked. A code audit is not proof of actual sample-level eligibility.
-3. **PT-005 vs phase-aware Source OOF comparison:** not authorized; the current cache does not contain the required phase views. A revised candidate path and complete W0036 gates are prerequisites.
+2. **Data correctness / permitted-zone review:** partial: aggregate Source accounting, saved cache integrity and seven-class Pack-local batches pass; Pack_3 exact core, Q40 short-transition/service exclusion and Q61 below-200 eligibility remain unresolved.
+3. **PT-005 vs phase-aware Source OOF comparison:** not authorized; current cache lacks phase views and step-2 blockers remain.
 4. **Remedy confirmed limitations:** not started; no causal correction has been validated.
-5. **Independent Target evaluation:** not authorized; a genuinely independent and authorized evaluation source has not been established in this audit.
+5. **Independent Target evaluation:** not authorized; a genuinely independent and authorized evaluation source is not established.
 
 ## Exactly one next task
 
-Revise the phase-aware candidate design around the W0042 findings: separate raw-Source phase export (not cache inversion), explicit phase masks, a Q40/Q61-compliant eligibility contract, Pack-local self-describing metrics, and all eight W0036 gates. Keep this design-only until those gates are satisfied.
+Prepare a revised, design-only data/feature contract for a future Source experiment: settle Pack_3 paired-core membership using an authoritative list; specify physical phase aliases and explicit Q40/Q61 handling; define a separately versioned raw-Source phase export and self-describing Pack-local metrics; then test all eight W0036 approval gates. Do not implement or run it until every gate passes.
 
 ---
 
