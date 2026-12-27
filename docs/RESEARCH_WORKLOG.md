@@ -2032,3 +2032,31 @@ Every future experiment must document, before code/compute: (1) a decision quest
 
 **Next single task:** revise the phase-aware candidate design to require an independent raw-Source builder, explicit Q40/Q61 eligible-zone contract, Pack-local self-describing metrics and all eight W0036 gates. Remain design-only until those gates pass.
 
+
+
+### W0042-A — existing Source aggregate/cache data audit reuse (27.12.2026)
+
+**Objective:** Advance the data-correctness portion of step 2 without rerunning raw preprocessing or accessing Target.
+
+**Existing aggregate reports reused (created 25.12.2026):**
+- `full_source_feature_audit_v2_compact.json`: SHA-256 `0108d5a2438d4233500b07bf136600a95386b65f7312c4592079fd32b7de3d8f`.
+- `full_source_selector_audit.json`: SHA-256 `1bb32492923c2d4ba8cd4c0b15da4b981c2f1c5fc676dc71242012b8af41d191`.
+- `pt005_cache_integrity_audit.json`: SHA-256 `eec38a891d1d1ca588b49cc93dcb36107b3787eea435b0809294b9b8648a5e13`.
+- `pt005_source_cache_integrity_audit.json`: SHA-256 `39af68df2f47828f494420166507c80328b9850010242b5c48d2e10be2453bc6`.
+- `pt005_source_cache_batch_audit.json`: SHA-256 `2b2449e21383fc62d6fcf74f994ac17d0aa4329abbd838def995ea1b82ebfba6`.
+- `pack3_pair_cohort_reconciliation.json`: SHA-256 `bef7caf62f8827be6c8e2e9d89c85d8f7de59b112a618410729d2dea1a003edc`.
+
+**Findings:**
+- Full Source M13 audit: 2,868 IDs / 5,736 A/B files processed; 5,731 feature-ready, classification-eligible and mask-contract-valid; zero exceptions.
+- Feature-ready paired IDs by Pack: Pack_1 793/793; Pack_2 411/415; Pack_3 1,025/1,025; Pack_4 634/635.
+- All five selector exclusions are on A side: four Pack_2 A due endpoint peak mismatch (two purge, one analyte, one air); one Pack_4 A due trough-at-phase-edge / missing high-temperature run in analyte/air. Corresponding B files are ready.
+- Saved cache audit: 5,736 raw hashes checked, zero mismatch; all 5,731 tensor entries checked; exact parity with the 5,736-row feature reference; zero missing/extra entries, zero errors; Target access none, training false. Eight Pack×sensor batches passed. Every batch contains all seven Pack-local classes in `Pack_n::air, Pack_n::Analyte_1…Analyte_6` order.
+- Accepted sweep diagnostics: 24 Pack×sensor×UserLabel groups; maximum 295–305 °C dwell 0.703 s; maximum group-level p95 0.650 s; all groups show some nonzero dwell. Selected troughs span 172.863–174.201 °C. This is aggregate evidence only; no individual temperature traces were read and no prohibited service event is asserted solely from a brief band crossing. Q40 remains unproven and Q61 is still unresolved.
+- Pack_3 manifest, strict-sync and fold rosters each contain 1,025 IDs; all 1,025 primary_cv_eligible. The organizer-confirmed paired core is 1,024, but the exact official 1,024-ID membership list is not present in the local reconciliation report. Its scope states Target labels were not read. No automatic exclusion/inclusion decision is made.
+- Local Windows clone is at `c3b1653`, with 287 untracked entries and zero tracked modifications. GitHub PR branch was not synchronized into the local working tree.
+
+**Decision:** Existing Source/cache accounting, batch shape and seven-class Pack-local order PASS based on the saved aggregate reports; the five selector rejections are accounted. Pack_3 official core membership is BLOCKED; Q40 short-transition/service-zone compliance and Q61 below-200 °C eligibility remain NOT PROVEN. Step 2 is PARTIAL / BLOCKED.
+
+**Scope:** No raw CSV rows, sample-level feature JSONL, cache tensor, Target labels, checkpoints or sample-level predictions opened. No raw-data audit, preprocessing, training, inference, cache rebuild, tests, code edit or local working-tree update performed in W0042-A. Only existing aggregate JSON metadata and hashes were inspected.
+
+**Next single task:** revise the data/feature contract to include authoritative Pack_3 core membership and explicit physical Q40/Q61 eligibility before an experiment proposal is submitted to the eight W0036 gates.
