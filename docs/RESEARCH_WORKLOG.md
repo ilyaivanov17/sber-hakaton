@@ -1594,3 +1594,175 @@ Interpretation:
 - Q40 and Q58 remain blockers; M23 frozen/unimplemented; M0/PT-004/P8 defaults unchanged.
 
 ---
+
+## W0031 — EXP-026 aggregate audit and EXP-025 registration provenance correction (27.12.2026)
+
+**Purpose:** complete the planned read-only scientific review of the five EXP-026 aggregate diagnostics; independently check coverage denominators, summary reproduction, affine/outlier interactions, per-class confusion and the provenance of the paired EXP-025/026 comparison. Decide whether one EXP-027 Source-only follow-up is justified.
+
+**Repository / safety state**
+- GitHub PR #7 was independently checked CLOSED / MERGED; merge SHA and live main HEAD are a04df4714ea844e38de31f34a296ab8f4c67b1e7. Local main and origin/main matched this SHA.
+- Local audit branch: research/exp026-aggregate-review-20261226, created from that main SHA. Initial tracked worktree was clean. A large pre-existing set of untracked local artifacts was preserved unchanged.
+- Read-only scope: reports/exp026_registered_20261225/ five requested JSON files plus the two detailed CSV companions. No raw CSV, cache tensor, checkpoint or sample-level prediction was opened for this audit.
+- Python 3.12.1 from the P5 clean environment; inline scripts used Python standard-library json/csv/pathlib/statistics/hashlib/collections only. No model or training library was invoked.
+- No Target raw/features/labels, Target inference, training, cache rebuild, preprocessing change, calibration, clipping or production modification. M0/PT-004/P8 defaults and frozen M23 were unchanged. No staging, commit, push, merge, reset, clean or deletion.
+
+**Independent integrity / schema checks**
+- EXP-026 audit: 72/72 run IDs, 72/72 prediction CSVs and metadata files; 17,193/17,193 rows; 30 epochs in all fits; no invalid class indices; prediction lock verified; zero audit errors; Target labels not accessed.
+- Domain-shift JSON and detailed CSV: 2,863 paired Source IDs, 196 strata; per-Pack JSON summary means exactly reproduced from the detailed CSV.
+- Standardized-shift JSON and detailed CSV: 2,863 IDs, 196 strata; per-Pack mean/median reported statistics exactly reproduced from the detailed CSV.
+- Affine JSON: 16 pooled fits / 112 per-class fits; sum of per-class n exactly equals pooled n for all 16 Pack × leg × channel fits.
+- Per-class confusion JSON: 2,863 common Source TEST IDs, eight Pack × source-side contexts. All matrix row sums, stored class supports and stored recall values reconcile (zero consistency errors). Three seed predictions per measurement are counted; divide support by three for unique measurement support.
+- Full artifact SHA-256, sizes, schemas and quantitative results are in docs/EXP-026_AGGREGATE_AUDIT_2026-12-27.md. Detailed source artifacts remain local.
+
+**Material provenance correction — do not silently repeat W0027–W0030 cohort wording**
+- The actual 72-fit EXP-025 preflight/run manifest has input fingerprint 9cd68e79f8336f492ed06c94d00fc528af338356d729c8eef5aeb11a8ddc637a and binds preregistration SHA-256 3dfa7feb67b53557543a289fd7054ed5948b3a95178f08a721c9732ee1244684 at a local untracked experiments/ preregistration path. That run-bound local registration defines 2,868 Source IDs, including 1,025 Pack_3 IDs.
+- The tracked docs/EXP-025_PT005_PACK_LOCAL_SOURCE_CV_PREREGISTRATION.md is a different 2,867-ID version that excludes the disputed Pack_3 ID; its current local SHA-256 is c44fe71a4247b08d2238ec0c0acc59653d37b58065b4f6253ae7bea1e770a678.
+- reports/exp025_pt005_pack_local_source_cv_20261225/preflight.json is explicitly preflight_only=true / training_performed=false and refers to the committed docs registration (recorded SHA 174b8b80a6646638f5d73771ca1a73c2f6a5694deb85948b923d7d7f9f113fd0). It is not the preflight bound to the 72-fit paired comparison.
+- Therefore the previous statement that the *actual trained EXP-025 run* used the 2,867-ID docs registration is not supported by the actual run manifest. Both actual paired training runs used the 2,868-ID SourcePlan; the common feature-ready TEST intersection contains 2,863 IDs. Keep this as an append-only correction; do not rewrite W0027–W0030 and do not publish the untracked local preregistration or sample-level evidence.
+
+**Paired comparison and TEST-set denominators**
+- The actual paired report has 72 exact (Pack/date/source/seed) comparisons and zero TRAIN metadata mismatches. Cross BACC=0.283834; same BACC=0.487901; mean paired delta=−0.204068; cross is lower in 71/72 pairs. On the common-ID intersection: cross=0.283977; same=0.487980; delta=−0.204003.
+- There are 12/72 different TEST ID sets, not a 12-fold training mismatch: Pack_2 has 3 affected seeds in each source direction (4 one-sided feature-ready IDs per run); Pack_4 has 3 affected seeds in each direction (1 one-sided ID per run). Totals: 15 cross-only and 15 same-only rows. The intersection remains 2,863 common Source IDs.
+
+**Coverage / common mask**
+- The feature-domain detailed table has 196 strata. Pack_4 has only R1/R2 entries; R11/R12 are absent, not zero-valued observations.
+- Effective common-grid support, using per-class unique Source IDs (confusion support / 3 seeds) as the denominator and all 100 grid positions: P1 R1/R2=75.14%, R11/R12=4.75%; P2=66.56% and 15.52%; P3=91.05% and 32.01%; P4 R1/R2=92.40% (R11/R12 unavailable).
+- The conditional common mask alone overstates support where sample pairs are absent from a channel stratum: P1 R11/R12 represents only 69.14% of expected class measurement opportunities before its conditional 6.87% grid overlap is applied. P2 and P3 R11/R12 have near-complete sample availability but only 15.58% and 32.04% conditional grid overlap.
+- Per-class overall common coverage is comparatively even within a Pack; channel availability/support is the dominant heterogeneity. The simple unweighted per-stratum JSON common-mask means are reproduced, but are not the effective pooled all-ID grid support.
+
+**Feature shift / affine / outliers**
+- Mean absolute raw A−B feature difference by Pack: P1 3.669e−5; P2 4.947e−8; P3 2.970e−6; P4 4.025e−6. These raw-scale means are not cross-Pack comparable.
+- Median absolute paired standardized delta by Pack: P1 1.349; P2 0.586 (mean 1.312, skewed); P3 1.439; P4 2.221. P1/P2 each have 28/56 strata with common support <25%; P3 has 28/56 <50%; P4's 28 rows are high-coverage R1/R2 only.
+- R1/R2 signed paired shifts reverse by Pack: R1 median A−B is positive in P1/P3 and negative in P2/P4; R2 shows the same broad pattern. There is no universal cross-Pack affine direction.
+- Pooled OLS affine fits are strongly heterogeneous: Pack_2 correlations are weak (r=0.265–0.338); pooled heating R1/R2 fit collapses in P1, heating R2 in P3, and heating R1 in P4. Median per-class correlations are much healthier in P1/P3/P4 (roughly 0.67–0.89) but do not imply a common slope; P2 remains weak.
+- Outlier census: 13/502,159 valid B-side heating R1/R2 points exceed 1e−5 (0.002589%); 12 exceed 1e−4 and 1e−3. These coincide with extreme per-class pooled-slope rows: P1 heating air R1/R2, P3 heating Analyte_3 R2, P4 heating air R1. This strongly flags pooled OLS sensitivity, but no robust refit or post-outlier influence calculation was done. No point was clipped or removed.
+
+**Per-class confusion / interpretation**
+- Air recall is usually higher than analyte recall but is not invariant: cross recalls fall to 0.662 in P2 A→B and 0.551 in P3 B→A. Several class recalls are near zero and highly Pack/direction-specific.
+- Dominant collapse patterns differ: P3 A→B predicts many Pack_3 analyte classes as Pack_3 Analyte_1; P4 B→A collapses multiple analyte classes into Pack_4 Analyte_3; P2 B→A sends many analytes to air. Some individual classes transfer better cross-side than their same-side control, so there is no universal classwise correction.
+- Unique class supports range from 46 to 173 measurements per Pack/class; confusion support is tripled over the three seeds. No Pack-local analyte suffixes were pooled or interpreted as common chemicals.
+
+**Decision / next step**
+- EXP-026 read-only audit is COMPLETE. High-confidence result: a roughly 20.4 percentage-point Source BACC file-side penalty survives common-ID restriction. Feature-level evidence indicates pack-, class-, leg- and channel-specific response shifts; it does not identify their physical cause or validate a correction.
+- One EXP-027 diagnostic-only Source study is justified: reuse the existing PT-005 v2 cache and common Source IDs; focus primary inference on common-support R1/R2; report robust paired medians/effect sizes by Pack × local class × date × leg, show date-group consistency, and provide a separate sensitivity-only comparison with the 13 already-flagged extremes omitted. R11/R12 remain secondary/low-support. No model fitting, Target use, calibration, clipping or production action.
+- This is a proposed hypothesis, not a registered or executed EXP-027. Before preregistration, resolve the EXP-025 run-bound preregistration provenance mismatch. Q40 still lacks official numeric boundaries and physical phase mapping; Q58 still forbids cross-Pack chemistry pooling. M23 remains frozen/unimplemented.
+- Detailed audit and artifact digests: docs/EXP-026_AGGREGATE_AUDIT_2026-12-27.md. No model tests were rerun because this change is a read-only aggregate review plus documentation; latest integrated full regression remains 411 PASS / 0 FAIL / 0 ERROR / 10 CUDA SKIP (431 collected / 421 executed, 20.769 s).
+
+
+## W0032 — multi-participant Q&A applicability review and executed EXP-027 diagnostic (27.12.2026)
+
+**Purpose:** correctly interpret the supplied consolidated organizer Q&A register, register and execute one diagnostic-only Pack-local Source study based on W0031, and determine whether feature-level A/B shift is repeatable across Packs. No model training or Target access.
+
+### A. Shared organizer Q&A register — applicability correction
+
+- The table supplied by the user contains questions from multiple participants. Question wording, proposed methods, reported scores, sample counts, algorithms or assumptions are not project evidence and are not attributed to this team.
+- Added docs/ORGANIZER_QA_APPLICABILITY_2026-12-27.md to separate applicable explicit organizer answers from unanswered/partial topics and participant-specific proposals.
+- Q13 explicitly answers the semantic phase order: three sequential thermal cycles correspond to UserLabel purge → analyte → air; Cycle=1 has historical/no independent meaning. Do not keep saying the UserLabel phase order is wholly unknown.
+- Q40 explicitly prohibits using service/unstabilized zones (air/analyte replacement, ~300 °C dwell and associated transitions) in a target model/demo; those zones may be studied for research. PT-005 v2 selects the main high→low→high V inside each UserLabel phase and is aligned with this general direction, but its source-derived numeric gates are not confirmed as organizer-defined thresholds.
+- Q61 still has no answer: whether the below-200 °C section of the V-sweep is allowed for target features. Use >=200 °C as the primary domain and <200 °C only as a Source sensitivity diagnostic. Do not claim target approval for the lower interval.
+- Q58 still forbids reusing Analyte_i chemical identity across folders/Packs. Physical experiment→sensor A/B mapping is still not present in the supplied answer. Q43/Q55/Q57 official mode, calibration budgets and BA₁/BA₂ aggregation remain unresolved.
+- No participant-specific score, preprocessing method, calibration proposal or model claim was imported into our project's results.
+
+### B. EXP-027 preregistration and execution
+
+Preregistration: experiments/exp027_source_paired_shift_robust_diagnostic_preregistration.md
+Runner: scripts/run_exp027_source_paired_shift_robust_diagnostic.py
+Aggregate report: docs/EXP-027_SOURCE_DIAGNOSTIC_RESULTS_2026-12-27.md
+Local output directory: reports/exp027_source_paired_shift_robust_20261227/
+
+**Execution boundary**
+- Existing PT-005 v2 cache fingerprint unchanged: 50d14f5d67895cc3f9aa10ff93e64e2a0af575f68391158d078147ccaafb6743.
+- SourceTrainPlan and strict-sync paired roster after cohort intersection: 2,868 IDs (P1 793, P2 415, P3 1,025, P4 635).
+- Common feature-ready A/B pairs: 2,863 (P1 793, P2 411, P3 1,025, P4 634).
+- 12 acquisition date groups (3/2/4/3 by Pack); 2,863 paired IDs; 22,904 local per-measurement/region summaries; 336 date-stratified primary cells; 112 pooled primary cells.
+- Runtime 154.62 s; execution exit code 0; py_compile PASS.
+- Existing audited tensors read through the PT-005 Source cache reader. No cache rebuild, raw CSV read, model fitting, inference, calibration, transform fitting, Target data or Target labels.
+- M0/PT-004/P8 defaults, M23 preregistration and Production path unchanged.
+
+**Primary domain and statistics**
+- Shared channels R1/R2 only; primary temperature grid indices 14–99 (86 points >=200 °C); low indices 0–13 are a separate <200 °C sensitivity only.
+- Unit of analysis: one synchronized measurement pair, one median of pointwise A−B feature differences per measurement. Grid positions are not independent samples.
+- 78/112 primary pooled cells meet the repeatable-shift rule.
+- Median common-valid fraction across date × class × leg × channel summaries: P1 84.9% (range 80.2–86.0%), P2 79.1% (72.1–82.6%), P3 96.5% (94.2–96.5%), P4 95.3% (93.0–95.3%).
+- Pack_1: 14/28 repeatable cells; 2/7 local classes meet the >=3-cell class gate; median absolute robust effect across cells 0.646; median signed A−B delta across supported cells +2.857e−8.
+- Pack_2: 13/28; 1/7 classes; median absolute robust effect 0.470; median signed delta −2.319e−8.
+- Pack_3: 25/28; 6/7 classes; median absolute robust effect 1.003; median signed delta +5.779e−8.
+- Pack_4: 26/28; 6/7 classes; median absolute robust effect 2.037; median signed delta −1.390e−7.
+- Preregistered broad GO required >=3/4 Packs to pass the Pack-level breadth gate. Only Pack_3 and Pack_4 pass. Therefore broad heterogeneous-shift hypothesis is **NO-GO under the registered rule**, while repeatable local Pack_3/Pack_4 shifts remain supported. This is not a claim that no shift exists.
+- Signs and values are Pack-local; no Analyte_i suffixes were pooled as shared chemicals. Theil–Sen slopes are descriptive only; no mapping was applied.
+
+**Sensitivity and important correction to EXP-026 outlier metadata**
+- EXP-026 census flags 13 B-side heating R1/R2 feature positions above 1e−5.
+- Its grid_temp_c field disagrees with the PT-005 168–395 °C, 100-point grid for 13/13 flags. EXP-027 therefore ignored grid_temp_c and recomputed temperature from grid_index and config. Index 3=174.879 °C, index 87=367.485 °C, index 97=390.414 °C; seven flagged points lie below 200 °C and six in the primary region.
+- The 13 flagged positions were removed only in the separate sensitivity variant, from both sides at the same measurement/leg/channel/index. Primary analysis retained every originally valid value.
+- Sensitivity changed zero primary pooled median deltas, zero median absolute pair deltas, zero robust standardized effects, zero signs, zero repeatability decisions and zero support counts; zero robust effects changed by >2×. One pooled Theil–Sen slope and one date-level dispersion summary changed slightly. Thus these rare flagged positions do not explain the repeatable primary P3/P4 median shifts in this diagnostic. This does not identify their physical cause or authorize cleanup.
+- The outlier census grid-temperature correction is appended to docs/EXP-026_AGGREGATE_AUDIT_2026-12-27.md; W0031 history is retained.
+
+**Below-200 °C sensitivity only**
+- Repeatable cells: P1 6/28, P2 0/28, P3 23/28, P4 23/28.
+- P2 eligible pairs per low-temperature cell were only 0–4; ADC mask loss is severe.
+- These are Source-only sensitivity observations; Q61 is unanswered, and no target-use permission is inferred.
+
+### C. Decision and next step
+
+- EXP-027 executed successfully and is complete. Its broad Pack-level hypothesis is NO-GO; do not loosen criteria or rerun this protocol to obtain GO.
+- No model training, no Target inference, no production calibration/transform is justified by this diagnostic.
+- Next: reconcile the actual EXP-025 run-bound preregistration provenance discrepancy from local manifests without publishing the local preregistration; seek organizer clarification for Q61, experiment→physical A/B mapping (Q58/Q75) and official scoring/calibration (Q43/Q55/Q57). Only after those are resolved should a separate model/transform hypothesis be considered and preregistered.
+- All sample-level outputs and detailed IDs stay local. Only aggregate report and documentation summaries are candidates for publication.
+
+### D. Reproducibility pointers
+
+- Preregistration SHA-256 (post execution-record append) and runner SHA-256 (post metadata-key correction) are recorded in the corresponding local file inventory, pending final document sync.
+- diagnostic_summary.json SHA-256: 02a158409fe8d5bd4cc17021a51ac55c588de43267a4de5f354e6b5fa57005f4.
+- aggregate_pooled_primary.csv SHA-256: 9b326bf2027fc487c10173fee16663dd7d947c3a4e7d0abe225cfa4cfb37b728.
+- aggregate_pooled_outlier_sensitivity.csv SHA-256: 1e81bec9598c7913f8b1e0058a3fdd7786606546f9ce074276f76a26e0dd42d3.
+- aggregate_by_date_primary.csv SHA-256: bc35a7d5993b85b3800dbe18ad9af7d6f9077dccdbbefd311fb9551088407b51.
+- paired_measurement_summaries_local.csv SHA-256: d5140152fc3a8781f7d1ec381647f92bcc52d466fa23c78700927c801a3aaaa4 (local only; do not publish).
+
+
+## W0033 — EXP-025 run-bound provenance restored; EXP-027 output finalization and publication readiness (27.12.2026)
+
+**Purpose:** close the EXP-025 preregistration traceability gap using the exact hash bound into the completed run, finalize the EXP-027 aggregate audit record from existing outputs, and prepare one safe documentation/protocol/code-only PR. No new experiment or model training.
+
+### A. EXP-025 run-bound preregistration provenance closure
+
+- Actual trained EXP-025 manifest input fingerprint: 9cd68e79f8336f492ed06c94d00fc528af338356d729c8eef5aeb11a8ddc637a.
+- Bound preregistration hash: 3dfa7feb67b53557543a289fd7054ed5948b3a95178f08a721c9732ee1244684.
+- Restored the original run-bound file at experiments/exp025_pack_local_cross_sensor_pt005_preregistration.md: 104 lines / 8,621 bytes; raw SHA-256 exactly matches the run manifest. It declares the 2,868-ID SourcePlan and contains no per-sample measurement IDs or absolute Windows user paths.
+- Added docs/EXP-025_RUN_BOUND_PREREGISTRATION_PROVENANCE_2026-12-27.md to explain the distinction between the actual 2,868-ID 72-fit training registration and the separate tracked 2,867-ID preflight-only/no-training protocol.
+- The tracked docs/EXP-025_PT005_PACK_LOCAL_SOURCE_CV_PREREGISTRATION.md remains unchanged. Its LF-normalized SHA-256 is 174b8b80a6646638f5d73771ca1a73c2f6a5694deb85948b923d7d7f9f113fd0; associated preflight explicitly has preflight_only=true and training_performed=false.
+- This closes the provenance gap in the current branch; publication to main remains pending the PR. No sample-level artifacts are included.
+
+### B. EXP-027 summary finalization from existing aggregates only
+
+- Added scripts/finalize_exp027_aggregate_summary.py (SHA-256 4079a67ce3e16c5c9939b72af4d73635252832076fe6ae9b928cbfba64a29643). It reads only existing EXP-027 aggregate CSV/JSON outputs, the EXP-026 outlier census and the PT-005 grid config; it does not read the cache, raw CSVs, sample-level local output or Target data.
+- diagnostic_summary.json is now finalized with exact outlier counts and sensitivity field comparisons. SHA-256: 0a59cd54c53695efb9d2b1364da27ef979f4c5dad796596972e9582e86c44f05.
+- Census grid_temp_c mismatch: 13/13 flags; 6 flagged positions are in the primary >=200 C domain; 7 are below 200 C. Temperature is recomputed from grid index and PT-005 config.
+- Outlier sensitivity: 0 primary pooled median-delta changes; 0 median-absolute-delta changes; 0 robust-standardized-effect changes; 0 sign flips; 0 repeatability decision changes; 0 support changes; 0 effects change by >2x. One pooled Theil-Sen slope and one date-level dispersion summary change slightly.
+- No new execution of the EXP-027 tensor analysis occurred. The diagnostic remains one completed run; no model training, Target access, cache rebuild or raw CSV access.
+
+### C. Organizer Q&A correction and current interpretation
+
+- Q&A row 51: organizer explicitly said around 10 minutes is not critical; this does not establish a hard 30-minute cap. The Q&A applicability doc was corrected to preserve only the explicit answer.
+- Q13 phase semantics are answered: UserLabel purge -> analyte -> air; Cycle=1 has historical meaning and is not a physical cycle counter. Software aliases p1/p2/p3 still require code inspection.
+- Q40 allows research of service zones but prohibits their use in target model/demo. Q61 below-200 C eligibility remains unanswered. Q58 cross-Pack chemistry remains blocked; physical experiment-to-sensor A/B mapping and Q43/Q55/Q57 scoring/calibration answers remain outstanding.
+- The Q&A table is a shared multi-participant register; other participants' proposed algorithms, scores or assumptions are not assigned to this project.
+
+### D. Exact W0033 artifact hashes
+
+- Run-bound EXP-025 preregistration: 3dfa7feb67b53557543a289fd7054ed5948b3a95178f08a721c9732ee1244684.
+- Provenance note: cc5705b890de996c2f15260126a2a541b3e595b56bb9b73ac41ea26c2d0a41e5.
+- EXP-027 runner: 85936b9db6de167a3dfc47ae4eef7014c940afea39a13488e6ce52f9e2c60080.
+- EXP-027 finalizer: 4079a67ce3e16c5c9939b72af4d73635252832076fe6ae9b928cbfba64a29643.
+- EXP-027 preregistration: 0c54fea166dae407b4152b5c9f3c29d4f0416a8b4f74da9d5111b4b3a228adcd.
+- EXP-026 aggregate audit: a66247d287200297c3208a9aeb59d05ef58c208f1304cb627b77822f2a7f6ec3.
+- Organizer Q&A applicability: 2ad6adbeb7619be40eeb00d91f65a7ade9b2edbe69794e855634602b3e7cbf38.
+- EXP-027 results report: c21adcd9402022aaac0cbde6c47d91ee9901031cd60067ca078ba456ad702f9c.
+- EXP-027 finalized aggregate summary (local only): 0a59cd54c53695efb9d2b1364da27ef979f4c5dad796596972e9582e86c44f05.
+
+### E. Publication boundary and next step
+
+- Publication candidate contains only reviewed documentation, two preregistration files, two Source-only diagnostic scripts, and aggregate result prose. No reports/ outputs, CSVs, sample IDs, raw files, caches, checkpoints or user artifacts are to be staged.
+- Current branch remains research/exp026-aggregate-review-20261226 at base HEAD a04df4714ea844e38de31f34a296ab8f4c67b1e7. No file has been staged, committed, pushed or merged at this checkpoint.
+- Latest integrated full regression remains 411 PASS / 0 FAIL / 0 ERROR / 10 CUDA SKIP (431 collected / 421 executed, 20.769 s). Both EXP-027 scripts pass py_compile; no full suite rerun was needed for this documentation/provenance step.
+- Next: final inspect and explicitly stage the allowlist, review full staged diff, commit and push this feature branch, then create a PR. Do not merge directly to main. After PR merge, verify main SHA and merged state; only then describe provenance as published.

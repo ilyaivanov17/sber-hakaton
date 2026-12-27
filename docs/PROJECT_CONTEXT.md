@@ -1,29 +1,20 @@
-# Контекст проекта MOX Gas Sensor Transfer
+# MOX Gas Sensor Transfer - Current project context
 
-**Последняя сверка:** 25.12.2026 — W0030 / PR #5 and PR #6 merged.
-**Репозиторий:** https://github.com/ilyaivanov17/sber-hakaton
-**Подтверждённый main checkpoint после PR #6:** 2bd4a3b6b2823a5f954f29fc125fb8a07106b88e (GitHub branch API verified).
-**Последний рабочий статус:** PT-005 Source cache and EXP-025/026 completed; cross-sensor Source file-side penalty identified. Documentation/code release merged. Production M0/PT-004/P8 defaults unchanged. Q40/Q58 remain blockers.
+Last verified: 2026-12-27 / W0033. Repository: ilyaivanov17/sber-hakaton. Live main HEAD: a04df4714ea844e38de31f34a296ab8f4c67b1e7. Local working branch: research/exp026-aggregate-review-20261226; W0031-W0033 changes are staged locally but uncommitted/unpublished; no PR exists yet.
 
-## Актуальный snapshot — W0030 / 25.12.2026
-- PR #5 and PR #6 are both CLOSED / MERGED; no code or documentation release is pending. Latest verified main checkpoint after PR #6: 2bd4a3b6b2823a5f954f29fc125fb8a07106b88e.
-- Full regression on the integrated branch passed: 411 PASS / 0 FAIL / 0 ERROR / 10 CUDA SKIP (431 collected, 421 run, 20.769 s).
-- Next task is the read-only EXP-026 mechanism review; no new model training or Target access in that step.
-
-- PT-005 Source cache: 5,736 raw sensor files; 5,731 feature-ready; five selector rejections; zero processing exceptions. Independent cache integrity audit PASS; fingerprint 50d14f5d67895cc3f9aa10ff93e64e2a0af575f68391158d078147ccaafb6743. Cache is local and must not be rebuilt unless its fingerprint/input integrity changes.
-- EXP-025 registered Source date-held-out CV: 12 outer folds, 72 fits, 144 OOF prediction sets, independent OOF audit PASS. A→A 0.490973; B→B 0.504948; A→B 0.298496; B→A 0.264680. The actual run is tied to docs/EXP-025_PT005_PACK_LOCAL_SOURCE_CV_PREREGISTRATION.md, SHA-256 174b8b80a6646638f5d73771ca1a73c2f6a5694deb85948b923d7d7f9f113fd0; its fixed cohort is 2,867 Source IDs, with the disputed Pack_3 record explicitly excluded for that protocol.
-- EXP-026 matched same-sensor control: 72 fits, 17,193 predictions; prediction lock and independent integrity audit PASS; no Target labels accessed. Paired comparison with EXP-025 has 72 run pairs and zero training metadata mismatches; cross-side BACC 0.283834, same-side BACC 0.487901, mean paired difference −0.204068; cross-side lower in 71/72 pairs. There are 12/72 different TEST ID sets and common-ID analysis covers 2,863 IDs. EXP-025/026 preregistration cohorts must not be described as identical (2,867 vs 2,868 IDs).
-- EXP-025/026 results are Source-only date-held-out diagnostics, not official Target BACC and not evidence that the Target KPI 0.80/0.90 is close. Best historical local Target research reference is M18 at BACC 0.406282 / Macro-F1 0.365621; M20 Target 0.404075 and M22 Target 0.403021 were NO-GO under earlier protocol/features.
-- Full regression after integrating latest origin/main Target-label access hardening: 411 PASS, 0 FAIL, 0 ERROR, 10 CUDA SKIP (431 collected, 421 run; 20.769 s). JSON: reports/test_tiers/full_after_main_merge_20261225.json.
-- Q58: M13/M22 pooled class path strips Pack scope, while organizers say same Analyte suffix may refer to different chemicals. Do not pool Pack-local Analyte classes until real-substance mapping is supplied. M23 alpha=0.25 preregistration remains frozen, unimplemented and untrained.
-- Q40: organizer-defined permitted V-cycle bounds and UserLabel-to-physical-cycle mapping remain unresolved. The old PT-004 Pack_4 audit found 0/3,811 selected phase pairs in a broad diagnostic full-V envelope. PT-005 is a different pipeline version and is not automatically a Q40 PASS. Exclude service transitions/300 °C hold from any target model/demo; do not patch preprocessing ad hoc.
-- Q43/Q55/Q57 official BA₁/BA₂ aggregation, Pack/direction weighting and official calibration scoring mode remain open. Experiment→physical sensor A/B mapping is also unresolved; Q59 additional data was a planned attempt, not a guaranteed official test.
-- Current priority: read-only scientific review of existing EXP-026 feature/domain-shift, standardized-shift, affine R1/R2 and per-class confusion reports, separating stable patterns from mask-coverage limitations/outliers. Then decide whether one Source-only EXP-027 hypothesis is justified. No training or Target access in this step.
-- Detailed records: docs/RESEARCH_WORKLOG.md W0025–W0027; docs/AUDIT_Q58_Q40_2026-12-25.md; docs/ORGANIZER_MEETING_2026-12-25.md; authoritative EXP-025 preregistration and EXP-026 preregistration.
-
-The W0027 technical evidence below is retained; the release state and current next action are updated by W0029–W0030 in docs/RESEARCH_WORKLOG.md.
-
-Этот документ хранит устойчивый технический контекст. Для текущей задачи и очередности действий приоритетен [WORK_PLAN_PYTORCH_ONLY.md](WORK_PLAN_PYTORCH_ONLY.md); оперативный перенос контекста — [CHATGPT_HANDOFF.md](CHATGPT_HANDOFF.md); актуальные проверки и результаты — [PROJECT_STATUS.md](PROJECT_STATUS.md).
+## Current snapshot - W0033
+- PR #5/#6/#7 merged. Existing untracked data/artifacts preserved.
+- PT-005 cache fingerprint unchanged: 50d14f5d67895cc3f9aa10ff93e64e2a0af575f68391158d078147ccaafb6743. No rebuild.
+- EXP-026 read-only audit complete: cross Source BACC 0.283834 vs same-side 0.487901; paired delta -0.204068; cross lower in 71/72. Common-ID comparison: 2,863 IDs, delta -0.204003.
+- EXP-027 Source diagnostic complete: 2,863 common-ready pairs, 112 pooled primary cells, 78 repeatable. Only Pack_3 and Pack_4 pass the Pack-level breadth gate (6/7 local classes each); Pack_1 and Pack_2 fail. The registered 3-of-4 Pack criterion was not met: broad hypothesis NO-GO.
+- Primary common-mask coverage at >=200 C (median date-stratum summaries): P1 84.9%, P2 79.1%, P3 96.5%, P4 95.3%. Low-temperature <200 C is sensitivity-only.
+- Outlier sensitivity did not change primary pooled medians/effects/signs/decisions. EXP-026 census grid_temp_c mismatches PT-005 grid for 13/13 flags; recompute from grid_index + config.
+- The organizer Q&A is a shared multi-participant register. Q13 confirms UserLabel semantic order purge -> analyte -> air; Cycle=1 is historical. Q40 prohibits service zones for target use but allows research. Q61 below-200 C feature eligibility remains unanswered.
+- Q58 forbids pooling local Analyte suffixes across Packs. Physical experiment-to-sensor A/B mapping remains missing. Q43/Q55/Q57 scoring/calibration and BA1/BA2 aggregation remain open.
+- Actual EXP-025 run manifest binds to the original 2,868-ID prereg restored in this branch at its original path (SHA 3dfa7feb67b53557543a289fd7054ed5948b3a95178f08a721c9732ee1244684). Provenance note docs/EXP-025_RUN_BOUND_PREREGISTRATION_PROVENANCE_2026-12-27.md. Publication pending PR. The separate tracked 2,867-ID preflight-only protocol remains unchanged.
+- M23 remains frozen/unimplemented/untrained. PT-005 not production-approved. M0/PT-004/P8 unchanged.
+- No training, Target inference, calibration, clipping or production change in W0031-W0033. Latest integrated full suite remains 411 PASS / 0 FAIL / 0 ERROR / 10 CUDA SKIP; EXP-027 py_compile and run passed.
+- Details: docs/EXP-026_AGGREGATE_AUDIT_2026-12-27.md; docs/ORGANIZER_QA_APPLICABILITY_2026-12-27.md; docs/EXP-027_SOURCE_DIAGNOSTIC_RESULTS_2026-12-27.md; docs/RESEARCH_WORKLOG.md W0031/W0032/W0033.
 
 ## Исторический snapshot — 21.12.2026
 
@@ -45,7 +36,7 @@ The W0027 technical evidence below is retained; the release state and current ne
 - **Raw→feature pipeline/cache builder и mask-aware ML path реализованы provisional.** Bounded smoke PT-004F/G: 4 manifest pairs / 8 sensor files, 8/8 technical feature-ready, 3 eligible pairs + 1 no_feature_support pair. Full cache не строился; training/inference и BA новой реализации не измерялись.
 - **Официальные baseline choices сверены с исходниками:** compensation `(p1+p3)/2−p2` (`air−p2`); interpolation — cubic по сопротивлению R, затем reciprocal `G=1/R`; Butterworth fs=40 Hz, fc=1 Hz. См. конкурсное задание стр. 3 и [pipeline description](<../2026.07.14 - data_preprocessing_pipeline.md>) §§4–5.
 - Технический слайд стр. 6 показывает `p2−p2_air`, но примечание отсылает за знаком baseline к pipeline description. Поэтому знак baseline уже не является открытым вопросом. При этом parity нашей реконструкции с закрытым example_run/transform code всё ещё не доказана.
-- **Остаются четыре follow-up вопроса:** exact experiment-pair and sensor A/B mapping; scoring aggregation across four experiments and A→B/B→A; relation between stated fs=40 and observed Timestamp cadence/resampling/gap cutoff; mapping UserLabel phases `purge/analyte/air` to physical `p1/p2/p3` and repeated/multi-Cycle behavior.
+Q13 confirms UserLabel semantic order purge -> analyte -> air; Cycle=1 is historical and is not a physical cycle index. The remaining implementation-level check is how this semantic order maps onto software aliases p1/p2/p3; inspect the actual feature-builder rather than inferring aliases from their names.
 - Read-only BME/environmental audit — последующая отдельная задача. Q10 о разрешении BME688_H/T/P и других environmental fields уже закрыт положительным ответом.
 
 ## Неизменные правила оценки
@@ -78,7 +69,7 @@ The W0027 technical evidence below is retained; the release state and current ne
 
 Также в корне лежит текстовое описание preprocessing: 2026.07.14 - data_preprocessing_pipeline.md.
 
-**Критический пробел:** организаторы подтвердили 18.12.2026, что example_run.ipynb и transform-классы предоставлять не планируют. src/preprocessing.py и torch-native modules являются реконструкциями письменной спецификации; полная numerical parity с закрытой реализацией не установлена. Знак baseline compensation и interpolation domain при этом однозначно указаны в доступных документах: air−p2 и resistance→cubic→reciprocal. Неопределённым остаётся mapping UserLabel phases на физические p1/p2/p3.
+Q13 confirms UserLabel semantic order purge -> analyte -> air; Cycle=1 is historical and is not a physical cycle index. The remaining implementation-level check is how this semantic order maps onto software aliases p1/p2/p3; inspect the actual feature-builder rather than inferring aliases from their names.
 
 Пары экспериментов также предварительные:
 - Pack_1: exp150 ↔ exp151;
@@ -142,29 +133,11 @@ The W0027 technical evidence below is retained; the release state and current ne
 
 Основной код: src/preprocessing.py. Эталонное текстовое описание: 2026.07.14 - data_preprocessing_pipeline.md.
 
-### Последовательность преобразований
+### UserLabel phase semantics and software indexing
 
-1. Прочитать measurement CSV, обработать Timestamp и UserLabel, разделить UserLabel/Cycle, привести R1–R17 к числам и построить T_mean.
-2. Сгруппировать данные по уникальным комбинациям (UserLabel, Cycle), сохранив порядок первого появления.
-3. Использовать первые три упорядоченные группы. В текущем коде сами позиции групп являются частью feature definition; нельзя без проверки переопределять их только по текстовому названию фазы.
-4. Для каждой группы выделить наиболее длинные непрерывные участки нагрева и охлаждения. Базовый порог разности соседних температур — 0,2 °C; выбор выполняется по исходной T_mean каждого сенсора независимо.
-5. Ограничить температурную область 168–395 °C, обработать температурную координату Butterworth low-pass первого порядка (fs=40, fc=1), привести координату к монотонному виду и выполнить cubic interpolation на 100 равноотстоящих точек.
-6. Преобразовать сопротивления в проводимость: G = 1 / clip(R, 1, 10 400 000), верхнее ограничение проводимости — 1.
-7. Вне реального температурного диапазона значения заполняются нулём; validity mask показывает, где интерполяция действительно поддержана наблюдениями.
-8. Компенсация трёх сегментов в текстовом описании выражается как (segment_1 + segment_3) / 2 - segment_2. В фактическом коде индексы передаются позиционно; это соответствует средней величине внешних сегментов минус средний.
-9. Результат одного measurement — float32 матрица формы (36, 100):
-   - cooling: 17 conductance channels + 1 mask;
-   - heating: 17 conductance channels + 1 mask.
+The historical feature manifest (17.12.2026) found a consistent observed order `purge -> analyte -> air` on both sides in 2,427 successfully reprocessed measurements. Organizer Q13 subsequently confirmed that each measurement has three sequential thermal cycles: air purge, analyte exposure, then air purge. `UserLabel` identifies these phases in that order. `Cycle=1` is historical and has no separate physical-cycle meaning for these data.
 
-Модельный скрипт flatten-ит матрицу в 3 600 признаков.
-
-### Важная неоднозначность порядка сегментов
-
-Техническое описание указывает группировку по (UserLabel, Cycle) в порядке появления, но не присваивает именам групп фиксированные индексы. Проверка feature_manifest от 17.12.2026 нашла одинаковый порядок сегментов A/B в 2 427 успешно пересчитанных measurements и описывает его как:
-
-**продувка → аналит → воздух**.
-
-При этом configs/baseline_protocol.json исторически содержал поле segments_expected_in_order со значением air → analyte → purge. По результатам PT-004D (6 021/6 021 файлов, purge → analyte → air, cycle=1) поле исправлено 19.12.2026 на purge → analyte → air; regression guard — `tests/torch_native/test_phase_order_contract.py`. Компенсация симметрично усредняет первую и третью позиции, но позиционное использование фаз без явного guard всё равно недопустимо. Организаторский notebook/семантика имён не подтверждены; legacy `src/preprocessing.py::PHASE_ORDER` не используется. У 12 записей со статусом cached порядок сегментов не проверялся.
+The old `configs/baseline_protocol.json` expectation `air -> analyte -> purge` was corrected on 19.12.2026 to `purge -> analyte -> air`; regression guard: `tests/torch_native/test_phase_order_contract.py`. Q13 resolves the semantic phase order. It does **not** make every positional alias (`p1/p2/p3`) self-explanatory: inspect actual code and stored phase order rather than inferring software indices from their names. Twelve historical records marked `cached` were not covered by the original phase-order audit.
 
 ## 5. Протокол оценки
 

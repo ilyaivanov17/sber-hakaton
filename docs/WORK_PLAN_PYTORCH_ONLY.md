@@ -1,39 +1,33 @@
-# Current research overlay — W0030 / 25.12.2026
-**Release status (W0030):** PR #5 and PR #6 are both merged. Latest verified GitHub main checkpoint after PR #6 is 2bd4a3b6b2823a5f954f29fc125fb8a07106b88e. PT-005 and EXP-025/026 source/tests and current handoff are now in main. No additional code release is pending.
+# Current research overlay - W0033 / 2026-12-27
+
+Release state: PR #5, #6 and #7 are merged. Live main HEAD: a04df4714ea844e38de31f34a296ab8f4c67b1e7. W0031-W0033 changes are local and uncommitted on research/exp026-aggregate-review-20261226.
+
+## Completed research
+- EXP-026 aggregate audit completed read-only; see docs/EXP-026_AGGREGATE_AUDIT_2026-12-27.md.
+- Consolidated organizer Q&A applicability reviewed as a shared multi-team register; only explicit applicable organizer answers are adopted. See docs/ORGANIZER_QA_APPLICABILITY_2026-12-27.md.
+- EXP-027 preregistered and executed as a diagnostic-only Source analysis; no model fits or Target access. Results: docs/EXP-027_SOURCE_DIAGNOSTIC_RESULTS_2026-12-27.md.
+- EXP-027: 2,863 common-ready pairs, 112 pooled primary cells, 78 repeatable cells. Only Pack_3 and Pack_4 pass Pack-level breadth; Pack_1 and Pack_2 do not. Overall 2/4 vs 3/4 required = NO-GO. Do not repeat or relax the protocol.
+- Outlier sensitivity: zero primary pooled median/robust-effect/sign/repeatability changes after separate flag removal. EXP-026 census grid_temp_c metadata was wrong for 13/13 flags; use grid_index + actual PT-005 config.
+
+## Scientific interpretation
+The robust Source evidence is Pack-local, not universal: P3/P4 shifts are broad across local classes, while P1/P2 do not pass the breadth criterion. It is not evidence of physical chip causality, an affine correction, improved classifier performance or Target transfer. The low-temperature <200 C results are sensitivity-only because Q61 has no answer.
+
+## Organizer constraints and blockers
+- Shared Q&A register: question wording and other participants' proposed methods/results are not this project's evidence.
+- Q13 confirms UserLabel semantic order purge -> analyte -> air; Cycle=1 has no independent physical meaning.
+- Q40 prohibits service/unstabilized zones in target model/demo. PT-005 v2 is consistent with selecting the main V-sweep, but exact numeric V-boundary parity remains source-derived, not official.
+- Q61 below-200 C eligibility unresolved. No target-use approval for the low region.
+- Q58 cross-Pack chemistry mapping unresolved; no cross-Pack pooling; M23 frozen/unimplemented/untrained.
+- Q43/Q55/Q57 scoring/calibration aggregation and physical A/B mapping remain unresolved.
+- EXP-025 run-bound provenance is reconciled locally; exact preregistration and provenance note are in this branch, pending PR publication. See W0031/W0033 and the EXP-026 audit section 2.
+- No Target access, training, calibration, clipping, model sweep or production changes. Do not rerun EXP-025/026/027 or rebuild the PT-005 cache. M0/PT-004/P8 defaults unchanged.
+
+## Exactly one next task
+Publish the reconciled run-bound EXP-025 preregistration/provenance note through the current docs/protocol PR, without sample-level data. Then seek the relevant organizer clarifications. No new training or Target evaluation is authorized by the EXP-027 result.
 
 
-**Latest completed milestone:** EXP-026 preregistered matched same-sensor Source control, including paired comparison against EXP-025 and Source-side sensor/file-side diagnostics. PT-005 cache and EXP-025/026 must not be rerun without a concrete integrity defect or changed input fingerprint.
-
-## Current evidence
-- PT-005 cache fingerprint: 50d14f5d67895cc3f9aa10ff93e64e2a0af575f68391158d078147ccaafb6743; 5,736 raw files, 5,731 feature-ready, five selector rejections, zero processing exceptions; independent cache integrity PASS.
-- EXP-025: same-side A→A 0.490973 / B→B 0.504948; cross-side A→B 0.298496 / B→A 0.264680; independent OOF audit PASS.
-- EXP-026: 72 fits and 17,193 predictions; prediction lock/integrity PASS; paired cross BACC 0.283834 versus same BACC 0.487901; paired difference −0.204068; cross lower in 71/72.
-- Comparison caveat: EXP-025 preregistration has 2,867 IDs, EXP-026 2,868 IDs; 12/72 matched runs have different TEST IDs; common-ID comparison covers 2,863 IDs.
-- Latest full suite after integrating origin/main security fixes: 411 PASS, 0 FAIL, 0 ERROR, 10 CUDA SKIP (431 collected / 421 executed; 20.769 s). Target-label isolation regression tests passed.
-
-## Current research task
-Read-only scientific review of EXP-026 paired feature/domain shifts, standardized shifts, R1/R2 affine relations, heating outliers and per-class confusions. Establish what is robust, what is mask-coverage-dependent and what is due to a small number of outliers. Do not derive/apply a calibration from post-hoc data and do not train a new candidate in this step.
-
-## Non-negotiable blockers
-- Q40 exact V-cycle boundaries and UserLabel→physical cycle mapping unresolved; PT-005 is not production approved.
-- Q58 Pack-local Analyte labels may represent different chemicals; no pooled cross-Pack training until official chemical mapping.
-- M23 alpha=0.25 preregistration stays frozen, unimplemented and untrained.
-- Q43/Q55/Q57 official score aggregation/calibration mode unresolved.
-- No Target access, Target inference, target adaptation, cross-Pack label pooling or M0/PT-004/P8 default changes.
-- All source/target predictions with sample IDs, raw CSVs, feature caches and checkpoints stay local.
-
-## Strict next-step sequence
-1. Review the existing EXP-026 aggregates read-only and record the stable physical/statistical findings.
-2. Obtain/record organizer answers for Q40, Q58, experiment→physical-sensor mapping and Q43/Q55/Q57.
-3. Complete a source-only sample-boundary audit for the selected PT-005 sweeps across Packs; do not assume broad full-V diagnostics equal organizer acceptance.
-4. Only after the ontology and allowed feature boundaries are clear, preregister one pack-local follow-up (EXP-027) with frozen split, controls, metrics, stop rule and leakage checks.
-5. Keep Target evaluation for a separately authorized and predeclared competition/research protocol.
-6. Continue P6 submission preparation once the scoring contract and allowed feature definition are sufficiently fixed.
-
-**Do not run a model zoo or M23/M24+ pooled training.** Source BACC is not Target BACC. The 0.90 Target KPI remains unmet and no credible number of experiments-to-goal can be estimated.
-
-Chronology/evidence: docs/RESEARCH_WORKLOG.md W0027; docs/EXP-025_PT005_PACK_LOCAL_SOURCE_CV_PREREGISTRATION.md; experiments/exp026_pack_local_same_sensor_control_pt005_preregistration.md; reports/exp026_registered_20261225/ (local-only detailed artifacts).
-
+---
+# Historical research overlay ? W0030 and earlier (superseded by W0031)
 ---
 # Historical research overlay — W0026 / 25.12.2026 (superseded by W0027)
 

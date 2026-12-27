@@ -1,1 +1,2 @@
 1234.webm filter=lfs diff=lfs merge=lfs -text
+experiments/exp025_pack_local_cross_sensor_pt005_preregistration.md whitespace=-blank-at-eol

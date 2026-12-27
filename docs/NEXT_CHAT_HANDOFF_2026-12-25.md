@@ -1,20 +1,31 @@
-# W0030 handoff — PR #5 and PR #6 both merged (25.12.2026)
+# W0033 next-chat handoff - EXP-027 NO-GO; EXP-025 provenance reconciled locally (2026-12-27)
 
 ## Repository/release state
-- PR #5 code/research release merged: https://github.com/ilyaivanov17/sber-hakaton/pull/5 (merge SHA ba0f94747951a5c8de3e8c8264981f256b97449d).
-- PR #6 post-merge documentation sync merged: https://github.com/ilyaivanov17/sber-hakaton/pull/6 (merge SHA; verified main checkpoint 2bd4a3b6b2823a5f954f29fc125fb8a07106b88e).
-- Main includes the PT-005 cache builder/reader, EXP-025/026 runners/preflight/audits/tests, canonical registration and current W0027–W0030 docs.
-- Full regression after main code integration: 431 collected; 421 executed; 411 PASS, 0 FAIL, 0 ERROR, 10 CUDA SKIP; 20.769 s; success=true. JSON: reports/test_tiers/full_after_main_merge_20261225.json.
-- PR content audit: aggregate M20–M22 diagnostic reports are included; raw CSV, caches, checkpoints, sample IDs, per-sample prediction files and submission/runs are not included.
-- Canonical EXP-025 registration: docs/EXP-025_PT005_PACK_LOCAL_SOURCE_CV_PREREGISTRATION.md, SHA-256 174b8b80a6646638f5d73771ca1a73c2f6a5694deb85948b923d7d7f9f113fd0.
+- PR #5/#6/#7 merged. Live main HEAD: a04df4714ea844e38de31f34a296ab8f4c67b1e7.
+- Local work branch research/exp026-aggregate-review-20261226; W0031-W0033 docs, preregistrations and diagnostic runners are staged locally but remain uncommitted/unpushed. Pre-existing untracked files/data were preserved.
+- Latest integrated full suite remains 411 PASS / 0 FAIL / 0 ERROR / 10 CUDA SKIP (431 collected, 421 executed, 20.769 s). EXP-027 runner py_compile PASS and diagnostic exit code 0; full suite not rerun.
 
-## Exactly one next research task
-Read-only scientific review of EXP-026 aggregates: paired feature/domain shift, standardized shift, R1/R2 affine relations, heating outlier census and per-class confusion. Account for common-mask coverage and Pack/direction heterogeneity. Do not train or run Target inference.
+## Completed
+- EXP-026 aggregate audit: docs/EXP-026_AGGREGATE_AUDIT_2026-12-27.md.
+- Shared multi-team Q&A applicability: docs/ORGANIZER_QA_APPLICABILITY_2026-12-27.md. Q13 semantic order is answered (purge -> analyte -> air); Q40 service zones are prohibited for target use but may be researched; Q61 below-200 C eligibility unanswered; Q58 pack-local chemistry must not be pooled.
+- EXP-027 preregistration: experiments/exp027_source_paired_shift_robust_diagnostic_preregistration.md.
+- Runner: scripts/run_exp027_source_paired_shift_robust_diagnostic.py.
+- Results: docs/EXP-027_SOURCE_DIAGNOSTIC_RESULTS_2026-12-27.md.
+- Diagnostic used existing PT-005 v2 cache only. SourcePlan/roster 2,868 IDs; common-ready pairs 2,863; 112 pooled primary cells; 78 repeatable cells. Pack_3 and Pack_4 pass Pack breadth; Pack_1 and Pack_2 fail. Overall preregistered GO required 3/4 packs, observed 2/4: NO-GO.
+- Sensitivity for 13 outlier-census flags: no primary pooled median/effect/sign/repeatability/support changes; one pooled Theil-Sen slope and one date-level dispersion changed slightly. The census grid_temp_c field was wrong for 13/13 flags; actual grid values recalculated from index/config.
+
+## Provenance correction - reconciled locally, publication pending PR
+Actual trained EXP-025 manifest binds to the original 2,868-ID prereg (SHA 3dfa7feb67b53557543a289fd7054ed5948b3a95178f08a721c9732ee1244684), restored in this branch at its original path. Provenance note: docs/EXP-025_RUN_BOUND_PREREGISTRATION_PROVENANCE_2026-12-27.md. The separate tracked 2,867-ID preflight-only preregistration remains unchanged. This branch restores the actual run-bound file; publication is pending the current PR. Sample-level data remain excluded.
 
 ## Hard stops
-Q40 allowed V-cycle boundaries and UserLabel/physical-cycle mapping unresolved. Q58 cross-Pack chemical mapping unresolved. M23 frozen/unimplemented. No cross-Pack Analyte pooling, PT-005 production promotion, M0/P8 changes, Target access or model sweep.
+- Q40 exact numeric V boundaries and official threshold parity unresolved; Q61 below-200 C permission unanswered.
+- Q58 cross-Pack chemical mapping unresolved; no Analyte suffix pooling. Physical experiment-to-sensor mapping unresolved (Q58/Q75).
+- Q43/Q55/Q57 official scoring/calibration rules and BA1/BA2 aggregation unresolved.
+- M23 frozen/unimplemented/untrained. No Target access, model training, calibration, clipping, production transform or PT-005 promotion.
+- Do not rerun EXP-025/026/027 or rebuild PT-005 without a proven integrity/input change.
 
----
+## Exactly one next task
+Commit and push the staged allowlist, create one docs/protocol PR, then verify its merge. The run-bound EXP-025 preregistration/provenance note is included. After merge, request the relevant organizer clarifications. No new training is authorized.
 
 # Historical W0029 handoff — PR #5 merged and main verified (25.12.2026)
 
