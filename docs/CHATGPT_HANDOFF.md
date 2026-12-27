@@ -8,12 +8,12 @@ Pack-local label handling and the existing eight-batch cache audit pass: all sev
 
 ## Current authorization
 
-W0042 is read-only code/provenance work only. No raw CSV/cache tensor, test run, training, inference, Target access or preprocessing change occurred. Keep PT-005 unchanged and production M0/PT-004/P8 unchanged. EXP-029 remains NOT authorized. W0036's eight approval gates still apply to any future Source experiment or Target evaluation. The reused local Target holdout is not an independent tuning set.
+W0042 was read-only code/provenance work. W0042-A reused pre-existing aggregate Source/cache audit JSON metadata only; no raw CSV rows, individual feature rows, cache tensor, checkpoint, test run, training, inference, Target access or preprocessing change occurred. Keep PT-005 unchanged and production M0/PT-004/P8 unchanged. EXP-029 remains NOT authorized. W0036's eight approval gates still apply to any future Source experiment or Target evaluation. The reused local Target holdout is not an independent tuning set.
 
 ## Five-step recovery plan
 
-1. PT-005 code/cache/label audit — complete as a static source review (W0042).
-2. Data eligibility — partially reviewed; label code is sound, but physical Q40 exclusion is not proven and actual source annotations were not audited.
+1. PT-005 code/cache/label audit — complete (W0042 plus W0042-A reuse of existing Source aggregate/cache reports).
+2. Data eligibility — partial: pre-existing Source/cache accounting and eight Pack×sensor seven-class batches pass; five selector exclusions are accounted; Pack_3 exact core (1,025 local vs 1,024 official) and Q40/Q61 eligibility remain unresolved. Actual manual chemical annotations and individual transition traces were not re-audited.
 3. Candidate Source OOF experiment — blocked until a separate raw-Source phase builder and full preregistration/gates exist.
 4. Correct confirmed limitations — not started; no causal remedy has been validated.
 5. Independent Target evaluation — blocked until an independent and authorized test source is verified; evaluate only one frozen candidate.
