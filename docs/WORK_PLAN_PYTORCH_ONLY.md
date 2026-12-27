@@ -1,6 +1,6 @@
 # Current research overlay - W0046 organizer transcript / Q40 eligibility contract / 2026-12-27
 
-Release state: W0045 remains published on `research/w0045-phase-residual-static-review-20261227`; draft PR #9 is open/unmerged and stacked on PR #8. W0046 is a documentation-only extension on the same branch. The original clone, raw dataset and untracked artifacts remain untouched.
+Release state: W0045/W0046 are published on `research/w0045-phase-residual-static-review-20261227`; latest commit `0c95068b2472013d487ed98895020663e5bc0ee6`. Draft PR #9 is open/unmerged and updated with W0046, stacked on PR #8 (https://github.com/ilyaivanov17/sber-hakaton/pull/9). The original clone, raw dataset and untracked artifacts remain untouched.
 
 ## Current allowed work
 

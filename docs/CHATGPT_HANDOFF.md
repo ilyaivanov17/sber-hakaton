@@ -31,7 +31,7 @@ W0036 hold remains: **no candidate implementation, tests, preprocessing/cache ch
 
 - PR #8 remains open/unmerged against `main`.
 - W0045 is on `research/w0045-phase-residual-static-review-20261227`; draft PR #9 is stacked on PR #8: https://github.com/ilyaivanov17/sber-hakaton/pull/9.
-- W0046 is a documentation-only supplement and will be committed to the same follow-up branch/PR #9. Do not merge automatically or touch `main`.
+- W0046 documentation is published in commit `0c95068b2472013d487ed98895020663e5bc0ee6` on `research/w0045-phase-residual-static-review-20261227`; draft PR #9 is updated and remains open/unmerged: https://github.com/ilyaivanov17/sber-hakaton/pull/9. The PR contains three commits / 14 files and is stacked on PR #8. PR #8 remains open/unmerged and its head is unchanged. Do not merge automatically or touch `main`.
 
 **Next single task:** resolve the outstanding official scoring/calibration clarifications (Q43/Q55/Q57) and request labelled boundary examples only if organizers can provide them. Q40's semantic contract is written; no implementation or run until W0036 gates pass.
 

@@ -9,6 +9,7 @@
 - Still open: Q43/Q55/Q57 official mode, BA1/BA2 aggregation and Pack weights, exact calibration restrictions; Q50 OS confirmation; physical experiment-to-A/B and p1/p2/p3 map. Additional two-chip dataset is a promise to try, not received.
 - No experiment or implementation is authorized; W0036 gates remain mandatory.
 - Q40 documentation contract: `docs/Q40_TARGET_FEATURE_ELIGIBILITY_CONTRACT_2026-12-27.md`; remaining organizer clarifications and paste-ready wording: `docs/ORGANIZER_OPEN_QUESTIONS_MOX_W0046_2026-12-27.md`.
+- Git publication: W0046 commit `0c95068b2472013d487ed98895020663e5bc0ee6` on `research/w0045-phase-residual-static-review-20261227`; draft PR #9 open/unmerged (3 commits / 14 files), stacked on PR #8: https://github.com/ilyaivanov17/sber-hakaton/pull/9. PR #8 remains open and unchanged.
 - Next single action: resolve the official-score/calibration clarification (Q55/Q43/Q57) or keep it explicitly open; no implementation/run while W0036 gates remain unpassed.
 
 ## Historical W0045 decision — superseded by W0046

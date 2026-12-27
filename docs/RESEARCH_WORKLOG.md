@@ -2,7 +2,7 @@
 
 **Repository:** ilyaivanov17/sber-hakaton
 **Working branch at last verified checkpoint:** research/w0045-phase-residual-static-review-20261227
-**Last updated:** 2026-12-27 / W0046
+**Last updated:** 2026-12-27 / W0046 / published commit 0c95068
 **Purpose:** chronological, append-only record of completed work, exact evidence, decisions and the next step. This file is the anti-repeat index for future sessions.
 
 ## Mandatory continuation protocol
