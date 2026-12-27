@@ -86,3 +86,14 @@ If any precondition fails, this candidate does not proceed. Do not create an exp
 
 The next safe task is a read-only source/code/provenance audit of the existing PT-005 artifacts to answer only the preconditions in Section 6, without opening raw Source/Target samples, loading caches, fitting transforms or running inference. If that audit cannot establish phase recoverability and Pack-local label integrity from code/metadata alone, stop and retain the current production baseline.
 
+
+
+## W0042 amendment — existing PT-005 cache does not preserve phase views (2026-12-27)
+
+The read-only audit in `docs/W0042_PT005_PHASE_AND_LABEL_SOURCE_AUDIT_2026-12-27.md` resolved the W0041 recoverability precondition: PT-005 constructs separate per-phase curves/masks only as transient local intermediates. `FeatureBuildResult` returns the compensated `[36,100]` tensor and common/intersected masks; the PT-005 cache writer/reader persists and exposes only those tensors plus phase-name metadata. Therefore the proposed phase-aware representation **cannot be built from the existing PT-005 cache**. Do not invert compensation or reconstruct the three phases from cached features.
+
+A future candidate would require a separately versioned raw-Source builder that emits the pre-air, analyte and post-air curves and their masks before compensation, with the current PT-005 cache and preprocessing retained unchanged as the control. This is a design requirement, not authorization to implement or run it.
+
+The same audit finds the current selector is not a demonstrated Q40 PASS: it rejects a prolonged dwell in 295–305 °C but does not explicitly mask every short service-band or unstable-transition sample; its thresholds are engineering values, and below-200 °C eligibility plus physical phase aliases remain unresolved. The Pack-local label code path passes static inspection; future confusion-matrix reports must serialize the explicit Pack-specific `class_order`.
+
+**Status remains DESIGN ONLY.** No experiment, cache rebuild, raw data processing, training, inference, Target access or preprocessing edit is authorized. All eight W0036 approval gates remain in force.
