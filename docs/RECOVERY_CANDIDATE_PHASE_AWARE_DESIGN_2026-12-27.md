@@ -97,3 +97,11 @@ A future candidate would require a separately versioned raw-Source builder that 
 The same audit finds the current selector is not a demonstrated Q40 PASS: it rejects a prolonged dwell in 295–305 °C but does not explicitly mask every short service-band or unstable-transition sample; its thresholds are engineering values, and below-200 °C eligibility plus physical phase aliases remain unresolved. The Pack-local label code path passes static inspection; future confusion-matrix reports must serialize the explicit Pack-specific `class_order`.
 
 **Status remains DESIGN ONLY.** No experiment, cache rebuild, raw data processing, training, inference, Target access or preprocessing edit is authorized. All eight W0036 approval gates remain in force.
+
+## W0042-A data-contract amendment (2026-12-27)
+
+Existing Source aggregate/cache audits are available and were reused without rerun. They verify 5,736 Source files / 2,868 IDs, 5,731 feature-ready entries, zero raw-hash mismatches, exact prior-feature parity and eight Pack×sensor batches containing all seven Pack-local classes. They also show 5 selector rejections (four Pack_2 A and one Pack_4 A) and a Pack_3 membership ambiguity: local Source/strict-sync/fold manifests contain 1,025 IDs, while the organizer-confirmed paired core is 1,024 and the exact official membership list is unavailable locally.
+
+The 24-group selector diagnostic reports non-zero 295–305 °C dwell in accepted sweeps (maximum 0.703 s) and selected troughs of approximately 172.863–174.201 °C. These aggregate summaries do not classify individual transitions as prohibited service events. Q40 eligibility and Q61 below-200 °C permission therefore remain unresolved; the candidate remains blocked until an authoritative eligible-zone contract is available. Pack-local metrics must include explicit `class_order`.
+
+This amendment does not authorize implementation, raw-file processing, cache rebuild, training, inference or Target evaluation. The existing PT-005 pipeline/cache remains unchanged as the control.
