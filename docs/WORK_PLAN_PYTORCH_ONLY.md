@@ -1,49 +1,41 @@
-# Current research overlay - W0037 data/physics audit / 2026-12-27
+# Current research overlay — W0042 PT-005 source audit / 2026-12-27
 
-Release state: PR #5/#6/#7 merged; PR #8 remains open against main and unmerged. Main remains `a04df4714ea844e38de31f34a296ab8f4c67b1e7`. Work branch: `research/exp026-aggregate-review-20261226`. Preserve 3,277 untracked paths; do not mass-stage or delete them.
+Release state: PR #8 remains open against `main`, unmerged. Branch: `research/exp026-aggregate-review-20261226`. Main remains `a04df4714ea844e38de31f34a296ab8f4c67b1e7`. Preserve all pre-existing untracked paths; do not mass-stage, delete, reset or clean them.
 
-## Completed research - no repeats
-- EXP-026 aggregate audit: complete; matched cross 0.283834 vs same 0.487901; paired delta -0.204068; 71/72 lower; 2,863 common IDs.
-- EXP-027 diagnostic-only Source analysis: complete; 2,863 common-ready pairs; 78/112 repeatable primary cells; P3/P4 breadth pass only; 2/4 vs 3/4 required = NO-GO. Do not rerun or relax gates.
-- EXP-025 provenance: original run-bound 2,868-ID prereg restored and raw SHA verified against the actual 72-fit manifest. The separate 2,867-ID preflight document is not the actual run-bound protocol; its associated summary/preflight lineage has conflicting training-status metadata (preflight says no training, summary claims 72 fits). Do not attribute its metrics to the actual run.
-- No training, inference, Target access, calibration, transform fitting, clipping, cache rebuild or production changes in W0031-W0034.
+## Research objective and evidence guard
 
-## EXP-025 actual run-bound metric correction (W0035)
-- Actual 72-fit run is cross-sensor-only: 72 prediction files / 17,193 prediction rows; 72 run metrics and 504 per-class rows; 12 date folds x 2 directions x 3 seeds.
-- Equal-weight 8-context mean run BACC 0.281841; mean across 72 run-level BACC rows 0.283834; A->B 0.303006; B->A 0.260676.
-- The previously cited 144 prediction sets and EXP-025 same-sensor means (0.497961) came from a distinct 2,867-ID lineage whose preflight says no training while its summary claims 72 fits; this conflict is unresolved and the lineage does not match the actual run. Same-sensor comparator belongs to EXP-026 matched common-ID analysis: cross 0.283834 vs same 0.487901, paired delta -0.204068, 2,863 IDs.
-- Actual aggregate inputs and SHA-256 values are documented in `docs/EXP-025_RUN_BOUND_PREREGISTRATION_PROVENANCE_2026-12-27.md` and the W0035 erratum in `docs/RESEARCH_WORKLOG.md`.
+The owner's desired long-term stretch KPI is **Target BACC 0.90**; **0.80** remains an intermediate research objective. Neither is an achieved result or a confirmed official minimum. Source OOF BACC is not Target progress. M18 remains a historical reused local Target reference, not an independent final test.
 
-## EXP-028 completed - no repeat
-- Corrected run-bound Source OOF decomposition complete using actual EXP-025 metrics, EXP-026 common-ID confusion matrices and EXP-027 primary shift cells. See `docs/EXP-028_SOURCE_OOF_ERROR_DECOMPOSITION_2026-12-27.md`.
-- 24 date/direction summaries, 168 fold/class rows, 56 Pack/direction/class summaries, 1,176 confusion cells, 8 BACC context summaries, 56 EXP-026 common-ID class rows, 8 cohort reconciliation rows and 224 shift-overlay rows.
-- Dominant failures include Pack_2 B->A analytes mapped to air, Pack_3 A->B analytes mapped to Analyte_1, and Pack_4 B->A multiple analytes mapped to Analyte_3. These are Source-only diagnostics, not Target score or causal claims.
-- First exploratory output is superseded because it consumed the preflight-only summary. Do not use `reports/exp028_source_oof_error_decomposition_20261227/`; use only corrected local directory `reports/exp028_source_oof_error_decomposition_final_20261227/`.
+Completed evidence is retained: EXP-025 actual run-bound cross-sensor Source OOF, EXP-026 matched common-ID cross/same comparison, EXP-027 heterogeneous-shift NO-GO, EXP-028 corrected Source OOF error decomposition, W0036 strategy reset, W0037 measurement-physics audit, W0040 project-scoped organizer answers and W0041 phase-aware candidate design. Do not rerun these studies or revive the shared multi-team Q&A inventory.
 
-## Faster execution protocol
-Follow `docs/RESEARCH_EXECUTION_EFFICIENCY_2026-12-27.md`:
-- docs-only: `git diff --check` only; no unit tests or full regression.
-- isolated Python change: `py_compile` + directly relevant focused tests / fast tier.
-- preprocessing or segmentation change: fast then preprocessing tier.
-- milestone/release change: full regression after focused checks.
-- Use existing PT-005 cache (fingerprint `50d14f5d67895cc3f9aa10ff93e64e2a0af575f68391158d078147ccaafb6743`); 4 workers selected by measured exact-parity benchmark. Never rebuild without changed input/config/code fingerprint.
-- Successful baseline: fast 59/59 in 10.382 s; preprocessing 194 PASS + 4 SKIP in 15.123 s; full 411 PASS + 10 CUDA SKIP in 20.769 s.
-- No new fitting architecture sweeps. Do not repeat EXP-025/026/027 or use Target data.
+## W0042 — PT-005 audit result
 
-## W0037 data/physics root-cause review
+Read-only report: `docs/W0042_PT005_PHASE_AND_LABEL_SOURCE_AUDIT_2026-12-27.md`.
 
-See docs/DATA_AND_PHYSICS_ROOT_CAUSE_AUDIT_2026-12-27.md. This is a read-only evidence synthesis, not an experiment. Main constraints: incorrect cross-Pack class suffix pooling in the historical M13 path (Q58); old PT-004 physical sweep selection failed the broad Pack_4 full-V diagnostic; PT-005 selector is improved but not numerically signed off by Q40/Q61; compensated M_feature removes absolute phase/residual information; channel support is asymmetric; same-sensor and cross-sensor Source performance differ substantially; sensor shifts are Pack/direction heterogeneous. Keep project-specific causes unproven unless directly measured.
+- PT-005 computes separate `purge/analyte/air` curves and masks transiently, but returns and caches only compensated `features [36,100]` and intersected `feature_mask [2,17,100]`. The three phase views cannot be recovered from the current cache. Do not attempt inverse reconstruction.
+- Pack-local labels pass static code review through manifest parsing, SourceTrainPlan, cache writer/reader, training contract and seven-class metrics. The audit did not open the actual measurement manifest or sample-level labels. Confusion-matrix outputs should add explicit `class_order`.
+- The frozen selector identifies paired high→low→high sweeps and rejects a long service-band dwell, but does not explicitly remove short 295–305 °C service/transition points. Numeric limits are engineering values, not organizer-approved values. Q40 compliance is NOT proven; Q61 below-200 °C eligibility and physical phase aliases remain unresolved.
+- PT-005 provenance recorded in tracked preregistration: config fingerprint `87451a925e42f75970a051b335374fa020c36ae4ae60ddc45356eb99765c0d8d`; cache run fingerprint `50d14f5d67895cc3f9aa10ff93e64e2a0af575f68391158d078147ccaafb6743`. These were not recomputed from local files in W0042.
 
+## Current decision and authorization
 
+W0041's candidate is **not implementable from the existing PT-005 cache**. A future design must use a separate, provenance-bound raw-Source builder and preserve PT-005 unchanged as the control. It must also define eligible physical sweeps and explicit service/transition masking before it can claim Q40 suitability.
 
-## W0036 strategy hold
-M18 remains the best historical local Target reference (0.406282); M20 (0.404075) and M22 (0.403021) did not improve it, even though Source CV rose from 0.587424 to 0.590809/0.599583. M21 failed its Source gate. EXP-025-028 did not yield a validated correction. Source-only gains are not Target progress. No new experiment is approved until W0036 decision/mechanism/protocol/independent-validation/resource gates pass. The local Target holdout is reused and cannot be queried repeatedly for candidate selection.
+W0036's eight gates still apply: decision question, falsifiable mechanism, novelty/evidence, protocol eligibility, independent validation, preregistered GO/NO-GO, resource budget and expected KPI relevance. No new experiment number, training, inference, Target use, calibration, transform fitting, preprocessing edit or cache rebuild is authorized at this checkpoint. The reused local Target holdout must not be used for iterative selection.
 
-## Organizer constraints
-Q13 phase semantics are `purge -> analyte -> air`; Cycle=1 is historical. Q40 excludes service/unstabilized zones from target model/demo; numeric boundary parity remains unconfirmed. Q61 below-200 C eligibility unanswered. Q58 prohibits cross-Pack chemistry pooling; physical A/B mapping unresolved. Q43/Q55/Q57 and Q11/Q15 scoring/calibration aggregation unanswered. M23 remains frozen; PT-005 not production-approved; M0/PT-004/P8 unchanged.
+## Current five-step plan status
 
-## Exactly one current task
-PR #8 is open for review; do not merge automatically. EXP-029 remains on hold. Next work: prepare one consolidated organizer blocker follow-up (Q58/Q75 chemistry and A/B mapping; Q40/Q61 cycle and low-temperature eligibility; Q11/Q15/Q43/Q55/Q57 official score/calibration) and verify Q59 self-check delivery/allowed use. Use the resulting answers to define a protocol-compliant Pack-local data/feature contract. No new model run, Target access, transform fit, calibration, preprocessing change or cache rebuild is authorized. See docs/DATA_AND_PHYSICS_ROOT_CAUSE_AUDIT_2026-12-27.md.
+1. **PT-005 source audit:** complete (W0042).
+2. **Data correctness / permitted-zone review:** static label contract passes; physical Q40 compliance and below-200 °C eligibility remain blocked. A code audit is not proof of actual sample-level eligibility.
+3. **PT-005 vs phase-aware Source OOF comparison:** not authorized; the current cache does not contain the required phase views. A revised candidate path and complete W0036 gates are prerequisites.
+4. **Remedy confirmed limitations:** not started; no causal correction has been validated.
+5. **Independent Target evaluation:** not authorized; a genuinely independent and authorized evaluation source has not been established in this audit.
+
+## Exactly one next task
+
+Revise the phase-aware candidate design around the W0042 findings: separate raw-Source phase export (not cache inversion), explicit phase masks, a Q40/Q61-compliant eligibility contract, Pack-local self-describing metrics, and all eight W0036 gates. Keep this design-only until those gates are satisfied.
+
+---
 
 ---
 > Historical W0026 EXP-025 figures below were derived from the alternate 2,867-ID lineage; its preflight and summary disagree on training status. W0035 provenance erratum in PROJECT_STATUS/RESEARCH_WORKLOG supersedes those metrics for the actual 72-fit run.
