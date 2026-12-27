@@ -1999,3 +1999,15 @@ Every future experiment must document, before code/compute: (1) a decision quest
 - EXP-029 remains NOT authorized. Main remains untouched; all changes are made on `research/exp026-aggregate-review-20261226` for PR #8.
 
 **Next action:** continue the existing W0036 research hold. Use the scoped answer record for any project decisions; no organizer follow-up is active.
+
+
+## W0041 — phase-aware recovery candidate design (2026-12-27)
+
+**Decision:** selected one candidate for design review only: preserve pre-air reference, analyte-minus-pre response, and post-air-minus-pre recovery residual as separate masked blocks; do not average pre/post air into one baseline. The candidate is motivated by W0037's documented information-loss analysis and the Pack/file-side sign variation of post-air residuals. M10 is explicitly not copied wholesale because its cross-sensor result did not improve and air recall degraded.
+
+**Design artifact:** `docs/RECOVERY_CANDIDATE_PHASE_AWARE_DESIGN_2026-12-27.md`.
+
+**Contract:** Pack-local seven-class ontology (including air); same preprocessing/model recipe across Packs; separate per-Pack class semantics; optional BME; current PT-005 paired V-cycle selector held frozen; service/gas-replacement zones excluded; missing/ADC-censored observations remain masked. The current compensated PT-005 representation is the paired control.
+
+**Authorization:** DESIGN ONLY. No experiment number assigned; no implementation, training, inference, Target access, calibration, transform fitting, cache load/rebuild, preprocessing change or production promotion. EXP-029 remains NOT authorized. The next safe task is read-only code/provenance review of the Section 6 preconditions, without raw sample/cache access. If phase-1/2/3 masks are not independently recoverable or Pack-local labels are not preserved end-to-end, stop.
+
