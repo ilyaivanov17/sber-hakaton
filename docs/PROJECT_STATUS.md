@@ -1,5 +1,11 @@
 # Latest status - W0037 data/physics diagnosis; W0036 experiment hold retained (2026-12-27)
 
+## W0038 organizer blocker follow-up — prepared, awaiting organizer response (2026-12-27)
+
+A consolidated organizer request is drafted in `docs/ORGANIZER_BLOCKER_FOLLOWUP_2026-12-27.md`. It covers four dependencies: Q58/Q75 chemical crosswalk and experiment→physical-chip mapping; Q40/Q60/Q61 V-sweep, service-zone and below-200 °C eligibility; Q11/Q15/Q43/Q47/Q55/Q57 official scoring/split/calibration; Q59/Q73 additional self-check data provenance and permitted use. Q13 semantic phase order is already answered and is not being re-asked.
+
+**No experiment was run.** EXP-029 remains NOT authorized. No Target access, training, inference, calibration, transform fitting, preprocessing/cache change or production promotion occurred. Next action: send the consolidated questions to organizers (expected follow-up 2026-12-28), record written answers, then revise the Pack-local data contract before any experiment proposal.
+
 Repository: `ilyaivanov17/sber-hakaton`. Work branch: `research/exp026-aggregate-review-20261226`. `main` and `origin/main` remain `a04df4714ea844e38de31f34a296ab8f4c67b1e7`. PR #8 is open against main, not merged. No direct main write or merge occurred.
 
 ## W0037 data and measurement-physics diagnosis (2026-12-27)

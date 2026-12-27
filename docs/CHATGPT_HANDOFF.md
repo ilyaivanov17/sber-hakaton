@@ -1,5 +1,9 @@
 # W0036 handoff - strategy reset; EXP-029 on hold (2026-12-27)
 
+## W0038 — immediate next action (2026-12-27)
+
+Send `docs/ORGANIZER_BLOCKER_FOLLOWUP_2026-12-27.md` to organizers at the 2026-12-28 follow-up. It consolidates the unresolved Q58/Q75 chemistry and physical-chip mappings; Q40/Q60/Q61 V-sweep/service-zone/low-temperature rules; Q11/Q15/Q43/Q47/Q55/Q57 scoring and calibration contract; and Q59/Q73 additional self-check dataset provenance/use. Q13 `UserLabel` order is already answered and is not repeated. Keep Pack-local labels, do not use the extra set before permission is explicit, and do not start EXP-029. Wait for written answers, then freeze a Pack-local Q40-compliant feature/data contract before proposing any experiment.
+
 ## Repository and Git state
 - Repository: `ilyaivanov17/sber-hakaton`.
 - Work branch: `research/exp026-aggregate-review-20261226`.

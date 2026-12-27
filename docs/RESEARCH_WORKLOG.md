@@ -1937,3 +1937,24 @@ Every future experiment must document, before code/compute: (1) a decision quest
 - PR #8 title/body updated to foreground the W0037 data/physics root-cause audit and the W0036 EXP-029 hold. GitHub update confirmed PR OPEN, merged=false, mergeable=true; no merge was performed.
 - main and origin/main remain a04df4714ea844e38de31f34a296ab8f4c67b1e7. All pre-existing untracked paths were preserved (3,302 at post-commit count).
 - No tests or experiments were run for W0037 because this was a read-only documentation synthesis; git diff --cached --check was the applicable validation.
+
+
+## W0038 — consolidated organizer blocker follow-up prepared (2026-12-27)
+
+**Objective:** close the protocol/data-contract blockers after the W0037 data/physics audit without starting another model experiment.
+
+**Work performed:**
+- Rechecked the current organizer Q&A register, 25.12 meeting notes and Q&A applicability audit.
+- Prepared `docs/ORGANIZER_BLOCKER_FOLLOWUP_2026-12-27.md` with four grouped requests:
+  1. Q58/Q75 Pack-local chemical crosswalk and Q39/Q58/Q75 experiment→physical-chip mapping.
+  2. Q40/Q60/Q61 exact target-eligible V-cycle boundaries, low-temperature eligibility, service-zone modality scope and p1/p2/p3 aliases. Q13 semantic `UserLabel` order is explicitly treated as already answered.
+  3. Q11/Q15/Q43/Q47/Q55/Q57 scoring, source/target split, calibration budget, calibration-file scoring and allowed target-information modes.
+  4. Q59/Q73 extra synchronized self-check dataset delivery, provenance, independence and permitted use.
+- Added explicit project-side gates: preserve Pack-local labels; keep EXP-029 unauthorized; do not promote source-derived thresholds to official Q40 approval; keep calibration regimes separate; do not use the extra dataset before its rules are confirmed.
+
+**Validation and scope:**
+- Documentation-only change. No raw CSV, cache tensor, checkpoint, sample-level prediction, Target data or label was opened.
+- No training, inference, calibration, transform fitting, preprocessing change, cache rebuild or experiment was run.
+- No test suite was run because no code changed. Repository whitespace/content checks and branch/PR verification are the applicable validation.
+
+**Next action:** send the consolidated request at the 2026-12-28 organizer follow-up; update the Q&A register only from explicit written answers. Then define the protocol-compliant Pack-local data/feature contract. EXP-029 remains NOT authorized.
