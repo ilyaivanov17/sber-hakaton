@@ -105,3 +105,18 @@ Existing Source aggregate/cache audits are available and were reused without rer
 The 24-group selector diagnostic reports non-zero 295–305 °C dwell in accepted sweeps (maximum 0.703 s) and selected troughs of approximately 172.863–174.201 °C. These aggregate summaries do not classify individual transitions as prohibited service events. Q40 eligibility and Q61 below-200 °C permission therefore remain unresolved; the candidate remains blocked until an authoritative eligible-zone contract is available. Pack-local metrics must include explicit `class_order`.
 
 This amendment does not authorize implementation, raw-file processing, cache rebuild, training, inference or Target evaluation. The existing PT-005 pipeline/cache remains unchanged as the control.
+
+
+## W0043 amendment — explicit Source data contract and builder specification (2026-12-27)
+
+The W0043 design in `docs/W0043_DATA_CONTRACT_AND_PHASE_AWARE_BUILDER_DESIGN_2026-12-27.md` supersedes this W0041 proposal wherever it lacked precise mask/cohort definitions.
+
+Key design requirements:
+- Keep file-level `run_type` separate from within-file `UserLabel`; preserve Pack-local `class_order`.
+- Build a new raw-Source path; persist `phase_curves [3,2,17,100]` and independent phase masks, then derive pre-air, analyte-minus-pre and post-air-minus-pre blocks. Do not reconstruct phases from PT-005 cache.
+- Q40 event eligibility is event/topology based. Exclude gas-replacement/service/unstable segments; retain ordinary monotonic V crossings through approximately 300 °C. Do not use the current 295–305 °C / 2.5 s engineering diagnostic as official policy and do not erase the entire temperature band.
+- The active MOX answers contain no universal numeric lower-temperature cutoff. Do not invent a 200 °C truncation.
+- PT-005 compensation must be recomputed as the unchanged control from the same raw observations, same eligible sample/time mask and exact same IDs.
+- The Pack_3 official 1,024-ID membership remains blocked; the 1,025-ID local cohort and historical P5 1,024-ID subset are not substitutes for an authoritative roster.
+
+The source OOF comparison's fold/seed and matched-compute design is drafted, but exact GO/NO-GO aggregation and the measured resource cap must be completed in a formal preregistration. W0036 gates remain mandatory. No implementation or run is authorized.
