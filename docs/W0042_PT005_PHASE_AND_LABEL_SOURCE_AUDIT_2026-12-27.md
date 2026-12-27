@@ -11,12 +11,12 @@ The PT-005 V-cycle selector is a genuine paired high→low→high selector and r
 ## 2. Scope and evidence boundary
 W0042 inspected tracked source code, configuration, tests and documentation/provenance on the branch. W0042-A additionally reused pre-existing local aggregate Source audit JSON reports created on 2026-12-25; those reports were not rerun. No individual Source/Target row or tensor was opened. It did not:
 - open or parse raw Source or Target CSV rows;
-- open a feature-cache tensor, cache ledger, local audit JSON, checkpoint or sample-level prediction;
+- open a feature-cache tensor, cache ledger, checkpoint, sample-level feature row or sample-level prediction;
 - recompute the PT-005 cache or run fingerprint from local files;
 - fit a transform, train/evaluate a model, run inference or access Target;
 - modify preprocessing, model code, thresholds or cache contents;
 - run unit tests or an experiment.
-Consequently, statements about the saved PT-005 cache structure are derived from the tracked cache writer/reader implementation and its declared entry contract, not from opening a local tensor. The locally stored cache-integrity report is not tracked in the repository and was not re-executed.
+Consequently, statements about the saved PT-005 cache structure are derived from the tracked cache writer/reader implementation and its declared entry contract, not from opening a local tensor. The local cache-integrity and other Source audit reports were read only as pre-existing aggregate JSON metadata; they were not rerun.
 ## 3. PT-005 phase flow and information loss
 ### 3.1 What is constructed
 `src/torch_native/preprocessing/paired_vcycle.py` segments the timestamp groups using `UserLabel`, expects the semantic phase order `purge → analyte → air`, and applies the same paired V-cycle selection rule separately within each labelled phase block. The selected cycle is the last qualifying high-temperature run before the global trough and the first qualifying high-temperature run after that trough. Cooling and heating bounds share the selected trough.
