@@ -7,6 +7,7 @@ The owner confirmed that the two supplied meeting fragments are the complete tra
 **Active source of truth:** `docs/ORGANIZER_OUR_ANSWERED_QA_2026-12-27.md`. It records the received answers and their direct MOX consequences. It does not import other participants' claims, unanswered rows, or future promises.
 
 The former 1–115 inventory and applicability analysis were produced from a shared multi-participant table; they are now archive-only and must not drive MOX planning. The old organizer follow-up draft is archived and must not be sent. The detailed transcript note is a provenance pointer to the scoped answer record.
+Any organizer follow-up proposal or unresolved question-row reference retained inside historical W0035–W0037 notes is archive context only; it is not an active MOX question or task. Do not revive it from those historical sections.
 
 Core confirmed constraints captured: seven classes including `air`; Pack-local analyte semantics; one common preprocessing/model architecture across Packs; ADC overrange and unavailable R11/R12 as missing; optional BME with missing/all-zero fallback; target use restricted to informative V-shaped sweeps outside service zones; Pack-by-Pack test batches; independent per-file inference; distinct target-information modes; and granular per-Pack reporting.
 
