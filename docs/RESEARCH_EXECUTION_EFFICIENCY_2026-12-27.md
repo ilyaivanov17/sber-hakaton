@@ -88,7 +88,7 @@ Avoid waiting narration. Report completed actions and current blockers only. Use
 - Work branch: `research/exp026-aggregate-review-20261226`.
 - Previously committed branch head: `f9152c72f63266fc803668a7d10f67035abe745a`; remote branch ref was verified identical.
 - Main: `a04df4714ea844e38de31f34a296ab8f4c67b1e7`; local main and origin/main matched during W0034 check.
-- No PR existed for this head at check. Open one review PR; do not merge automatically.
+- Initial W0034 check found no PR. PR #8 was subsequently opened against main; it remains open, not merged, and GitHub reports mergeable=true. PR #8 was opened at the initial W0034 publication head e69fcb0b3d8398f328d7d2c008001559eb10112f. Do not merge automatically.
 - Worktree snapshot showed 3,277 untracked paths. They are preserved; no cleanup, broad staging or mass deletion is authorized.
 - W0034 edits are documentation-only. No tests/experiments should be rerun for them; use `git diff --check`, inspect exact diff and stage an explicit allowlist only.
 

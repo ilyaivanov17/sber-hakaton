@@ -1,6 +1,6 @@
 # Current research overlay - W0034 / 2026-12-27
 
-Release state: PR #5, #6 and #7 merged. Main remains `a04df4714ea844e38de31f34a296ab8f4c67b1e7`. W0031-W0033 are committed/pushed on `research/exp026-aggregate-review-20261226` at `f9152c72f63266fc803668a7d10f67035abe745a`; no PR existed at the W0034 check. Worktree snapshot: 3,277 untracked paths; do not mass-stage or delete them.
+Release state: PR #5, #6 and #7 merged. Main remains `a04df4714ea844e38de31f34a296ab8f4c67b1e7`. W0031-W0033 are committed/pushed; Initial W0034 documentation commit was `e69fcb0b3d8398f328d7d2c008001559eb10112f`. PR #8 is open against main, not merged; GitHub reports mergeable=true. Worktree snapshot: 3,277 untracked paths; do not mass-stage or delete them.
 
 ## Completed research - no repeats
 - EXP-026 aggregate audit: complete; matched cross 0.283834 vs same 0.487901; paired delta -0.204068; 71/72 lower; 2,863 common IDs.
@@ -22,7 +22,7 @@ Follow `docs/RESEARCH_EXECUTION_EFFICIENCY_2026-12-27.md`:
 Q13 phase semantics are `purge -> analyte -> air`; Cycle=1 is historical. Q40 excludes service/unstabilized zones from target model/demo; numeric boundary parity remains unconfirmed. Q61 below-200 C eligibility unanswered. Q58 prohibits cross-Pack chemistry pooling; physical A/B mapping unresolved. Q43/Q55/Q57 and Q11/Q15 scoring/calibration aggregation unanswered. M23 remains frozen; PT-005 not production-approved; M0/PT-004/P8 unchanged.
 
 ## Exactly one current task
-Open one reviewable PR for the pushed branch; do not merge automatically. After publication, EXP-028 candidate is a read-only Source OOF error decomposition using existing EXP-025/026 outputs, with no refit or Target access.
+PR #8 is open for review; do not merge automatically. Begin EXP-028 with a read-only inventory of existing EXP-025/026 Source OOF confusion/aggregate outputs by Pack, direction, date fold and Pack-local class; no refit or Target access.
 
 
 ---

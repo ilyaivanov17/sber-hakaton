@@ -43,11 +43,11 @@
 
 **Organizer Q&A:** the supplied question table is shared among multiple teams. Q13 answers UserLabel phase order `purge -> analyte -> air`; Cycle=1 is historical. Q40 prohibits service zones for target model/demo but permits research. Q61 below-200 C eligibility, Q58/Q75 physical A/B mapping and Q43/Q55/Q57 official scoring/calibration remain unresolved. Never pool Pack-local Analyte suffixes.
 
-**Git checkpoint:** W0031-W0033 are committed and pushed at `f9152c72f63266fc803668a7d10f67035abe745a` on `research/exp026-aggregate-review-20261226`; main remains `a04df4714ea844e38de31f34a296ab8f4c67b1e7`. The branch had no PR at the W0034 check. A snapshot showed 3,277 untracked paths; all were preserved and none were mass-staged or deleted.
+**Git checkpoint:** W0031-W0033 are committed and pushed at `f9152c72f63266fc803668a7d10f67035abe745a` on `research/exp026-aggregate-review-20261226`; main remains `a04df4714ea844e38de31f34a296ab8f4c67b1e7`. At the initial W0034 check there was no PR; PR #8 was subsequently opened and remains open, unmerged, and mergeable. Initial W0034 documentation commit `e69fcb0b3d8398f328d7d2c008001559eb10112f`. A snapshot showed 3,277 untracked paths; all were preserved and none were mass-staged or deleted.
 
 **Execution speed:** latest successful fast tier 59/59 in 10.382 s; preprocessing tier 194 PASS + 4 expected SKIP in 15.123 s; integrated full regression 411 PASS + 10 expected CUDA SKIP in 20.769 s. Full PT-005 cache (5,736 files) already completed in 601.92 s with 4 workers. See `docs/RESEARCH_EXECUTION_EFFICIENCY_2026-12-27.md`; docs-only edits do not trigger test suites.
 
-**Next step:** open one PR for the pushed branch and leave it open for review. Do not repeat EXP-025/026/027 or rebuild PT-005. After publication, the next research candidate is EXP-028 read-only Source OOF error decomposition from existing outputs; no refit or Target access.
+**PR status:** PR #8 is open for review, not merged; main remains unchanged. Do not repeat EXP-025/026/027 or rebuild PT-005. The next research action is an EXP-028 read-only inventory of existing Source OOF confusion/aggregate outputs per Pack, direction and date fold; no refit or Target access.
 
 **Important:** EXP-025/026/027 are Source diagnostics; their BACC/feature-shift summaries are not competition Target score. M23 alpha=0.25 remains frozen. M0/PT-004/P8 defaults are unchanged. PT-005 is not officially production-approved.
 
@@ -122,9 +122,9 @@ Q43/Q55/Q57 остаются открытыми: формула BA₁/BA₂, в�
 
 ## 5. Next actions - strict order
 
-1. Open one reviewable PR for the pushed branch `research/exp026-aggregate-review-20261226`; keep it open for review and do not merge automatically. W0031-W0033 are committed/pushed; W0034 documentation updates are being prepared as an explicit allowlist.
+1. PR #8 is open for review on branch `research/exp026-aggregate-review-20261226`; do not merge automatically. W0034 is committed/pushed at `e69fcb0b3d8398f328d7d2c008001559eb10112f`.
 2. Do not repeat EXP-025/026/027, rebuild PT-005 or loosen the preregistered EXP-027 NO-GO criteria.
-3. After the publication PR is open, prepare EXP-028 as a read-only Source OOF error decomposition using existing EXP-025/026 outputs. Inspect existing aggregate matrices first; derive only missing summaries from existing local OOF data. No refit, Target access, calibration, transform fitting or cache rebuild.
+3. Start EXP-028 with a read-only inventory of existing EXP-025/026 aggregate confusion outputs by Pack, direction, date fold and Pack-local class. Inspect existing matrices first; derive only missing summaries from local OOF data. No refit, Target access, calibration, transform fitting or cache rebuild.
 4. Obtain only relevant organizer clarifications: Q61 below-200 C V-sweep eligibility, experiment ID to physical A/B mapping (Q58/Q75), and official calibration mode / BA1-BA2 aggregation (Q43/Q55/Q57/Q11/Q15).
 5. Any future model/transform hypothesis requires its own preregistration, Pack-local labels, Source-only selection, leakage controls and stop rules. Until then, no new model training, Target adaptation or M0/PT-004/P8 change.
 6. Continue P6 submission preparation against confirmed official scoring/protocol; do not present Source BACC or feature-shift diagnostics as competition Target score.

@@ -1,9 +1,9 @@
 # MOX Gas Sensor Transfer - Current project context
 
-Last verified: 2026-12-27 / W0034. Repository: ilyaivanov17/sber-hakaton. Local main and origin/main: a04df4714ea844e38de31f34a296ab8f4c67b1e7. Work branch: research/exp026-aggregate-review-20261226; W0031-W0033 committed and pushed at f9152c72f63266fc803668a7d10f67035abe745a; no PR existed at the W0034 verification. The W0034 documentation edits are local pending explicit staging, commit and push.
+Last verified: 2026-12-27 / W0034. Repository: ilyaivanov17/sber-hakaton. Local main and origin/main: a04df4714ea844e38de31f34a296ab8f4c67b1e7. Work branch: research/exp026-aggregate-review-20261226; initial W0034 documentation commit e69fcb0b3d8398f328d7d2c008001559eb10112f. PR #8 is open against main, not merged; GitHub reports mergeable=true. W0031-W0034 documentation and diagnostic work is published on the feature branch.
 
 ## Current snapshot - W0034
-- PR #5/#6/#7 merged. Main has not been directly modified by the current research branch. Untracked data/artifacts are preserved; the current worktree snapshot previously showed 3,277 untracked paths.
+- PR #5/#6/#7 merged. PR #8 is open against main and not merged. Main has not been directly modified by the current research branch. Untracked data/artifacts are preserved; the current worktree snapshot previously showed 3,277 untracked paths.
 - PT-005 cache fingerprint unchanged: 50d14f5d67895cc3f9aa10ff93e64e2a0af575f68391158d078147ccaafb6743. No rebuild; 4 workers selected by exact-parity benchmark.
 - EXP-025 Source CV complete: 72 fits, 12 date folds; same-sensor mean BACC 0.497961 and cross-sensor mean 0.281588. Source-only, not Target score.
 - EXP-026 read-only audit complete: cross Source BACC 0.283834 vs same-side 0.487901; paired delta -0.204068; cross lower in 71/72. Common-ID comparison: 2,863 IDs, delta -0.204003.

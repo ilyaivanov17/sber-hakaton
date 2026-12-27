@@ -1801,3 +1801,11 @@ Local output directory: reports/exp027_source_paired_shift_robust_20261227/
 - Documentation edits only; no test suite, cache build, raw CSV audit, model fitting, inference, Target access, calibration or transform fitting was run.
 - Corrected four W0033 LF-normalized SHA-256 values for the EXP-027 preregistration, EXP-026 audit, organizer applicability report and EXP-027 results report to match the exact committed content.
 - Branch head `f9152c72...` is already pushed. W0034 docs are local until an explicit allowlist is staged, committed and pushed. PR creation follows that push; no merge is authorized by this entry.
+
+### F. W0034 publication and PR creation (later on 27.12.2026)
+- W0034 documentation allowlist: exactly 10 paths; no sample IDs, UUIDs, absolute Windows paths, raw CSV, cache tensors, checkpoints or sample-level predictions. Staged diff check PASS.
+- Commit: `e69fcb0b3d8398f328d7d2c008001559eb10112f` (`docs: add W0034 execution efficiency workflow`). Normal push succeeded; remote feature-branch ref matched the commit exactly.
+- Main remained `a04df4714ea844e38de31f34a296ab8f4c67b1e7`; no direct main write or merge.
+- Created PR #8: https://github.com/ilyaivanov17/sber-hakaton/pull/8, base `main`, head `research/exp026-aggregate-review-20261226`, head at PR creation `e69fcb0b3d8398f328d7d2c008001559eb10112f`.
+- GitHub verification: PR state OPEN, draft=false, merged=false, mergeable=true; 20 changed files (the PR includes the prior W0031-W0033 allowlist plus W0034 docs updates). No raw/sample-level data, feature cache, checkpoints or local report directories are present.
+- PR intentionally remains open for review. Next research task is EXP-028 read-only inventory of existing EXP-025/026 Source OOF confusion/aggregate outputs; no refit or Target access.

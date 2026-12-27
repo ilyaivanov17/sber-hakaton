@@ -3,9 +3,9 @@
 ## Repository and Git state
 - Repository: `ilyaivanov17/sber-hakaton`.
 - Work branch: `research/exp026-aggregate-review-20261226`.
-- Previously published branch head: `f9152c72f63266fc803668a7d10f67035abe745a`; remote branch ref verified identical.
+- Initial W0034 documentation commit: `e69fcb0b3d8398f328d7d2c008001559eb10112f`; remote branch ref was verified identical after push.
 - Base/main: `a04df4714ea844e38de31f34a296ab8f4c67b1e7`; local and origin main matched at the W0034 check.
-- No PR for this branch existed at the check. Open one review PR; do not merge automatically or write directly to main.
+- PR #8 is OPEN against main, not draft, not merged; GitHub reports mergeable=true. URL: https://github.com/ilyaivanov17/sber-hakaton/pull/8.
 - 3,277 untracked paths were visible in the worktree snapshot. Preserve them; never bulk-add or mass-delete. Stage an explicit allowlist only.
 
 ## Current verified baseline
@@ -18,8 +18,9 @@
 
 ## Completed in W0034
 - Added `docs/RESEARCH_EXECUTION_EFFICIENCY_2026-12-27.md`: test-tier selection, measured runtimes, cache/worker policy, reuse-first research workflow, progress-report template and EXP-028 candidate.
-- Updated `AGENTS.md`, README, PROJECT_STATUS, WORK_PLAN and test-optimization docs to remove stale W0033 publication-state instructions and enforce the tiered workflow.
-- No raw CSV, cache, checkpoint, sample-level prediction, Target artifact or local report directory is included.
+- Updated `AGENTS.md`, README, PROJECT_CONTEXT, PROJECT_STATUS, both handoffs, WORK_PLAN and test-optimization docs to remove stale W0033 publication-state instructions and enforce the tiered workflow.
+- W0034 commit: `e69fcb0b3d8398f328d7d2c008001559eb10112f`, pushed to the PR #8 head branch.
+- PR #8 contains 20 files: reviewed docs/protocols plus the two Source-only diagnostic scripts. No raw CSV, cache, checkpoint, sample-level prediction, Target artifact or local report directory is included.
 
 ## Hard boundaries
 - Q13 phase semantics: `purge -> analyte -> air`; Cycle=1 is historical.
@@ -30,7 +31,7 @@
 - Do not rerun EXP-025/026/027, rebuild PT-005 or start a model sweep without a documented material change and a preregistered hypothesis.
 
 ## Exactly one next task
-Open one reviewable PR for the pushed W0031-W0034 documentation/protocol/diagnostic change; keep it open for review. After publication, start EXP-028 only as a read-only Source OOF error decomposition using already-generated EXP-025/026 outputs, with no refit or Target access.
+Begin EXP-028 with a read-only inventory of existing EXP-025/026 Source OOF confusion and aggregate outputs by Pack, direction, date fold and Pack-local class. Reuse existing aggregate outputs first; do not train/refit, access Target, rebuild cache or publish sample-level data.
 
 # Historical W0029 handoff — PR #5 merged and main verified (25.12.2026)
 

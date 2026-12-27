@@ -1,6 +1,6 @@
 # Latest status - W0034 / execution efficiency and publication checkpoint (2026-12-27)
 
-Repository: `ilyaivanov17/sber-hakaton`. Current work branch: `research/exp026-aggregate-review-20261226`. W0031-W0033 are committed and pushed at `f9152c72f63266fc803668a7d10f67035abe745a`; `origin/research/exp026-aggregate-review-20261226` was verified at the same SHA. Base/main remains `a04df4714ea844e38de31f34a296ab8f4c67b1e7` (local `main` and `origin/main` matched). No PR for this branch existed at the W0034 check. No direct main write or merge occurred.
+Repository: `ilyaivanov17/sber-hakaton`. Current work branch: `research/exp026-aggregate-review-20261226`. W0031-W0033 are committed/pushed at `f9152c72f63266fc803668a7d10f67035abe745a`; Initial W0034 documentation commit was `e69fcb0b3d8398f328d7d2c008001559eb10112f`. Base/main remains `a04df4714ea844e38de31f34a296ab8f4c67b1e7` (local `main` and `origin/main` matched). PR #8 is OPEN against main and not merged; GitHub reports mergeable=true. No direct main write or merge occurred.
 
 The worktree snapshot showed 3,277 untracked paths. They are preserved; no cleanup, broad staging or mass deletion was performed. Tracked changes and Git index were clean before W0034 documentation edits. Raw reports, CSVs, cache tensors, checkpoints and sample-level outputs remain outside the publication allowlist.
 
@@ -26,7 +26,8 @@ M23 alpha=0.25 remains frozen, unimplemented and untrained. M0/PT-004/P8 default
 See `docs/RESEARCH_EXECUTION_EFFICIENCY_2026-12-27.md` and `docs/TEST_EXECUTION_OPTIMIZATION.md`. Use the narrowest applicable test tier; docs-only changes require `git diff --check`, not the full suite. PT-005 cache is complete and fingerprinted; use 4 workers for equivalent preprocessing and reuse validated cache entries. Never repeat EXP-025/026/027 without material input/code/protocol change.
 
 ## Exactly one next action
-Open one reviewable PR for the pushed branch `research/exp026-aggregate-review-20261226`, with an explicit allowlist and no sample-level artifacts; leave it open for review. After PR publication, the next research candidate is EXP-028 read-only Source OOF error decomposition using existing EXP-025/026 outputs?no refit or Target access.
+
+PR #8 is open for review and has not been merged. Initial W0034 publication commit: `e69fcb0b3d8398f328d7d2c008001559eb10112f`; base/main remains `a04df4714ea844e38de31f34a296ab8f4c67b1e7`. The next research action is an EXP-028 read-only inventory of existing Source OOF confusion/aggregate outputs per Pack, direction and date fold. Reuse existing outputs first; no refit or Target access.
 
 ---
 # Historical status - W0030 and earlier (superseded by W0031)
