@@ -1,33 +1,32 @@
-# Current research overlay - W0033 / 2026-12-27
+# Current research overlay - W0034 / 2026-12-27
 
-Release state: PR #5, #6 and #7 are merged. Live main HEAD: a04df4714ea844e38de31f34a296ab8f4c67b1e7. W0031-W0033 changes are local and uncommitted on research/exp026-aggregate-review-20261226.
+Release state: PR #5, #6 and #7 merged. Main remains `a04df4714ea844e38de31f34a296ab8f4c67b1e7`. W0031-W0033 are committed/pushed on `research/exp026-aggregate-review-20261226` at `f9152c72f63266fc803668a7d10f67035abe745a`; no PR existed at the W0034 check. Worktree snapshot: 3,277 untracked paths; do not mass-stage or delete them.
 
-## Completed research
-- EXP-026 aggregate audit completed read-only; see docs/EXP-026_AGGREGATE_AUDIT_2026-12-27.md.
-- Consolidated organizer Q&A applicability reviewed as a shared multi-team register; only explicit applicable organizer answers are adopted. See docs/ORGANIZER_QA_APPLICABILITY_2026-12-27.md.
-- EXP-027 preregistered and executed as a diagnostic-only Source analysis; no model fits or Target access. Results: docs/EXP-027_SOURCE_DIAGNOSTIC_RESULTS_2026-12-27.md.
-- EXP-027: 2,863 common-ready pairs, 112 pooled primary cells, 78 repeatable cells. Only Pack_3 and Pack_4 pass Pack-level breadth; Pack_1 and Pack_2 do not. Overall 2/4 vs 3/4 required = NO-GO. Do not repeat or relax the protocol.
-- Outlier sensitivity: zero primary pooled median/robust-effect/sign/repeatability changes after separate flag removal. EXP-026 census grid_temp_c metadata was wrong for 13/13 flags; use grid_index + actual PT-005 config.
+## Completed research - no repeats
+- EXP-026 aggregate audit: complete; matched cross 0.283834 vs same 0.487901; paired delta -0.204068; 71/72 lower; 2,863 common IDs.
+- EXP-027 diagnostic-only Source analysis: complete; 2,863 common-ready pairs; 78/112 repeatable primary cells; P3/P4 breadth pass only; 2/4 vs 3/4 required = NO-GO. Do not rerun or relax gates.
+- EXP-025 provenance: original run-bound 2,868-ID prereg restored and raw SHA verified against the actual 72-fit manifest. The distinct 2,867-ID tracked prereg remains preflight-only/no-training.
+- No training, inference, Target access, calibration, transform fitting, clipping, cache rebuild or production changes in W0031-W0034.
 
-## Scientific interpretation
-The robust Source evidence is Pack-local, not universal: P3/P4 shifts are broad across local classes, while P1/P2 do not pass the breadth criterion. It is not evidence of physical chip causality, an affine correction, improved classifier performance or Target transfer. The low-temperature <200 C results are sensitivity-only because Q61 has no answer.
+## Faster execution protocol
+Follow `docs/RESEARCH_EXECUTION_EFFICIENCY_2026-12-27.md`:
+- docs-only: `git diff --check` only; no unit tests or full regression.
+- isolated Python change: `py_compile` + directly relevant focused tests / fast tier.
+- preprocessing or segmentation change: fast then preprocessing tier.
+- milestone/release change: full regression after focused checks.
+- Use existing PT-005 cache (fingerprint `50d14f5d67895cc3f9aa10ff93e64e2a0af575f68391158d078147ccaafb6743`); 4 workers selected by measured exact-parity benchmark. Never rebuild without changed input/config/code fingerprint.
+- Successful baseline: fast 59/59 in 10.382 s; preprocessing 194 PASS + 4 SKIP in 15.123 s; full 411 PASS + 10 CUDA SKIP in 20.769 s.
+- No new fitting architecture sweeps. Do not repeat EXP-025/026/027 or use Target data.
 
-## Organizer constraints and blockers
-- Shared Q&A register: question wording and other participants' proposed methods/results are not this project's evidence.
-- Q13 confirms UserLabel semantic order purge -> analyte -> air; Cycle=1 has no independent physical meaning.
-- Q40 prohibits service/unstabilized zones in target model/demo. PT-005 v2 is consistent with selecting the main V-sweep, but exact numeric V-boundary parity remains source-derived, not official.
-- Q61 below-200 C eligibility unresolved. No target-use approval for the low region.
-- Q58 cross-Pack chemistry mapping unresolved; no cross-Pack pooling; M23 frozen/unimplemented/untrained.
-- Q43/Q55/Q57 scoring/calibration aggregation and physical A/B mapping remain unresolved.
-- EXP-025 run-bound provenance is reconciled locally; exact preregistration and provenance note are in this branch, pending PR publication. See W0031/W0033 and the EXP-026 audit section 2.
-- No Target access, training, calibration, clipping, model sweep or production changes. Do not rerun EXP-025/026/027 or rebuild the PT-005 cache. M0/PT-004/P8 defaults unchanged.
+## Organizer constraints
+Q13 phase semantics are `purge -> analyte -> air`; Cycle=1 is historical. Q40 excludes service/unstabilized zones from target model/demo; numeric boundary parity remains unconfirmed. Q61 below-200 C eligibility unanswered. Q58 prohibits cross-Pack chemistry pooling; physical A/B mapping unresolved. Q43/Q55/Q57 and Q11/Q15 scoring/calibration aggregation unanswered. M23 remains frozen; PT-005 not production-approved; M0/PT-004/P8 unchanged.
 
-## Exactly one next task
-Publish the reconciled run-bound EXP-025 preregistration/provenance note through the current docs/protocol PR, without sample-level data. Then seek the relevant organizer clarifications. No new training or Target evaluation is authorized by the EXP-027 result.
+## Exactly one current task
+Open one reviewable PR for the pushed branch; do not merge automatically. After publication, EXP-028 candidate is a read-only Source OOF error decomposition using existing EXP-025/026 outputs, with no refit or Target access.
 
 
 ---
-# Historical research overlay ? W0030 and earlier (superseded by W0031)
+# Historical research overlay - W0030 and earlier (superseded by W0031)
 ---
 # Historical research overlay — W0026 / 25.12.2026 (superseded by W0027)
 

@@ -250,3 +250,24 @@ The feature branch merged the four newer commits from origin/main at 4ac23ff (me
 - All Target-label isolation tests passed. The ten skips require CUDA and are expected in the CPU-only P5 environment.
 
 This is the current full-suite evidence for the integrated feature branch and supersedes the pre-merge checkpoint in §9. Do not rerun PT-005 cache construction or EXP-025/026; those are separate, completed registered research runs.
+
+## 9. W0034 measured update and current use policy (27.12.2026)
+
+The current runner is `scripts/run_test_tiers.py`; fast now includes EXP-025/EXP-026 controls, paired V-cycle, PT-005 cache/reader, feature pipeline, phase segmentation, M22 weighting and dependency-policy checks.
+
+| Tier | Latest successful recorded run | Result | Elapsed |
+|---|---|---|---:|
+| fast | `fast_exp026_20261225_retry1.json` | 59/59 PASS, 0 SKIP/FAIL/ERROR | 10.382 s |
+| preprocessing | `preprocessing_pt005_cache_reader_20261225.json` | 194 PASS, 4 expected SKIP; 198/202 executed | 15.123 s |
+| full | `full_after_main_merge_20261225.json` | 411 PASS, 10 expected CUDA SKIP; 421/431 executed | 20.769 s |
+
+The first EXP-026 fast attempt recorded 58 PASS / 1 FAIL (59 run); the immediate retry passed 59/59. Record both; do not cherry-pick only the successful rerun. The integrated full regression passed with 0 failures and 0 errors.
+
+**Decision rules:**
+- Documentation-only: `git diff --check`; no test tier.
+- Isolated non-preprocessing Python: `py_compile` plus directly affected focused/fast tests.
+- Preprocessing/segmentation/mask/cache-reader: fast then preprocessing.
+- Full suite only for milestone, shared-core contract or release gate after focused checks.
+- Full PT-005 cache and EXP-025/026/027 are completed evidence. Reuse exact-fingerprint artifacts; no routine rerun or cache rebuild.
+
+Detailed policy, cache fingerprint, four-worker choice, progress-report structure and EXP-028 candidate: `docs/RESEARCH_EXECUTION_EFFICIENCY_2026-12-27.md`.

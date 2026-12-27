@@ -1754,10 +1754,10 @@ Local output directory: reports/exp027_source_paired_shift_robust_20261227/
 - Provenance note: cc5705b890de996c2f15260126a2a541b3e595b56bb9b73ac41ea26c2d0a41e5.
 - EXP-027 runner: 85936b9db6de167a3dfc47ae4eef7014c940afea39a13488e6ce52f9e2c60080.
 - EXP-027 finalizer: 4079a67ce3e16c5c9939b72af4d73635252832076fe6ae9b928cbfba64a29643.
-- EXP-027 preregistration: 0c54fea166dae407b4152b5c9f3c29d4f0416a8b4f74da9d5111b4b3a228adcd.
-- EXP-026 aggregate audit: a66247d287200297c3208a9aeb59d05ef58c208f1304cb627b77822f2a7f6ec3.
-- Organizer Q&A applicability: 2ad6adbeb7619be40eeb00d91f65a7ade9b2edbe69794e855634602b3e7cbf38.
-- EXP-027 results report: c21adcd9402022aaac0cbde6c47d91ee9901031cd60067ca078ba456ad702f9c.
+- EXP-027 preregistration: d31417476a302baec5db6309286d9ea3639d7d846126b0dc86f31739a516be96.
+- EXP-026 aggregate audit: facac99f812d3b391e405d925e6150a55185cb48e09b495e930e21901cf0b8de.
+- Organizer Q&A applicability: 1b4ca349ce7de8d48330af3bd64014e8513de2ded60d1e71f54aafa824a6188f.
+- EXP-027 results report: e367b4b374866d10d139e3652e7197506be4df08be917fcb3cfecbb05dd750e7.
 - EXP-027 finalized aggregate summary (local only): 0a59cd54c53695efb9d2b1364da27ef979f4c5dad796596972e9582e86c44f05.
 
 ### E. Publication boundary and next step
@@ -1766,3 +1766,38 @@ Local output directory: reports/exp027_source_paired_shift_robust_20261227/
 - Current branch remains research/exp026-aggregate-review-20261226 at base HEAD a04df4714ea844e38de31f34a296ab8f4c67b1e7. No file has been staged, committed, pushed or merged at this checkpoint.
 - Latest integrated full regression remains 411 PASS / 0 FAIL / 0 ERROR / 10 CUDA SKIP (431 collected / 421 executed, 20.769 s). Both EXP-027 scripts pass py_compile; no full suite rerun was needed for this documentation/provenance step.
 - Next: final inspect and explicitly stage the allowlist, review full staged diff, commit and push this feature branch, then create a PR. Do not merge directly to main. After PR merge, verify main SHA and merged state; only then describe provenance as published.
+
+## W0034 - execution-efficiency protocol, status reconciliation and faster reporting (27.12.2026)
+
+**Purpose:** stop repeating complete audits/tests, reconcile stale publication-state documentation, record measured test/cache runtimes and establish a compact, evidence-based progress-report format. No model or data experiment was run.
+
+### A. Repository state verified before documentation edits
+- Work branch: `research/exp026-aggregate-review-20261226`.
+- HEAD: `f9152c72f63266fc803668a7d10f67035abe745a`; remote branch ref returned the same SHA. This resolves the prior uncertainty in W0033's publication record.
+- Local `main` and `origin/main` both resolved to `a04df4714ea844e38de31f34a296ab8f4c67b1e7`. No direct main write or merge occurred.
+- GitHub PR search found no PR for this head at the time of the check. GitHub CLI was not installed on the Windows machine; PR creation will use the connected GitHub integration after docs are committed/pushed.
+- `git status --short --untracked-files=all` showed 3,277 untracked paths. They were preserved. No mass staging, cleanup, reset or deletion was performed. Tracked working tree and index were clean before W0034 documentation edits.
+
+### B. Test and data-processing runtime baseline reconciled
+- Fast tier: first EXP-026 attempt had 58/59 pass and one failure; immediate retry passed 59/59 with 0 skips/failures/errors in 10.382 s.
+- Preprocessing tier: 194 PASS + 4 expected SKIP; 198 tests executed from 202 collected; 15.123 s.
+- Integrated full regression: 411 PASS + 10 expected CUDA-only SKIP; 421 executed from 431 collected; 0 failures/errors; 20.769 s. A branch audit retry reports the same 411/10 result at 24.284 s.
+- PT-005 cache: 5,736 files completed once in 601.92 s, 5,731 feature-ready, 5 segmentation/quality rejections, 0 exceptions. Fingerprint: `50d14f5d67895cc3f9aa10ff93e64e2a0af575f68391158d078147ccaafb6743`.
+- Fixed 56-file worker benchmark preserved exact features and masks: 1 worker 16.942 s; 2 workers 11.050 s; 4 workers 8.660 s; 8 workers 8.454 s. Four workers remain selected; eight improve elapsed time by only about 2.4% over four.
+- No test suite or experiment was rerun for W0034 because the change was documentation-only. Validation is `git diff --check` plus exact tracked diff review.
+
+### C. New execution/reporting policy
+- Added `docs/RESEARCH_EXECUTION_EFFICIENCY_2026-12-27.md` with measured timings, test-tier decision matrix, cache reuse/resume rules, scientific guardrails, standard report format and one next research candidate.
+- Updated `docs/TEST_EXECUTION_OPTIMIZATION.md` with current recorded fast/preprocessing/full results and a docs-only no-tests rule.
+- Updated `AGENTS.md`, `README.md`, `docs/PROJECT_STATUS.md`, `docs/CHATGPT_HANDOFF.md`, `docs/NEXT_CHAT_HANDOFF_2026-12-25.md` and `docs/WORK_PLAN_PYTORCH_ONLY.md` to replace stale W0033 publication-state instructions and enforce the tiered workflow.
+- W0033 history is retained; the current W0034 snapshot supersedes its then-correct statement that commit/push had not yet been confirmed.
+
+### D. EXP-028 research candidate ? not yet preregistered or run
+- Next scientific candidate is a read-only Source OOF error decomposition using existing EXP-025/EXP-026 outputs: per-Pack ? direction ? date-fold ? Pack-local class confusion, then descriptive comparison with EXP-026/EXP-027 shift summaries.
+- First inspect existing aggregate matrices. Derive only missing summaries from existing local OOF predictions; do not train, infer, refit, access Target, rebuild cache or publish sample-level outputs.
+- This is a proposed next study only. No EXP-028 protocol, code or execution is claimed complete in W0034.
+
+### E. Validation and publication boundary
+- Documentation edits only; no test suite, cache build, raw CSV audit, model fitting, inference, Target access, calibration or transform fitting was run.
+- Corrected four W0033 LF-normalized SHA-256 values for the EXP-027 preregistration, EXP-026 audit, organizer applicability report and EXP-027 results report to match the exact committed content.
+- Branch head `f9152c72...` is already pushed. W0034 docs are local until an explicit allowlist is staged, committed and pushed. PR creation follows that push; no merge is authorized by this entry.

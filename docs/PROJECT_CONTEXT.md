@@ -1,8 +1,22 @@
 # MOX Gas Sensor Transfer - Current project context
 
-Last verified: 2026-12-27 / W0033. Repository: ilyaivanov17/sber-hakaton. Live main HEAD: a04df4714ea844e38de31f34a296ab8f4c67b1e7. Local working branch: research/exp026-aggregate-review-20261226; W0031-W0033 changes are staged locally but uncommitted/unpublished; no PR exists yet.
+Last verified: 2026-12-27 / W0034. Repository: ilyaivanov17/sber-hakaton. Local main and origin/main: a04df4714ea844e38de31f34a296ab8f4c67b1e7. Work branch: research/exp026-aggregate-review-20261226; W0031-W0033 committed and pushed at f9152c72f63266fc803668a7d10f67035abe745a; no PR existed at the W0034 verification. The W0034 documentation edits are local pending explicit staging, commit and push.
 
-## Current snapshot - W0033
+## Current snapshot - W0034
+- PR #5/#6/#7 merged. Main has not been directly modified by the current research branch. Untracked data/artifacts are preserved; the current worktree snapshot previously showed 3,277 untracked paths.
+- PT-005 cache fingerprint unchanged: 50d14f5d67895cc3f9aa10ff93e64e2a0af575f68391158d078147ccaafb6743. No rebuild; 4 workers selected by exact-parity benchmark.
+- EXP-025 Source CV complete: 72 fits, 12 date folds; same-sensor mean BACC 0.497961 and cross-sensor mean 0.281588. Source-only, not Target score.
+- EXP-026 read-only audit complete: cross Source BACC 0.283834 vs same-side 0.487901; paired delta -0.204068; cross lower in 71/72. Common-ID comparison: 2,863 IDs, delta -0.204003.
+- EXP-027 Source diagnostic complete: 2,863 common-ready pairs, 112 pooled primary cells, 78 repeatable. Only Pack_3 and Pack_4 pass breadth (6/7 local classes each); Pack_1 and Pack_2 fail. Registered 3-of-4 Pack criterion was not met: broad hypothesis NO-GO. Do not rerun or loosen gates.
+- Primary common-mask coverage at >=200 C (median date-stratum summaries): P1 84.9%, P2 79.1%, P3 96.5%, P4 95.3%. Low-temperature <200 C is sensitivity-only.
+- Outlier sensitivity did not change primary pooled medians/effects/signs/decisions. EXP-026 census grid_temp_c mismatches PT-005 grid for 13/13 flags; recompute from grid_index + config.
+- Organizer Q&A is a shared multi-participant register. Q13 confirms UserLabel semantic order purge -> analyte -> air; Cycle=1 is historical. Q40 prohibits service zones for target use but allows research. Q61 below-200 C feature eligibility remains unanswered.
+- Q58 forbids pooling local Analyte suffixes across Packs. Physical experiment-to-sensor A/B mapping remains missing. Q43/Q55/Q57 scoring/calibration and BA1/BA2 aggregation remain open.
+- Actual EXP-025 run manifest binds to the original 2,868-ID prereg restored in this branch at its original path (SHA 3dfa7feb67b53557543a289fd7054ed5948b3a95178f08a721c9732ee1244684). Provenance note: docs/EXP-025_RUN_BOUND_PREREGISTRATION_PROVENANCE_2026-12-27.md. The separate tracked 2,867-ID preflight-only protocol remains unchanged.
+- M23 remains frozen/unimplemented/untrained. PT-005 is not production-approved. M0/PT-004/P8 defaults unchanged.
+- No training, Target inference, calibration, clipping or production change in W0031-W0034. Latest successful recorded tests: fast 59/59 PASS (10.382 s); preprocessing 194 PASS + 4 expected SKIP (15.123 s); full 411 PASS + 10 CUDA SKIP (20.769 s). W0034 did not rerun tests because it is documentation-only.
+- Execution rules and progress-report format: docs/RESEARCH_EXECUTION_EFFICIENCY_2026-12-27.md. Full worklog and audit docs retain the detailed evidence.
+## Historical snapshot - W0033 (superseded by W0034)
 - PR #5/#6/#7 merged. Existing untracked data/artifacts preserved.
 - PT-005 cache fingerprint unchanged: 50d14f5d67895cc3f9aa10ff93e64e2a0af575f68391158d078147ccaafb6743. No rebuild.
 - EXP-026 read-only audit complete: cross Source BACC 0.283834 vs same-side 0.487901; paired delta -0.204068; cross lower in 71/72. Common-ID comparison: 2,863 IDs, delta -0.204003.

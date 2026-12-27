@@ -14,10 +14,10 @@
 2. Прочитать docs/PROJECT_CONTEXT.md — устойчивый технический контекст, структура, протоколы и ограничения.
 3. Прочитать docs/PROJECT_STATUS.md — актуальный статус, последние результаты и следующие действия.
 4. Прочитать docs/CHATGPT_HANDOFF.md — подробный рабочий промт, актуальную сводку и handoff для нового чата.
-5. Read docs/WORK_PLAN_PYTORCH_ONLY.md as the only current phase plan. Read the organizer QA register/meeting notes and docs/ORGANIZER_QA_APPLICABILITY_2026-12-27.md; the latter distinguishes general organizer answers from other teams' questions/proposals. Read docs/AUDIT_Q58_Q40_2026-12-25.md, docs/EXP-026_AGGREGATE_AUDIT_2026-12-27.md and docs/EXP-027_SOURCE_DIAGNOSTIC_RESULTS_2026-12-27.md. Continue only the current planned task and update status/checks/one next step at the end.
+5. Read docs/WORK_PLAN_PYTORCH_ONLY.md as the only current phase plan. Read docs/RESEARCH_EXECUTION_EFFICIENCY_2026-12-27.md before tests or experiments; it defines the minimum applicable test tier, cache reuse and required progress-report format. Read the organizer QA register/meeting notes and docs/ORGANIZER_QA_APPLICABILITY_2026-12-27.md; distinguish general organizer answers from other teams' questions/proposals. Read docs/AUDIT_Q58_Q40_2026-12-25.md, docs/EXP-026_AGGREGATE_AUDIT_2026-12-27.md and docs/EXP-027_SOURCE_DIAGNOSTIC_RESULTS_2026-12-27.md. Continue only the current planned task and update status/checks/one next step at the end.
 6. Verify current branch, HEAD, upstream and PR state before any Git operation. PR #5/#6/#7 are merged into main; latest main HEAD is a04df4714ea844e38de31f34a296ab8f4c67b1e7. Make future changes on a separate feature branch and publish through PR; never force-push or modify main directly. Before push/merge verify PR head/base, staged paths, tests and live remote refs.
 7. Перед изменением кода изучить фактическую реализацию и тесты. Не предполагать, что README полностью совпадает с кодом.
-8. **Current hard stop (W0032, 2026-12-27):** do not implement/train M23 or start pooled cross-Pack experiments while Q58 chemical ontology is unresolved. Q13 confirms UserLabel semantic order purge -> analyte -> air; Cycle=1 is historical, not a physical cycle counter. Q40 prohibits service/unstabilized zones in target model/demo but permits research; Q61 below-200 C eligibility and exact numeric V-boundary parity are unanswered. PT-005 v2 is not an official Q40-approved production pipeline. Read docs/ORGANIZER_QA_APPLICABILITY_2026-12-27.md, docs/EXP-026_AGGREGATE_AUDIT_2026-12-27.md and docs/EXP-027_SOURCE_DIAGNOSTIC_RESULTS_2026-12-27.md before further research. The EXP-027 broad Source-shift hypothesis is preregistered NO-GO; do not rerun it or loosen gates. Finish review of the already staged allowlist, commit/push the feature branch and create one docs/protocol PR that includes the reconciled EXP-025 run-bound preregistration/provenance note without sample-level data; then request only relevant organizer clarifications (Q61, physical A/B mapping, official scoring/calibration). No Target access or model/transform experiment until a separate preregistration and protocol gate.
+8. **Current hard stop (W0034, 2026-12-27):** do not implement/train M23 or start pooled cross-Pack experiments while Q58 chemistry mapping is unresolved. Q13 confirms UserLabel semantic order purge -> analyte -> air; Cycle=1 is historical. Q40 prohibits service/unstabilized zones in target model/demo; exact numeric V-boundary parity and Q61 below-200 C target-feature eligibility remain unresolved. PT-005 v2 is not production-approved. EXP-027 broad Source-shift hypothesis is preregistered NO-GO; do not rerun or loosen gates. W0031-W0033 are committed/pushed at f9152c72f63266fc803668a7d10f67035abe745a; open one PR from research/exp026-aggregate-review-20261226 and leave it for review. Follow docs/RESEARCH_EXECUTION_EFFICIENCY_2026-12-27.md: docs-only means diff check only; choose focused/fast/preprocessing/full tiers by change impact. No Target access, model/transform experiment or cache rebuild without a separate preregistration and protocol gate.
 
 Если документы расходятся:
 - фактический код и проверяемые выходные файлы определяют, что реализовано;
@@ -64,15 +64,16 @@
 - Не говорить, что код протестирован, если запуск фактически не выполнялся. Чётко разделять: изменено, скомпилировано, unit-tested, smoke-tested, full-run.
 - Не переписывать исходную историю экспериментов. Новые результаты добавлять отдельными файлами/папками с датой и параметрами.
 
-## Минимальная проверка после изменений
+## Test verification policy
 
-~~~bat
-py -m unittest discover -s tests -v
-py -m py_compile src\preprocessing.py
-git status --short
-~~~
+Use the smallest valid test tier; do not run the full suite after documentation-only changes.
 
-Для каждого изменённого скрипта добавить его py_compile-команду. Перед полным запуском тяжёлого эксперимента сначала выполнить smoke-test, если протокол эксперимента это предусматривает.
+- Markdown/docs only: `git diff --check` and inspect the exact diff.
+- One Python script: `py -m py_compile path\to\changed_script.py` plus directly affected focused tests or `py scripts\run_test_tiers.py --tier fast`.
+- Preprocessing/segmentation/filter/mask/cache-reader changes: fast tier, then `py scripts\run_test_tiers.py --tier preprocessing`.
+- Milestone/release/core-contract changes: full tier after focused checks, using `py scripts\run_test_tiers.py --tier full`.
+
+For long Source operations, reuse verified PT-005 cache and its fingerprint; do not repeat full cache builds or EXP-025/026/027 without a material input/config/code/protocol change. Before a full experiment, run the preregistered smoke gate and use checkpoint/resume. Exact policy and evidence: `docs/RESEARCH_EXECUTION_EFFICIENCY_2026-12-27.md`.
 
 ## Критерии хорошего следующего шага
 

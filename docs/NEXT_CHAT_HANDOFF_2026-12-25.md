@@ -1,31 +1,36 @@
-# W0033 next-chat handoff - EXP-027 NO-GO; EXP-025 provenance reconciled locally (2026-12-27)
+# W0034 handoff - faster execution, EXP-025/026/027 closed (2026-12-27)
 
-## Repository/release state
-- PR #5/#6/#7 merged. Live main HEAD: a04df4714ea844e38de31f34a296ab8f4c67b1e7.
-- Local work branch research/exp026-aggregate-review-20261226; W0031-W0033 docs, preregistrations and diagnostic runners are staged locally but remain uncommitted/unpushed. Pre-existing untracked files/data were preserved.
-- Latest integrated full suite remains 411 PASS / 0 FAIL / 0 ERROR / 10 CUDA SKIP (431 collected, 421 executed, 20.769 s). EXP-027 runner py_compile PASS and diagnostic exit code 0; full suite not rerun.
+## Repository and Git state
+- Repository: `ilyaivanov17/sber-hakaton`.
+- Work branch: `research/exp026-aggregate-review-20261226`.
+- Previously published branch head: `f9152c72f63266fc803668a7d10f67035abe745a`; remote branch ref verified identical.
+- Base/main: `a04df4714ea844e38de31f34a296ab8f4c67b1e7`; local and origin main matched at the W0034 check.
+- No PR for this branch existed at the check. Open one review PR; do not merge automatically or write directly to main.
+- 3,277 untracked paths were visible in the worktree snapshot. Preserve them; never bulk-add or mass-delete. Stage an explicit allowlist only.
 
-## Completed
-- EXP-026 aggregate audit: docs/EXP-026_AGGREGATE_AUDIT_2026-12-27.md.
-- Shared multi-team Q&A applicability: docs/ORGANIZER_QA_APPLICABILITY_2026-12-27.md. Q13 semantic order is answered (purge -> analyte -> air); Q40 service zones are prohibited for target use but may be researched; Q61 below-200 C eligibility unanswered; Q58 pack-local chemistry must not be pooled.
-- EXP-027 preregistration: experiments/exp027_source_paired_shift_robust_diagnostic_preregistration.md.
-- Runner: scripts/run_exp027_source_paired_shift_robust_diagnostic.py.
-- Results: docs/EXP-027_SOURCE_DIAGNOSTIC_RESULTS_2026-12-27.md.
-- Diagnostic used existing PT-005 v2 cache only. SourcePlan/roster 2,868 IDs; common-ready pairs 2,863; 112 pooled primary cells; 78 repeatable cells. Pack_3 and Pack_4 pass Pack breadth; Pack_1 and Pack_2 fail. Overall preregistered GO required 3/4 packs, observed 2/4: NO-GO.
-- Sensitivity for 13 outlier-census flags: no primary pooled median/effect/sign/repeatability/support changes; one pooled Theil-Sen slope and one date-level dispersion changed slightly. The census grid_temp_c field was wrong for 13/13 flags; actual grid values recalculated from index/config.
+## Current verified baseline
+- EXP-025 complete: 72 Source fits, 12 date folds, independent OOF/checkpoint audit PASS; same-sensor mean BACC 0.497961, cross-sensor mean 0.281588. Source-only metrics.
+- EXP-026 complete: 17,193 predictions; matched cross BACC 0.283834 vs same 0.487901; paired delta -0.204068; cross lower in 71/72. Prediction integrity PASS; no Target labels read.
+- EXP-027 complete: 2,863 common-ready pairs; 78/112 primary shift cells repeatable; only P3/P4 passed Pack breadth; 2/4 vs 3/4 required = registered NO-GO. No training, inference, Target or transform fit.
+- EXP-025 run-bound preregistration restored exactly; raw SHA-256 `3dfa7feb67b53557543a289fd7054ed5948b3a95178f08a721c9732ee1244684`.
+- Latest successful fast: 59/59 PASS in 10.382 s. Preprocessing: 194 PASS + 4 expected SKIP in 15.123 s. Full regression: 411 PASS + 10 CUDA SKIP in 20.769 s. No tests were rerun for W0034 documentation-only edits.
+- PT-005 cache: 5,736 files completed in 601.92 s; 5,731 ready; fingerprint `50d14f5d67895cc3f9aa10ff93e64e2a0af575f68391158d078147ccaafb6743`; 4 preprocessing workers selected by exact-parity benchmark.
 
-## Provenance correction - reconciled locally, publication pending PR
-Actual trained EXP-025 manifest binds to the original 2,868-ID prereg (SHA 3dfa7feb67b53557543a289fd7054ed5948b3a95178f08a721c9732ee1244684), restored in this branch at its original path. Provenance note: docs/EXP-025_RUN_BOUND_PREREGISTRATION_PROVENANCE_2026-12-27.md. The separate tracked 2,867-ID preflight-only preregistration remains unchanged. This branch restores the actual run-bound file; publication is pending the current PR. Sample-level data remain excluded.
+## Completed in W0034
+- Added `docs/RESEARCH_EXECUTION_EFFICIENCY_2026-12-27.md`: test-tier selection, measured runtimes, cache/worker policy, reuse-first research workflow, progress-report template and EXP-028 candidate.
+- Updated `AGENTS.md`, README, PROJECT_STATUS, WORK_PLAN and test-optimization docs to remove stale W0033 publication-state instructions and enforce the tiered workflow.
+- No raw CSV, cache, checkpoint, sample-level prediction, Target artifact or local report directory is included.
 
-## Hard stops
-- Q40 exact numeric V boundaries and official threshold parity unresolved; Q61 below-200 C permission unanswered.
-- Q58 cross-Pack chemical mapping unresolved; no Analyte suffix pooling. Physical experiment-to-sensor mapping unresolved (Q58/Q75).
-- Q43/Q55/Q57 official scoring/calibration rules and BA1/BA2 aggregation unresolved.
-- M23 frozen/unimplemented/untrained. No Target access, model training, calibration, clipping, production transform or PT-005 promotion.
-- Do not rerun EXP-025/026/027 or rebuild PT-005 without a proven integrity/input change.
+## Hard boundaries
+- Q13 phase semantics: `purge -> analyte -> air`; Cycle=1 is historical.
+- Q40 service/unstabilized zones prohibited in target model/demo; exact numeric V limits not confirmed. Q61 below-200 C eligibility unanswered.
+- Q58 chemistry names are Pack-local; no suffix pooling. Physical A/B mapping unresolved (Q58/Q75).
+- Official scoring/calibration rules and BA1/BA2 aggregation remain unresolved (Q11/Q15/Q43/Q55/Q57).
+- M23 frozen/unimplemented/untrained. M0/PT-004/P8 unchanged. PT-005 not production-promoted.
+- Do not rerun EXP-025/026/027, rebuild PT-005 or start a model sweep without a documented material change and a preregistered hypothesis.
 
 ## Exactly one next task
-Commit and push the staged allowlist, create one docs/protocol PR, then verify its merge. The run-bound EXP-025 preregistration/provenance note is included. After merge, request the relevant organizer clarifications. No new training is authorized.
+Open one reviewable PR for the pushed W0031-W0034 documentation/protocol/diagnostic change; keep it open for review. After publication, start EXP-028 only as a read-only Source OOF error decomposition using already-generated EXP-025/026 outputs, with no refit or Target access.
 
 # Historical W0029 handoff — PR #5 merged and main verified (25.12.2026)
 

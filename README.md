@@ -1,6 +1,6 @@
 # MOX Gas Sensor Transfer — Skoltech × Sber Hackathon 2026–2027
 
-**Last updated:** 2026-12-27 - W0033 / PR #5, #6 and #7 merged; EXP-026 audit and EXP-027 diagnostic complete; EXP-025 provenance reconciled locally.
+**Last updated:** 2026-12-27 - W0034 / EXP-026 and EXP-027 research closed; execution efficiency policy and current handoff updated.
 **Репозиторий:** https://github.com/ilyaivanov17/sber-hakaton
 **Latest main HEAD:** `a04df4714ea844e38de31f34a296ab8f4c67b1e7` (PR #7 merge; PR #5/#6/#7 merged).
 **Цель:** воспроизводимый 7-class cross-sensor transfer MOX; основной benchmark — strict zero-shot A→B и B→A.
@@ -22,11 +22,11 @@
 
 Целевые ориентиры: Target Balanced Accuracy 0.80, stretch goal 0.90. Пока ни один из этих показателей не достигнут.
 
-## 2. Current status - 2026-12-27 / W0033
+## 2. Current status - 2026-12-27 / W0034
 
 | Workstream | Latest measured result | Status |
 |---|---:|---|
-| Best historical strict-zero-shot Target research reference ? M18 | BACC 0.406282, Macro-F1 0.365621 | Research GO; Production GO=false |
+| Best historical strict-zero-shot Target research reference (M18) | BACC 0.406282, Macro-F1 0.365621 | Research GO; Production GO=false |
 | M20 Target | BACC 0.404075 | NO-GO |
 | M21 Source | BACC 0.582499; Source gate not passed | NO-GO |
 | M22 Source | BACC 0.599583; Macro-F1 0.571029 | Source GO |
@@ -39,11 +39,15 @@
 
 **Outlier/coverage correction:** the EXP-026 census `grid_temp_c` field disagrees with the PT-005 grid for 13/13 flagged positions. EXP-027 reconstructed temperature from `grid_index` and config; 7 flags are below 200 C and 6 are in the primary region. Removing these only in sensitivity did not change primary pooled medians, robust effects, signs or decisions. Below-200 C remains Source-only sensitivity because Q61 has no recorded answer.
 
-**EXP-025 provenance correction:** the actual trained 72-fit run is bound to the original 2,868-ID preregistration, restored in this branch at its original path (SHA `3dfa7feb...`). The tracked 2,867-ID docs preregistration is a separate document whose own preflight was preflight-only/no training. The traceability gap is reconciled locally: the exact run-bound preregistration and provenance note are restored in this branch; publication is pending the current PR. Sample-level data remain unpublished.
+**EXP-025 provenance correction:** the actual trained 72-fit run is bound to the original 2,868-ID preregistration, restored in this branch at its original path (raw SHA-256 `3dfa7feb67b53557543a289fd7054ed5948b3a95178f08a721c9732ee1244684`). The tracked 2,867-ID docs preregistration is a separate preflight-only/no-training protocol. The reconciliation is committed and pushed on `research/exp026-aggregate-review-20261226`; PR creation is the current publication step. Sample-level data remain unpublished.
 
 **Organizer Q&A:** the supplied question table is shared among multiple teams. Q13 answers UserLabel phase order `purge -> analyte -> air`; Cycle=1 is historical. Q40 prohibits service zones for target model/demo but permits research. Q61 below-200 C eligibility, Q58/Q75 physical A/B mapping and Q43/Q55/Q57 official scoring/calibration remain unresolved. Never pool Pack-local Analyte suffixes.
 
-**Next step:** publish the reconciled run-bound EXP-025 preregistration/provenance note through the current docs/protocol PR, then request relevant organizer clarifications. No further model fits, Target access, calibration, clipping, PT-005 rebuild or EXP-025/026/027 reruns at this stage.
+**Git checkpoint:** W0031-W0033 are committed and pushed at `f9152c72f63266fc803668a7d10f67035abe745a` on `research/exp026-aggregate-review-20261226`; main remains `a04df4714ea844e38de31f34a296ab8f4c67b1e7`. The branch had no PR at the W0034 check. A snapshot showed 3,277 untracked paths; all were preserved and none were mass-staged or deleted.
+
+**Execution speed:** latest successful fast tier 59/59 in 10.382 s; preprocessing tier 194 PASS + 4 expected SKIP in 15.123 s; integrated full regression 411 PASS + 10 expected CUDA SKIP in 20.769 s. Full PT-005 cache (5,736 files) already completed in 601.92 s with 4 workers. See `docs/RESEARCH_EXECUTION_EFFICIENCY_2026-12-27.md`; docs-only edits do not trigger test suites.
+
+**Next step:** open one PR for the pushed branch and leave it open for review. Do not repeat EXP-025/026/027 or rebuild PT-005. After publication, the next research candidate is EXP-028 read-only Source OOF error decomposition from existing outputs; no refit or Target access.
 
 **Important:** EXP-025/026/027 are Source diagnostics; their BACC/feature-shift summaries are not competition Target score. M23 alpha=0.25 remains frozen. M0/PT-004/P8 defaults are unchanged. PT-005 is not officially production-approved.
 
@@ -118,12 +122,12 @@ Q43/Q55/Q57 остаются открытыми: формула BA₁/BA₂, в�
 
 ## 5. Next actions - strict order
 
-1. Commit and publish the staged allowlist through one docs/protocol PR, including the reconciled EXP-025 run-bound preregistration and provenance note. Do not add any sample-level data.
-2. Obtain only relevant organizer clarifications: Q61 (below-200 C V-sweep use), experiment ID to physical A/B mapping (Q58/Q75), and official calibration mode / BA1-BA2 aggregation (Q43/Q55/Q57/Q11/Q15).
-3. Do not repeat EXP-025/026/027, rebuild PT-005, or loosen the preregistered EXP-027 NO-GO criteria.
-4. Any future model/transform hypothesis requires its own preregistration, Pack-local labels, Source-only selection, leakage controls and stop rules. Until then, no new model training, Target adaptation or M0/PT-004/P8 change.
-5. Continue P6 submission preparation against the confirmed official scoring/protocol; do not present Source BACC or feature-shift diagnostics as competition Target score.
-
+1. Open one reviewable PR for the pushed branch `research/exp026-aggregate-review-20261226`; keep it open for review and do not merge automatically. W0031-W0033 are committed/pushed; W0034 documentation updates are being prepared as an explicit allowlist.
+2. Do not repeat EXP-025/026/027, rebuild PT-005 or loosen the preregistered EXP-027 NO-GO criteria.
+3. After the publication PR is open, prepare EXP-028 as a read-only Source OOF error decomposition using existing EXP-025/026 outputs. Inspect existing aggregate matrices first; derive only missing summaries from existing local OOF data. No refit, Target access, calibration, transform fitting or cache rebuild.
+4. Obtain only relevant organizer clarifications: Q61 below-200 C V-sweep eligibility, experiment ID to physical A/B mapping (Q58/Q75), and official calibration mode / BA1-BA2 aggregation (Q43/Q55/Q57/Q11/Q15).
+5. Any future model/transform hypothesis requires its own preregistration, Pack-local labels, Source-only selection, leakage controls and stop rules. Until then, no new model training, Target adaptation or M0/PT-004/P8 change.
+6. Continue P6 submission preparation against confirmed official scoring/protocol; do not present Source BACC or feature-shift diagnostics as competition Target score.
 
 ## 6. Проверки и быстрая работа
 
@@ -165,8 +169,9 @@ Unit test tiers do not read raw MOX data, build the feature cache or train a mod
 | docs/ORGANIZER_QA_APPLICABILITY_2026-12-27.md | Multi-participant Q&A applicability and confirmed organizer constraints |
 | experiments/exp027_source_paired_shift_robust_diagnostic_preregistration.md | Frozen EXP-027 diagnostic-only Source protocol and execution record |
 | docs/EXP-027_SOURCE_DIAGNOSTIC_RESULTS_2026-12-27.md | Aggregate EXP-027 results and predeclared NO-GO decision |
+| docs/RESEARCH_EXECUTION_EFFICIENCY_2026-12-27.md | Measured test tiers, cache reuse, worker choice and standard progress-report format |
 | docs/EXP-025_RUN_BOUND_PREREGISTRATION_PROVENANCE_2026-12-27.md | Reconciles the actual 72-fit EXP-025 run manifest to its original preregistration |
 | experiments/exp025_pack_local_cross_sensor_pt005_preregistration.md | Original run-bound 2,868-ID EXP-025 preregistration (no sample IDs) |
 | docs/TEST_EXECUTION_OPTIMIZATION.md | Measured runtimes and test-tier strategy |
 
-Historical experiment records are preserved; their old next-action statements do not override the latest W0033 snapshot.
+Historical experiment records are preserved; their old next-action statements do not override the latest W0034 snapshot.

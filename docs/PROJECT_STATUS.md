@@ -1,35 +1,35 @@
-# Latest status - W0033 / EXP-025 provenance reconciled locally (2026-12-27)
+# Latest status - W0034 / execution efficiency and publication checkpoint (2026-12-27)
 
-Repository and release: PR #5, #6 and #7 are CLOSED / MERGED. Live GitHub main and local main checkpoint: a04df4714ea844e38de31f34a296ab8f4c67b1e7. Local audit branch: research/exp026-aggregate-review-20261226. W0031-W0033 documentation, preregistrations and diagnostic scripts are staged locally but remain uncommitted/unpushed. No PR exists for this work yet.
+Repository: `ilyaivanov17/sber-hakaton`. Current work branch: `research/exp026-aggregate-review-20261226`. W0031-W0033 are committed and pushed at `f9152c72f63266fc803668a7d10f67035abe745a`; `origin/research/exp026-aggregate-review-20261226` was verified at the same SHA. Base/main remains `a04df4714ea844e38de31f34a296ab8f4c67b1e7` (local `main` and `origin/main` matched). No PR for this branch existed at the W0034 check. No direct main write or merge occurred.
 
-Latest integrated full regression: 431 collected, 421 executed, 411 PASS, 0 FAIL, 0 ERROR, 10 CUDA-only SKIP; 20.769 s; success=true. Existing report: reports/test_tiers/full_after_main_merge_20261225.json. W0031-W0033 did not rerun the full suite. EXP-027 runner py_compile passed and the registered read-only analysis completed with exit code 0.
+The worktree snapshot showed 3,277 untracked paths. They are preserved; no cleanup, broad staging or mass deletion was performed. Tracked changes and Git index were clean before W0034 documentation edits. Raw reports, CSVs, cache tensors, checkpoints and sample-level outputs remain outside the publication allowlist.
 
-## Completed current research
-- W0031 completed the five-artifact EXP-026 aggregate audit: docs/EXP-026_AGGREGATE_AUDIT_2026-12-27.md.
-- W0032 reviewed organizer Q&A applicability as a multi-participant register and ran one diagnostic-only EXP-027. See docs/ORGANIZER_QA_APPLICABILITY_2026-12-27.md, experiments/exp027_source_paired_shift_robust_diagnostic_preregistration.md, scripts/run_exp027_source_paired_shift_robust_diagnostic.py, and docs/EXP-027_SOURCE_DIAGNOSTIC_RESULTS_2026-12-27.md.
-- EXP-027 cohort: 2,868 SourcePlan/pair-roster IDs; 2,863 common feature-ready pairs (P1 793, P2 411, P3 1,025, P4 634). Existing PT-005 cache fingerprint unchanged.
-- Primary R1/R2 >=200 C analysis: 78/112 pooled cells pass repeatability; Pack breadth passes only in Pack_3 (6/7 classes) and Pack_4 (6/7), not Pack_1 (2/7) or Pack_2 (1/7). Preregistered GO required >=3/4 Packs, so the broad heterogeneous-shift hypothesis is NO-GO. Local P3/P4 effects remain supported; no shared correction or model improvement is established.
-- Outlier sensitivity: 13/13 EXP-026 outlier-census grid_temp_c labels disagree with the PT-005 grid; EXP-027 recomputed temperatures from grid_index + config. Sensitivity removing flagged points changes zero primary pooled medians/robust effects/signs/repeatability decisions; only one pooled Theil-Sen slope and one date-level dispersion value change slightly.
-- No model training, no inference, no Target access, no raw CSV reading, no cache rebuild, no calibration/transform fit and no production changes.
+## Latest verified test baseline
+- Full regression: 431 collected, 421 executed, 411 PASS, 0 FAIL, 0 ERROR, 10 expected CUDA-only SKIP; 20.769 s. Report: `reports/test_tiers/full_after_main_merge_20261225.json`.
+- Fast tier after EXP-026 additions: retry 59/59 PASS, 0 SKIP/FAIL/ERROR; 10.382 s. First attempt was 58/59 with one failure; immediate retry passed. Reports: `fast_exp026_20261225.json` and `fast_exp026_20261225_retry1.json`.
+- Preprocessing tier: 194 PASS, 4 expected SKIP, 0 FAIL/ERROR; 198 run / 202 collected; 15.123 s. Report: `preprocessing_pt005_cache_reader_20261225.json`.
+- W0031-W0034 documentation-only edits did not justify a full suite rerun. W0034 validation is limited to diff/integrity checks; no new test execution is claimed.
 
-## Organizer Q&A interpretation - current
-The consolidated table is shared among multiple teams. Do not treat question text or proposed methods/scores as this project's evidence. Q13 answers the semantic phase order: three sequential thermal cycles correspond to UserLabel purge -> analyte -> air; Cycle=1 is historical and not a physical cycle index. Q40 prohibits service/unstabilized zones in target model/demo but permits research; Q61 below-200 C feature eligibility has no recorded answer. PT-005 v2 aligns with the general V-sweep direction but its numeric thresholds are not officially confirmed. Q58 forbids cross-Pack chemical pooling; physical experiment-to-sensor A/B mapping and Q43/Q55/Q57 official mode/scoring remain unresolved.
+## Completed current research - no repeat required
+- EXP-025: 72 registered Source fits, 12 date folds; independent OOF/checkpoint audit completed. Same-sensor mean BACC 0.497961; cross-sensor mean 0.281588. Source-only, not Target score.
+- EXP-026: matched same-sensor control and aggregate audit complete. Matched cross 0.283834 vs same 0.487901; paired difference -0.204068; cross lower in 71/72 run pairs. Common-ID comparison: 2,863 IDs.
+- EXP-027: diagnostic-only Source paired feature-shift analysis complete using existing PT-005 v2 cache. 2,863 common-ready pairs; 78/112 primary cells repeatable. Only Pack_3 and Pack_4 pass breadth; registered 3/4 Pack GO rule failed (2/4): broad hypothesis NO-GO. Do not rerun or relax gates.
+- EXP-027 outlier sensitivity: 13/13 EXP-026 census `grid_temp_c` labels disagreed with PT-005 grid; EXP-027 reconstructed temperature from `grid_index` and config. Removing flagged positions changed no primary median, robust-effect, sign, repeatability or support outcome.
+- EXP-025 run-bound preregistration restored at `experiments/exp025_pack_local_cross_sensor_pt005_preregistration.md`; raw SHA-256 matches run manifest: `3dfa7feb67b53557543a289fd7054ed5948b3a95178f08a721c9732ee1244684`. The separate 2,867-ID prereg file is preflight-only/no-training and remains distinct.
 
-## Provenance correction - EXP-025
-The actual 72-fit EXP-025 manifest binds to the original 2,868-ID preregistration (SHA-256 3dfa7feb67b53557543a289fd7054ed5948b923d7d7f9f113fd0). The original 104-line protocol has been restored in this branch at its run-bound path; it contains no sample IDs or absolute user paths. The provenance note is docs/EXP-025_RUN_BOUND_PREREGISTRATION_PROVENANCE_2026-12-27.md. Publication is pending the current docs/protocol PR. The tracked docs 2,867-ID document is a separate preflight-only/no-training protocol and remains unchanged.
+## Organizer constraints and hard blockers
+The Q&A register combines multiple teams; other teams' questions/proposals/scores are not this project's evidence. Q13 confirms semantic UserLabel order `purge -> analyte -> air`; Cycle=1 is historical. Q40 prohibits service/unstabilized zones in target model/demo but permits research; exact numeric sweep boundaries are not confirmed. Q61 below-200 C target-feature eligibility is unanswered. Q58 prohibits unverified cross-Pack chemistry pooling; physical experiment-to-sensor A/B mapping remains unresolved. Q43/Q55/Q57 and Q11/Q15 scoring/calibration aggregation remain unresolved.
 
-## Current hard blockers
-- Q40 service-zone exclusion is answered; exact organizer numeric V limits and PT-005 threshold parity remain unconfirmed. Q61 below-200 C permission unanswered.
-- Q58/Q75: no cross-Pack Analyte suffix pooling; physical experiment-to-sensor A/B mapping absent from the supplied answer.
-- Q43/Q55/Q57 and Q11/Q15: official calibration mode/budget and BA1/BA2 aggregation/Pack-direction weighting unresolved.
-- M23 alpha=0.25 remains frozen, unimplemented and untrained. M0/PT-004/P8 defaults unchanged. PT-005 is not promoted to production.
+M23 alpha=0.25 remains frozen, unimplemented and untrained. M0/PT-004/P8 defaults are unchanged. PT-005 is not promoted to production. No Target access, training, inference, calibration, transform fitting, clipping or cache rebuild occurred in W0031-W0034.
 
-## Next action
-Publish the reconciled EXP-025 run-bound preregistration/provenance note through the current docs/protocol PR without sample-level data. Then obtain only relevant organizer clarifications (Q61, physical A/B mapping, official scoring/calibration). Do not rerun EXP-025/026/027, rebuild PT-005, loosen EXP-027 gates, or start a model/transform experiment until its scientific and protocol prerequisites are satisfied.
+## Execution efficiency policy
+See `docs/RESEARCH_EXECUTION_EFFICIENCY_2026-12-27.md` and `docs/TEST_EXECUTION_OPTIMIZATION.md`. Use the narrowest applicable test tier; docs-only changes require `git diff --check`, not the full suite. PT-005 cache is complete and fingerprinted; use 4 workers for equivalent preprocessing and reuse validated cache entries. Never repeat EXP-025/026/027 without material input/code/protocol change.
 
+## Exactly one next action
+Open one reviewable PR for the pushed branch `research/exp026-aggregate-review-20261226`, with an explicit allowlist and no sample-level artifacts; leave it open for review. After PR publication, the next research candidate is EXP-028 read-only Source OOF error decomposition using existing EXP-025/026 outputs?no refit or Target access.
 
 ---
-# Historical status ? W0030 and earlier (superseded by W0031)
+# Historical status - W0030 and earlier (superseded by W0031)
 ---
 # Historical status — W0026 / EXP-025 complete (superseded by W0027)
 
