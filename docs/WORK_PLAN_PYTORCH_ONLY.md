@@ -15,7 +15,7 @@ Report: `docs/W0042_PT005_PHASE_AND_LABEL_SOURCE_AUDIT_2026-12-27.md`.
 - Existing full Source audit processed 5,736 files / 2,868 Source IDs; 5,731 files feature-ready, classification-eligible and mask-contract-valid; zero exceptions.
 - Pair readiness: Pack_1 793/793; Pack_2 411/415; Pack_3 1,025/1,025; Pack_4 634/635. The five rejected files are four Pack_2 A and one Pack_4 A; each B counterpart is ready.
 - Existing cache integrity: 5,736 raw hashes checked, zero mismatches; all 5,731 tensors hash-checked; zero missing/extra records and zero parity mismatches; batch audit validated 8 Pack×sensor batches. All batches have the seven Pack-local labels in canonical `Pack_n::air, Analyte_1…Analyte_6` order.
-- Selected sweep aggregate diagnostics: max 295–305 °C dwell 0.703 s, but all 24 Pack×sensor×phase summaries include some non-zero dwell. Troughs span 172.863–174.201 °C. These aggregate statistics do not prove whether brief transition traces are prohibited; Q40 remains NOT PROVEN and Q61 below-200 °C permission unresolved.
+- Selected sweep aggregate diagnostics: max 295–305 °C dwell 0.703 s, but all 24 Pack×sensor×phase summaries include some non-zero dwell. Troughs span 172.863–174.201 °C. Aggregate statistics do not classify every short crossing as a prohibited event; however, no explicit short-transition mask is implemented, so Q40 remains NOT PROVEN and Q61 below-200 °C permission unresolved.
 - Pack_3 local manifest, strict-sync and fold roster each have 1,025 IDs; organizer-confirmed paired core is 1,024. The identifier-only reconciliation does not contain the official exact core list. Do not silently add/drop an ID.
 
 ## Current decision and authorization
