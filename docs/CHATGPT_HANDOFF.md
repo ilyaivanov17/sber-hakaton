@@ -1,24 +1,35 @@
-# W0042 handoff — PT-005 phase/cache/labels audit (2026-12-27)
+# W0043 handoff — current MOX data contract and phase-aware design (2026-12-27)
 
-## Current verified audit outcome
+## Current decision
 
-Read `docs/W0042_PT005_PHASE_AND_LABEL_SOURCE_AUDIT_2026-12-27.md` first. The existing PT-005 path creates separate phase curves and masks transiently, but `FeatureBuildResult` and the saved cache contain only compensated `features [36,100]` and intersected `feature_mask [2,17,100]`. Do not reconstruct phases from cache. A phase-aware candidate requires a separate, versioned raw-Source builder that emits phase views before compensation.
+Read `docs/W0043_DATA_CONTRACT_AND_PHASE_AWARE_BUILDER_DESIGN_2026-12-27.md` first. The semantic contract and phase-aware raw-Source builder are designed, but **the official Pack_3 roster and Q40 event-level eligibility remain unresolved**. No experiment is preregistered or authorized.
 
-Pack-local label handling and the existing eight-batch cache audit pass: all seven Pack-specific labels are present in each Pack/sensor batch. Existing Source aggregate reports cover 5,736 files / 2,868 IDs with 5,731 ready and zero exceptions; cache integrity reports zero raw-hash mismatch and exact feature-row parity. Four Pack_2 A and one Pack_4 A files are selector-rejected, while their B counterparts are ready. Metrics should carry explicit `class_order`. The selector's accepted sweeps still have non-zero 295–305 °C dwell (aggregate maximum 0.703 s); this is not by itself proof of a prohibited event, but there is no explicit short-transition mask. Q40 compliance remains unproven, Q61 below-200 °C eligibility and phase-to-p1/p2/p3 aliases remain unresolved. Pack_3 manifest/sync/fold lists contain 1,025 IDs against the organizer-confirmed 1,024 paired core; exact official membership list is not present in local reconciliation.
+## Pack_3 roster finding
 
-## Current authorization
+The local exp167/exp168 directory contains 1,025 files per side. The local Source manifest, strict-sync roster and fold assignments all contain 1,025 paired IDs. The recorded organizer-confirmed core count is 1,024, but the exact membership list is not present in the local evidence. The historical P5 repeat-0 subset excludes only `Pack_3__Analyte_4__20261019_184001`; both raw files exist and strict-sync is high, while the reason for P5 omission is not documented. The pair also has 50 ms median cadence on both sides. Do not infer that this is the official excluded ID.
 
-W0042 was read-only code/provenance work. W0042-A reused pre-existing aggregate Source/cache audit JSON metadata only; no raw CSV rows, individual feature rows, cache tensor, checkpoint, test run, training, inference, Target access or preprocessing change occurred. Keep PT-005 unchanged and production M0/PT-004/P8 unchanged. EXP-029 remains NOT authorized. W0036's eight approval gates still apply to any future Source experiment or Target evaluation. The reused local Target holdout is not an independent tuning set.
+## Current active MOX contract
 
-## Five-step recovery plan
+- `run_type` is the file-level class; `UserLabel` is the within-file phase label. Keep these namespaces separate.
+- Active semantic phase order: `purge → analyte → air`; use temperature profile/peak to corroborate sweep structure.
+- Only informative V-shaped cooling/heating portions are eligible for target features. Remove service/gas replacement holds/loops/transitions; retain ordinary monotonic crossings through ~300 °C. Ambiguous events fail closed.
+- Do not interpret PT-005's 295–305 °C / 2.5 s engineering rule as organizer policy. No numeric low-temperature cutoff appears in the active answered MOX record; do not invent a 200 °C truncation.
+- Use measured support only, no extrapolation; ADC-censored and structurally missing channels remain masked.
+- Preserve Pack-local classes and explicit `class_order`; experiment ID is the available sensor identity. Do not claim physical A/B or p1/p2/p3 mapping not established by evidence.
 
-1. PT-005 code/cache/label audit — complete (W0042 plus W0042-A reuse of existing Source aggregate/cache reports).
-2. Data eligibility — partial: pre-existing Source/cache accounting and eight Pack×sensor seven-class batches pass; five selector exclusions are accounted; Pack_3 exact core (1,025 local vs 1,024 official) and Q40/Q61 eligibility remain unresolved. Actual manual chemical annotations and individual transition traces were not re-audited.
-3. Candidate Source OOF experiment — blocked until a separate raw-Source phase builder and full preregistration/gates exist.
-4. Correct confirmed limitations — not started; no causal remedy has been validated.
-5. Independent Target evaluation — blocked until an independent and authorized test source is verified; evaluate only one frozen candidate.
+## New phase-aware design
 
-The 0.90 Target BACC remains an ambitious goal, not a forecast or a verified official threshold. Source BACC must not be described as Target progress.
+Build a new, provenance-bound raw-Source path with `phase_curves [3,2,17,100]` and independent phase masks. Candidate blocks: pre-air, analyte-minus-pre, post-air-minus-pre. Keep the existing PT-005 compensation/cache immutable as the control. Do not try to reconstruct phases from PT-005 tensors.
+
+## Five-step status
+
+1. PT-005 audit — complete.
+2. Data contract — partial: Pack-local labels/cache integrity pass; exact Pack_3 core and Q40 event mask still open.
+3. One matched Source OOF — design only, no authorization.
+4. Correct proved limitations — not started.
+5. Independent Target evaluation — not authorized; no independent role-authorized cohort is established.
+
+W0036's eight approval gates remain mandatory. The reused local Target holdout is not an iterative tuning set. EXP-029 remains not authorized. Production M0/PT-004/P8 stay unchanged. Local clone remains at `c3b1653` with 287 untracked entries; do not sync it yet.
 
 # Historical W0040 handoff — project-scoped organizer answers; experiment hold retained (2026-12-27)
 
