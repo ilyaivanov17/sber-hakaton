@@ -1,7 +1,5 @@
 # Latest status - W0040 project-scoped organizer answers (2026-12-27)
 
-# Latest status - W0040 project-scoped organizer answers (2026-12-27)
-
 ## W0040 — project-scoped organizer answers recorded (2026-12-27)
 
 The owner confirmed that the two supplied meeting fragments are the complete transcript set. The current MOX record has therefore been narrowed to answers relevant to this project from Q18–Q34 (21.12.2026) and Q38–Q59 (25.12.2026).
@@ -58,8 +56,10 @@ M23 alpha=0.25 remains frozen, unimplemented and untrained. M0/PT-004/P8 default
 ## Execution efficiency and validation
 Follow `docs/RESEARCH_EXECUTION_EFFICIENCY_2026-12-27.md`. EXP-028 runner `scripts/run_exp028_source_oof_error_decomposition_runbound.py` passed `py_compile` and completed the corrected read-only run with all registered input hashes and structural checks. W0035 was aggregate/report/documentation work only: no full test suite, raw CSV processing, cache access/rebuild, checkpoints, training or Target data. Use the narrowest applicable test tier; docs-only changes require `git diff --check`.
 
-## Exactly one next action
-Do not start EXP-029 or any model/diagnostic run. The next work is to close the protocol blockers identified in the W0037 root-cause audit (Q58/Q75 class and physical mapping; Q40/Q61 phase/temperature eligibility; Q11/Q15/Q43/Q55/Q57 scoring/calibration) and verify whether the Q59 paired self-check data was delivered and what use is permitted. Then design one protocol-compliant feature/data contract. No training, inference, Target access, calibration, preprocessing change or cache rebuild is authorized. See docs/DATA_AND_PHYSICS_ROOT_CAUSE_AUDIT_2026-12-27.md and docs/RESEARCH_STRATEGY_RESET_2026-12-27.md.
+## Current next action
+
+Continue the existing W0036 research hold. Use `docs/ORGANIZER_OUR_ANSWERED_QA_2026-12-27.md` as the active organizer-answer record. No organizer follow-up is active; no new experiment, model run or Target processing is authorized.
+
 
 ---
 # Historical status - W0030 and earlier (superseded by W0031)
