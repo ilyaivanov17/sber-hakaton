@@ -1888,3 +1888,11 @@ Every future experiment must document, before code/compute: (1) a decision quest
 - No raw Source/Target data, sample-level predictions, identifiers, caches, checkpoints or local report directories are staged by this entry.
 - Validation is documentation-only: git diff --check and review of the explicit staged allowlist. No test suite or experiment is required.
 - Current branch/PR remain research/exp026-aggregate-review-20261226 / PR #8, open against main and unmerged. Preserve all untracked user artifacts. Publication must use an exact documentation allowlist; do not bulk-stage.
+
+
+### F. W0036 publication follow-up (27.12.2026)
+- Explicit documentation allowlist: 10 paths (AGENTS.md, README.md and eight current docs/handoff/strategy files including the new strategy reset).
+- git diff --cached --check PASS; all staged paths matched the explicit allowlist; no model/data files, raw CSVs, sample-level predictions, IDs, cache tensors, checkpoints or local report outputs were staged.
+- Commit 576601eceda01d9e4401c35e57d45e72f3133ed2 (docs: reset research strategy and hold EXP-029) pushed successfully to research/exp026-aggregate-review-20261226; remote ref matched local HEAD.
+- PR #8 title/body updated to foreground the W0036 strategy reset and explicit EXP-029 hold. GitHub verification: OPEN, merged=false, mergeable=true, mergeable_state=clean; base main SHA a04df4714ea844e38de31f34a296ab8f4c67b1e7, head at verification 576601eceda01d9e4401c35e57d45e72f3133ed2.
+- main/origin/main were not changed. All pre-existing untracked paths were preserved (3,302 at post-commit count). No tests or experiments were run because W0036 is documentation-only; git diff --cached --check was the applicable validation.
