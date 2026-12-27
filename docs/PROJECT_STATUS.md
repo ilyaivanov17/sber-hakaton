@@ -8,9 +8,9 @@ Report: `docs/W0042_PT005_PHASE_AND_LABEL_SOURCE_AUDIT_2026-12-27.md`.
 - Pack-local label path passes static code inspection from measurement manifest parser to SourceTrainPlan, cache reader, training class-order validation and seven-class metrics. Actual manifest/sample labels were not opened; confusion-matrix outputs should serialize explicit `class_order`.
 - The selector finds paired high→low→high sweeps and rejects long 295–305 °C dwell, but does not explicitly mask every short service/transition sample. Q40 compliance is not proven. Selector limits are engineering-only; Q61 below-200 °C eligibility and physical phase alias mapping remain unresolved.
 - W0041 phase-aware candidate cannot use the existing cache. A separately versioned raw-Source feature path would be required, preserving current PT-005 as the unchanged control.
-- No raw CSV, cache tensor, checkpoint, sample-level prediction, Target data or label was opened. No tests, experiment, preprocessing change, cache rebuild, training or inference was run.
+- No raw CSV rows, cache tensor, checkpoint, sample-level feature rows, Target data or Target label was opened. W0042-A reused existing aggregated Source audit JSON only. No tests, experiment, preprocessing change, cache rebuild, training or inference was run.
 
-**Decision:** W0042 closes the read-only code/provenance task, not the research hold. W0036's eight approval gates still apply. No new EXP number or model run is authorized. Current competition engineering stage remains P6; W0042 is a protocol/feature-contract audit within that stage.
+**Decision:** W0042 closes the source/code and existing aggregate-metadata audit, not the research hold. Existing Source file/cache accounting and seven-class batches pass; Pack_3 exact core membership and Q40/Q61 eligibility remain blocked. W0036's eight approval gates still apply. No new EXP number or model run is authorized. Current competition engineering stage remains P6.
 
 ## W0041 — one recovery candidate designed; no execution authorized (2026-12-27)
 
