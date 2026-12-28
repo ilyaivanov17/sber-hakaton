@@ -64,3 +64,13 @@ The answer that all options should be submitted and the team should identify the
 ## 6. Safety and experiment status
 
 This is a documentation/provenance correction only. No raw Pack, Target data, cache, model, or experiment was accessed or changed. No training, inference, calibration, evaluation, or metric computation was run. W0036 and W0045 remain OPEN.
+
+
+## 7. Additional cross-team calibration answers received 2026-12-28
+
+The project owner supplied two further rows from the same 25.12.2026 cross-team Q&A table and explicitly confirmed they are **general answers to other teams' questions**, not questions asked by our team:
+
+- For labeled Sensor-2 calibration, **air plus two analytes** was described as the upper-bound option.
+- Calibration examples are excluded from BA. A set of 14 examples dominated by air, with a couple of examples from one or two analytes, was considered acceptable; taking two examples of every analyte was discouraged.
+
+These answers may inform conservative design discussion, but they do not establish our team's exact calibration quota, do not authorize a broader data scope, and do not replace W0075. In particular, W0075 remains the controlling one-Pack official evaluation boundary. Do not import the other team's reported score changes or class/sample composition as our own evidence.

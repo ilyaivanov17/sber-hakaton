@@ -115,12 +115,15 @@ def _csv_call_columns(node: ast.Call, filename: str) -> list[str] | None:
         return None
     columns: list[str] = []
     for item in fields.elts:
-        if isinstance(item, ast.Constant) and isinstance(item.value, str):
-            columns.append(item.value)
-        elif isinstance(item, ast.ListComp) and isinstance(item.elt, ast.JoinedStr):
+        # Starred list comprehensions (e.g. *[f"probability_{name}" ...])
+        # are represented as ast.Starred, not ast.ListComp, by Python's AST.
+        expression = item.value if isinstance(item, ast.Starred) else item
+        if isinstance(expression, ast.Constant) and isinstance(expression.value, str):
+            columns.append(expression.value)
+        elif isinstance(expression, (ast.ListComp, ast.GeneratorExp)) and isinstance(expression.elt, ast.JoinedStr):
             literal_parts = [
                 part.value
-                for part in item.elt.values
+                for part in expression.elt.values
                 if isinstance(part, ast.Constant) and isinstance(part.value, str)
             ]
             if literal_parts:
