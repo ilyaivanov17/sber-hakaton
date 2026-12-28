@@ -2295,3 +2295,10 @@ Added synthetic tests for normalized probability output, in-memory few-shot head
 
 
 **W0068 CI PASS:** GitHub Actions run \`52254477590\` on commit \`c390a96a42e4900ab8518c18f6f7d863d58fad50\` passed. Environment: Python 3.12.16, PyTorch 2.16.0+cpu, NumPy 2.5.4, pandas 3.1.2, SciPy 1.18.1, scikit-learn 1.10.0, pytest 9.2.0. \`compileall -q src scripts\`: PASS. Full unfiltered suite: **549 passed, 10 skipped, 16 warnings, 45 subtests passed**, 19.63s; no failures or collection errors. The 16 warnings remain confined to the historical EXP-010 sklearn audit tests.
+
+
+## W0069 — checkpoint-bound sparse few-shot release artifact (28.12.2026)
+
+Added \`save_fewshot_head_artifact\` / \`load_fewshot_head_artifact\` in \`deployment.py\`. The artifact binds the linear head to base-checkpoint SHA-256, Pack/class order/source sensor/preprocessing, physical inference sensor, architecture/head dimensions, M6Config and a non-identifying calibration roster digest/count/class-count vector. It stores no raw IDs, labels, embeddings, predictions or optimizer state. Save-time checks enforce exact disjoint calibration/evaluation rosters.
+
+Integrated with \`OfflinePredictor.load_fewshot_head\` and \`predict_with_fewshot_head\`: release manifest verification covers both checkpoint and head artifact, then task/checkpoint/sensor bindings are rechecked before inference. Added synthetic round-trip, manifest, tamper, split-overlap and end-to-end inference tests. No real data/Target labels/model fitting. Awaiting CI. Caller lineage remains an explicit trust boundary: the serializer binds the provided head to the declared checkpoint but cannot independently attest the fitting process.
