@@ -1,0 +1,36 @@
+# W0067 — EXP-025 stale test replacement and CI bootstrap
+
+**Date:** 2026-12-28  
+**Branch:** research/w0052-six-stage-training-roadmap-20261228  
+**Status:** obsolete test import removed; replacement tests and PR CI workflow committed; CI result pending.
+
+## Root cause
+
+The unfiltered test collection failure was not caused by a missing import in the current EXP-025 runner. The stale test module \`tests/torch_native/test_exp025_pack_local_cross_sensor.py\` imported \`scripts.run_exp025_pack_local_cross_sensor\` and expected the legacy API \`EXPERIMENT_ID\`, \`make_run_id\`, and \`read_outer_folds\`.
+
+The current frozen protocol and implementation are different:
+- preregistration: \`docs/EXP-025_PT005_PACK_LOCAL_SOURCE_CV_PREREGISTRATION.md\`;
+- runner: \`scripts/run_exp025_pt005_pack_local_source_cv.py\`;
+- outer folds are consumed from a preflight artifact and validated before fitting; the current runner does not expose the retired CSV-reader API.
+
+Restoring the old module would create a second, obsolete experiment entry point and risk confusing two distinct EXP-025 designs. The stale test was therefore replaced rather than masking the collection error or resurrecting the retired runner.
+
+## Replacement coverage
+
+Removed the stale module and added \`tests/torch_native/test_exp025_pt005_pack_local_source_cv.py\`, which exercises the current runner's public pure functions:
+1. seven-class metric payload and confusion-matrix shape;
+2. same-sensor and cross-sensor OOF aggregation;
+3. strict duplicate OOF sample-ID rejection;
+4. strict incomplete OOF coverage rejection.
+
+All fixtures are synthetic tensors and metadata. No project data, cache, labels, checkpoints or Target content is accessed.
+
+## CI bootstrap
+
+Added \`.github/workflows/pr-validation.yml\` to the PR branch. It installs the declared project requirements, CPU PyTorch and pytest under Python 3.12, records the actual runtime versions, compiles \`src\` and \`scripts\`, and runs the unfiltered \`python -m pytest -q tests\`.
+
+The workflow is configured for pushes to this feature branch and pull requests targeting \`main\`. Its first run has not yet been observed; no CI PASS is claimed in this document.
+
+## Safety and scope
+
+This change only corrects obsolete test coverage and adds automated validation. It does not execute EXP-025, read the PT-005 cache, train a model, access Target, or alter W0036/W0045. No experiment ID or performance result is created.
