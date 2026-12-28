@@ -128,3 +128,8 @@ Seven synthetic test cases were authored; they were **not executed** in this ses
 ## W0068 amendment — shared inference composition
 
 Stage 5 fusion is now connected to the Stage 6 inference result contract. Source-checkpoint and already-fitted sparse few-shot heads emit a common probability-bearing \`ProbabilityPrediction\`; \`fuse_probability_predictions\` aligns rows by exact sample IDs and rejects Pack, class-order, preprocessing or physical inference-sensor mismatches before frozen-weight soft voting. The existing M12 historical diagnostic remains unchanged and is not promoted to a winner. No weight selection or real-data scoring was performed.
+
+
+### Probability calibration status clarification
+
+The common inference contract labels model softmax outputs as \`softmax_uncalibrated\`. Softmax normalization is not evidence of statistical calibration. Ensemble composition now rejects members whose calibration-status metadata differs and propagates the status; it does not convert uncalibrated scores into calibrated probabilities. Weighted fusion remains a research/inference primitive only until a separate, leakage-safe calibration protocol and artifact provenance are supplied. Do not interpret these scores as calibrated probabilities or as a selected ensemble.
