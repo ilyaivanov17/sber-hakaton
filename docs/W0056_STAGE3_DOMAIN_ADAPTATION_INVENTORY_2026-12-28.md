@@ -154,4 +154,11 @@ Synthetic-only tests: \`tests/torch_native/test_domain_losses.py\`, 8 tests cove
 
 **Scope correction:** this is a reusable loss primitive, not a complete MMD training adapter. It is not connected to M9.2, Phase-Residual, a trainer, Source OOF, Target calibration or inference. No real data or model was accessed. The W0036 hold remains unchanged.
 
-Updated Stage 3 status: CORAL/DANN/M2 exist in the legacy path; a generic MMD loss primitive now exists and is synthetic-tested; MMD training integration, Phase-Residual adapters and paired sensor-contrastive objective remain unimplemented.
+Updated Stage 3 status: CORAL/DANN/M2 exist in the legacy path; generic MMD loss and a legacy baseline-MLP train_mmd adapter now exist and are synthetic-tested; Phase-Residual-specific adapters and paired sensor-contrastive objective remain unimplemented.
+
+
+### W0061 implementation follow-up
+
+The generic MMD loss is now wired to a legacy baseline-MLP training adapter, \`train_mmd\`, in \`src/torch_native/m9_uda.py\`. The adapter uses source cross-entropy plus configured MMD weight, kernel multiplier/count and optional fixed bandwidth. It receives Source labels and unlabeled target calibration features/masks only; it has no target-label or evaluation-feature parameter.
+
+A synthetic one-epoch smoke run completed with finite total, classification and MMD losses and seven-class logits. The M9 protocol test suite now includes an automated synthetic trainer test and a signature-level leakage guard. This integration is legacy-contract-only (\`[N,36,100]\` + masks), not a Phase-Residual adapter. It is not connected to real-data scripts or invoked on project data. W0036 remains unchanged.
