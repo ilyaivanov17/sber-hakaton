@@ -123,3 +123,8 @@ Seven synthetic test cases were authored; they were **not executed** in this ses
 - Stage 6 deployment: 7/7 tests pass; compileall passes; synthetic CLI manifest creation and verification pass.
 - Full regression: 538 passed, 10 skipped, 16 warnings, 45 subtests passed when excluding the stale EXP-025 test module whose import target is absent from the current repository tree.
 - The unfiltered suite currently stops during collection on that orphan import. No real-data training, inference, calibration, Source OOF or Target access was performed. W0036 remains unchanged.
+
+
+## W0068 amendment — shared inference composition
+
+Stage 5 fusion is now connected to the Stage 6 inference result contract. Source-checkpoint and already-fitted sparse few-shot heads emit a common probability-bearing \`ProbabilityPrediction\`; \`fuse_probability_predictions\` aligns rows by exact sample IDs and rejects Pack, class-order, preprocessing or physical inference-sensor mismatches before frozen-weight soft voting. The existing M12 historical diagnostic remains unchanged and is not promoted to a winner. No weight selection or real-data scoring was performed.
