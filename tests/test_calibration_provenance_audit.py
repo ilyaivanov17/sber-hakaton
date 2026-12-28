@@ -75,7 +75,7 @@ class TestCalibrationProvenanceAudit(unittest.TestCase):
     def test_target_batch_labels_are_blocked(self):
         bundle = _bundle()
         bundle["src/torch_native/dataset.py"] = bundle["src/torch_native/dataset.py"].replace(
-            "feature_masks: object", "feature_masks: object\\n    labels: object"
+            "feature_masks: object", "feature_masks: object" + "\\n" + "    labels: object"
         )
         report = audit_source_bundle(bundle)
         self.assertEqual(report["status"], "BLOCKED")
