@@ -115,6 +115,7 @@ class ProbabilityPrediction:
     model_architecture: str
     preprocessing_version: str
     adapter: str
+    probability_status: str = "softmax_uncalibrated"
 
 
 def _validated_probability_prediction_identity(
@@ -193,6 +194,7 @@ def predict_probabilities_with_loaded_checkpoint(
         model_architecture=result.model.architecture,
         preprocessing_version=result.preprocessing_version,
         adapter="source_checkpoint",
+        probability_status="softmax_uncalibrated",
     )
 
 
@@ -269,6 +271,7 @@ def predict_probabilities_with_fewshot_head(
         model_architecture=result.model.architecture,
         preprocessing_version=result.preprocessing_version,
         adapter="sparse_fewshot_linear_head",
+        probability_status="softmax_uncalibrated",
     )
 
 
