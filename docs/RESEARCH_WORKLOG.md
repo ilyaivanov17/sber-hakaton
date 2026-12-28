@@ -2292,3 +2292,6 @@ Added synthetic tests for normalized probability output, in-memory few-shot head
 
 
 **W0068 calibration guard clarification:** probability outputs now explicitly carry \`probability_status="softmax_uncalibrated"\`; ensemble fusion rejects members with mismatched calibration status and propagates the status. Softmax normalization is not statistical calibration. No temperature scaling or calibration fitting was added because a leakage-safe calibration split/provenance must be fixed separately. Weighted fusion is not presented as a calibrated or selected ensemble.
+
+
+**W0068 CI PASS:** GitHub Actions run \`52254477590\` on commit \`c390a96a42e4900ab8518c18f6f7d863d58fad50\` passed. Environment: Python 3.12.16, PyTorch 2.16.0+cpu, NumPy 2.5.4, pandas 3.1.2, SciPy 1.18.1, scikit-learn 1.10.0, pytest 9.2.0. \`compileall -q src scripts\`: PASS. Full unfiltered suite: **549 passed, 10 skipped, 16 warnings, 45 subtests passed**, 19.63s; no failures or collection errors. The 16 warnings remain confined to the historical EXP-010 sklearn audit tests.
