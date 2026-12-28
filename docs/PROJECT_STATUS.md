@@ -1,3 +1,15 @@
+# W0031 — финальные ответы организаторов и текущий статус (28.12.2026)
+
+**Актуальность:** 28.12.2026. Получена финальная таблица ответов организаторов 1–121. Полная инженерная фиксация: [ORGANIZER_FINAL_RULES_2026-12-28.md](ORGANIZER_FINAL_RULES_2026-12-28.md). Этот документ и ответы 28.12 supersede older blocker assumptions below.
+
+**Новые окончательные решения:** Q120 — фиксированного проходного порога нет, итоговый балл используется для ранжирования. Q121 — важны все классы и устойчивая работа при разумном минимуме калибровки. Q116 — точных Timestamp-границ service zones не дадут; выделять V-sweep по температурному пику. Q117 — каждый Target-файл обрабатывать независимо; общие статистики по всему Target Pack не рассчитывать. Q104/Q58 — одинаковые Analyte labels согласованы внутри Pack, но могут означать разные вещества между Pack; cross-Pack pooling запрещён без chemical mapping. Q84 — не использовать пары других Pack для калибровки официального Pack-k сценария. Q43/Q55/Q57 (Q119) остаются без окончательного ответа.
+
+**Командный результат к фиксации:** 5 синхронных пар без меток (air + 1–2 аналита) дали во внутренней проверке T=147.5/200 против 144.4/200 без этих пар (+3.1). Это локальный результат, не официальный score; требуется повторная проверка устойчивости по Pack и направлениям. Исторический M18 Target research BACC=0.406282 / Macro-F1=0.365621; не выдавать его за конкурсную оценку. PT-005 cache 5,736 файлов / 5,731 ready / 5 rejected / 0 exceptions; EXP-025/026 Source-only diagnostics and latest regression 411 PASS, 0 FAIL, 0 ERROR, 10 CUDA SKIP remain as previously recorded.
+
+**Главный следующий шаг:** read-only code/data-flow audit PT-005 V-cycle selector against Q40/Q116, then test that each file is processed independently as required by Q117. Do not start a new model sweep before this audit.
+
+---
+
 # Latest status — W0030 / PR #5 and PR #6 merged into main (25.12.2026)
 **Release integration COMPLETE:** PR #5 (PT-005/EXP-025/026 code and research handoff) and PR #6 (W0029 post-merge documentation sync) both merged into main on 2026-12-25. PR #5: https://github.com/ilyaivanov17/sber-hakaton/pull/5; PR #6: https://github.com/ilyaivanov17/sber-hakaton/pull/6. Latest verified main checkpoint after PR #6: 2bd4a3b6b2823a5f954f29fc125fb8a07106b88e.
 **Latest full regression after origin/main integration:** 431 collected, 421 executed, 411 PASS, 0 FAIL, 0 ERROR, 10 CUDA SKIP; 20.769 s; success=true. Report: reports/test_tiers/full_after_main_merge_20261225.json.
