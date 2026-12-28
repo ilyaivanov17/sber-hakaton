@@ -1,0 +1,62 @@
+# W0065 — hash-verified offline deployment and release contract
+
+**Date:** 2026-12-28  
+**Stage:** 6 — finalization  
+**Status:** IMPLEMENTATION ADDED; TESTS AUTHORED; EXECUTION NOT YET VERIFIED  
+**Branch:** research/w0052-six-stage-training-roadmap-20261228
+
+## Objective
+
+Provide a reusable offline inference entry point for the existing baseline checkpoint format, with explicit task identity, artifact integrity verification and a repeatable latency measurement helper.
+
+## Added implementation
+
+File: \`src/torch_native/deployment.py\`
+
+- \`sha256_file\`: streaming SHA-256 for regular non-symlink artifacts.
+- \`build_release_manifest\`: atomic JSON release manifest containing Pack, class order, sensor, preprocessing version, Python/PyTorch/platform fingerprint, artifact relative/absolute paths, sizes and SHA-256 digests. Refuses overwrite by default.
+- \`verify_release_manifest\`: exact schema, task identity, runtime fingerprint, file type, size and digest validation. Rejects tampering and missing artifacts.
+- \`load_offline_predictor\`: verifies the release manifest first, then delegates safe \`weights_only=True\` checkpoint loading and mandatory Pack/class/sensor/preprocessing identity checks to the existing checkpoint loader.
+- \`OfflinePredictor.predict\`: label-free inference through the existing frozen-normalizer/checkpoint inference path.
+- \`benchmark_offline_predictor\`: warm-up plus repeated latency measurements; reports median/p95/min/max and batch size. Reports peak allocated CUDA memory only on CUDA; CPU memory is explicitly \`None\`, not fabricated.
+
+The release manifest is a provenance/integrity envelope, not a signature or proof of trusted origin. SHA-256 detects accidental or post-manifest changes but does not authenticate who produced an artifact. Runtime fingerprint is descriptive; it does not replace a locked dependency file or a clean-environment reproduction.
+
+## Tests added
+
+File: \`tests/torch_native/test_deployment.py\`
+
+Seven synthetic tests cover:
+1. manifest digest/size/runtime verification;
+2. stable checkpoint round-trip predictions;
+3. artifact tamper rejection;
+4. task identity mismatch rejection;
+5. refusal to load a checkpoint not listed in the manifest;
+6. latency report schema and honest CPU-memory reporting;
+7. manifest overwrite refusal.
+
+**Execution status:** tests were added but not executed in this session. No PASS count is claimed. They must be run in the repository's supported Python/PyTorch environment before this module is considered validated.
+
+## Existing capabilities reused
+
+- Versioned checkpoint schema and safe \`weights_only=True\` load.
+- Atomic checkpoint save and overwrite refusal.
+- Pack/class-order/sensor/preprocessing identity checks.
+- Frozen Source-trained normalizer.
+- Label-free prediction with required feature masks for mask-aware models.
+- Existing seven-class baseline MLP/CNN architectures.
+
+## Explicit scope limits
+
+This release API currently wraps the existing baseline \`[N,36,100]\` checkpoint contract. It does not load Phase-Residual checkpoints, enforce Q40 provenance, implement M1/M2/M3/M4/M5 adaptation, package a preprocessing executable, or certify an official competition submission. It does not read Target labels or fit anything during inference.
+
+No real Source/Target data, caches, labels, predictions, calibration or model fitting were used. W0036 remains unchanged. Phase-Residual competition inference remains blocked by the unresolved Q40 provenance integration and authorization gates.
+
+## Remaining Stage 6 work
+
+- Execute the new tests and the existing checkpoint/inference regression suites in the clean project environment.
+- Add a pinned dependency lock / environment reproduction instructions.
+- Exercise the release API on a clean offline machine using only a synthetic fixture.
+- Measure real deployment latency and memory only after an authorized model/protocol is selected; keep synthetic smoke measurements clearly separated.
+- Add a Phase-Residual release adapter only after Q40 provenance is independently validated and W0036/W0045 explicitly permit it.
+- Produce model card, artifact manifest and 1–3 slide report after a candidate is selected and authorized evaluation is complete.
