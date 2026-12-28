@@ -10,6 +10,7 @@ PR: #11 — stacked Draft PR; do not merge independently of its base chain.
 | W0077 | Create-only experiment passport registration | DONE | DONE | PASS | PASS |
 | W0078 | Automated PR change audit | DONE | 7 PASS | PASS | PASS |
 | W0079 | Organizer Q&A protocol supplement | DONE | N/A (docs only) | N/A | N/A |
+| W0080 | Probability-bearing paired-transfer output | DONE | EXTENDED | PENDING | PENDING |
 
 ## W0076 — complete
 - [x] CSV structure, row width, timestamp and numeric diagnostics
@@ -35,7 +36,6 @@ PR: #11 — stacked Draft PR; do not merge independently of its base chain.
 - [x] PASS / WARNING / BLOCKED result and exit codes
 - [x] Seven synthetic regression tests
 - [x] GitHub Actions run 52291177873: Ubuntu PASS, Windows PASS
-- [x] Dependency consistency, compileall and full test suite passed
 
 ## W0079 — complete (documentation-only)
 - [x] Both A→B and B→A transfer directions recorded
@@ -48,6 +48,16 @@ PR: #11 — stacked Draft PR; do not merge independently of its base chain.
 - [x] Unanswered BA1 sensor-1 scoring question retained explicitly
 - [x] Worklog, Project Status and Handoff updated
 
+## W0080 — current iteration
+- [x] Probability matrix added to paired-transfer result
+- [x] Single eval-mode forward pass; softmax probabilities validated
+- [x] Predicted class derived from probability argmax
+- [x] Per-class probability columns added to transfer_predictions.csv
+- [x] Synthetic A→B and B→A checks extended
+- [ ] Ubuntu CI
+- [ ] Windows CI
+- [ ] Record final CI run and outcome
+
 ## Open organizer questions
 - [ ] Is BA1 on held-out sensor-1 files included in the official score?
 - [ ] Is the additional 13-class Pack allowed for tuning/model selection or only final self-check?
@@ -55,8 +65,8 @@ PR: #11 — stacked Draft PR; do not merge independently of its base chain.
 - [ ] Exact calibration count/composition and official score aggregation.
 
 ## Standing project gates
-- [x] No real Pack or Target data used by W0076–W0079
-- [x] No cache build, training, inference, calibration, evaluation, or metric computation
+- [x] No real Pack or Target data used by W0076–W0080
+- [x] No real cache build, training, inference, calibration, evaluation, or metric computation
 - [x] W0036 remains OPEN
 - [x] W0045 remains OPEN
 - [ ] Do not implement Phase-Residual/Q40 integration until the independent W0036/W0045 requirements are satisfied
