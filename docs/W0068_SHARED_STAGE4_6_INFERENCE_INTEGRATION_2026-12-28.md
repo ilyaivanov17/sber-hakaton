@@ -67,3 +67,16 @@ No Phase-Residual adapter or Q40 eligibility provenance is added. W0036/W0045 re
 ### Probability calibration status clarification
 
 The common inference contract labels model softmax outputs as \`softmax_uncalibrated\`. Softmax normalization is not evidence of statistical calibration. Ensemble composition now rejects members whose calibration-status metadata differs and propagates the status; it does not convert uncalibrated scores into calibrated probabilities. Weighted fusion remains a research/inference primitive only until a separate, leakage-safe calibration protocol and artifact provenance are supplied. Do not interpret these scores as calibrated probabilities or as a selected ensemble.
+
+
+## Final CI verification
+
+GitHub Actions run **52254477590** on commit \`c390a96a42e4900ab8518c18f6f7d863d58fad50\` completed successfully.
+
+Environment: Python 3.12.16, PyTorch 2.16.0+cpu, NumPy 2.5.4, pandas 3.1.2, SciPy 1.18.1, scikit-learn 1.10.0, pytest 9.2.0.
+
+- \`python -m compileall -q src scripts\`: PASS.
+- Unfiltered \`python -m pytest -q tests\`: **549 passed, 10 skipped, 16 warnings, 45 subtests passed** in 19.63 seconds.
+- No failures and no collection errors.
+
+The 16 warnings are the existing scikit-learn warnings in \`tests/test_exp010_prediction_error_audit.py\`; they are not failures and were not suppressed.
