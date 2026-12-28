@@ -260,6 +260,7 @@ def select_source_oof_weights(
     best_weights = None
     best_score = -math.inf
     best_equal_distance = math.inf
+    best_active_count = math.inf
     for units in _simplex_integer_compositions(grid_units, len(names)):
         weights = {name: units[index] / grid_units for index, name in enumerate(names)}
         fused, predicted = weighted_soft_vote(aligned, weights, expected_classes=expected_classes)
@@ -276,15 +277,23 @@ def select_source_oof_weights(
             fold_scores.append(torch.stack(recalls).mean())
         score = float(torch.stack(fold_scores).mean().item())
         equal_distance = sum((value - 1.0 / len(names)) ** 2 for value in weights.values())
+        active_count = sum(value > 0.0 for value in weights.values())
         if (
             score > best_score + 1e-12
             or (
                 abs(score - best_score) <= 1e-12
-                and equal_distance < best_equal_distance - 1e-12
+                and (
+                    active_count < best_active_count
+                    or (
+                        active_count == best_active_count
+                        and equal_distance < best_equal_distance - 1e-12
+                    )
+                )
             )
         ):
             best_score = score
             best_equal_distance = equal_distance
+            best_active_count = active_count
             best_weights = weights
     if best_weights is None:
         raise RuntimeError("No valid ensemble weight candidate was evaluated.")
