@@ -2347,3 +2347,26 @@ Changes:
 
 Scope: synthetic contract tests only. No Source OOF data, model selection, calibration, real sensor data, Target data or labels were accessed. No weights were selected. W0036/W0045 remain unchanged; PR #10 remains Draft and unmerged. CI for the updated code/test tree is pending at authoring time.
 
+
+
+## W0073 — organizer clarification on Q38/Q40 and target calibration modes (28.12.2026)
+
+**Input:** user supplied organizer Q&A table dated 25.12.2026. Full normalized record: `docs/W0073_ORGANIZER_QA_SUPPLEMENT_2026-12-28.md`.
+
+**Confirmed facts**
+- Q40 service-zone prohibition applies to every modality, including BME688_H.
+- Typical segment: ~61 s; first ~20 s service subcycle; V-sweep ~20–60 s. The actual eligibility boundary is temperature-profile based: preceding peak (~363–392 °C) → minimum (~173 °C) → next peak.
+- Full available V-sweep range is allowed, including below 200 °C. ADC-censored MOX channel values remain masked; do not drop the entire temperature region.
+- V-sweeps from all three semantic segments are permitted. Analyte response minus mean of the two air responses is explicitly compatible with the organizer's scope.
+- Option (1): reserve a calibration subset from the delivered unlabeled Pack, then infer on remaining files one at a time.
+- Option (2): team-selected synchronized labeled target examples are allowed and excluded from BA.
+- Option (3): synchronized Source/Target pairs are confirmed; five pairs are a good amount, preferably concentrated on one or two analytes.
+
+**Decision / scope**
+- Updated the canonical organizer answer record, Q40 eligibility contract, project status and handoff.
+- Q40 semantics are now better specified; executable event-mask validation across Packs and sensor sides remains open. W0036/W0045 are not waived.
+- No raw-data access, preprocessing/cache work, model training, calibration fitting, inference, Source OOF or Target evaluation was performed.
+- Official score aggregation and exact calibration caps remain unresolved.
+- No organizer follow-up is needed for these answered points; preserve only the remaining open questions.
+
+**Next safe step:** revise the Q40 mask specification into an implementation-ready, testable state machine (temperature extrema, segment-local boundaries, channel-level censor masks, service-zone exclusion across modalities), then review against W0036 before any execution.
