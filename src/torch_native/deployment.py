@@ -556,7 +556,6 @@ def load_fewshot_head_artifact(
         raise ValueError("Few-shot head metadata has an invalid schema.")
 
     base_path = Path(base_checkpoint_path)
-    base_metadata = read_training_checkpoint_metadata(base_path)
     expected_identity = {
         "pack": expected_pack,
         "class_order": list(expected_class_order),
@@ -567,6 +566,7 @@ def load_fewshot_head_artifact(
         raise ValueError("Few-shot head task identity mismatch.")
     if metadata["base_checkpoint_sha256"] != sha256_file(base_path):
         raise ValueError("Few-shot head is bound to a different base checkpoint SHA-256.")
+    base_metadata = read_training_checkpoint_metadata(base_path)
     if metadata["inference_sensor"] != expected_inference_sensor:
         raise ValueError("Few-shot head inference sensor mismatch.")
     if (
