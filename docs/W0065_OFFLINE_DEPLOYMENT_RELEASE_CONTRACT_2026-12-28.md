@@ -60,3 +60,18 @@ No real Source/Target data, caches, labels, predictions, calibration or model fi
 - Measure real deployment latency and memory only after an authorized model/protocol is selected; keep synthetic smoke measurements clearly separated.
 - Add a Phase-Residual release adapter only after Q40 provenance is independently validated and W0036/W0045 explicitly permit it.
 - Produce model card, artifact manifest and 1–3 slide report after a candidate is selected and authorized evaluation is complete.
+
+
+## Command-line entry point
+
+Added \`scripts/build_offline_release.py\` to create the release manifest for a baseline checkpoint. It requires checkpoint path, manifest path, Pack, sensor and preprocessing version; class order is derived from the canonical seven-class ontology. Existing manifests are protected from overwrite unless \`--overwrite\` is supplied.
+
+Example:
+
+\`\`\`bash
+python -m scripts.build_offline_release \\
+  --checkpoint artifacts/model.pt \\
+  --manifest artifacts/release.json \\
+  --pack Pack_1 --sensor A \\
+  --preprocessing-version baseline-v1
+\`\`\`
