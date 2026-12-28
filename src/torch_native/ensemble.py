@@ -9,6 +9,8 @@ from __future__ import annotations
 from collections.abc import Mapping, Sequence
 import json
 import math
+import os
+import tempfile
 from pathlib import Path
 
 import torch
@@ -99,6 +101,8 @@ def _validated_weights(
         raise ValueError("Weight keys must exactly match selected model names.")
     result: dict[str, float] = {}
     for name in names:
+        if not isinstance(name, str) or not name.strip():
+            raise ValueError("Ensemble member names must be non-empty strings.")
         value = weights[name]
         if isinstance(value, bool) or not isinstance(value, (int, float)):
             raise ValueError(f"Weight for {name} must be numeric.")
@@ -351,6 +355,8 @@ def build_ensemble_weight_manifest(
     Target data, labels, calibration and evaluation predictions are outside
     this contract.
     """
+    if not isinstance(weights, Mapping) or not weights:
+        raise ValueError("weights must be a non-empty mapping.")
     if not isinstance(task_identity, Mapping) or set(task_identity) != {
         "pack", "class_order", "source_sensor", "preprocessing_version"
     }:
@@ -358,8 +364,13 @@ def build_ensemble_weight_manifest(
     if not isinstance(task_identity["pack"], str) or not task_identity["pack"]:
         raise ValueError("task_identity.pack must be non-empty.")
     class_order = task_identity["class_order"]
-    if not isinstance(class_order, (list, tuple)) or len(class_order) != 7 or len(set(class_order)) != 7:
-        raise ValueError("task_identity.class_order must contain seven unique classes.")
+    if (
+        not isinstance(class_order, (list, tuple))
+        or len(class_order) != 7
+        or any(not isinstance(value, str) or not value.strip() for value in class_order)
+        or len(set(class_order)) != 7
+    ):
+        raise ValueError("task_identity.class_order must contain seven unique non-empty strings.")
     for key in ("source_sensor", "preprocessing_version"):
         if not isinstance(task_identity[key], str) or not task_identity[key]:
             raise ValueError(f"task_identity.{key} must be non-empty.")
@@ -435,8 +446,8 @@ def validate_ensemble_weight_manifest(
     if not isinstance(weights, Mapping) or not isinstance(model_hashes, Mapping):
         raise ValueError("Ensemble weights and model hashes must be mappings.")
     validated = _validated_weights(tuple(weights), weights)
-    if set(expected_model_artifact_sha256) != set(validated):
-        raise ValueError("Expected model artifact roster does not match ensemble members.")
+    if set(expected_model_artifact_sha256) != set(validated) or set(model_hashes) != set(validated):
+        raise ValueError("Expected and recorded model artifact rosters must exactly match ensemble members.")
     for name in validated:
         recorded = _require_sha256(model_hashes.get(name), f"model_artifact_sha256[{name!r}]")
         expected = _require_sha256(expected_model_artifact_sha256[name], f"expected_model_artifact_sha256[{name!r}]")
@@ -466,18 +477,31 @@ def validate_ensemble_weight_manifest(
 def save_ensemble_weight_manifest(path: str | Path, manifest: Mapping[str, object]) -> Path:
     """Persist a validated-shape JSON weight manifest without silent overwrite."""
     destination = Path(path)
-    if destination.exists():
+    if destination.exists() or destination.is_symlink():
         raise FileExistsError(f"Refusing to overwrite ensemble weight manifest: {destination}")
     if not isinstance(manifest, Mapping):
         raise TypeError("manifest must be a mapping.")
     destination.parent.mkdir(parents=True, exist_ok=True)
-    temporary = destination.with_name(f".{destination.name}.tmp")
+    fd, temporary_name = tempfile.mkstemp(
+        prefix=f".{destination.name}.",
+        suffix=".tmp",
+        dir=destination.parent,
+    )
+    temporary = Path(temporary_name)
     try:
-        temporary.write_text(
-            json.dumps(dict(manifest), ensure_ascii=False, sort_keys=True, indent=2) + "\n",
-            encoding="utf-8",
-        )
-        temporary.replace(destination)
+        with os.fdopen(fd, "w", encoding="utf-8") as stream:
+            stream.write(
+                json.dumps(
+                    dict(manifest),
+                    ensure_ascii=False,
+                    sort_keys=True,
+                    indent=2,
+                    allow_nan=False,
+                ) + "\n"
+            )
+        if destination.exists() or destination.is_symlink():
+            raise FileExistsError(f"Refusing to overwrite ensemble weight manifest: {destination}")
+        os.replace(temporary, destination)
     except Exception:
         temporary.unlink(missing_ok=True)
         raise
