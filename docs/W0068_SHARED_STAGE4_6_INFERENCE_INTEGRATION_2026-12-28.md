@@ -62,3 +62,8 @@ No real data, cache, labels, Target features or checkpoints were accessed. The f
 The current release manifest and loader still package/load the baseline checkpoint. This increment wires a pre-fitted few-shot head into the common inference API, but does not yet serialize or bind few-shot head weights into a release artifact. A subsequent release-format change must bind the head to the exact base-checkpoint SHA-256, Pack/class order, preprocessing version and a non-identifying calibration-roster digest before few-shot deployment can be considered reproducible.
 
 No Phase-Residual adapter or Q40 eligibility provenance is added. W0036/W0045 remain unchanged; no real-data execution is authorized by this increment.
+
+
+### Probability calibration status clarification
+
+The common inference contract labels model softmax outputs as \`softmax_uncalibrated\`. Softmax normalization is not evidence of statistical calibration. Ensemble composition now rejects members whose calibration-status metadata differs and propagates the status; it does not convert uncalibrated scores into calibrated probabilities. Weighted fusion remains a research/inference primitive only until a separate, leakage-safe calibration protocol and artifact provenance are supplied. Do not interpret these scores as calibrated probabilities or as a selected ensemble.
