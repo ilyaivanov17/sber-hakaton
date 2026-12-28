@@ -7,6 +7,8 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 
+import torch
+
 from src.torch_native.checkpoint_inference import ProbabilityPrediction
 from src.torch_native.ensemble import align_probability_roster, weighted_soft_vote
 
@@ -29,7 +31,7 @@ def fuse_probability_predictions(
         raise TypeError("Every ensemble member must be a ProbabilityPrediction.")
 
     canonical_ids = first.sample_ids
-    roster: dict[str, tuple[tuple[str, ...], object]] = {}
+    roster: dict[str, tuple[tuple[str, ...], torch.Tensor]] = {}
     for name, prediction in predictions.items():
         if not isinstance(name, str) or not name.strip():
             raise ValueError("Ensemble member names must be non-empty strings.")
