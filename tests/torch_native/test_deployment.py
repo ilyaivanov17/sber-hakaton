@@ -8,12 +8,14 @@ from pathlib import Path
 import torch
 
 from src.torch_native.checkpoint import save_training_checkpoint
-from src.torch_native.m6_fewshot import head_module
+from src.torch_native.m6_fewshot import M6Config, head_module
 from src.torch_native.contracts import CLASS_NAMES, INPUT_SHAPE, MASK_ROWS, SIGNAL_ROWS
 from src.torch_native.deployment import (
     benchmark_offline_predictor,
     build_release_manifest,
+    load_fewshot_head_artifact,
     load_offline_predictor,
+    save_fewshot_head_artifact,
     sha256_file,
     verify_release_manifest,
 )
@@ -195,6 +197,105 @@ class TestOfflineDeployment(unittest.TestCase):
                 self.features,
                 sample_ids=ids,
                 inference_sensor="C",
+            )
+
+
+    def _save_synthetic_fewshot_artifact(self) -> Path:
+        artifact_path = self.root / "fewshot_head.pt"
+        save_fewshot_head_artifact(
+            artifact_path,
+            head_module(self.result.model),
+            base_checkpoint_path=self.checkpoint,
+            inference_sensor="B",
+            all_target_ids=("cal-1", "cal-2", "cal-3", "eval-1", "eval-2"),
+            calibration_sample_ids=("cal-1", "cal-2", "cal-3"),
+            evaluation_sample_ids=("eval-1", "eval-2"),
+            calibration_labels=torch.tensor([0, 1, 1], dtype=torch.int64),
+            config=M6Config(head_epochs=2),
+        )
+        return artifact_path
+
+    def test_fewshot_head_artifact_roundtrip_and_release_manifest_binding(self) -> None:
+        artifact_path = self._save_synthetic_fewshot_artifact()
+        loaded = load_fewshot_head_artifact(
+            artifact_path,
+            base_checkpoint_path=self.checkpoint,
+            expected_pack=PACK,
+            expected_class_order=CLASS_ORDER,
+            expected_source_sensor=SENSOR,
+            expected_inference_sensor="B",
+            expected_preprocessing_version=PREPROCESSING,
+        )
+        original_head = head_module(self.result.model)
+        self.assertTrue(torch.equal(loaded.head.weight, original_head.weight))
+        self.assertTrue(torch.equal(loaded.head.bias, original_head.bias))
+        self.assertEqual(loaded.metadata["calibration_sample_count"], 3)
+        self.assertEqual(loaded.metadata["calibration_class_counts"], [1, 2, 0, 0, 0, 0, 0])
+        self.assertEqual(len(loaded.metadata["calibration_roster_sha256"]), 64)
+
+        payload = torch.load(artifact_path, map_location="cpu", weights_only=True)
+        serialized = str(payload["metadata"])
+        self.assertNotIn("cal-1", serialized)
+        self.assertNotIn("eval-1", serialized)
+        self.assertNotIn("calibration_labels", serialized)
+
+        release_with_head = self.root / "release-with-fewshot.json"
+        build_release_manifest(
+            release_with_head,
+            task_identity=self.identity,
+            artifacts={
+                "checkpoint": self.checkpoint,
+                "fewshot_head": artifact_path,
+            },
+        )
+        verified = verify_release_manifest(
+            release_with_head,
+            expected_task_identity=self.identity,
+        )
+        self.assertEqual(
+            set(verified["artifacts"]),
+            {"checkpoint", "fewshot_head"},
+        )
+
+    def test_fewshot_head_artifact_is_bound_to_exact_base_checkpoint(self) -> None:
+        artifact_path = self._save_synthetic_fewshot_artifact()
+        with self.checkpoint.open("ab") as stream:
+            stream.write(b"changed-base-checkpoint")
+        with self.assertRaisesRegex(ValueError, "base checkpoint SHA-256"):
+            load_fewshot_head_artifact(
+                artifact_path,
+                base_checkpoint_path=self.checkpoint,
+                expected_pack=PACK,
+                expected_class_order=CLASS_ORDER,
+                expected_source_sensor=SENSOR,
+                expected_inference_sensor="B",
+                expected_preprocessing_version=PREPROCESSING,
+            )
+
+    def test_fewshot_head_artifact_rejects_partition_overlap_and_wrong_sensor(self) -> None:
+        with self.assertRaisesRegex(ValueError, "overlap"):
+            save_fewshot_head_artifact(
+                self.root / "overlap.pt",
+                head_module(self.result.model),
+                base_checkpoint_path=self.checkpoint,
+                inference_sensor="B",
+                all_target_ids=("cal-1", "eval-1", "eval-2"),
+                calibration_sample_ids=("cal-1", "eval-1"),
+                evaluation_sample_ids=("eval-1", "eval-2"),
+                calibration_labels=torch.tensor([0, 1], dtype=torch.int64),
+                config=M6Config(),
+            )
+
+        artifact_path = self._save_synthetic_fewshot_artifact()
+        with self.assertRaisesRegex(ValueError, "inference sensor mismatch"):
+            load_fewshot_head_artifact(
+                artifact_path,
+                base_checkpoint_path=self.checkpoint,
+                expected_pack=PACK,
+                expected_class_order=CLASS_ORDER,
+                expected_source_sensor=SENSOR,
+                expected_inference_sensor="A",
+                expected_preprocessing_version=PREPROCESSING,
             )
 
 
