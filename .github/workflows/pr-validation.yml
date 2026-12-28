@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - research/w0052-six-stage-training-roadmap-20261228
+      - automation/w0076-readonly-quality-gates-20261228
   pull_request:
     branches:
       - main
