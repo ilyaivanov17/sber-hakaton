@@ -137,3 +137,21 @@ No tests were run. No raw files, caches, Target labels or Target features were a
 **Stage 3 status: LEGACY CORAL/DANN/M2 INVENTORIED; MMD AND PAIRED CONTRASTIVE ABSENT IN INSPECTED MODULES; PHASE-RESIDUAL ADAPTERS NOT IMPLEMENTED.**
 
 Next action: prepare the Phase-Residual domain-adaptation interface specification (inputs, masks, calibration/evaluation partition objects, loss interfaces and provenance) without implementing or running candidate methods until W0036 authorizes them.
+
+
+## W0061 amendment — generic MMD loss primitive (28.12.2026)
+
+The earlier static-inventory statement that no MMD implementation was found remains correct for the inspected historical modules at the time of W0056. W0061 now adds a separate generic primitive:
+
+- File: \`src/torch_native/domain_losses.py\`
+- API: \`multi_kernel_mmd_loss(source_features, target_features, ...)\`
+- Estimator: biased multi-kernel Gaussian/RBF MMD² (V-statistic).
+- Bandwidth: detached mean off-diagonal squared distance by default; optional fixed positive bandwidth for a preregistered comparison.
+- Input: finite floating embeddings \`[N,D]\` only; no labels, sample IDs, Pack IDs, calibration/evaluation manifests or raw sensor tensors.
+- Precision: half/bfloat16 promoted to float32; float64 retained.
+
+Synthetic-only tests: \`tests/torch_native/test_domain_losses.py\`, 8 tests covering identity, shifted distributions, permutation invariance, gradients, fixed-bandwidth determinism, low-precision stability and invalid inputs. Executed with PyTorch CPU; 8/8 passed.
+
+**Scope correction:** this is a reusable loss primitive, not a complete MMD training adapter. It is not connected to M9.2, Phase-Residual, a trainer, Source OOF, Target calibration or inference. No real data or model was accessed. The W0036 hold remains unchanged.
+
+Updated Stage 3 status: CORAL/DANN/M2 exist in the legacy path; a generic MMD loss primitive now exists and is synthetic-tested; MMD training integration, Phase-Residual adapters and paired sensor-contrastive objective remain unimplemented.
