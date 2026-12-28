@@ -2321,3 +2321,11 @@ An authoring call creating W0070 omitted the explicit feature-branch argument an
 - removal/restoration: \`4c065ddc308b132c37c41aadf47d0309b53fc3d0\`.
 
 No source code, tests or existing project documents were changed on \`main\`; the file tree for this path is restored. The main branch history does contain the add/remove pair, so it is not accurate to say that main history was untouched. No history rewrite/force-push was attempted. All subsequent W0070 documentation and project changes are on the PR feature branch.
+
+
+## W0071 — Few-shot fit provenance and ensemble weight contract (28.12.2026)
+
+- Added required caller-attested fit provenance to sparse few-shot release artifacts: base checkpoint, calibration roster, ordered label-vector digest, head-state digest, M6Config digest, trainer source digest and seed. Save recomputes fit-input/head fingerprints; load verifies checkpoint/roster binding and recomputes head/config digests. Raw IDs/labels remain excluded from the artifact.
+- Added frozen Source-OOF ensemble weight manifest builder/validator/JSON save-load. It binds task identity, member artifact hashes, normalized weights, validation roster/fold/OOF hashes, selection objective/method/seed/code revision, and rejects Target/evaluation leakage claims.
+- Added synthetic tests for artifact provenance mismatch and ensemble manifest round-trip/hash/leakage checks.
+- No weights were selected; no OOF or real-data operation was run. W0036/W0045 unchanged. Provenance is explicitly caller-attested, not proof of trainer execution.
