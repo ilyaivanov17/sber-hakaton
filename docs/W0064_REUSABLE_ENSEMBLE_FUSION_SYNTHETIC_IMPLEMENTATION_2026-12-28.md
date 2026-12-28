@@ -42,3 +42,15 @@ The new API is model-agnostic and does not inherit M12's equal-weight assumption
 ## Decision and boundary
 
 Stage 5 reusable fusion primitives are implemented and synthetically tested. A winning ensemble is **not selected**. No member weights are fitted, no real-data metrics are computed, and no Phase-Residual ensemble is built. W0036 remains unchanged.
+
+
+## W0066 validation follow-up
+
+The initial repository regression exposed two contract violations in the first implementation: a NumPy runtime import conflicted with the PyTorch-only dependency policy, and \`torch.bincount\` was forbidden by the project's tensor-operation guard. Replaced the runtime implementation with PyTorch-only tensor operations and converted the unit tests from NumPy arrays to tensors. The hard-vote class counts now use explicit tensor equality/reduction.
+
+Validation on the corrected branch:
+- dedicated ensemble tests: 7/7 PASS;
+- complete test suite excluding one stale EXP-025 test module with an unresolved import: 538 passed, 10 skipped, 16 warnings, 45 subtests passed;
+- dependency-policy test passes in that suite.
+
+The single excluded module, \`tests/torch_native/test_exp025_pack_local_cross_sensor.py\`, imports \`scripts.run_exp025_pack_local_cross_sensor\`, which is absent from the repository tree. The current implementation is named \`scripts/run_exp025_pt005_pack_local_source_cv.py\` and does not expose the imported helper API. This is a pre-existing stale test/module reference, not a failure in the ensemble changes; it remains a repository cleanup item.
