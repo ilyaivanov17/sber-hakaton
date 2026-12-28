@@ -1,5 +1,5 @@
 
 
-## W0080 — prediction probabilities
+## W0081 — cross-team Q&A provenance
 
-Paired-transfer predictions now retain per-class softmax probabilities in the inference result and transfer_predictions.csv, while preserving predicted_class. Both A→B and B→A paths are covered by the synthetic regression test. Probabilities are uncalibrated and must not be reported as calibrated confidence. No real data or model operations were run; W0036/W0045 remain OPEN.
+The organizer Q&A table supplied on 28.12.2026 was explicitly identified by the owner as questions from other teams. Its answers are retained as secondary organizer evidence. General sensor semantics (service-zone exclusion across modalities, temperature-defined V-sweeps, channel-level ADC masking) may inform the engineering contract; other-team-specific hardware maps, sample-rate performance claims, split details, interface decisions and the 13-class Pack are not treated as facts about this project. W0075 remains the controlling project-specific boundary for official one-Pack evaluation. No real-data or experiment operations were performed. W0036/W0045 remain OPEN.
