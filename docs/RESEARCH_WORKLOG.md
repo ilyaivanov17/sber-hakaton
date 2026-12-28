@@ -2273,3 +2273,6 @@ The full-suite collection blocker was traced to an obsolete test importing the r
 Replaced the obsolete test with \`tests/torch_native/test_exp025_pt005_pack_local_source_cv.py\`, covering seven-class metric output, same-/cross-sensor OOF aggregation, duplicate OOF-ID rejection and incomplete-coverage rejection. Synthetic fixtures only.
 
 Added \`.github/workflows/pr-validation.yml\` to install Python 3.12 CPU dependencies, record versions, compile \`src\`/ \`scripts\`, and run the complete unfiltered \`pytest -q tests\`. The first workflow result is pending/not yet observed; no PASS claim. No data/cache/Target/real training or inference was touched; W0036/W0045 unchanged.
+
+
+**W0067 CI result / test-fixture correction:** first GitHub Actions run on Python 3.12.16 + PyTorch 2.16.0+cpu compiled successfully and collected the full suite: 541 passed, 1 failed, 10 skipped, 16 warnings, 45 subtests. The single failure was the new incomplete-OOF test fixture sharing a mutable ID list between expected and observed rosters. Corrected the fixture to hold independent list copies. No production code failure was found in that run. Awaiting automatic CI rerun on the corrective commit; do not report the suite green until confirmed.
