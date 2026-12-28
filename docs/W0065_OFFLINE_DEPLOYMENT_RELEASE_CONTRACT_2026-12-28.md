@@ -87,3 +87,10 @@ The full unit suite (excluding the unrelated stale EXP-025 test module documente
 \`OfflinePredictor\` now exposes probability-bearing baseline inference and an adapter for an already-fitted sparse few-shot linear head. Both return the common \`ProbabilityPrediction\` contract with explicit sample IDs and physical inference sensor. The original class-index \`predict\` API remains unchanged.
 
 **Packaging limitation:** release manifest serialization/loading still includes the baseline checkpoint only. A few-shot head can be applied in-process but is not yet a release artifact bound to the base checkpoint hash and calibration roster digest. Ensemble fusion is available as a separate pure inference function and requires externally frozen weights. No Phase-Residual/Q40 support.
+
+
+## W0069 amendment — sparse few-shot release packaging
+
+The W0068 packaging limitation is now addressed by W0069. A sparse few-shot linear head can be serialized as a separate artifact bound to the exact base checkpoint SHA-256, Pack/class order/source sensor/preprocessing, inference sensor and non-identifying calibration roster digest. The release manifest can include both checkpoint and head; \`OfflinePredictor.load_fewshot_head\` verifies the manifest artifact and rechecks the checkpoint/task/sensor binding before use.
+
+The artifact does not store raw calibration IDs or labels. The serializer cannot independently authenticate the fitting lineage; the caller must preserve the association between the fitted head, base checkpoint and calibration roster.
