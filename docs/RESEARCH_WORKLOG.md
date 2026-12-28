@@ -2199,3 +2199,14 @@ Every future experiment must document, before code/compute: (1) a decision quest
 **Validation:** three synthetic CPU tests passed (3/3): pair-ID reordering invariance vs deliberately mispaired IDs, finite gradients to both domains, and fail-closed invalid-ID/temperature handling. No project pair manifest, raw data, labels, cache, checkpoint or predictions were accessed.
 
 **Decision:** generic paired InfoNCE primitive = implemented. It verifies pair-ID set consistency only; it does not authenticate the IDs or establish official synchronization provenance. No manifest loader, trainer, Phase-Residual adapter or real-data run was added. W0036 unchanged.
+
+
+## W0063 — sparse-label few-shot calibration (28.12.2026)
+
+**Objective:** remove the all-seven-target-classes requirement from the M6 few-shot path, because organizer clarification permits one-analyte and multi-analyte few-shot calibration in principle.
+
+**Implementation:** added \`validate_sparse_fewshot_split\`, \`fit_sparse_fewshot_head\` and \`sparse_prototype_predict\` to \`src/torch_native/m6_fewshot.py\`. The split validator permits a non-empty subset of target classes while requiring full seven-class Source coverage, unique IDs and exact disjoint calibration/evaluation complement. The head fitter accepts only Source and target-calibration embeddings/labels; no evaluation feature/label parameter exists. Sparse prototypes update only target-observed classes and retain Source prototypes for all absent classes.
+
+**Tests:** added five tests in \`tests/torch_native/test_m6_sparse_fewshot.py\`: sparse one-class split, fail-closed partition/source validation, Source fallback for missing target classes, one-class head fitting and API signature guard. Test execution is pending; no passing status is claimed.
+
+**Decision:** generic sparse-label few-shot APIs are implemented for the legacy embedding/head contract. No calibration K, class subset, repeats or selection seed were selected. No Target data, labels, cache, checkpoint or predictions were accessed. No real-data fitting or scoring. No Phase-Residual adapter. W0036 unchanged.
