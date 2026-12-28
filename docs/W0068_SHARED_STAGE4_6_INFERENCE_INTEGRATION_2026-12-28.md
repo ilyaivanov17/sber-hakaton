@@ -80,3 +80,10 @@ Environment: Python 3.12.16, PyTorch 2.16.0+cpu, NumPy 2.5.4, pandas 3.1.2, SciP
 - No failures and no collection errors.
 
 The 16 warnings are the existing scikit-learn warnings in \`tests/test_exp010_prediction_error_audit.py\`; they are not failures and were not suppressed.
+
+
+## W0069 amendment — sparse few-shot release packaging
+
+The W0068 packaging limitation is now addressed by W0069. A sparse few-shot linear head can be serialized as a separate artifact bound to the exact base checkpoint SHA-256, Pack/class order/source sensor/preprocessing, inference sensor and non-identifying calibration roster digest. The release manifest can include both checkpoint and head; \`OfflinePredictor.load_fewshot_head\` verifies the manifest artifact and rechecks the checkpoint/task/sensor binding before use.
+
+The artifact does not store raw calibration IDs or labels. The serializer cannot independently authenticate the fitting lineage; the caller must preserve the association between the fitted head, base checkpoint and calibration roster.
