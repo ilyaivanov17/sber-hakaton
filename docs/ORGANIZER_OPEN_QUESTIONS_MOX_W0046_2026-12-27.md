@@ -1,4 +1,11 @@
-# Remaining organizer clarifications — MOX / W0046 / 2026-12-27
+# Remaining organizer clarifications — MOX / W0046–W0073 / 2026-12-28
+
+## W0073 status update — Q40 boundary request narrowed (28.12.2026)
+
+The organizer has now confirmed the temperature-extrema definition: peak immediately before the minimum → minimum → next peak; service-zone exclusion applies to all channels, including BME688_H. Therefore the general Q40 semantic question is closed and must not be repeated.
+
+Only the optional request for **annotated edge-case examples** remains useful for validation: incomplete/ambiguous sweeps, adjacent service transitions, multiple extrema/noisy extrema, and ADC-censored low-temperature regions. This is not a blocker to the semantic interpretation itself, but implementation validation remains an engineering gate. See `docs/W0073_ORGANIZER_QA_SUPPLEMENT_2026-12-28.md`.
+
 
 **Status:** draft for the team's own Google Docs/organizer register; not sent. This list was distilled only from unanswered or incompletely resolved points in the newly supplied transcript. It does not revive archived questions from the shared multi-team table.
 
