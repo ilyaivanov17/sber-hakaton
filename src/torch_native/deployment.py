@@ -832,6 +832,14 @@ def load_fewshot_head_artifact(
     ):
         raise ValueError("Few-shot head bias tensor is invalid.")
 
+    head_bytes = bytes(weight.detach().cpu().contiguous().view(torch.uint8).reshape(-1).tolist())
+    if bias is not None:
+        head_bytes += bytes(bias.detach().cpu().contiguous().view(torch.uint8).reshape(-1).tolist())
+    if hashlib.sha256(head_bytes).hexdigest() != provenance["head_state_sha256"]:
+        raise ValueError("Few-shot fit provenance head-state SHA-256 mismatch.")
+    config_payload = json.dumps(config, sort_keys=True, separators=(",", ":")).encode("utf-8")
+    if hashlib.sha256(config_payload).hexdigest() != provenance["m6_config_sha256"]:
+        raise ValueError("Few-shot fit provenance M6Config SHA-256 mismatch.")
     head = torch.nn.Linear(expected_width, 7, bias=bias is not None)
     head.load_state_dict({"weight": weight, **({"bias": bias} if bias is not None else {})})
     head.to(device=device)
