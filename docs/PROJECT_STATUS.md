@@ -1,4 +1,19 @@
-# Latest status - W0046 organizer transcript incorporated (2026-12-27)
+# Latest status — W0073 organizer clarification incorporated (2026-12-28)
+
+## W0073 — new organizer answers
+
+Source: `docs/W0073_ORGANIZER_QA_SUPPLEMENT_2026-12-28.md`; canonical answer record and Q40 contract updated.
+
+- Service-zone exclusion applies to every modality, including BME688_H.
+- Segment is ~61 s; first ~20 s are a service subcycle. The informative V-sweep is approximately 20–60 s, but must be bounded by temperature extrema, not fixed timestamps: preceding peak (~363–392 °C) → minimum (~173 °C) → next peak.
+- The full available V-sweep is eligible, including below 200 °C. ADC-censored MOX values remain masked; do not delete the whole temperature interval.
+- V-sweeps from purge/air, analyte and post-air segments may all be used. Analyte minus mean(two air sweeps) is organizer-permitted.
+- Option (1): reserve part of the unlabelled target Pack for calibration, then process every remaining file independently/sequentially.
+- Option (2): choose several synchronized labeled target examples; exclude them from BA.
+- Option (3): synchronized Source/Target pairs are confirmed; five is a good amount, preferably concentrated on 1–2 analytes.
+- Q40 semantics are now better specified, but executable mask validation across Packs/sensor sides remains OPEN. W0036/W0045 are unchanged; no real-data work or experiment is authorized.
+
+
 
 ## W0046 organizer clarification
 - Q40 semantic rule is now explicit: only informative V-shaped cooling/heating sweeps enter target features/demo; gas replacement, ~300 °C service holds, short 390→295→300→390 loops and unstable transitions are excluded. Normal V-sweep crossings near 300 °C remain valid. ~175 °C is a described setpoint, not a universal cutoff.
