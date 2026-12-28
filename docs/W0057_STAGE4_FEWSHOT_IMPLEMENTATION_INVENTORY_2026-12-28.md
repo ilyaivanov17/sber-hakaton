@@ -94,3 +94,14 @@ No M6 helper was executed. No calibration labels/features, Target records, raw d
 **Stage 4 status: LEGACY FEW-SHOT METHODS INVENTORIED; SPARSE-CLASS PROTOTYPE LIMITATION IDENTIFIED; PHASE-RESIDUAL ADAPTER AND ID-BOUND CALIBRATION CONTRACT ABSENT.**
 
 Next action: inventory the ensemble implementation and define the final offline inference packaging contract; keep all real-data fitting and evaluation gated.
+
+
+## W0063 implementation update — sparse target-label calibration
+
+The earlier limitation that the M6 prototype helper required all seven target classes remains true of the original \`prototype_predict\` API. W0063 adds sparse-label alternatives in \`src/torch_native/m6_fewshot.py\`:
+
+- \`validate_sparse_fewshot_split\`: allows any non-empty target calibration class subset while requiring all seven Source classes and exact disjoint calibration/evaluation ID partitions.
+- \`fit_sparse_fewshot_head\`: source-initialized frozen-extractor head fit with sparse target calibration labels; no evaluation features/labels in the API.
+- \`sparse_prototype_predict\`: updates prototypes only for target-observed classes and retains Source prototypes for absent classes.
+
+Added \`tests/torch_native/test_m6_sparse_fewshot.py\` with five synthetic unit tests. Test execution is pending; no PASS claim is made. The helpers use the legacy embedding/head contract, not Phase-Residual. No K budget was selected, no Target data was opened and W0036 remains unchanged.
