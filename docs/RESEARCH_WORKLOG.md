@@ -1617,3 +1617,37 @@ Interpretation:
 - EXP-025/026 — Source-only CV/control; EXP-026 matched cross BACC 0.283834 vs same BACC 0.487901, cross lower in 71/72 runs. Это диагностика domain shift, не конкурсный Target score.
 
 **Инженерный следующий шаг (единственный):** read-only audit PT-005 V-cycle selector и predict pipeline по Q40/Q116/Q117: температурный пик, исключение service zones, независимость обработки каждого Target-файла. До завершения аудита не запускать новую модельную серию.
+
+
+---
+
+## W0032 — статический аудит PT-005 selector, ADC policy и Target inference (28.12.2026)
+
+**Запрос:** зафиксировать единый полный проектный чек-лист и продолжить инженерную работу.  
+**Ветка:** `docs/master-checklist-w0032`, создана от актуального `main` HEAD `6230bf8241a7b7a48a613c85eafed8d88b86f24e`.  
+**Scope:** read-only code review; production code/configuration не менялись.
+
+**Проверенные файлы**
+- `src/torch_native/preprocessing/paired_vcycle.py` (blob `3bebeb0010472116f1eaa3dbdf5c18bbc41e73a0`).
+- `configs/pt005_paired_vcycle_pipeline.json` (blob `7d5413376d5380701891bd823dab5f523dba88fd`).
+- `configs/pt004_provisional_pipeline.json` (blob fetched from main during audit).
+- `src/torch_native/preprocessing/pipeline.py`.
+- `src/torch_native/preprocessing/segmentation.py`.
+- `src/torch_native/inference.py`, `src/torch_native/p7_inference.py`, `src/torch_native/adaptation_protocol.py`.
+- `tests/torch_native/test_paired_vcycle.py`, `tests/torch_native/test_p7_inference_modes.py`.
+
+**Findings**
+1. PT-005 selector: rolling-median smoothing, global temperature trough, last high-temperature run before trough and first after trough; selected cooling/heating bounds are applied to each UserLabel phase segment.
+2. Service-zone exclusion is not proven. The 295–305 °C region is only measured for contiguous dwell; rejection occurs only when dwell exceeds 2.5 s. No explicit service-zone row mask is applied by the selector.
+3. ADC policy is incompatible with latest organizer guidance: PT-004 base config has `out_of_range_policy="clip"`, `adc_max_ohm=10400000`; PT-005 inherits this. `_accepted_channel_values` clips and marks out-of-range values accepted. Future fix must be PT-005-specific and preserve PT-004 legacy behavior.
+4. Q117 risk: P7 M2 calculates target batch statistics from all rows passed in the inference tensor. If all unlabeled Target files are passed at once, this violates independent-file inference. M0 uses source normalizer only. M3 stats are computed from explicit calibration IDs only; its caller/orchestration still needs verification.
+5. `run_transfer_inference` fits on Source TRAIN and applies Source normalizer to Target TEST after fit; it is fold-oriented and does not by itself establish the final per-file operational interface.
+
+**Tests and actions:** no tests were run; no raw CSV/cache available in the active tool context for real-trace audit; no training, Target inference, cache rebuild, production changes, commit or merge. The 411 PASS / 0 FAIL / 0 ERROR / 10 CUDA SKIP full suite remains historical evidence from 25.12.2026, not a W0032 run.
+
+**Documentation:** created `docs/MASTER_PROJECT_CHECKLIST.md`; synchronized PROJECT_STATUS, WORK_PLAN, CHATGPT_HANDOFF, README and AGENTS on this feature branch.
+
+**Decision:** PT-005 is not production-ready. Keep M0/PT-004/P8 unchanged. Do not use M2 across the full unlabeled Target Pack. Do not start M23/M24+ pooled training while Q58 chemical mapping is unresolved.
+
+**Next single action:** W0033 — implement a PT-005-only ADC saturation exclusion policy (no PT-004 change), add synthetic tests proving >=10.4 MΩ points are not treated as valid/interpolated, then run focused preprocessing tests.
+
