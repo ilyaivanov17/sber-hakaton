@@ -305,8 +305,8 @@ def validate_sparse_fewshot_split(
         raise ValueError("Source labels must be a non-empty vector.")
     if calibration_labels.dtype not in (torch.int8, torch.int16, torch.int32, torch.int64, torch.uint8):
         raise TypeError("Calibration labels must use an integer dtype.")
-    if source_labels.device != source_embeddings.device or target_calibration_labels.device != target_calibration_embeddings.device or target_eval_embeddings.device != source_embeddings.device:
-        raise ValueError("Prototype embeddings and their labels must share one device.")
+    if source_labels.device != calibration_labels.device:
+        raise ValueError("Source and calibration labels must share one device.")
     if source_labels.dtype not in (torch.int8, torch.int16, torch.int32, torch.int64, torch.uint8):
         raise TypeError("Source labels must use an integer dtype.")
     if bool(((calibration_labels < 0) | (calibration_labels >= CLASS_COUNT)).any().item()):
