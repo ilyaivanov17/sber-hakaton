@@ -6,6 +6,7 @@ import hashlib
 import json
 import math
 import os
+import platform
 import statistics
 import tempfile
 import time
@@ -23,7 +24,7 @@ from src.torch_native.checkpoint_inference import (
 
 RELEASE_MANIFEST_SCHEMA = 1
 RELEASE_MANIFEST_TYPE = "mox_offline_inference_release"
-_MANIFEST_KEYS = {"schema_version", "manifest_type", "task_identity", "artifacts"}
+_MANIFEST_KEYS = {"schema_version", "manifest_type", "task_identity", "runtime", "artifacts"}
 _ARTIFACT_KEYS = {"path", "sha256", "size_bytes"}
 
 
@@ -72,6 +73,8 @@ def build_release_manifest(
         resolved = source.resolve()
         try:
             stored_path = os.path.relpath(resolved, resolved_manifest_dir)
+            if stored_path == os.pardir or stored_path.startswith(os.pardir + os.sep):
+                stored_path = str(resolved)
         except ValueError:
             stored_path = str(resolved)
         entries[name] = {
@@ -83,6 +86,11 @@ def build_release_manifest(
         "schema_version": RELEASE_MANIFEST_SCHEMA,
         "manifest_type": RELEASE_MANIFEST_TYPE,
         "task_identity": dict(task_identity),
+        "runtime": {
+            "python": platform.python_version(),
+            "pytorch": torch.__version__,
+            "platform": platform.platform(),
+        },
         "artifacts": entries,
     }
     destination.parent.mkdir(parents=True, exist_ok=True)
@@ -143,9 +151,10 @@ def verify_release_manifest(
         relative = entry["path"]
         if not isinstance(relative, str) or not relative:
             raise ValueError(f"Release artifact {name!r} has an invalid path.")
-        artifact_path = (root / relative).resolve()
-        if artifact_path.is_symlink() or not artifact_path.is_file():
+        unresolved_path = Path(relative) if Path(relative).is_absolute() else root / relative
+        if unresolved_path.is_symlink() or not unresolved_path.is_file():
             raise ValueError(f"Release artifact {name!r} is missing or not a regular file.")
+        artifact_path = unresolved_path.resolve()
         try:
             artifact_path.relative_to(root)
         except ValueError:
@@ -157,7 +166,11 @@ def verify_release_manifest(
         expected_hash = entry["sha256"]
         if type(expected_size) is not int or expected_size < 0:
             raise ValueError(f"Release artifact {name!r} has invalid size_bytes.")
-        if not isinstance(expected_hash, str) or len(expected_hash) != 64:
+        if (
+            not isinstance(expected_hash, str)
+            or len(expected_hash) != 64
+            or any(character not in "0123456789abcdef" for character in expected_hash)
+        ):
             raise ValueError(f"Release artifact {name!r} has invalid SHA-256.")
         actual_size = artifact_path.stat().st_size
         actual_hash = sha256_file(artifact_path)
@@ -168,8 +181,16 @@ def verify_release_manifest(
             "sha256": actual_hash,
             "size_bytes": actual_size,
         }
+    runtime = payload["runtime"]
+    if (
+        not isinstance(runtime, dict)
+        or set(runtime) != {"python", "pytorch", "platform"}
+        or any(not isinstance(runtime[key], str) or not runtime[key] for key in runtime)
+    ):
+        raise ValueError("Release manifest runtime fingerprint is invalid.")
     return {
         "task_identity": dict(payload["task_identity"]),
+        "runtime": dict(runtime),
         "artifacts": verified,
     }
 
