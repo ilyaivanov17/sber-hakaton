@@ -299,5 +299,50 @@ class TestOfflineDeployment(unittest.TestCase):
             )
 
 
+    def test_offline_predictor_loads_and_applies_manifest_bound_fewshot_head(self) -> None:
+        head_artifact = self._save_synthetic_fewshot_artifact()
+        release_path = self.root / "release-with-fewshot.json"
+        build_release_manifest(
+            release_path,
+            task_identity=self.identity,
+            artifacts={
+                "checkpoint": self.checkpoint,
+                "fewshot_head": head_artifact,
+            },
+        )
+        predictor = load_offline_predictor(
+            release_path,
+            checkpoint_name="checkpoint",
+            expected_pack=PACK,
+            expected_class_order=CLASS_ORDER,
+            expected_sensor=SENSOR,
+            expected_preprocessing_version=PREPROCESSING,
+        )
+        artifact = predictor.load_fewshot_head(
+            "fewshot_head",
+            inference_sensor="B",
+        )
+        ids = tuple(f"release-fewshot-{index}" for index in range(len(self.features)))
+        prediction = predictor.predict_with_fewshot_head(
+            artifact,
+            self.features,
+            sample_ids=ids,
+            inference_sensor="B",
+        )
+        self.assertEqual(prediction.sample_ids, ids)
+        self.assertEqual(prediction.adapter, "sparse_fewshot_linear_head")
+        self.assertEqual(prediction.probability_status, "softmax_uncalibrated")
+        self.assertTrue(torch.allclose(
+            prediction.probabilities.sum(dim=1), torch.ones(len(ids)), atol=1e-6
+        ))
+        with self.assertRaisesRegex(ValueError, "inference sensor differs"):
+            predictor.predict_with_fewshot_head(
+                artifact,
+                self.features,
+                sample_ids=ids,
+                inference_sensor="A",
+            )
+
+
 if __name__ == "__main__":
     unittest.main()
