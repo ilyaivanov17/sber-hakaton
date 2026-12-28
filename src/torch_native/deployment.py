@@ -274,7 +274,7 @@ class OfflinePredictor:
 
     def predict_with_fewshot_head(
         self,
-        head: torch.nn.Linear | "FewShotHeadArtifact",
+        head: torch.nn.Linear | FewShotHeadArtifact,
         features: torch.Tensor,
         feature_mask: torch.Tensor | None = None,
         *,
