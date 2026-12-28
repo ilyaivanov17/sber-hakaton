@@ -1,0 +1,38 @@
+name: PR validation
+
+on:
+  push:
+    branches:
+      - research/w0052-six-stage-training-roadmap-20261228
+  pull_request:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Install project dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt
+          python -m pip install pytest torch --extra-index-url https://download.pytorch.org/whl/cpu
+      - name: Record environment
+        run: |
+          python --version
+          python -c "import torch, numpy, pandas, scipy, sklearn, pytest; print('torch', torch.__version__); print('numpy', numpy.__version__); print('pandas', pandas.__version__); print('scipy', scipy.__version__); print('sklearn', sklearn.__version__); print('pytest', pytest.__version__)"
+      - name: Compile source and scripts
+        run: python -m compileall -q src scripts
+      - name: Run full test suite
+        run: python -m pytest -q tests
