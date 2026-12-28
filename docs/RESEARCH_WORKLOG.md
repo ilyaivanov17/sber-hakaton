@@ -2370,3 +2370,14 @@ Scope: synthetic contract tests only. No Source OOF data, model selection, calib
 - No organizer follow-up is needed for these answered points; preserve only the remaining open questions.
 
 **Next safe step:** revise the Q40 mask specification into an implementation-ready, testable state machine (temperature extrema, segment-local boundaries, channel-level censor masks, service-zone exclusion across modalities), then review against W0036 before any execution.
+
+
+## W0074 — executable synthetic Q40 eligibility protocol (28.12.2026)
+
+Implemented:
+- `src/torch_native/q40_protocol.py`: segment-local inclusive peak→minimum→next-peak temperature eligibility; service-zone exclusion across modalities; independent channel-validity intersection; three-segment analyte-minus-mean(two-air) helper.
+- `tests/torch_native/test_q40_protocol.py`: synthetic coverage for below-200 °C inclusion, service-zone precedence, MOX censoring vs BME validity, three independent segments, invalid extrema, common-support subtraction and incomplete segment rosters.
+- Updated Q40 contract with exact API and trust boundaries.
+
+Important: extrema are supplied as validated indices; the module intentionally does not auto-detect noisy extrema, infer service masks, interpolate grids, or wire into raw-data/cache/training/inference. No raw sensor data, Target data, labels, calibration or evaluation accessed. W0036/W0045 remain OPEN. CI is required before considering this increment validated.
+
