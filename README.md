@@ -1,3 +1,13 @@
+# Current project snapshot — W0031 / 28.12.2026
+
+**Latest organizer answers:** see [final rules and roadmap](docs/ORGANIZER_FINAL_RULES_2026-12-28.md). Q120 confirms ranking-only evaluation (no fixed pass threshold); Q121 prioritizes stable performance with a reasonable minimal calibration budget; Q116 requires temperature-peak-based V-sweep selection with service zones excluded; Q117 requires independent per-file Target inference; Q58/Q104 confirm Pack-local analyte semantics; Q84 discourages cross-Pack calibration for official Pack-k evaluation. Q43/Q55/Q57/Q119 still leave official BA aggregation/calibration scoring unresolved.
+
+**Team internal calibration result:** 5 unlabeled synchronized pairs (air + 1–2 analytes) gave T=147.5/200 vs 144.4/200 without them (+3.1). This is an internal validation result, not an official contest score; robustness across Pack and direction still needs to be established.
+
+**Next engineering action:** read-only audit of PT-005 temperature-peak/V-sweep selector and independent per-file inference against Q40/Q116/Q117. No new model sweep before that audit.
+
+---
+
 # MOX Gas Sensor Transfer — Skoltech × Sber Hackathon 2026–2027
 
 **Последняя актуализация:** 25.12.2026 — W0030 / PR #5 и PR #6 merged в main.
