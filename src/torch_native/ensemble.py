@@ -116,7 +116,12 @@ def weighted_soft_vote(
     *,
     expected_classes: int = 7,
 ) -> tuple[torch.Tensor, torch.Tensor]:
-    """Fuse calibrated member probabilities using externally frozen weights."""
+    """Fuse normalized member probability matrices using externally frozen weights.
+
+    This function validates normalization, not statistical calibration. Callers
+    must preserve and audit calibration provenance before using the result as
+    a deployment-quality ensemble.
+    """
     if not probabilities:
         raise ValueError("At least one probability matrix is required.")
     names = tuple(probabilities.keys())
