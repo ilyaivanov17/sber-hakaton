@@ -76,6 +76,9 @@ class TestOfflineDeployment(unittest.TestCase):
         self.assertEqual(
             verified["artifacts"]["checkpoint"]["size_bytes"], self.checkpoint.stat().st_size
         )
+        self.assertTrue(verified["runtime"]["python"])
+        self.assertTrue(verified["runtime"]["pytorch"])
+        self.assertTrue(verified["runtime"]["platform"])
 
     def test_offline_predictor_loads_and_returns_stable_predictions(self) -> None:
         predictor = load_offline_predictor(
