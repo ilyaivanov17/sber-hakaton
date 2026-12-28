@@ -7,7 +7,6 @@ before calling weighted_soft_vote. Runtime implementation is PyTorch-only.
 from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
-import hashlib
 import json
 import math
 from pathlib import Path
@@ -357,7 +356,7 @@ def save_ensemble_weight_manifest(path: str | Path, manifest: Mapping[str, objec
     temporary = destination.with_name(f".{destination.name}.tmp")
     try:
         temporary.write_text(
-            json.dumps(dict(manifest), ensure_ascii=False, sort_keys=True, indent=2) + "\\n",
+            json.dumps(dict(manifest), ensure_ascii=False, sort_keys=True, indent=2) + "\n",
             encoding="utf-8",
         )
         temporary.replace(destination)
