@@ -1,3 +1,13 @@
+## W0075 — latest organizer evaluation protocol (28.12.2026)
+
+Read `docs/W0075_ORGANIZER_EVALUATION_PROTOCOL_SUPPLEMENT_2026-12-28.md`.
+
+- Submit all supported options (1)/(2)/(3); state which the team expects to score highest. Keep one codebase with explicit input-driven modes.
+- Official evaluation input is one Pack: a small calibration portion (several measurements, preferably one analyte; air is mentioned) plus remaining measurements without labels and timestamps.
+- Do not use synchronized pairs from the other three Packs or a cross-Pack chip-difference table in the official evaluation path without separate written permission. This W0075 answer narrows the earlier general Q25 statement.
+- Still unknown: exact calibration count/content, whether each option gets a separate numeric score, and score aggregation/comparison.
+- W0036/W0045 remain active; no real-data execution is authorized by this clarification.
+
 ## W0074 — Q40 protocol implementation
 
 Read `src/torch_native/q40_protocol.py`, `tests/torch_native/test_q40_protocol.py` and the W0074 section in the Q40 contract.
