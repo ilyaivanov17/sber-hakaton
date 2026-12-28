@@ -7,7 +7,10 @@ before calling weighted_soft_vote. Runtime implementation is PyTorch-only.
 from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
+import hashlib
+import json
 import math
+from pathlib import Path
 
 import torch
 
@@ -193,9 +196,204 @@ def deterministic_hard_vote(
     return result
 
 
+_WEIGHT_MANIFEST_SCHEMA = 1
+_WEIGHT_MANIFEST_TYPE = "mox_source_oof_ensemble_weights"
+_HASH_FIELDS = (
+    "source_validation_roster_sha256",
+    "source_fold_manifest_sha256",
+    "oof_prediction_sha256",
+)
+
+
+def _require_sha256(value: object, name: str) -> str:
+    if (
+        not isinstance(value, str)
+        or len(value) != 64
+        or any(character not in "0123456789abcdef" for character in value)
+    ):
+        raise ValueError(f"{name} must be a lowercase SHA-256 hex digest.")
+    return value
+
+
+def build_ensemble_weight_manifest(
+    *,
+    weights: Mapping[str, float],
+    model_artifact_sha256: Mapping[str, str],
+    task_identity: Mapping[str, object],
+    source_validation_roster_sha256: str,
+    source_fold_manifest_sha256: str,
+    oof_prediction_sha256: str,
+    selection_method: str,
+    selection_objective: str,
+    selection_seed: int,
+    code_revision: str,
+) -> dict[str, object]:
+    """Build a frozen, provenance-bound Source-OOF ensemble weight manifest.
+
+    This function records weights selected elsewhere; it never fits weights.
+    Target data, labels, calibration and evaluation predictions are outside
+    this contract.
+    """
+    if not isinstance(task_identity, Mapping) or set(task_identity) != {
+        "pack", "class_order", "source_sensor", "preprocessing_version"
+    }:
+        raise ValueError("task_identity must contain pack, class_order, source_sensor and preprocessing_version.")
+    if not isinstance(task_identity["pack"], str) or not task_identity["pack"]:
+        raise ValueError("task_identity.pack must be non-empty.")
+    class_order = task_identity["class_order"]
+    if not isinstance(class_order, (list, tuple)) or len(class_order) != 7 or len(set(class_order)) != 7:
+        raise ValueError("task_identity.class_order must contain seven unique classes.")
+    for key in ("source_sensor", "preprocessing_version"):
+        if not isinstance(task_identity[key], str) or not task_identity[key]:
+            raise ValueError(f"task_identity.{key} must be non-empty.")
+    if not isinstance(model_artifact_sha256, Mapping) or set(model_artifact_sha256) != set(weights):
+        raise ValueError("model_artifact_sha256 keys must exactly match ensemble weights.")
+    normalized_weights = _validated_weights(tuple(weights), weights)
+    model_hashes = {
+        name: _require_sha256(model_artifact_sha256[name], f"model_artifact_sha256[{name!r}]")
+        for name in normalized_weights
+    }
+    hashes = {
+        name: _require_sha256(value, name)
+        for name, value in (
+            ("source_validation_roster_sha256", source_validation_roster_sha256),
+            ("source_fold_manifest_sha256", source_fold_manifest_sha256),
+            ("oof_prediction_sha256", oof_prediction_sha256),
+        )
+    }
+    if not isinstance(selection_method, str) or not selection_method.strip():
+        raise ValueError("selection_method must be explicit.")
+    if not isinstance(selection_objective, str) or not selection_objective.strip():
+        raise ValueError("selection_objective must be explicit.")
+    if isinstance(selection_seed, bool) or not isinstance(selection_seed, int) or selection_seed < 0:
+        raise ValueError("selection_seed must be a non-negative integer.")
+    if not isinstance(code_revision, str) or not code_revision.strip():
+        raise ValueError("code_revision must identify the selection code revision.")
+    return {
+        "schema_version": _WEIGHT_MANIFEST_SCHEMA,
+        "manifest_type": _WEIGHT_MANIFEST_TYPE,
+        "status": "frozen_source_oof",
+        "task_identity": {
+            "pack": task_identity["pack"],
+            "class_order": list(class_order),
+            "source_sensor": task_identity["source_sensor"],
+            "preprocessing_version": task_identity["preprocessing_version"],
+        },
+        "weights": normalized_weights,
+        "model_artifact_sha256": model_hashes,
+        **hashes,
+        "selection": {
+            "method": selection_method,
+            "objective": selection_objective,
+            "seed": selection_seed,
+            "code_revision": code_revision,
+            "data_scope": "source_inner_validation_or_oof_only",
+            "target_data_used": False,
+            "evaluation_labels_used": False,
+        },
+    }
+
+
+def validate_ensemble_weight_manifest(
+    manifest: Mapping[str, object],
+    *,
+    expected_task_identity: Mapping[str, object],
+    expected_model_artifact_sha256: Mapping[str, str],
+) -> dict[str, object]:
+    """Fail closed unless a frozen weight manifest matches task/model hashes."""
+    required = {
+        "schema_version", "manifest_type", "status", "task_identity", "weights",
+        "model_artifact_sha256", *_HASH_FIELDS, "selection",
+    }
+    if not isinstance(manifest, Mapping) or set(manifest) != required:
+        raise ValueError("Ensemble weight manifest has an invalid schema.")
+    if type(manifest["schema_version"]) is not int or manifest["schema_version"] != _WEIGHT_MANIFEST_SCHEMA:
+        raise ValueError("Unsupported ensemble weight manifest schema.")
+    if manifest["manifest_type"] != _WEIGHT_MANIFEST_TYPE or manifest["status"] != "frozen_source_oof":
+        raise ValueError("Ensemble weights are not a frozen Source-OOF manifest.")
+    if manifest["task_identity"] != dict(expected_task_identity):
+        raise ValueError("Ensemble weight task identity mismatch.")
+    weights = manifest["weights"]
+    model_hashes = manifest["model_artifact_sha256"]
+    if not isinstance(weights, Mapping) or not isinstance(model_hashes, Mapping):
+        raise ValueError("Ensemble weights and model hashes must be mappings.")
+    validated = _validated_weights(tuple(weights), weights)
+    if set(expected_model_artifact_sha256) != set(validated):
+        raise ValueError("Expected model artifact roster does not match ensemble members.")
+    for name in validated:
+        recorded = _require_sha256(model_hashes.get(name), f"model_artifact_sha256[{name!r}]")
+        expected = _require_sha256(expected_model_artifact_sha256[name], f"expected_model_artifact_sha256[{name!r}]")
+        if recorded != expected:
+            raise ValueError(f"Ensemble member {name!r} artifact SHA-256 mismatch.")
+    for field in _HASH_FIELDS:
+        _require_sha256(manifest[field], field)
+    selection = manifest["selection"]
+    if not isinstance(selection, Mapping) or set(selection) != {
+        "method", "objective", "seed", "code_revision", "data_scope",
+        "target_data_used", "evaluation_labels_used"
+    }:
+        raise ValueError("Ensemble selection provenance has an invalid schema.")
+    if (
+        not isinstance(selection["method"], str) or not selection["method"]
+        or not isinstance(selection["objective"], str) or not selection["objective"]
+        or not isinstance(selection["code_revision"], str) or not selection["code_revision"]
+        or type(selection["seed"]) is not int or selection["seed"] < 0
+        or selection["data_scope"] != "source_inner_validation_or_oof_only"
+        or selection["target_data_used"] is not False
+        or selection["evaluation_labels_used"] is not False
+    ):
+        raise ValueError("Ensemble selection provenance violates Source-only rules.")
+    return dict(manifest)
+
+
+def save_ensemble_weight_manifest(path: str | Path, manifest: Mapping[str, object]) -> Path:
+    """Persist a validated-shape JSON weight manifest without silent overwrite."""
+    destination = Path(path)
+    if destination.exists():
+        raise FileExistsError(f"Refusing to overwrite ensemble weight manifest: {destination}")
+    if not isinstance(manifest, Mapping):
+        raise TypeError("manifest must be a mapping.")
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    temporary = destination.with_name(f".{destination.name}.tmp")
+    try:
+        temporary.write_text(
+            json.dumps(dict(manifest), ensure_ascii=False, sort_keys=True, indent=2) + "\\n",
+            encoding="utf-8",
+        )
+        temporary.replace(destination)
+    except Exception:
+        temporary.unlink(missing_ok=True)
+        raise
+    return destination
+
+
+def load_ensemble_weight_manifest(
+    path: str | Path,
+    *,
+    expected_task_identity: Mapping[str, object],
+    expected_model_artifact_sha256: Mapping[str, str],
+) -> dict[str, object]:
+    source = Path(path)
+    if not source.is_file() or source.is_symlink():
+        raise FileNotFoundError(f"Ensemble weight manifest is missing or not a regular file: {source}")
+    try:
+        payload = json.loads(source.read_text(encoding="utf-8"))
+    except (UnicodeDecodeError, json.JSONDecodeError) as exc:
+        raise ValueError(f"Ensemble weight manifest is invalid JSON: {exc}") from exc
+    return validate_ensemble_weight_manifest(
+        payload,
+        expected_task_identity=expected_task_identity,
+        expected_model_artifact_sha256=expected_model_artifact_sha256,
+    )
+
+
 __all__ = [
     "align_probability_roster",
+    "build_ensemble_weight_manifest",
+    "load_ensemble_weight_manifest",
+    "save_ensemble_weight_manifest",
     "deterministic_hard_vote",
     "validate_probability_matrix",
     "weighted_soft_vote",
+    "validate_ensemble_weight_manifest",
 ]
