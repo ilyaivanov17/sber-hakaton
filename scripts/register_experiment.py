@@ -73,7 +73,8 @@ def build_manifest(args):
         raise ValueError("pack must be non-empty")
     root = args.data_root.resolve(strict=True)
     config_path = args.config.resolve(strict=True)
-    raw = config_path.read_text(encoding="utf-8")
+    config_bytes = config_path.read_bytes()
+    raw = config_bytes.decode("utf-8")
     config = json.loads(raw)
     if not isinstance(config, dict):
         raise ValueError("config JSON must contain an object")
@@ -96,7 +97,7 @@ def build_manifest(args):
         "experiment": {"id": args.experiment_id, "method": args.method, "pack": args.pack,
                        "seed": args.seed, "split_id": args.split_id},
         "configuration": {"relative_path": config_display,
-                          "sha256": hashlib.sha256(raw.encode("utf-8")).hexdigest(),
+                          "sha256": hashlib.sha256(config_bytes).hexdigest(),
                           "sanitized_values": sanitize(config)},
         "inputs": inputs, "input_file_count": len(inputs),
         "code": git_state(args.project_root.resolve()),

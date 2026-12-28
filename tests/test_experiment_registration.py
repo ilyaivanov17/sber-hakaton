@@ -1,5 +1,5 @@
 from __future__ import annotations
-import json, tempfile, unittest
+import hashlib, json, tempfile, unittest
 from pathlib import Path
 from scripts.register_experiment import build_manifest, resolve_inputs, write_new_manifest
 
@@ -28,6 +28,7 @@ class ExperimentPassportTests(unittest.TestCase):
             m = build_manifest(self.args(root, data, config))
             self.assertEqual(m["status"], "REGISTERED_NOT_EXECUTED")
             self.assertEqual(m["input_file_count"], 2)
+            self.assertEqual(m["configuration"]["sha256"], hashlib.sha256(config.read_bytes()).hexdigest())
             self.assertEqual(len(m["inputs"][0]["sha256"]), 64)
             self.assertEqual(m["configuration"]["sanitized_values"]["api_token"], "[REDACTED]")
             self.assertEqual(m["configuration"]["sanitized_values"]["nested"]["password"], "[REDACTED]")
