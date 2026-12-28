@@ -148,7 +148,7 @@ def predict_probabilities_with_loaded_checkpoint(
     sample_ids: Sequence[str],
     inference_sensor: str,
 ) -> ProbabilityPrediction:
-    """Return calibrated-by-softmax baseline probabilities from a loaded checkpoint."""
+    """Return normalized, uncalibrated softmax scores from a loaded checkpoint."""
     if not isinstance(features, torch.Tensor) or features.ndim != 3:
         raise TypeError("features must be a [N,C,T] torch.Tensor.")
     sample_count = int(features.shape[0])
