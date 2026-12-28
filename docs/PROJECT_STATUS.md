@@ -1,3 +1,11 @@
+## W0075 — official evaluation input narrowed to one Pack (28.12.2026)
+
+- Organizers recommend submitting all supported evaluation options and stating which the team expects to score highest; the team need not preselect only one mode.
+- Official evaluation input is described as one Pack: a small calibration portion (several measurements, preferably one analyte; air is mentioned) plus remaining measurements without labels or timestamps.
+- The proposed use of data from all four Packs and a cross-Pack chip-difference table built from synchronized pairs in the other Packs was rejected for this evaluation setup. Official evaluation path is therefore Pack-local unless written clarification says otherwise.
+- W0075 narrows the earlier general Q25 cross-Pack-pair permission for the official evaluation path. Exact calibration size/composition and per-option score reporting/aggregation remain open.
+- Documentation only; W0036/W0045 unchanged. No real-data operation or experiment authorized.
+
 ## W0074 — Q40 synthetic mask protocol added (28.12.2026)
 
 New module: `src/torch_native/q40_protocol.py`; tests: `tests/torch_native/test_q40_protocol.py`.
