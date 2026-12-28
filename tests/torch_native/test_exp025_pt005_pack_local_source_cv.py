@@ -20,7 +20,7 @@ class TestEXP025PackLocalSourceCV(unittest.TestCase):
             torch.tensor(labels, dtype=torch.int64),
         )
         prediction = {
-            "sample_ids": sample_ids,
+            "sample_ids": list(sample_ids),
             "true_labels": labels,
             "predicted_labels": labels,
             "metrics": metrics,
@@ -39,7 +39,7 @@ class TestEXP025PackLocalSourceCV(unittest.TestCase):
         preflight = {
             "folds": [{
                 "pack": "Pack_1",
-                "outer_test_paired_ready_ids": sample_ids,
+                "outer_test_paired_ready_ids": list(sample_ids),
             }]
         }
         return fit, preflight, sample_ids
