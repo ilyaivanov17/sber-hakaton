@@ -19,6 +19,9 @@ import torch
 from src.torch_native.checkpoint import load_training_checkpoint
 from src.torch_native.checkpoint_inference import (
     CheckpointPrediction,
+    ProbabilityPrediction,
+    predict_probabilities_with_fewshot_head,
+    predict_probabilities_with_loaded_checkpoint,
     predict_with_loaded_checkpoint,
 )
 
@@ -214,6 +217,43 @@ class OfflinePredictor:
             features,
             feature_mask,
             sample_ids=sample_ids,
+        )
+
+
+    def predict_probabilities(
+        self,
+        features: torch.Tensor,
+        feature_mask: torch.Tensor | None = None,
+        *,
+        sample_ids: Sequence[str],
+        inference_sensor: str,
+    ) -> ProbabilityPrediction:
+        """Return source-checkpoint probabilities with an explicit sample roster."""
+        return predict_probabilities_with_loaded_checkpoint(
+            self.training_result,
+            features,
+            feature_mask,
+            sample_ids=sample_ids,
+            inference_sensor=inference_sensor,
+        )
+
+    def predict_with_fewshot_head(
+        self,
+        head: torch.nn.Linear,
+        features: torch.Tensor,
+        feature_mask: torch.Tensor | None = None,
+        *,
+        sample_ids: Sequence[str],
+        inference_sensor: str,
+    ) -> ProbabilityPrediction:
+        """Apply an already fitted sparse few-shot head; does not fit at inference."""
+        return predict_probabilities_with_fewshot_head(
+            self.training_result,
+            head,
+            features,
+            feature_mask,
+            sample_ids=sample_ids,
+            inference_sensor=inference_sensor,
         )
 
 
