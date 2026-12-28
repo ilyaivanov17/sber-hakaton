@@ -2276,3 +2276,6 @@ Added \`.github/workflows/pr-validation.yml\` to install Python 3.12 CPU depende
 
 
 **W0067 CI result / test-fixture correction:** first GitHub Actions run on Python 3.12.16 + PyTorch 2.16.0+cpu compiled successfully and collected the full suite: 541 passed, 1 failed, 10 skipped, 16 warnings, 45 subtests. The single failure was the new incomplete-OOF test fixture sharing a mutable ID list between expected and observed rosters. Corrected the fixture to hold independent list copies. No production code failure was found in that run. Awaiting automatic CI rerun on the corrective commit; do not report the suite green until confirmed.
+
+
+**CI scheduling refinement:** added a branch-scoped concurrency group with \`cancel-in-progress: true\` so rapid documentation/test-fix commits do not waste multiple hosted runners reinstalling the same dependency stack. The newest branch-head run is the authoritative validation target.
