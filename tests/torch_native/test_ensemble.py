@@ -159,6 +159,55 @@ class TestReusableEnsembleFusion(unittest.TestCase):
             )
 
 
+    def test_weight_manifest_rejects_invalid_member_and_class_names(self) -> None:
+        with self.assertRaisesRegex(ValueError, "member names"):
+            build_ensemble_weight_manifest(
+                weights={"": 1.0},
+                model_artifact_sha256={"": "b" * 64},
+                task_identity={
+                    "pack": "Pack_1",
+                    "class_order": [f"Pack_1::{index}" for index in range(7)],
+                    "source_sensor": "A",
+                    "preprocessing_version": "synthetic-v1",
+                },
+                source_validation_roster_sha256="a" * 64,
+                source_fold_manifest_sha256="c" * 64,
+                oof_prediction_sha256="d" * 64,
+                selection_method="synthetic",
+                selection_objective="synthetic",
+                selection_seed=1,
+                code_revision="synthetic",
+            )
+
+        invalid = self._weight_manifest()
+        invalid["task_identity"] = dict(invalid["task_identity"])
+        invalid["task_identity"]["class_order"] = [0, 1, 2, 3, 4, 5, 6]
+        with self.assertRaisesRegex(ValueError, "task identity mismatch"):
+            validate_ensemble_weight_manifest(
+                invalid,
+                expected_task_identity=self._weight_manifest()["task_identity"],
+                expected_model_artifact_sha256=self._weight_manifest()["model_artifact_sha256"],
+            )
+
+    def test_weight_manifest_rejects_extra_member_hash_and_non_json_numbers(self) -> None:
+        manifest = self._weight_manifest()
+        invalid = dict(manifest)
+        invalid["model_artifact_sha256"] = dict(manifest["model_artifact_sha256"])
+        invalid["model_artifact_sha256"]["unexpected"] = "f" * 64
+        with self.assertRaisesRegex(ValueError, "rosters must exactly match"):
+            validate_ensemble_weight_manifest(
+                invalid,
+                expected_task_identity=manifest["task_identity"],
+                expected_model_artifact_sha256=manifest["model_artifact_sha256"],
+            )
+
+        invalid = dict(manifest)
+        invalid["weights"] = dict(manifest["weights"])
+        invalid["weights"]["M0"] = float("nan")
+        with tempfile.TemporaryDirectory() as directory:
+            with self.assertRaises(ValueError):
+                save_ensemble_weight_manifest(Path(directory) / "nan.json", invalid)
+
     def test_source_oof_selector_prefers_perfect_member_and_is_deterministic(self) -> None:
         labels = torch.arange(7, dtype=torch.long).repeat(2)
         ids = [f"source-{index}" for index in range(14)]
