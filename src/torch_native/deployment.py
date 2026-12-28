@@ -211,6 +211,34 @@ class OfflinePredictor:
 
     training_result: Any
     release: Mapping[str, Any]
+    checkpoint_name: str = "checkpoint"
+
+    def load_fewshot_head(
+        self,
+        artifact_name: str,
+        *,
+        inference_sensor: str,
+    ) -> "FewShotHeadArtifact":
+        """Load a manifest-listed few-shot head bound to this exact checkpoint."""
+        if artifact_name not in self.release["artifacts"]:
+            raise ValueError(f"Few-shot head artifact {artifact_name!r} is not in the release manifest.")
+        if self.checkpoint_name not in self.release["artifacts"]:
+            raise ValueError("Base checkpoint artifact is missing from the loaded release.")
+        checkpoint_artifact = self.release["artifacts"][self.checkpoint_name]
+        head_artifact = self.release["artifacts"][artifact_name]
+        if sha256_file(checkpoint_artifact["path"]) != checkpoint_artifact["sha256"]:
+            raise ValueError("Base checkpoint changed after release verification.")
+        if sha256_file(head_artifact["path"]) != head_artifact["sha256"]:
+            raise ValueError("Few-shot head artifact changed after release verification.")
+        return load_fewshot_head_artifact(
+            head_artifact["path"],
+            base_checkpoint_path=checkpoint_artifact["path"],
+            expected_pack=self.training_result.pack,
+            expected_class_order=self.training_result.class_order,
+            expected_source_sensor=self.training_result.sensor,
+            expected_inference_sensor=inference_sensor,
+            expected_preprocessing_version=self.training_result.preprocessing_version,
+        )
 
     def predict(
         self,
@@ -246,17 +274,34 @@ class OfflinePredictor:
 
     def predict_with_fewshot_head(
         self,
-        head: torch.nn.Linear,
+        head: torch.nn.Linear | "FewShotHeadArtifact",
         features: torch.Tensor,
         feature_mask: torch.Tensor | None = None,
         *,
         sample_ids: Sequence[str],
         inference_sensor: str,
     ) -> ProbabilityPrediction:
-        """Apply an already fitted sparse few-shot head; does not fit at inference."""
+        """Apply an in-memory head or a release-loaded, checkpoint-bound artifact."""
+        if isinstance(head, FewShotHeadArtifact):
+            expected_identity = {
+                "pack": self.training_result.pack,
+                "class_order": list(self.training_result.class_order),
+                "source_sensor": self.training_result.sensor,
+                "preprocessing_version": self.training_result.preprocessing_version,
+            }
+            if head.metadata["task_identity"] != expected_identity:
+                raise ValueError("Few-shot head task identity differs from the loaded predictor.")
+            if head.metadata["inference_sensor"] != inference_sensor:
+                raise ValueError("Few-shot head inference sensor differs from the requested sensor.")
+            checkpoint_artifact = self.release["artifacts"][self.checkpoint_name]
+            if head.metadata["base_checkpoint_sha256"] != checkpoint_artifact["sha256"]:
+                raise ValueError("Few-shot head is not bound to the loaded base checkpoint.")
+            head_module = head.head
+        else:
+            head_module = head
         return predict_probabilities_with_fewshot_head(
             self.training_result,
-            head,
+            head_module,
             features,
             feature_mask,
             sample_ids=sample_ids,
@@ -296,7 +341,7 @@ def load_offline_predictor(
         expected_preprocessing_version=expected_preprocessing_version,
         device=device,
     )
-    return OfflinePredictor(training_result=result, release=release)
+    return OfflinePredictor(training_result=result, release=release, checkpoint_name=checkpoint_name)
 
 
 def benchmark_offline_predictor(
