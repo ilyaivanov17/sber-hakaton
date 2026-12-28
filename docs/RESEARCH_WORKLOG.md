@@ -2401,3 +2401,11 @@ Recorded additional organizer answers dated 25.12.2026 in `docs/W0075_ORGANIZER_
 - The CLI refuses to overwrite an existing report and requires report output outside the scanned data root. It does not repair/filter data, build caches, infer Q40 masks, train, or access model/evaluation paths.
 - Global non-adjacent duplicate detection remains delegated to the existing dedicated audit; Q40/service-zone eligibility is not inferred.
 - Synthetic-only validation planned in CI. No real Pack was read. W0036/W0045 remain OPEN.
+
+
+## W0077 — experiment passport registration (28.12.2026)
+
+- Added `scripts/register_experiment.py`: create-only registration manifest for M0–M5, Pack, seed, split ID, JSON config hash and sanitized values, byte-level SHA-256 for selected inputs, Git commit/dirty status, Python/platform and selected distribution versions.
+- Added five synthetic tests in `tests/test_experiment_registration.py`: input hashing and secret-key redaction, input-root containment, method/config validation, create-only output, and registration-only status.
+- The command rejects symlinks, inputs outside the selected data root, empty input sets, invalid methods and output paths inside the data root. It never executes a model or modifies inputs.
+- Status is explicitly `REGISTERED_NOT_EXECUTED`; not a result record or permission to run gated experiments. No real Pack used; W0036/W0045 remain OPEN.

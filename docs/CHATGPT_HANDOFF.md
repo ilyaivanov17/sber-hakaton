@@ -532,3 +532,12 @@ W0036 hold remains active. W0044 validates only the frozen selector on accepted 
 Pinned SciPy 1.18.1 and scikit-learn 1.10.0; added \`requirements-ci.txt\` with pytest 9.2.0 and CPU PyTorch 2.16.0+cpu; CI now runs dependency consistency, compileall and the full test suite on Ubuntu and Windows.
 
 GitHub Actions run \`52256159106\`: both jobs PASS. Ubuntu Python 3.12.16 and Windows Python 3.12.10; both use PyTorch 2.16.0+cpu. Each OS: **553 passed, 10 skipped, 16 warnings, 45 subtests passed**; \`pip check\` and \`compileall\` PASS; no failures or collection errors. No real data, cache, Target access, calibration fitting or competition evaluation. W0036/W0045 unchanged.
+
+
+## W0077 — experiment passport registration
+
+- CLI: `scripts/register_experiment.py`; tests: `tests/test_experiment_registration.py`.
+- Registers metadata only; records input/config SHA-256, sanitized config values, method/Pack/seed/split, Git revision/dirty state and Python/platform/package versions.
+- Create-only output; rejects existing output, symlink inputs, paths outside data root, invalid methods and non-object JSON config.
+- Explicit status `REGISTERED_NOT_EXECUTED`. No experiment execution or Target access. No real Pack used. W0036/W0045 remain active.
+- Local synthetic validation: 5 tests PASS; compile check PASS. Cross-platform CI pending.

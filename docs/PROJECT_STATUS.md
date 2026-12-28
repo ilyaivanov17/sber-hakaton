@@ -1370,3 +1370,8 @@ GitHub Actions run \`52256159106\`: both jobs PASS. Ubuntu Python 3.12.16 and Wi
 ## W0076 — read-only process quality automation (28.12.2026)
 
 Added a standalone streaming CSV diagnostic: `scripts/audit_raw_csv_quality.py`, with synthetic regression tests. It reports per-file hashes, row/structure issues, timestamp quality, channel missing/invalid/range summaries, R1–R17 ADC-censored counts and BME-prefixed channel inventory. It is read-only, refuses report overwrite, and writes aggregate JSON outside the scanned data root. Adjacent timestamp duplicates only; use the existing global duplicate audit for non-adjacent duplicates. It does not perform repairs, Q40 inference, feature generation, cache building or model operations. Synthetic tests only; no real Pack was read. W0036/W0045 unchanged.
+
+
+## W0077 — experiment passport registration (28.12.2026)
+
+Added `scripts/register_experiment.py` for create-only experiment registration. It records method M0–M5, Pack, seed/split ID, configuration hash and sanitized config values, per-input path/size/SHA-256, Git revision/dirty state and runtime environment. Secret-like config keys are redacted. Inputs must be contained in the selected data root; symlinks are rejected; existing output manifests are never overwritten. Status is always `REGISTERED_NOT_EXECUTED`: no training, inference, evaluation or preprocessing is performed. Five synthetic tests pass locally. No real Pack used. W0036/W0045 unchanged.
