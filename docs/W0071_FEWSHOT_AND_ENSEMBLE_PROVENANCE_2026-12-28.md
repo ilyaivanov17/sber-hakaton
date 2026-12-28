@@ -2,7 +2,7 @@
 
 **Date:** 2026-12-28  
 **Stages:** 4–6  
-**Status:** implementation added; synthetic tests added; CI execution pending  
+**Status:** implementation added; synthetic tests added; cross-platform CI PASS (Ubuntu + Windows)  
 **Data scope:** synthetic fixtures only. No project data, Target data, Source OOF or real calibration.
 
 ## 1. Few-shot fit provenance
@@ -59,3 +59,8 @@ Tests are added but are not claimed as executed in this document until CI report
 ## 5. Boundaries
 
 W0036/W0045 remain unchanged. No real-data preprocessing, training, calibration, Source OOF, Target access, model selection or competition scoring was performed. Phase-Residual/Q40 remains separate and unsupported by this work.
+
+
+## CI result
+
+GitHub Actions run 52279747208 completed successfully for both ubuntu-latest and windows-latest on commit 595a3fd35755d105b946dab945d999e8688a09e6. Dependency consistency, compileall and the unfiltered full test suite passed on both platforms. No failures or collection errors were reported.
