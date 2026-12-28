@@ -541,3 +541,15 @@ GitHub Actions run \`52256159106\`: both jobs PASS. Ubuntu Python 3.12.16 and Wi
 - Create-only output; rejects existing output, symlink inputs, paths outside data root, invalid methods and non-object JSON config.
 - Explicit status `REGISTERED_NOT_EXECUTED`. No experiment execution or Target access. No real Pack used. W0036/W0045 remain active.
 - Local synthetic validation: 5 tests PASS; compile check PASS. Cross-platform CI pending.
+
+
+## W0077 CI closure
+
+Latest W0077 head `f3f7af305625c7cfbfa0ac70809f8c4e5d724de5` was validated by GitHub Actions run `52290399812`: Ubuntu PASS; Windows PASS. The earlier wording that CI was pending is superseded.
+
+## W0078 — automated PR change audit
+
+- New CLI: `scripts/audit_pr_changes.py`; tests: `tests/test_pr_change_audit.py`.
+- Read-only Git base...head diff; protected path BLOCKED; dependency or missing API test/doc references WARNING; otherwise PASS.
+- Seven synthetic tests added. Persistent checklist: `docs/PROCESS_AUTOMATION_CHECKLIST.md`.
+- W0078 cross-platform CI pending at commit creation. No real data/model operations. W0036/W0045 unchanged.

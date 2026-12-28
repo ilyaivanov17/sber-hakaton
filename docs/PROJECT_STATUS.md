@@ -1375,3 +1375,11 @@ Added a standalone streaming CSV diagnostic: `scripts/audit_raw_csv_quality.py`,
 ## W0077 — experiment passport registration (28.12.2026)
 
 Added `scripts/register_experiment.py` for create-only experiment registration. It records method M0–M5, Pack, seed/split ID, configuration hash and sanitized config values, per-input path/size/SHA-256, Git revision/dirty state and runtime environment. Secret-like config keys are redacted. Inputs must be contained in the selected data root; symlinks are rejected; existing output manifests are never overwritten. Status is always `REGISTERED_NOT_EXECUTED`: no training, inference, evaluation or preprocessing is performed. Five synthetic tests pass locally. No real Pack used. W0036/W0045 unchanged.
+
+
+## Process automation status — 28.12.2026
+
+- **W0076:** implemented; synthetic tests and Ubuntu/Windows CI passed.
+- **W0077:** implemented; five synthetic tests; latest cross-platform CI run `52290399812` passed on Ubuntu and Windows.
+- **W0078:** implementation and seven synthetic tests added; cross-platform CI pending. See `docs/W0078_PR_CHANGE_AUDIT_2026-12-28.md` and the live checklist in `docs/PROCESS_AUTOMATION_CHECKLIST.md`.
+- W0036/W0045 remain OPEN. No real Pack/Target data or model/metric operations were used in W0076–W0078.

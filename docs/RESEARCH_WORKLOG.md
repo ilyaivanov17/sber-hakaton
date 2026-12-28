@@ -2409,3 +2409,13 @@ Recorded additional organizer answers dated 25.12.2026 in `docs/W0075_ORGANIZER_
 - Added five synthetic tests in `tests/test_experiment_registration.py`: input hashing and secret-key redaction, input-root containment, method/config validation, create-only output, and registration-only status.
 - The command rejects symlinks, inputs outside the selected data root, empty input sets, invalid methods and output paths inside the data root. It never executes a model or modifies inputs.
 - Status is explicitly `REGISTERED_NOT_EXECUTED`; not a result record or permission to run gated experiments. No real Pack used; W0036/W0045 remain OPEN.
+
+
+## W0078 — automated pull-request change audit (28.12.2026)
+
+- Added `scripts/audit_pr_changes.py`: read-only base...head Git audit with changed-file inventory, protected-path detection, dependency-manifest detection and AST-based discovery of newly added public functions/class methods in changed `src/*.py` files.
+- Added `tests/test_pr_change_audit.py` with seven synthetic unit tests for protected paths, dependency changes, AST scope, syntax-error handling and test/documentation reference checks.
+- Report statuses: `BLOCKED` for protected-path changes; `WARNING` for dependency changes or missing textual test/documentation references; `PASS` otherwise. Exit codes: 2/1/0 respectively.
+- Added `docs/W0078_PR_CHANGE_AUDIT_2026-12-28.md` and persistent `docs/PROCESS_AUTOMATION_CHECKLIST.md`.
+- Audit reads Git metadata and source text only. No raw Pack, cache, model, Target, calibration, evaluation or metric operation. W0036/W0045 remain OPEN.
+- W0077 cross-platform CI run `52290399812`: Ubuntu PASS and Windows PASS. W0078 cross-platform CI pending at commit creation.
