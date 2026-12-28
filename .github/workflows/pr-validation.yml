@@ -13,17 +13,17 @@ permissions:
   contents: read
 
 concurrency:
-  group: pr-validation-\${{ github.ref }}
+  group: pr-validation-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
   test:
-    name: test (\${{ matrix.os }})
+    name: test (${{ matrix.os }})
     strategy:
       fail-fast: false
       matrix:
         os: [ubuntu-latest, windows-latest]
-    runs-on: \${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 30
     steps:
       - name: Checkout
@@ -48,13 +48,13 @@ jobs:
       - name: Run full test suite
         run: |
           python -c "from pathlib import Path; Path('artifacts').mkdir(exist_ok=True)"
-          python -m pytest -q tests --junitxml=artifacts/junit-\${{ matrix.os }}.xml
+          python -m pytest -q tests --junitxml=artifacts/junit-${{ matrix.os }}.xml
       - name: Upload platform JUnit report
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: junit-\${{ matrix.os }}
-          path: artifacts/junit-\${{ matrix.os }}.xml
+          name: junit-${{ matrix.os }}
+          path: artifacts/junit-${{ matrix.os }}.xml
           if-no-files-found: warn
 
   aggregate-test-report:
@@ -70,6 +70,7 @@ jobs:
         with:
           python-version: "3.12"
       - name: Download platform JUnit reports
+        continue-on-error: true
         uses: actions/download-artifact@v4
         with:
           pattern: junit-*

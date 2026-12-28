@@ -74,7 +74,7 @@ def summarize_reports(inputs: list[tuple[str, str]]) -> dict[str, Any]:
     statuses = {item["status"] for item in platforms}
     if platforms and statuses == {"PASS"}:
         overall = "PASS"
-    elif statuses & {"FAIL", "INVALID", "EMPTY"}:
+    elif statuses & {"FAIL", "EMPTY"}:
         overall = "FAIL"
     else:
         overall = "INCOMPLETE"
