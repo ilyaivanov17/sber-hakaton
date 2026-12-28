@@ -4,7 +4,7 @@ W0085 passed CI run 52295509577: Ubuntu tests PASS, Windows tests PASS, and cros
 
 ## W0086 — static calibration and feature provenance audit
 
-Added scripts/audit_calibration_provenance.py and eight synthetic regression tests. The audit checks label-free Target batches, calibration/evaluation roster separation, few-shot fit API separation, explicit probability calibration status, ensemble roster/status alignment and few-shot artifact provenance. It intentionally reports WARNING for unresolved Q40 policy provenance and the need to keep cross-Pack research helpers outside the official one-Pack path. CI pending. W0036/W0045 remain OPEN.
+Added scripts/audit_calibration_provenance.py and eight synthetic regression tests. The audit checks label-free Target batches, calibration/evaluation roster separation, few-shot fit API separation, explicit probability calibration status, ensemble roster/status alignment and few-shot artifact provenance. It intentionally reports WARNING for unresolved Q40 policy provenance and the need to keep cross-Pack research helpers outside the official one-Pack path. CI run 52296546808: Ubuntu, Windows and aggregation PASS. W0036/W0045 remain OPEN.
 
 ## W0087 — official one-Pack submission contract
 

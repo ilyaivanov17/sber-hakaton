@@ -48,4 +48,4 @@ Added \`tests/torch_native/test_submission_contract.py\`: ten synthetic tests co
 
 ## Test status
 
-Pending CI for this commit. Synthetic tests do not establish model-transfer improvement or official KPI achievement.
+Ten synthetic tests passed on Ubuntu and Windows in CI run 52297394651; aggregate report was pending at documentation update. Synthetic tests do not establish model-transfer improvement or official KPI achievement.

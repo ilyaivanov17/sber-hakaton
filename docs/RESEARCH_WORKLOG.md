@@ -5,7 +5,7 @@
 - Reports known governance gaps as WARNING: no Q40_POLICY_VALIDATED provenance object and cross-Pack research helpers must stay outside the official one-Pack evaluation adapter.
 - Added eight synthetic regression tests, including fail-closed checks for label leakage, evaluation inputs, missing probability status, missing ensemble alignment, missing artifact provenance and missing source files.
 - W0085 CI run 52295509577: Ubuntu PASS, Windows PASS, aggregate PASS.
-- W0086 CI pending. No real data/cache/training/inference/calibration/evaluation. W0036/W0045 remain OPEN.
+- W0086 CI run 52296546808: Ubuntu, Windows and aggregate report PASS. No real data/cache/training/inference/calibration/evaluation. W0036/W0045 remain OPEN.
 
 ## W0087 — organizer answers and one-Pack contract (28.12.2026)
 
