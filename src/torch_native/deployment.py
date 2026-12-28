@@ -536,6 +536,8 @@ def load_fewshot_head_artifact(
     device: torch.device | str = "cpu",
 ) -> FewShotHeadArtifact:
     """Safely load a sparse head and verify its base checkpoint/task binding."""
+    if expected_inference_sensor not in {"A", "B"}:
+        raise ValueError("expected_inference_sensor must be 'A' or 'B'.")
     source = Path(path)
     if not source.is_file() or source.is_symlink():
         raise FileNotFoundError(f"Few-shot head artifact is missing or not a regular file: {source}")
@@ -607,6 +609,10 @@ def load_fewshot_head_artifact(
     config = metadata["m6_config"]
     if not isinstance(config, dict) or set(config) != set(asdict(M6Config())):
         raise ValueError("Few-shot M6Config metadata is invalid.")
+    try:
+        M6Config(**config)
+    except (TypeError, ValueError) as exc:
+        raise ValueError("Few-shot M6Config values are invalid.") from exc
 
     state = payload["head_state"]
     if not isinstance(state, dict) or set(state) != {"weight", "bias"}:
