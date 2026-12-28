@@ -1,3 +1,18 @@
+# W0032 — активный план продолжения
+
+Единый подробный checklist P1–P6: [docs/MASTER_PROJECT_CHECKLIST.md](MASTER_PROJECT_CHECKLIST.md). Перед работой сверять его; старые next-step формулировки ниже считать историческими, если они противоречат текущему snapshot.
+
+**Активный порядок:**
+1. W0032 static audit завершил чтение PT-005 selector / ADC / inference APIs и зафиксировал несоответствия.
+2. W0033: отдельная PT-005 ADC saturation exclusion policy, не меняя PT-004, плюс synthetic regression tests.
+3. После focused tests — W0034 real-trace audit Q40/Q116 across Pack × sensor, без обучения.
+4. Затем Q117 per-file inference contract; M2 multi-file batch mode исключить из официального пути.
+5. Только после Q40/Q115/Q117 compliance — повторная оценка модели и calibration robustness; Q58 chemical ontology и Q43/Q55/Q57 scoring остаются отдельными блокерами.
+
+**Запреты:** не запускать обучение/широкий sweep сейчас; не делать cross-Pack label pooling; не использовать Target labels; не rebuild PT-005 cache без fingerprint change; не менять production M0/PT-004/P8 defaults.
+
+---
+
 # W0031 — current work plan after final organizer answers (28.12.2026)
 
 **W0031 / 28.12.2026 — окончательные ответы организаторов получены.** Сводный источник: [ORGANIZER_FINAL_RULES_2026-12-28.md](ORGANIZER_FINAL_RULES_2026-12-28.md). Старые формулировки блокеров Q40/Q58/Q117 в исторических секциях ниже superseded.
