@@ -14,9 +14,10 @@ PR: #11 — stacked Draft PR; do not merge independently of its base chain.
 | W0081 | Cross-team organizer Q&A provenance and applicability | DONE | N/A (docs only) | PASS | PASS |
 | W0082 | Static transfer CLI/API/CSV contract audit | DONE | 7 added | PASS | PASS |
 | W0083 | File error/reliability taxonomy integrated into raw CSV audit | DONE | 7 added | PASS | PASS |
-| W0084 | Unified cross-platform CI/test report | DONE; CI pending | 7 added | PENDING | PENDING |
+| W0084 | Unified cross-platform CI/test report | DONE | 7 added | PASS | PASS |
+| W0085 | Read-only synthetic feature diagnostics | DONE; CI pending | 9 added | PENDING | PENDING |
 
-W0082/W0083 were validated by CI run 52293625401 (Ubuntu and Windows PASS) on commit 525e8afedf592dddd6ac64f66fbeb4469b44e5da.
+W0082/W0083 were validated by CI run 52293625401 (Ubuntu and Windows PASS) on commit 525e8afedf592dddd6ac64f66fbeb4469b44e5da. W0084 was validated by CI run 52294581677: Ubuntu tests PASS, Windows tests PASS, aggregate report job PASS; artifacts junit-ubuntu-latest, junit-windows-latest, and cross-platform-test-summary uploaded.
 
 ## Completed automation
 
@@ -41,14 +42,14 @@ W0082/W0083 were validated by CI run 52293625401 (Ubuntu and Windows PASS) on co
 - [x] New public source API discovery using Python AST
 - [x] Textual test and documentation reference checks
 - [x] Dependency-manifest change detection
-- [x] PASS / WARNING / BLOCKED result and exit codes
+- [x] PASS / WARNING / BLOCKED report and exit codes
 - [x] Seven synthetic regression tests
 - [x] CI run 52291177873: Ubuntu PASS, Windows PASS
 
 ### W0080 — probability-bearing paired-transfer output
 - [x] Probability matrix added to paired-transfer result
 - [x] Single eval-mode forward pass; softmax probabilities validated
-- [x] Predicted class derived from probability argmax
+- [x] Predicted class derived from argmax
 - [x] Per-class probability columns added to transfer_predictions.csv
 - [x] Synthetic A→B and B→A checks extended
 - [x] CI run 52292115472: Ubuntu PASS, Windows PASS
@@ -77,7 +78,7 @@ W0082/W0083 were validated by CI run 52293625401 (Ubuntu and Windows PASS) on co
 - [x] Reject vs unreliable vs feature-stage review vs channel-mask distinction
 - [x] Integrated taxonomy into read-only CSV audit output
 - [x] Per-file diagnostic list and aggregate diagnostic counts
-- [x] Explicit ADC-censoring rule: channel-level mask, not whole-file rejection
+- [x] ADC-censored MOX readings are channel-level invalids, not automatic whole-file rejection
 - [x] Unknown errors fail closed to manual review
 - [x] Seven synthetic regression tests
 - [x] CI run 52293625401: Ubuntu PASS, Windows PASS
@@ -89,10 +90,20 @@ W0082/W0083 were validated by CI run 52293625401 (Ubuntu and Windows PASS) on co
 - [x] Missing/invalid/empty reports cannot be reported as PASS
 - [x] Report includes test/pass/failure/error/skip counts, duration, and artifact names
 - [x] Seven synthetic tests added
-- [ ] Validate W0084 workflow and summarizer in Ubuntu/Windows CI
+- [x] CI run 52294581677: Ubuntu PASS, Windows PASS, aggregate job PASS
+- [x] Three artifacts uploaded: two platform JUnit reports and unified JSON/Markdown summary
+
+### W0085 — read-only synthetic feature diagnostics
+- [x] Shape/dtype/finiteness and device consistency checks
+- [x] Shared temperature-support vs per-channel mask consistency
+- [x] Per-channel support count/fraction and descriptive statistics
+- [x] Empty/low-support and constant-channel warnings
+- [x] Nonzero masked sentinels and non-finite values are invalid diagnostics
+- [x] Nine synthetic tests added
+- [ ] Validate W0085 on Ubuntu and Windows CI
 
 ## Next iterations
-- [ ] W0085 — read-only synthetic feature diagnostics, no Q40/Target integration
+- [ ] W0086 — read-only calibration/feature provenance contract audit (synthetic/static only); do not implement calibration or access Target data.
 
 ## Open organizer questions for our project
 - [ ] Is BA1 on held-out sensor-1 files included in the official score?
@@ -103,7 +114,7 @@ W0082/W0083 were validated by CI run 52293625401 (Ubuntu and Windows PASS) on co
 - [x] Cross-Pack synchronized pairs from the other three Packs should not be used to build the official Pack-k chip-difference calibration matrix, based on the cross-team organizer recommendation and the existing W0075 one-Pack boundary.
 
 ## Standing gates
-- [x] No real Pack or Target data used by W0076–W0084
+- [x] No real Pack or Target data used by W0076–W0085
 - [x] No real cache build, training, inference, calibration, evaluation, or metric computation
 - [x] W0036 remains OPEN
 - [x] W0045 remains OPEN
