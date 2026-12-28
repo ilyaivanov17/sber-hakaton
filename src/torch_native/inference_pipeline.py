@@ -45,6 +45,8 @@ def fuse_probability_predictions(
             raise ValueError("Ensemble members must use the same preprocessing version.")
         if prediction.inference_sensor != first.inference_sensor:
             raise ValueError("Ensemble members must refer to the same inference sensor.")
+        if prediction.probability_status != first.probability_status:
+            raise ValueError("Ensemble members must use the same probability calibration status.")
         roster[name] = (prediction.sample_ids, prediction.probabilities)
 
     aligned = align_probability_roster(
@@ -68,6 +70,7 @@ def fuse_probability_predictions(
         model_architecture=f"weighted_soft_vote[{','.join(names)}]",
         preprocessing_version=first.preprocessing_version,
         adapter="weighted_soft_vote",
+        probability_status=first.probability_status,
     )
 
 
