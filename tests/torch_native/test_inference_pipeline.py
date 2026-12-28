@@ -76,6 +76,7 @@ class TestSharedInferencePipeline(unittest.TestCase):
         self.assertEqual(result.inference_sensor, "B")
         self.assertEqual(result.source_sensor, "ENSEMBLE")
         self.assertEqual(result.adapter, "weighted_soft_vote")
+        self.assertEqual(result.probability_status, "softmax_uncalibrated")
         self.assertAlmostEqual(float(result.probabilities[0, 0]), 0.625, places=6)
         self.assertAlmostEqual(float(result.probabilities[1, 1]), 0.625, places=6)
         self.assertEqual(result.predicted_class_indices.tolist(), [0, 1])
