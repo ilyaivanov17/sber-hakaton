@@ -40,7 +40,7 @@ The frozen manifest binds:
 - explicit selection method, objective, seed and code revision;
 - hard assertions that Target data and evaluation labels were not used.
 
-The manifest builder records weights selected by an upstream protocol; it does not optimize weights. The loader fails closed on identity/hash mismatch, malformed digests, non-normalized weights, changed model roster, or any Target/evaluation leakage declaration. JSON output refuses silent overwrite.
+The manifest builder records weights selected by an upstream protocol. Added select_source_oof_weights as a deterministic simplex-grid selector over explicitly supplied Source OOF probabilities, labels, sample IDs and fold IDs. It maximizes mean fold BACC, breaks score ties in favor of fewer active members, then the more balanced weights. It returns an explicit warning that the score is a selection objective, not an unbiased estimate, and requires an outer evaluation. The selector does not read data or run itself. The manifest loader fails closed on identity/hash mismatch, malformed digests, non-normalized weights, changed model roster, or any Target/evaluation leakage declaration. JSON output refuses silent overwrite.
 
 ## 3. Selection protocol
 
@@ -48,8 +48,9 @@ No ensemble weights are selected or frozen in this change. A future selection ru
 
 ## 4. Tests added
 
+- Deterministic Source OOF selector chooses a perfect synthetic member, is repeatable and marks its score as biased selection objective.
 - Ensemble manifest round-trip and exact model-artifact hash binding.
-- Rejection of Target-use/evaluation-leakage claims and malformed OOF digest.
+- Rejection of single-fold/roster-mismatched selector inputs, Target-use/evaluation-leakage claims and malformed OOF digest.
 - Few-shot provenance mismatch rejection when head weights differ from the recorded fit.
 - Existing artifact round-trip now exercises the new fit provenance field.
 
