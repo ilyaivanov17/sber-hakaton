@@ -2282,3 +2282,10 @@ Added \`.github/workflows/pr-validation.yml\` to install Python 3.12 CPU depende
 
 
 **W0067 final CI PASS:** GitHub Actions run \`52253325428\` on code/test commit \`8e23fbb5a6e1c7cdbf1a00e4725142d84d25ee47\` completed successfully. Environment: Python 3.12.16, PyTorch 2.16.0+cpu, NumPy 2.5.4, pandas 3.1.2, SciPy 1.18.1, scikit-learn 1.10.0, pytest 9.2.0. \`compileall -q src scripts\` PASS; unfiltered \`pytest -q tests\`: **542 passed, 10 skipped, 16 warnings, 45 subtests passed**, 18.40s. No failures or collection errors. Subsequent commits changed documentation and CI concurrency only; no runtime source/test code changed after the validated commit.
+
+
+## W0068 — shared Stage 4–6 inference composition (28.12.2026)
+
+Added \`ProbabilityPrediction\` and baseline/few-shot probability inference adapters in \`checkpoint_inference.py\`; integrated them into \`OfflinePredictor\`. Added \`inference_pipeline.py::fuse_probability_predictions\` to enforce common Pack/class-order/preprocessing/inference-sensor identity, exact sample-ID alignment and frozen-weight soft voting. The existing class-index \`predict\` API remains compatible.
+
+Added synthetic tests for normalized probability output, in-memory few-shot head application, explicit physical inference sensor, ensemble row reordering and fail-closed roster/task/weight mismatches. No real data, cache, labels, Target features or checkpoints accessed. The current release format still packages only the baseline checkpoint; few-shot-head artifact serialization and SHA-bound release binding remain outstanding. Phase-Residual/Q40 integration remains blocked. Awaiting CI.
