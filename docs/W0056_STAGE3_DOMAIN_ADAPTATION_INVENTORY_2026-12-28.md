@@ -162,3 +162,18 @@ Updated Stage 3 status: CORAL/DANN/M2 exist in the legacy path; generic MMD loss
 The generic MMD loss is now wired to a legacy baseline-MLP training adapter, \`train_mmd\`, in \`src/torch_native/m9_uda.py\`. The adapter uses source cross-entropy plus configured MMD weight, kernel multiplier/count and optional fixed bandwidth. It receives Source labels and unlabeled target calibration features/masks only; it has no target-label or evaluation-feature parameter.
 
 A synthetic one-epoch smoke run completed with finite total, classification and MMD losses and seven-class logits. The M9 protocol test suite now includes an automated synthetic trainer test and a signature-level leakage guard. This integration is legacy-contract-only (\`[N,36,100]\` + masks), not a Phase-Residual adapter. It is not connected to real-data scripts or invoked on project data. W0036 remains unchanged.
+
+
+## W0062 amendment — pair-ID-aligned InfoNCE primitive (28.12.2026)
+
+Added \`paired_sensor_info_nce_loss\` to \`src/torch_native/domain_losses.py\`:
+- symmetric source→target and target→source InfoNCE;
+- exact unique non-empty pair-ID set equality across domains;
+- target embedding rows reordered to source pair-ID order before positive pairs are formed;
+- finite floating embedding and positive temperature validation.
+
+Three synthetic CPU checks passed: pair-ID reordering invariance, mismatch penalty, finite gradients to both domains, and fail-closed invalid-ID/temperature cases (3/3 tests).
+
+**Important boundary:** this helper verifies ID-set consistency only. It does not authenticate an authoritative synchronized-pair manifest. No pair-manifest loader, paired-contrastive trainer, Phase-Residual adapter or real-data run was added. A future caller must provide organizer/project-verified pair identities; filename proximity or row order is insufficient. W0036 remains unchanged.
+
+Updated Stage 3 inventory: generic MMD and paired InfoNCE loss primitives now exist; MMD has a legacy baseline-MLP trainer. Verified-manifest integration, paired-contrastive training and all Phase-Residual adapters remain outstanding.
