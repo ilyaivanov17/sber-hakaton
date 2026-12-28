@@ -98,3 +98,20 @@ No phase-aware builder, normalizer, model adapter, cache or training implementat
 - Executable complete Q40 mask: **NOT PROVEN**.
 - W0036 gate 4: **OPEN / PARTIAL**.
 - Experiment/implementation authorization: **NO**.
+
+## W0074 — executable synthetic Q40 mask contract (28.12.2026)
+
+Added `src/torch_native/q40_protocol.py` and `tests/torch_native/test_q40_protocol.py`.
+
+### API contract
+- `build_v_sweep_mask(...)`: accepts one segment's temperature trace, validated indices for preceding peak / minimum / next peak, and a segment-local service-zone mask. The returned temperature eligibility is inclusive between the extrema, then ANDed with NOT(service-zone).
+- `build_file_v_sweep_masks(...)`: requires exactly the three semantic segments `purge`, `analyte`, `air`; each segment has independent extrema and service mask.
+- `combine_channel_validity(...)`: intersects the common temperature eligibility with a modality-specific validity mask. ADC-censored MOX values are invalid for MOX only; BME can remain valid at the same eligible temperature positions.
+- `analyte_minus_two_air(...)`: computes pointwise analyte minus mean(purge, air) only on positions eligible in all three segments and finite in all three channels.
+
+### Deliberate safety boundaries
+- The helper does not infer extrema or interpolate between segment temperature grids. Extrema must be validated upstream; aligned grids are a caller responsibility.
+- No fixed-time crop or 200 °C threshold is applied.
+- This is a pure synthetic protocol helper, not yet wired into the raw-data builder, feature cache, training or inference.
+- It does not prove that the provided service masks or extrema came from organizer-approved annotations. Q40 end-to-end validation and W0036/W0045 remain OPEN.
+
