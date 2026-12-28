@@ -2,7 +2,7 @@
 
 **Date:** 2026-12-28  
 **Stage:** 6 — finalization  
-**Status:** IMPLEMENTATION ADDED; TESTS AUTHORED; EXECUTION NOT YET VERIFIED  
+**Status:** IMPLEMENTED; 7/7 REPOSITORY TESTS PASS; SYNTHETIC CLI SMOKE PASS  
 **Branch:** research/w0052-six-stage-training-roadmap-20261228
 
 ## Objective
@@ -35,7 +35,7 @@ Seven synthetic tests cover:
 6. latency report schema and honest CPU-memory reporting;
 7. manifest overwrite refusal.
 
-**Execution status:** tests were added but not executed in this session. No PASS count is claimed. They must be run in the repository's supported Python/PyTorch environment before this module is considered validated.
+**Execution status:** all seven repository tests passed in the isolated PR clone under Python 3.12.1 / PyTorch 2.16.0+cpu. The release CLI was also smoke-tested with a synthetic checkpoint payload: manifest creation and subsequent SHA-256/task-identity verification both passed. This validates the manifest workflow, not an actual competition checkpoint or clean-machine deployment.
 
 ## Existing capabilities reused
 
@@ -75,3 +75,8 @@ python -m scripts.build_offline_release \\
   --pack Pack_1 --sensor A \\
   --preprocessing-version baseline-v1
 \`\`\`
+
+
+## W0066 validation follow-up
+
+The full unit suite (excluding the unrelated stale EXP-025 test module documented in W0066) includes the seven deployment tests and passes. \`python -m compileall -q src scripts\` passed. The CLI smoke test used only a temporary synthetic byte payload; the generated manifest was verified and both temporary files were removed. No real model artifact or sensor data was used.
