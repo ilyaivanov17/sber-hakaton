@@ -1,3 +1,32 @@
+# W0031 — final organizer Q&A handoff (28.12.2026)
+
+# W0031 — continuation handoff / 28.12.2026
+
+The complete final organizer interpretation and project roadmap is [docs/ORGANIZER_FINAL_RULES_2026-12-28.md](ORGANIZER_FINAL_RULES_2026-12-28.md). The Q&A table through 121 is now the latest source; do not rely on stale W0030 blocker statements without applying the 28.12 answers.
+
+## Final constraints to honor
+- 7 classes per Pack including air; both transfer directions.
+- Analyte labels are Pack-local: same meaning within a Pack across its two sensors, not necessarily across Packs. No cross-Pack class pooling.
+- Q40/Q116: detect temperature peak and select permitted V-shaped sweeps; no exact timestamp boundaries will be provided. Exclude service/gas-transition zones and ~300°C hold.
+- Q117: infer each Target file independently; no pack-wide Target mean/std or joint normalization.
+- Q84: do not use synchronized pairs from other Packs for official Pack-k calibration.
+- Q120: no fixed pass threshold; ranking only.
+- Q121: all-class evaluation is good; seek stable performance with a reasonable minimum calibration set.
+- Q43/Q55/Q57/Q119: official BA aggregation/calibration scoring still unresolved.
+
+## Achievements
+- Public repo; PR #5/#6 merged; PT-005 resumable cache 5,736 files, 5,731 ready, 5 rejected, 0 exceptions; independent integrity audit PASS.
+- EXP-025/026 source-only experiments and audits completed; cross-sensor Source gap remains large (EXP-026 matched cross 0.283834 vs same 0.487901; cross lower 71/72).
+- Historical Target research M18 BACC 0.406282 / Macro-F1 0.365621 (not official contest score).
+- Team internal calibration comparison: 5 unlabeled synchronized pairs (air + 1–2 analytes) T=147.5/200 vs 144.4/200 without pairs (+3.1); internal only, needs robustness validation.
+- Latest confirmed regression remains 411 PASS, 0 FAIL, 0 ERROR, 10 CUDA SKIP (as of 25.12; rerun after new code changes).
+
+## One next task
+Read-only audit PT-005 selector + inference path for Q40/Q116/Q117 compliance. No training, Target inference, broad sweep or production-default change in this task.
+
+
+---
+
 # W0030 — release and post-merge documentation both in main (25.12.2026)
 
 - PR #5 (PT-005, EXP-025/026 and W0027/W0028 docs) is CLOSED / MERGED: https://github.com/ilyaivanov17/sber-hakaton/pull/5. Merge SHA: ba0f94747951a5c8de3e8c8264981f256b97449d.
