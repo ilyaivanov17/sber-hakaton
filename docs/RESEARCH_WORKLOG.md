@@ -2246,3 +2246,21 @@ Added \`tests/torch_native/test_deployment.py\` with seven synthetic test cases.
 
 
 **W0065 CLI follow-up:** added \`scripts/build_offline_release.py\`. It builds the baseline seven-class task identity from canonical \`CLASS_NAMES\` and creates a hash-verified manifest for the selected checkpoint. It refuses overwrite unless \`--overwrite\` is explicitly supplied. CLI tests have not been executed.
+
+
+## W0066 — PR #10 validation and defect correction (28.12.2026)
+
+Validated the PR branch in an isolated temporary clone on Windows x64 with Python 3.12.1 / PyTorch 2.16.0+cpu. A separate venv was created; the user's dirty local worktree was not touched.
+
+**Corrections:**
+- fixed a NameError in \`validate_sparse_fewshot_split\` by checking Source/calibration label devices rather than out-of-scope embedding variables;
+- rewrote \`src/torch_native/ensemble.py\` to be PyTorch-only, removing NumPy from runtime and replacing the forbidden \`torch.bincount\` operation with class-axis equality/reduction;
+- converted ensemble tests to torch tensors and used a float32-appropriate assertion tolerance.
+
+**Focused Stage 3–6 regression:** 40 passed, 5 subtests passed (M6 sparse few-shot, ensemble, deployment, MMD/InfoNCE loss and M9 protocol modules).
+
+**Full repository regression:** unfiltered collection is blocked by the orphan test \`tests/torch_native/test_exp025_pack_local_cross_sensor.py\`, which imports absent module \`scripts.run_exp025_pack_local_cross_sensor\`. With only this stale module excluded, full suite result: **538 passed, 10 skipped, 16 warnings, 45 subtests passed**. The dependency-policy test passes.
+
+**Additional checks:** \`python -m compileall -q src scripts\` PASS; synthetic release CLI created a manifest and subsequent SHA-256/task-identity verification PASS. Temporary synthetic files were removed.
+
+No raw sensor/Target data, Target labels, real-data preprocessing/training/inference, calibration, transform fitting, Source OOF or experiment was performed. W0036/W0045 unchanged. Full suite is not called unqualified-green while the orphan EXP-025 import remains.
