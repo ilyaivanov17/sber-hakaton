@@ -2279,3 +2279,6 @@ Added \`.github/workflows/pr-validation.yml\` to install Python 3.12 CPU depende
 
 
 **CI scheduling refinement:** added a branch-scoped concurrency group with \`cancel-in-progress: true\` so rapid documentation/test-fix commits do not waste multiple hosted runners reinstalling the same dependency stack. The newest branch-head run is the authoritative validation target.
+
+
+**W0067 final CI PASS:** GitHub Actions run \`52253325428\` on code/test commit \`8e23fbb5a6e1c7cdbf1a00e4725142d84d25ee47\` completed successfully. Environment: Python 3.12.16, PyTorch 2.16.0+cpu, NumPy 2.5.4, pandas 3.1.2, SciPy 1.18.1, scikit-learn 1.10.0, pytest 9.2.0. \`compileall -q src scripts\` PASS; unfiltered \`pytest -q tests\`: **542 passed, 10 skipped, 16 warnings, 45 subtests passed**, 18.40s. No failures or collection errors. Subsequent commits changed documentation and CI concurrency only; no runtime source/test code changed after the validated commit.
