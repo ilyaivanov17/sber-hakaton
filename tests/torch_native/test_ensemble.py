@@ -11,6 +11,7 @@ from src.torch_native.ensemble import (
     build_ensemble_weight_manifest,
     load_ensemble_weight_manifest,
     save_ensemble_weight_manifest,
+    select_source_oof_weights,
     validate_ensemble_weight_manifest,
     deterministic_hard_vote,
     validate_probability_matrix,
@@ -155,6 +156,37 @@ class TestReusableEnsembleFusion(unittest.TestCase):
                 invalid,
                 expected_task_identity=manifest["task_identity"],
                 expected_model_artifact_sha256=manifest["model_artifact_sha256"],
+            )
+
+
+    def test_source_oof_selector_prefers_perfect_member_and_is_deterministic(self) -> None:
+        labels = torch.arange(7, dtype=torch.long).repeat(2)
+        ids = [f"source-{index}" for index in range(14)]
+        folds = ["fold-1"] * 7 + ["fold-2"] * 7
+        perfect = torch.nn.functional.one_hot(labels, num_classes=7).float()
+        wrong_labels = (labels + 1) % 7
+        wrong = torch.nn.functional.one_hot(wrong_labels, num_classes=7).float()
+        roster = {
+            "M0": (ids, perfect),
+            "M1": (ids, wrong),
+        }
+        first = select_source_oof_weights(roster, ids, labels, folds, grid_step=0.1)
+        second = select_source_oof_weights(roster, ids, labels, folds, grid_step=0.1)
+        self.assertEqual(first, second)
+        self.assertEqual(first["weights"], {"M0": 1.0, "M1": 0.0})
+        self.assertAlmostEqual(float(first["selection_score"]), 1.0)
+        self.assertFalse(first["score_is_unbiased_estimate"])
+        self.assertTrue(first["requires_outer_evaluation"])
+
+    def test_source_oof_selector_rejects_single_fold_or_incomplete_roster(self) -> None:
+        labels = torch.arange(7, dtype=torch.long)
+        ids = [f"source-{index}" for index in range(7)]
+        probs = torch.nn.functional.one_hot(labels, num_classes=7).float()
+        with self.assertRaises(ValueError):
+            select_source_oof_weights({"M0": (ids, probs)}, ids, labels, ["fold"] * 7)
+        with self.assertRaises(ValueError):
+            select_source_oof_weights(
+                {"M0": (ids[:-1], probs[:-1])}, ids, labels, ["f1"] * 3 + ["f2"] * 4
             )
 
 
