@@ -2,7 +2,7 @@
 
 **Date:** 2026-12-28  
 **Stage:** 4 — few-shot calibration  
-**Status:** IMPLEMENTED; AUTOMATED TESTS ADDED, EXECUTION PENDING  
+**Status:** IMPLEMENTED; 5/5 REPOSITORY TESTS PASS  
 **Scope:** generic legacy embedding contract; no real-data run, no Phase-Residual adapter.
 
 ## Problem
@@ -40,7 +40,7 @@ Added \`tests/torch_native/test_m6_sparse_fewshot.py\`:
 - source-initialized head trains with only one target class represented;
 - API signature excludes target evaluation features and labels.
 
-**Execution status:** an isolated CPU harness exercising the five implemented behaviors completed 5/5 checks (sparse split, fail-closed partition/source validation, sparse prototype fallback, one-class head fitting and API signature guard). The committed project test file itself has not yet been executed in the repository environment; do not report the repository suite as passing.
+**Execution status:** an isolated CPU harness exercising the five implemented behaviors completed 5/5 checks (sparse split, fail-closed partition/source validation, sparse prototype fallback, one-class head fitting and API signature guard). The committed project test file was executed in the isolated PR clone under Python 3.12.1 / PyTorch 2.16.0+cpu: 5/5 PASS.
 
 ## Experimental boundary
 
@@ -51,4 +51,4 @@ The helper is for the existing legacy \`[N, D]\` embedding and seven-class MLP-h
 
 ## W0063 hardening follow-up
 
-Added explicit floating-point, non-empty batch, embedding-width, tensor-device and label-device checks; source head width/output count must match the embedding dimension and seven-class ontology. Prototype inputs reject empty evaluation batches and non-integer labels. These checks were included in the isolated 5/5 harness where applicable. Repository test execution remains pending.
+Added explicit floating-point, non-empty batch, embedding-width, tensor-device and label-device checks; source head width/output count must match the embedding dimension and seven-class ontology. Prototype inputs reject empty evaluation batches and non-integer labels. These checks were included in the isolated 5/5 harness where applicable. Repository test execution completed: 5/5 PASS.
