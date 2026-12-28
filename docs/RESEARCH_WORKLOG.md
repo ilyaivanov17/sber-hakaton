@@ -2213,3 +2213,16 @@ Every future experiment must document, before code/compute: (1) a decision quest
 
 
 **W0063 validation/hardening follow-up:** added explicit float dtype, non-empty batch, feature width, tensor-device and label-device checks; base classifier width/output count must match the embedding dimension and seven-class ontology; sparse prototype inference rejects empty evaluation batches and non-integer labels. A separate isolated CPU harness exercising the five implemented behaviors completed 5/5 checks. The committed repository test file itself has not yet been executed; no repository-suite PASS claim.
+
+
+## W0064 — reusable frozen-weight ensemble fusion (28.12.2026)
+
+**Objective:** implement Stage 5 inference-time fusion contracts without fitting weights or touching real evaluation data.
+
+**Implementation:** added \`src/torch_native/ensemble.py\` with strict probability validation, exact sample-ID roster alignment, weighted soft voting from externally frozen weights, and deterministic hard voting with explicit tie priority. Added seven synthetic tests in \`tests/torch_native/test_ensemble.py\`.
+
+**Validation:** isolated CPU execution, 7/7 PASS. Covered ID reordering, duplicate/missing/extra IDs, frozen weighted arithmetic, invalid weights, malformed probability matrices, tie priority and class-index validation.
+
+**M12 interpretation:** historical M12 remains a diagnostic, not a selected ensemble. Its best soft M0+M10 result gained +0.0255 mean BACC over M0 (below +0.03) and reduced A5 recall. M7's one-hot pseudo-probabilities are not calibrated; the label-aware oracle is non-deployable.
+
+**Decision:** reusable fusion API = implemented and synthetic-tested. No weights fitted, no model selected, no real-data scoring, no Phase-Residual integration. Future weights must be calibrated/frozen on Source inner-validation/OOF and applied unchanged to held-out evaluation. W0036 unchanged.
