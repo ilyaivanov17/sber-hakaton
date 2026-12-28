@@ -2243,3 +2243,6 @@ Every future experiment must document, before code/compute: (1) a decision quest
 Added \`tests/torch_native/test_deployment.py\` with seven synthetic test cases. **Tests were authored but not executed in this session; no passing result is claimed.** W0065 documents this accurately.
 
 **Boundary:** baseline checkpoint contract only. No Phase-Residual/Q40 adapter, no Target labels, no real data, fitting, calibration or evaluation. SHA-256 is integrity checking, not artifact-origin authentication. W0036 unchanged.
+
+
+**W0065 CLI follow-up:** added \`scripts/build_offline_release.py\`. It builds the baseline seven-class task identity from canonical \`CLASS_NAMES\` and creates a hash-verified manifest for the selected checkpoint. It refuses overwrite unless \`--overwrite\` is explicitly supplied. CLI tests have not been executed.
