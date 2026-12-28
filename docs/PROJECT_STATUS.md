@@ -1365,3 +1365,8 @@ Runner compilation succeeded, four focused tests passed, and one-fold CUDA smoke
 Pinned SciPy 1.18.1 and scikit-learn 1.10.0; added \`requirements-ci.txt\` with pytest 9.2.0 and CPU PyTorch 2.16.0+cpu; CI now runs dependency consistency, compileall and the full test suite on Ubuntu and Windows.
 
 GitHub Actions run \`52256159106\`: both jobs PASS. Ubuntu Python 3.12.16 and Windows Python 3.12.10; both use PyTorch 2.16.0+cpu. Each OS: **553 passed, 10 skipped, 16 warnings, 45 subtests passed**; \`pip check\` and \`compileall\` PASS; no failures or collection errors. No real data, cache, Target access, calibration fitting or competition evaluation. W0036/W0045 unchanged.
+
+
+## W0076 — read-only process quality automation (28.12.2026)
+
+Added a standalone streaming CSV diagnostic: `scripts/audit_raw_csv_quality.py`, with synthetic regression tests. It reports per-file hashes, row/structure issues, timestamp quality, channel missing/invalid/range summaries, R1–R17 ADC-censored counts and BME-prefixed channel inventory. It is read-only, refuses report overwrite, and writes aggregate JSON outside the scanned data root. Adjacent timestamp duplicates only; use the existing global duplicate audit for non-adjacent duplicates. It does not perform repairs, Q40 inference, feature generation, cache building or model operations. Synthetic tests only; no real Pack was read. W0036/W0045 unchanged.

@@ -1,3 +1,12 @@
+## W0076 — read-only process automation
+
+- New CLI: `scripts/audit_raw_csv_quality.py`; synthetic tests: `tests/test_readonly_csv_quality_audit.py`.
+- Use only when explicitly ready to audit a selected CSV root; command requires an output path outside that root and refuses overwrite.
+- Emits aggregate JSON with per-file SHA-256, structural/row checks, timestamp diagnostics, numeric-channel summaries, R1–R17 ADC-censor counts and BME-prefixed channel inventory.
+- Adjacent duplicate timestamps only. Existing global duplicate audit remains authoritative for non-adjacent duplicate groups.
+- No repairs, cache builds, Q40 decisions, training, inference, or Target operations. No real Pack used during development.
+- W0036/W0045 remain active.
+
 ## W0075 — latest organizer evaluation protocol (28.12.2026)
 
 Read `docs/W0075_ORGANIZER_EVALUATION_PROTOCOL_SUPPLEMENT_2026-12-28.md`.

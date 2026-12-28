@@ -2392,3 +2392,12 @@ Recorded additional organizer answers dated 25.12.2026 in `docs/W0075_ORGANIZER_
 - Exact calibration count/composition, separate score reporting for each option and official score aggregation remain unresolved.
 - Documentation only. No raw-data access, preprocessing, training, calibration, inference, Source OOF or Target evaluation. W0036/W0045 unchanged.
 
+
+
+## W0076 — read-only raw CSV quality automation (28.12.2026)
+
+- Added `scripts/audit_raw_csv_quality.py`: standard-library streaming audit of CSV structure, row widths, timestamp validity/order, adjacent duplicate transitions, numeric missing/invalid/finite counts and ranges, detected R1–R17 ADC-censored counts, BME-prefixed channel inventory, and per-file SHA-256.
+- Added synthetic tests in `tests/test_readonly_csv_quality_audit.py`; tests assert source immutability and malformed-input handling.
+- The CLI refuses to overwrite an existing report and requires report output outside the scanned data root. It does not repair/filter data, build caches, infer Q40 masks, train, or access model/evaluation paths.
+- Global non-adjacent duplicate detection remains delegated to the existing dedicated audit; Q40/service-zone eligibility is not inferred.
+- Synthetic-only validation planned in CI. No real Pack was read. W0036/W0045 remain OPEN.
