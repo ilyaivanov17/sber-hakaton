@@ -12,6 +12,7 @@ from src.torch_native.m6_fewshot import M6Config, head_module
 from src.torch_native.contracts import CLASS_NAMES, INPUT_SHAPE, MASK_ROWS, SIGNAL_ROWS
 from src.torch_native.deployment import (
     benchmark_offline_predictor,
+    build_fewshot_fit_provenance,
     build_release_manifest,
     load_fewshot_head_artifact,
     load_offline_predictor,
@@ -202,16 +203,30 @@ class TestOfflineDeployment(unittest.TestCase):
 
     def _save_synthetic_fewshot_artifact(self) -> Path:
         artifact_path = self.root / "fewshot_head.pt"
+        head = head_module(self.result.model)
+        calibration_ids = ("cal-1", "cal-2", "cal-3")
+        calibration_labels = torch.tensor([0, 1, 1], dtype=torch.int64)
+        config = M6Config(head_epochs=2)
+        fit_provenance = build_fewshot_fit_provenance(
+            head,
+            base_checkpoint_path=self.checkpoint,
+            calibration_sample_ids=calibration_ids,
+            calibration_labels=calibration_labels,
+            config=config,
+            seed=61,
+            trainer_code_sha256="f" * 64,
+        )
         save_fewshot_head_artifact(
             artifact_path,
-            head_module(self.result.model),
+            head,
             base_checkpoint_path=self.checkpoint,
             inference_sensor="B",
             all_target_ids=("cal-1", "cal-2", "cal-3", "eval-1", "eval-2"),
-            calibration_sample_ids=("cal-1", "cal-2", "cal-3"),
+            calibration_sample_ids=calibration_ids,
             evaluation_sample_ids=("eval-1", "eval-2"),
-            calibration_labels=torch.tensor([0, 1, 1], dtype=torch.int64),
-            config=M6Config(head_epochs=2),
+            calibration_labels=calibration_labels,
+            config=config,
+            fit_provenance=fit_provenance,
         )
         return artifact_path
 
@@ -284,6 +299,7 @@ class TestOfflineDeployment(unittest.TestCase):
                 evaluation_sample_ids=("eval-1", "eval-2"),
                 calibration_labels=torch.tensor([0, 1], dtype=torch.int64),
                 config=M6Config(),
+                fit_provenance={},
             )
 
         artifact_path = self._save_synthetic_fewshot_artifact()
@@ -341,6 +357,40 @@ class TestOfflineDeployment(unittest.TestCase):
                 self.features,
                 sample_ids=ids,
                 inference_sensor="A",
+            )
+
+
+    def test_fewshot_artifact_rejects_provenance_for_different_head(self) -> None:
+        artifact_path = self.root / "bad-provenance.pt"
+        head = head_module(self.result.model)
+        calibration_ids = ("cal-x", "cal-y")
+        labels = torch.tensor([2, 2], dtype=torch.int64)
+        config = M6Config(head_epochs=2)
+        provenance = build_fewshot_fit_provenance(
+            head,
+            base_checkpoint_path=self.checkpoint,
+            calibration_sample_ids=calibration_ids,
+            calibration_labels=labels,
+            config=config,
+            seed=7,
+            trainer_code_sha256="f" * 64,
+        )
+        altered = torch.nn.Linear(head.in_features, head.out_features)
+        altered.load_state_dict(head.state_dict())
+        with torch.no_grad():
+            altered.weight[0, 0] += 0.25
+        with self.assertRaisesRegex(ValueError, "does not match"):
+            save_fewshot_head_artifact(
+                artifact_path,
+                altered,
+                base_checkpoint_path=self.checkpoint,
+                inference_sensor="B",
+                all_target_ids=("cal-x", "cal-y", "eval-x"),
+                calibration_sample_ids=calibration_ids,
+                evaluation_sample_ids=("eval-x",),
+                calibration_labels=labels,
+                config=config,
+                fit_provenance=provenance,
             )
 
 
