@@ -2210,3 +2210,6 @@ Every future experiment must document, before code/compute: (1) a decision quest
 **Tests:** added five tests in \`tests/torch_native/test_m6_sparse_fewshot.py\`: sparse one-class split, fail-closed partition/source validation, Source fallback for missing target classes, one-class head fitting and API signature guard. Test execution is pending; no passing status is claimed.
 
 **Decision:** generic sparse-label few-shot APIs are implemented for the legacy embedding/head contract. No calibration K, class subset, repeats or selection seed were selected. No Target data, labels, cache, checkpoint or predictions were accessed. No real-data fitting or scoring. No Phase-Residual adapter. W0036 unchanged.
+
+
+**W0063 validation/hardening follow-up:** added explicit float dtype, non-empty batch, feature width, tensor-device and label-device checks; base classifier width/output count must match the embedding dimension and seven-class ontology; sparse prototype inference rejects empty evaluation batches and non-integer labels. A separate isolated CPU harness exercising the five implemented behaviors completed 5/5 checks. The committed repository test file itself has not yet been executed; no repository-suite PASS claim.
