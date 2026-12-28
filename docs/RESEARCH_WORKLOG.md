@@ -2188,3 +2188,14 @@ Every future experiment must document, before code/compute: (1) a decision quest
 
 
 **W0061 implementation follow-up — legacy MMD adapter:** added \`train_mmd\` to \`src/torch_native/m9_uda.py\` and MMD-specific configuration fields to \`UDAConfig\`. The adapter reuses the existing legacy mask-aware MLP feature wrapper, combines Source cross-entropy with weighted MMD, and receives only Source labels plus unlabeled target calibration features/masks. It has no target-label or evaluation-feature parameter. Added a signature guard and one-epoch synthetic training test in \`tests/torch_native/test_m9_protocol.py\`. Executed an isolated CPU synthetic smoke test: finite total/class/MMD losses and seven-class logits. This is legacy \`[N,36,100]\` only, not Phase-Residual. No real-data path was run.
+
+
+## W0062 — paired sensor InfoNCE primitive (28.12.2026)
+
+**Objective:** add a generic paired-view contrastive loss with explicit pair-ID alignment, using synthetic data only.
+
+**Implementation:** added \`paired_sensor_info_nce_loss\` to \`src/torch_native/domain_losses.py\`. The function performs symmetric source↔target InfoNCE, requires unique non-empty IDs with exact source/target set equality, and reorders target embeddings to source ID order before constructing positives. It validates finite floating tensors and positive temperature. Added three tests to \`tests/torch_native/test_domain_losses.py\`.
+
+**Validation:** three synthetic CPU tests passed (3/3): pair-ID reordering invariance vs deliberately mispaired IDs, finite gradients to both domains, and fail-closed invalid-ID/temperature handling. No project pair manifest, raw data, labels, cache, checkpoint or predictions were accessed.
+
+**Decision:** generic paired InfoNCE primitive = implemented. It verifies pair-ID set consistency only; it does not authenticate the IDs or establish official synchronization provenance. No manifest loader, trainer, Phase-Residual adapter or real-data run was added. W0036 unchanged.
