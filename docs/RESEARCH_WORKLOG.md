@@ -2329,3 +2329,5 @@ No source code, tests or existing project documents were changed on \`main\`; th
 - Added frozen Source-OOF ensemble weight manifest builder/validator/JSON save-load. It binds task identity, member artifact hashes, normalized weights, validation roster/fold/OOF hashes, selection objective/method/seed/code revision, and rejects Target/evaluation leakage claims.
 - Added synthetic tests for artifact provenance mismatch and ensemble manifest round-trip/hash/leakage checks.
 - No weights were selected; no OOF or real-data operation was run. W0036/W0045 unchanged. Provenance is explicitly caller-attested, not proof of trainer execution.
+
+- Follow-up: added select_source_oof_weights, a deterministic simplex-grid selector over Source OOF probabilities/labels/fold IDs. It maximizes mean fold BACC, breaks ties toward fewer active members, then balanced weights; explicitly marks the score as a selection objective (not an unbiased estimate) and requires outer evaluation. Added synthetic selector tests only; no real OOF predictions were supplied.
