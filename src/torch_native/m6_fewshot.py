@@ -337,15 +337,23 @@ def fit_sparse_fewshot_head(
     used solely to validate the split; evaluation features and labels are not
     accepted by this fitting API.
     """
+    if source_embeddings.ndim != 2 or target_calibration_embeddings.ndim != 2:
+        raise ValueError("Few-shot embeddings must be [N, D] matrices.")
     if len(source_sample_ids) != source_embeddings.shape[0]:
         raise ValueError("source_sample_ids must match source embedding rows.")
+    if any(not isinstance(value, str) or not value.strip() for value in source_sample_ids):
+        raise ValueError("source_sample_ids must contain non-empty strings.")
     if len(set(source_sample_ids)) != len(source_sample_ids):
         raise ValueError("source_sample_ids must be unique.")
     if target_calibration_embeddings.shape[0] != len(target_calibration_ids):
         raise ValueError("target_calibration_ids must match calibration embedding rows.")
-    if source_embeddings.ndim != 2 or target_calibration_embeddings.ndim != 2:
-        raise ValueError("Few-shot embeddings must be [N, D] matrices.")
-    if source_embeddings.shape[1] != target_calibration_embeddings.shape[1]:
+    if source_embeddings.shape[0] == 0 or target_calibration_embeddings.shape[0] == 0:
+        raise ValueError("Source and target calibration embeddings must be non-empty.")
+    if not source_embeddings.is_floating_point() or not target_calibration_embeddings.is_floating_point():
+        raise TypeError("Few-shot embeddings must use floating-point tensors.")
+    if source_embeddings.dtype != target_calibration_embeddings.dtype:
+        raise ValueError("Source and calibration embedding dtypes must match.")
+    if source_embeddings.shape[1] == 0 or source_embeddings.shape[1] != target_calibration_embeddings.shape[1]:
         raise ValueError("Source and calibration embedding dimensions must match.")
     if not bool(torch.isfinite(source_embeddings).all().item()) or not bool(
         torch.isfinite(target_calibration_embeddings).all().item()
@@ -360,6 +368,9 @@ def fit_sparse_fewshot_head(
     )
     if source_labels.shape[0] != source_embeddings.shape[0]:
         raise ValueError("source_labels must match source embedding rows.")
+    source_head = head_module(base_model)
+    if not isinstance(source_head, nn.Linear) or source_head.in_features != source_embeddings.shape[1] or source_head.out_features != CLASS_COUNT:
+        raise ValueError("Base model classifier head must match embedding width and seven classes.")
     return train_head(
         source_embeddings,
         source_labels,
@@ -386,8 +397,14 @@ def sparse_prototype_predict(
         raise ValueError("Prototype embeddings must be [N, D] matrices.")
     if source_embeddings.shape[1] == 0 or source_embeddings.shape[1] != target_calibration_embeddings.shape[1] or source_embeddings.shape[1] != target_eval_embeddings.shape[1]:
         raise ValueError("All prototype embedding dimensions must match and be non-zero.")
-    if source_embeddings.shape[0] == 0 or target_calibration_embeddings.shape[0] == 0:
-        raise ValueError("Source and target calibration embeddings must be non-empty.")
+    if source_embeddings.shape[0] == 0 or target_calibration_embeddings.shape[0] == 0 or target_eval_embeddings.shape[0] == 0:
+        raise ValueError("Source, target calibration and target evaluation embeddings must be non-empty.")
+    if not source_embeddings.is_floating_point() or not target_calibration_embeddings.is_floating_point() or not target_eval_embeddings.is_floating_point():
+        raise TypeError("Prototype embeddings must use floating-point tensors.")
+    if source_labels.dtype not in (torch.int8, torch.int16, torch.int32, torch.int64, torch.uint8):
+        raise TypeError("Source labels must use an integer dtype.")
+    if target_calibration_labels.dtype not in (torch.int8, torch.int16, torch.int32, torch.int64, torch.uint8):
+        raise TypeError("Target calibration labels must use an integer dtype.")
     if source_labels.ndim != 1 or source_labels.shape[0] != source_embeddings.shape[0]:
         raise ValueError("source_labels must match source embedding rows.")
     if target_calibration_labels.ndim != 1 or target_calibration_labels.shape[0] != target_calibration_embeddings.shape[0]:
