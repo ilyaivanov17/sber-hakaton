@@ -1,4 +1,12 @@
-# Latest status — W0073 organizer clarification incorporated (2026-12-28)
+## W0074 — Q40 synthetic mask protocol added (28.12.2026)
+
+New module: `src/torch_native/q40_protocol.py`; tests: `tests/torch_native/test_q40_protocol.py`.
+
+The helper now implements segment-local peak→minimum→next-peak masks, service-zone exclusion across all modalities, separate per-channel validity (including MOX ADC censoring), and common-support analyte minus mean(two air sweeps). All three segments are required. No fixed-time crop or 200 °C cutoff.
+
+Boundaries remain explicit: extrema indices and service masks are caller-supplied/validated; no automatic noisy-extrema detector, raw-data builder integration, cache rebuild, training or inference. Synthetic tests only. W0036/W0045 remain OPEN; CI pending.
+
+
 
 ## W0073 — new organizer answers
 
