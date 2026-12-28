@@ -1,4 +1,38 @@
-# Current handoff - W0046 organizer transcript incorporated (2026-12-27)
+## W0075 — latest organizer evaluation protocol (28.12.2026)
+
+Read `docs/W0075_ORGANIZER_EVALUATION_PROTOCOL_SUPPLEMENT_2026-12-28.md`.
+
+- Submit all supported options (1)/(2)/(3); state which the team expects to score highest. Keep one codebase with explicit input-driven modes.
+- Official evaluation input is one Pack: a small calibration portion (several measurements, preferably one analyte; air is mentioned) plus remaining measurements without labels and timestamps.
+- Do not use synchronized pairs from the other three Packs or a cross-Pack chip-difference table in the official evaluation path without separate written permission. This W0075 answer narrows the earlier general Q25 statement.
+- Still unknown: exact calibration count/content, whether each option gets a separate numeric score, and score aggregation/comparison.
+- W0036/W0045 remain active; no real-data execution is authorized by this clarification.
+
+## W0074 — Q40 protocol implementation
+
+Read `src/torch_native/q40_protocol.py`, `tests/torch_native/test_q40_protocol.py` and the W0074 section in the Q40 contract.
+
+The helper takes explicit validated extrema indices per segment, constructs inclusive peak→minimum→next-peak masks, removes service zones for every modality, and intersects modality-specific validity separately. It supports the three segments and common-support analyte-minus-two-air subtraction.
+
+Do not mistake this for end-to-end Q40 closure: extrema detection/annotation trust, service-mask provenance, alignment/interpolation, builder/cache integration and validation across Packs/sensor sides are still open. No raw-data processing or real experiments. W0036/W0045 remain in force.
+
+
+
+Read `docs/W0073_ORGANIZER_QA_SUPPLEMENT_2026-12-28.md`, the updated `docs/ORGANIZER_OUR_ANSWERED_QA_2026-12-27.md`, and `docs/Q40_TARGET_FEATURE_ELIGIBILITY_CONTRACT_2026-12-27.md`.
+
+## New authoritative facts
+- Exclude service zones from all channels, including BME688_H.
+- Use temperature extrema to delimit the informative V-sweep: peak before trough → trough → next peak. Typical segment timing (~20 s service, ~20–60 s V-sweep) is descriptive only.
+- Full V-sweep temperature support is allowed below 200 °C. Mask ADC-censored channel values rather than deleting the temperature interval.
+- V-sweeps from all three file segments may be used, including analyte minus average of two air sweeps.
+- Option (1) requires a reserved calibration subset followed by independent one-file-at-a-time inference on the remainder.
+- Option (2) permits team-selected synchronized labeled target examples, excluded from BA.
+- Option (3) confirms synchronized pairs; five is a good amount, preferably focused on 1–2 analytes.
+
+## Holds
+W0036/W0045 remain in force. Q40 implementation/validation is still open; this update does not authorize raw-data processing, feature building, training, calibration, inference, Source OOF or Target evaluation. Official score aggregation and exact calibration caps remain unresolved.
+
+
 
 Read `docs/W0046_ORGANIZER_TRANSCRIPT_SUPPLEMENT_2026-12-27.md`, `docs/Q40_TARGET_FEATURE_ELIGIBILITY_CONTRACT_2026-12-27.md`, and `docs/ORGANIZER_OPEN_QUESTIONS_MOX_W0046_2026-12-27.md`, then `docs/ORGANIZER_OUR_ANSWERED_QA_2026-12-27.md` and the W0045 strategy review.
 
@@ -472,3 +506,20 @@ The only candidate under design is the phase-residual mask-aware MLP: semantic p
 Pack_3 local working cohort is owner-confirmed **1,025 paired IDs**. Retain all 1,025 in a clearly labelled local Source-only analysis and use an identical cohort in control/candidate; do not claim official 1,024-pair-core coverage. This resolves the local cohort choice without inventing an official exclusion.
 
 W0036 hold remains active. W0044 validates only the frozen selector on accepted Source A windows, not the complete Q40 service-event mask. Independent authorized Target evaluation is not established, and wider candidate compute cap/preregistration are open. Do not implement, train, infer, rebuild cache or access Target until all gates pass. See docs/W0045_PHASE_RESIDUAL_MODEL_STRATEGY_REVIEW_2026-12-27.md. Exactly one next action: obtain organizer-backed labelled Q40 example intervals and event-boundary handling.
+
+
+## Update 28.12.2026 — W0068/W0069 Stage 4–6 integration
+
+- **Stage 3:** generic multi-kernel MMD loss and legacy baseline-MLP \`train_mmd\` adapter are implemented and synthetic-tested; paired sensor InfoNCE loss is implemented with explicit pair-ID set alignment. No authoritative pair-manifest loader or real-data paired training.
+- **Stage 4:** sparse few-shot head fitting/prediction exists; head can now be saved as a safe, checkpoint-SHA-bound artifact. Artifact metadata retains only calibration-roster digest, sample count, aggregate seven-class counts and M6Config; no raw calibration IDs or labels.
+- **Stage 5:** baseline/few-shot probability outputs share \`ProbabilityPrediction\`; weighted soft-vote fusion aligns by sample ID and checks Pack, class order, preprocessing, inference sensor and probability-status consistency. Softmax scores are explicitly \`softmax_uncalibrated\`; no calibration claim, no selected weights and no deployable ensemble winner.
+- **Stage 6:** release manifest can include both the base checkpoint and few-shot head artifact; \`OfflinePredictor\` loads and applies the checkpoint-bound head. Existing class-index prediction API remains compatible.
+- **Validation:** Python 3.12.16 / PyTorch 2.16.0+cpu; \`compileall\` PASS; full unfiltered suite **553 passed, 10 skipped, 16 warnings, 45 subtests**, no failures or collection errors (CI run 52255295051).
+- **Execution boundary:** synthetic tests only. No real-data preprocessing/cache rebuild, real training/inference, Source OOF, Target access, calibration fitting or BACC computation. W0036/W0045 unchanged; Phase-Residual/Q40 integration remains blocked.
+
+
+## W0070 — pinned dependencies and cross-platform regression (28.12.2026)
+
+Pinned SciPy 1.18.1 and scikit-learn 1.10.0; added \`requirements-ci.txt\` with pytest 9.2.0 and CPU PyTorch 2.16.0+cpu; CI now runs dependency consistency, compileall and the full test suite on Ubuntu and Windows.
+
+GitHub Actions run \`52256159106\`: both jobs PASS. Ubuntu Python 3.12.16 and Windows Python 3.12.10; both use PyTorch 2.16.0+cpu. Each OS: **553 passed, 10 skipped, 16 warnings, 45 subtests passed**; \`pip check\` and \`compileall\` PASS; no failures or collection errors. No real data, cache, Target access, calibration fitting or competition evaluation. W0036/W0045 unchanged.

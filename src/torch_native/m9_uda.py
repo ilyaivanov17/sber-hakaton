@@ -23,6 +23,7 @@ import torch.nn as nn
 import torch.nn.functional as F
 
 from src.torch_native.contracts import COOLING_SIGNAL_ROWS, HEATING_SIGNAL_ROWS
+from src.torch_native.domain_losses import multi_kernel_mmd_loss
 from src.torch_native.normalization import NormalizerState, apply_normalizer
 
 
@@ -34,6 +35,10 @@ class UDAConfig:
     learning_rate: float = 3e-4
     weight_decay: float = 1e-4
     coral_weight: float = 1.0
+    mmd_weight: float = 1.0
+    mmd_kernel_mul: float = 2.0
+    mmd_kernel_num: int = 5
+    mmd_fix_sigma: float | None = None
     dann_domain_weight: float = 0.5
     dann_warmup_epochs: int = 3
     discriminator_hidden: int = 32
@@ -275,6 +280,75 @@ def train_coral(
     return wrapper, history
 
 
+
+
+def train_mmd(
+    model: nn.Module,
+    *,
+    normalized_source_features: torch.Tensor,
+    source_masks: torch.Tensor,
+    source_labels: torch.Tensor,
+    normalized_target_calibration_features: torch.Tensor,
+    target_calibration_masks: torch.Tensor,
+    config: UDAConfig,
+    seed: int | None = None,
+) -> tuple[MLPFeatureClassifier, list[dict]]:
+    """Train source CE + multi-kernel MMD using unlabeled calibration only."""
+    torch.manual_seed(int(config.seed if seed is None else seed))
+    wrapper = MLPFeatureClassifier(model)
+    wrapper.train()
+    optimizer = torch.optim.Adam(
+        wrapper.parameters(), lr=config.learning_rate, weight_decay=config.weight_decay
+    )
+    generator = torch.Generator().manual_seed(int(config.seed if seed is None else seed))
+    n_source = int(normalized_source_features.shape[0])
+    history = []
+    for epoch in range(config.epochs):
+        order = torch.randperm(n_source, generator=generator)
+        epoch_loss, epoch_class, epoch_mmd = 0.0, 0.0, 0.0
+        steps = 0
+        for start in range(0, n_source, config.source_batch_size):
+            indices = order[start : start + config.source_batch_size]
+            if indices.numel() < 2:
+                continue
+            source_batch = normalized_source_features.index_select(0, indices)
+            source_mask_batch = source_masks.index_select(0, indices)
+            label_batch = source_labels.index_select(0, indices)
+            optimizer.zero_grad(set_to_none=True)
+            source_embedding = wrapper.embed(source_batch, source_mask_batch)
+            target_embedding = wrapper.embed(
+                normalized_target_calibration_features, target_calibration_masks
+            )
+            class_loss = F.cross_entropy(wrapper.classifier(source_embedding), label_batch)
+            mmd = multi_kernel_mmd_loss(
+                source_embedding,
+                target_embedding,
+                kernel_mul=config.mmd_kernel_mul,
+                kernel_num=config.mmd_kernel_num,
+                fix_sigma=config.mmd_fix_sigma,
+            )
+            loss = class_loss + config.mmd_weight * mmd
+            loss.backward()
+            optimizer.step()
+            epoch_loss += float(loss.item())
+            epoch_class += float(class_loss.item())
+            epoch_mmd += float(mmd.item())
+            steps += 1
+        history.append({
+            "method": "MMD",
+            "epoch": epoch + 1,
+            "loss_total": epoch_loss / max(1, steps),
+            "loss_class": epoch_class / max(1, steps),
+            "loss_mmd": epoch_mmd / max(1, steps),
+            "source_balanced_accuracy": _balanced_accuracy(
+                wrapper(normalized_source_features, source_masks), source_labels
+            ),
+            "domain_discriminator_accuracy": "",
+        })
+    wrapper.eval()
+    return wrapper, history
+
+
 def train_dann(
     model: nn.Module,
     *,
@@ -397,6 +471,7 @@ __all__ = [
     "predict_uda",
     "select_label_free_calibration",
     "train_coral",
+    "train_mmd",
     "train_dann",
     "validate_uda_split",
 ]

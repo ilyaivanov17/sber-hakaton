@@ -15,6 +15,7 @@ from src.torch_native.m9_uda import (
     select_label_free_calibration,
     train_coral,
     train_dann,
+    train_mmd,
     validate_uda_split,
 )
 from src.torch_native.model import MLPClassifier
@@ -60,7 +61,7 @@ class TestM9Protocol(unittest.TestCase):
             validate_uda_split([], ["a"])
 
     def test_training_signatures_have_no_target_labels_or_eval_features(self) -> None:
-        for function in (train_coral, train_dann):
+        for function in (train_coral, train_dann, train_mmd):
             parameters = set(inspect.signature(function).parameters)
             self.assertFalse({p for p in parameters if "label" in p and "source" not in p})
             self.assertFalse({p for p in parameters if "evaluation" in p or "eval_" in p})
@@ -156,6 +157,41 @@ class TestM9Protocol(unittest.TestCase):
         self.assertLessEqual(float(dann_history[0]["domain_discriminator_accuracy"]), 1.0)
         with torch.no_grad():
             logits = dann_model(target_features, target_masks)
+        self.assertEqual(tuple(logits.shape), (4, 7))
+
+
+    def test_tiny_mmd_training_runs_without_target_labels(self) -> None:
+        torch.manual_seed(17)
+        source_features = torch.randn(8, 36, 100)
+        source_masks = torch.ones(8, 2, 17, 100, dtype=torch.bool)
+        source_labels = torch.tensor([0, 1, 2, 3, 4, 5, 6, 0], dtype=torch.long)
+        target_features = torch.randn(4, 36, 100) + 0.6
+        target_masks = torch.ones(4, 2, 17, 100, dtype=torch.bool)
+        config = UDAConfig(
+            epochs=1,
+            source_batch_size=4,
+            learning_rate=1e-3,
+            mmd_weight=0.25,
+            mmd_kernel_num=3,
+            mmd_fix_sigma=1.0,
+        )
+        model, history = train_mmd(
+            self._tiny_model(),
+            normalized_source_features=source_features,
+            source_masks=source_masks,
+            source_labels=source_labels,
+            normalized_target_calibration_features=target_features,
+            target_calibration_masks=target_masks,
+            config=config,
+            seed=17,
+        )
+        self.assertIsInstance(model, MLPFeatureClassifier)
+        self.assertEqual(len(history), 1)
+        self.assertEqual(history[0]["method"], "MMD")
+        self.assertTrue(math.isfinite(float(history[0]["loss_total"])))
+        self.assertTrue(math.isfinite(float(history[0]["loss_mmd"])))
+        with torch.no_grad():
+            logits = model(target_features, target_masks)
         self.assertEqual(tuple(logits.shape), (4, 7))
 
 

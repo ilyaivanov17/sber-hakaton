@@ -271,15 +271,193 @@ def predict_model(
     return predict_classes(model, normalized_features, feature_mask=feature_mask).detach().cpu()
 
 
+def validate_sparse_fewshot_split(
+    all_target_ids: Sequence[str],
+    calibration_ids: Sequence[str],
+    evaluation_ids: Sequence[str],
+    calibration_labels: torch.Tensor,
+    source_labels: torch.Tensor,
+) -> None:
+    """Validate a sparse-label calibration split without requiring all classes.
+
+    Target calibration labels may cover any non-empty subset of the seven
+    classes. Evaluation IDs must be the exact complement and are never passed
+    to a fitting routine.
+    """
+    all_ids = tuple(all_target_ids)
+    cal_ids = tuple(calibration_ids)
+    eval_ids = tuple(evaluation_ids)
+    if any(not isinstance(value, str) or not value.strip() for value in all_ids + cal_ids + eval_ids):
+        raise ValueError("All target sample IDs must be non-empty strings.")
+    if len(set(all_ids)) != len(all_ids):
+        raise ValueError("all_target_ids must be unique.")
+    if len(set(cal_ids)) != len(cal_ids) or len(set(eval_ids)) != len(eval_ids):
+        raise ValueError("Calibration and evaluation IDs must each be unique.")
+    if not cal_ids or not eval_ids:
+        raise ValueError("Calibration and evaluation partitions must both be non-empty.")
+    if set(cal_ids) & set(eval_ids):
+        raise ValueError("Calibration/evaluation ID overlap.")
+    if not set(cal_ids).issubset(set(all_ids)) or set(eval_ids) != set(all_ids) - set(cal_ids):
+        raise ValueError("Evaluation IDs must be the exact complement of calibration IDs.")
+    if calibration_labels.ndim != 1 or calibration_labels.shape[0] != len(cal_ids):
+        raise ValueError("Calibration labels must be a vector matching calibration IDs.")
+    if source_labels.ndim != 1 or source_labels.numel() == 0:
+        raise ValueError("Source labels must be a non-empty vector.")
+    if calibration_labels.dtype not in (torch.int8, torch.int16, torch.int32, torch.int64, torch.uint8):
+        raise TypeError("Calibration labels must use an integer dtype.")
+    if source_labels.device != calibration_labels.device:
+        raise ValueError("Source and calibration labels must share one device.")
+    if source_labels.dtype not in (torch.int8, torch.int16, torch.int32, torch.int64, torch.uint8):
+        raise TypeError("Source labels must use an integer dtype.")
+    if bool(((calibration_labels < 0) | (calibration_labels >= CLASS_COUNT)).any().item()):
+        raise ValueError("Calibration labels contain an invalid class index.")
+    if bool(((source_labels < 0) | (source_labels >= CLASS_COUNT)).any().item()):
+        raise ValueError("Source labels contain an invalid class index.")
+    if set(source_labels.detach().cpu().tolist()) != set(range(CLASS_COUNT)):
+        raise ValueError("Source labels must cover all seven classes.")
+    if calibration_labels.numel() == 0:
+        raise ValueError("At least one labeled target calibration sample is required.")
+
+
+def fit_sparse_fewshot_head(
+    source_embeddings: torch.Tensor,
+    source_labels: torch.Tensor,
+    source_sample_ids: Sequence[str],
+    target_calibration_embeddings: torch.Tensor,
+    target_calibration_labels: torch.Tensor,
+    target_calibration_ids: Sequence[str],
+    target_evaluation_ids: Sequence[str],
+    all_target_ids: Sequence[str],
+    *,
+    base_model: nn.Module,
+    config: M6Config,
+    seed: int = 42,
+) -> nn.Linear:
+    """Fit the source-initialized head with any non-empty target class subset.
+
+    Only target calibration embeddings/labels are accepted. Evaluation IDs are
+    used solely to validate the split; evaluation features and labels are not
+    accepted by this fitting API.
+    """
+    if source_embeddings.ndim != 2 or target_calibration_embeddings.ndim != 2:
+        raise ValueError("Few-shot embeddings must be [N, D] matrices.")
+    if len(source_sample_ids) != source_embeddings.shape[0]:
+        raise ValueError("source_sample_ids must match source embedding rows.")
+    if any(not isinstance(value, str) or not value.strip() for value in source_sample_ids):
+        raise ValueError("source_sample_ids must contain non-empty strings.")
+    if len(set(source_sample_ids)) != len(source_sample_ids):
+        raise ValueError("source_sample_ids must be unique.")
+    if target_calibration_embeddings.shape[0] != len(target_calibration_ids):
+        raise ValueError("target_calibration_ids must match calibration embedding rows.")
+    if source_embeddings.shape[0] == 0 or target_calibration_embeddings.shape[0] == 0:
+        raise ValueError("Source and target calibration embeddings must be non-empty.")
+    if not source_embeddings.is_floating_point() or not target_calibration_embeddings.is_floating_point():
+        raise TypeError("Few-shot embeddings must use floating-point tensors.")
+    if source_embeddings.dtype != target_calibration_embeddings.dtype:
+        raise ValueError("Source and calibration embedding dtypes must match.")
+    if source_embeddings.device != target_calibration_embeddings.device:
+        raise ValueError("Source and calibration embeddings must be on the same device.")
+    if source_labels.device != target_calibration_labels.device:
+        raise ValueError("Source and calibration labels must be on the same device.")
+    if source_embeddings.shape[1] == 0 or source_embeddings.shape[1] != target_calibration_embeddings.shape[1]:
+        raise ValueError("Source and calibration embedding dimensions must match.")
+    if not bool(torch.isfinite(source_embeddings).all().item()) or not bool(
+        torch.isfinite(target_calibration_embeddings).all().item()
+    ):
+        raise ValueError("Few-shot embeddings must be finite.")
+    validate_sparse_fewshot_split(
+        all_target_ids,
+        target_calibration_ids,
+        target_evaluation_ids,
+        target_calibration_labels,
+        source_labels,
+    )
+    if source_labels.shape[0] != source_embeddings.shape[0]:
+        raise ValueError("source_labels must match source embedding rows.")
+    source_head = head_module(base_model)
+    if not isinstance(source_head, nn.Linear) or source_head.in_features != source_embeddings.shape[1] or source_head.out_features != CLASS_COUNT:
+        raise ValueError("Base model classifier head must match embedding width and seven classes.")
+    return train_head(
+        source_embeddings,
+        source_labels,
+        target_calibration_embeddings,
+        target_calibration_labels,
+        base_model=base_model,
+        config=config,
+        seed=seed,
+    )
+
+
+@torch.no_grad()
+def sparse_prototype_predict(
+    source_embeddings: torch.Tensor,
+    source_labels: torch.Tensor,
+    target_calibration_embeddings: torch.Tensor,
+    target_calibration_labels: torch.Tensor,
+    target_eval_embeddings: torch.Tensor,
+    *,
+    source_weight: float = 0.5,
+) -> torch.Tensor:
+    """Cosine prototypes with source fallback for classes absent in calibration."""
+    if source_embeddings.ndim != 2 or target_calibration_embeddings.ndim != 2 or target_eval_embeddings.ndim != 2:
+        raise ValueError("Prototype embeddings must be [N, D] matrices.")
+    if source_embeddings.shape[1] == 0 or source_embeddings.shape[1] != target_calibration_embeddings.shape[1] or source_embeddings.shape[1] != target_eval_embeddings.shape[1]:
+        raise ValueError("All prototype embedding dimensions must match and be non-zero.")
+    if source_embeddings.shape[0] == 0 or target_calibration_embeddings.shape[0] == 0 or target_eval_embeddings.shape[0] == 0:
+        raise ValueError("Source, target calibration and target evaluation embeddings must be non-empty.")
+    if not source_embeddings.is_floating_point() or not target_calibration_embeddings.is_floating_point() or not target_eval_embeddings.is_floating_point():
+        raise TypeError("Prototype embeddings must use floating-point tensors.")
+    if source_labels.dtype not in (torch.int8, torch.int16, torch.int32, torch.int64, torch.uint8):
+        raise TypeError("Source labels must use an integer dtype.")
+    if target_calibration_labels.dtype not in (torch.int8, torch.int16, torch.int32, torch.int64, torch.uint8):
+        raise TypeError("Target calibration labels must use an integer dtype.")
+    if source_labels.ndim != 1 or source_labels.shape[0] != source_embeddings.shape[0]:
+        raise ValueError("source_labels must match source embedding rows.")
+    if target_calibration_labels.ndim != 1 or target_calibration_labels.shape[0] != target_calibration_embeddings.shape[0]:
+        raise ValueError("target_calibration_labels must match calibration embedding rows.")
+    if not 0.0 <= float(source_weight) <= 1.0:
+        raise ValueError("source_weight must be in [0, 1].")
+    if set(source_labels.detach().cpu().tolist()) != set(range(CLASS_COUNT)):
+        raise ValueError("Source labels must cover all seven classes.")
+    if bool(((target_calibration_labels < 0) | (target_calibration_labels >= CLASS_COUNT)).any().item()):
+        raise ValueError("Target calibration labels contain an invalid class index.")
+    if not all(bool(torch.isfinite(value).all().item()) for value in (
+        source_embeddings, target_calibration_embeddings, target_eval_embeddings
+    )):
+        raise ValueError("Prototype embeddings must be finite.")
+
+    source = F.normalize(source_embeddings.float(), p=2, dim=1)
+    target = F.normalize(target_calibration_embeddings.float(), p=2, dim=1)
+    evaluation = F.normalize(target_eval_embeddings.float(), p=2, dim=1)
+    prototypes = []
+    for class_index in range(CLASS_COUNT):
+        source_rows = source[source_labels == class_index]
+        if source_rows.numel() == 0:
+            raise ValueError(f"Missing source class {class_index}.")
+        source_proto = F.normalize(source_rows.mean(dim=0), p=2, dim=0)
+        target_rows = target[target_calibration_labels == class_index]
+        if target_rows.numel() == 0:
+            prototypes.append(source_proto)
+            continue
+        target_proto = F.normalize(target_rows.mean(dim=0), p=2, dim=0)
+        mixed = float(source_weight) * source_proto + (1.0 - float(source_weight)) * target_proto
+        prototypes.append(F.normalize(mixed, p=2, dim=0))
+    prototype_matrix = torch.stack(prototypes, dim=0)
+    return (evaluation @ prototype_matrix.T).argmax(dim=1).detach().cpu()
+
+
 __all__ = [
     "M6Config",
     "domain_weights",
     "extract_embeddings",
+    "fit_sparse_fewshot_head",
     "head_module",
     "predict_head",
     "predict_model",
     "prototype_predict",
     "select_source_indices",
+    "sparse_prototype_predict",
+    "validate_sparse_fewshot_split",
     "train_head",
     "train_last_block",
 ]

@@ -1,4 +1,11 @@
-# Remaining organizer clarifications — MOX / W0046 / 2026-12-27
+# Remaining organizer clarifications — MOX / W0046–W0073 / 2026-12-28
+
+## W0073 status update — Q40 boundary request narrowed (28.12.2026)
+
+The organizer has now confirmed the temperature-extrema definition: peak immediately before the minimum → minimum → next peak; service-zone exclusion applies to all channels, including BME688_H. Therefore the general Q40 semantic question is closed and must not be repeated.
+
+Only the optional request for **annotated edge-case examples** remains useful for validation: incomplete/ambiguous sweeps, adjacent service transitions, multiple extrema/noisy extrema, and ADC-censored low-temperature regions. This is not a blocker to the semantic interpretation itself, but implementation validation remains an engineering gate. See `docs/W0073_ORGANIZER_QA_SUPPLEMENT_2026-12-28.md`.
+
 
 **Status:** draft for the team's own Google Docs/organizer register; not sent. This list was distilled only from unanswered or incompletely resolved points in the newly supplied transcript. It does not revive archived questions from the shared multi-team table.
 
@@ -10,13 +17,24 @@
 
 > Please confirm the exact calculation of the official score T = 100 × (BA₁ + BA₂). For each transfer direction, is Balanced Accuracy first calculated separately for each Pack and then averaged with equal Pack weights, pooled over all predictions, or aggregated in another way? Please specify the order of averaging and provide a small numerical example with four Packs and unequal sample counts. Are same-sensor controls included in the official score or reported only as diagnostics?
 
-## Priority 2 — which target-information regime is scored (Q43/Q57)
+## W0075 — answered: submit all supported options; one-Pack evaluation input
 
-**Why it matters:** the organizer described three possible regimes but did not say which one determines official T or how they are compared.
+Organizers recommend submitting all supported options and stating which one the team expects to score highest. The evaluation input is described as one Pack with a small calibration portion and remaining unlabeled, timestamp-free measurements. The earlier proposed use of other Packs' synchronized pairs to build a cross-Pack chip-difference table was rejected for this evaluation setup.
 
-**Draft wording:**
+Do not re-ask whether the team must choose only one option in advance. Remaining narrow clarifications:
+- Are the supported options scored and reported separately, and how are their scores compared/aggregated?
+- What is the exact calibration count and composition for each option?
+- Is any cross-Pack-derived information permitted at all in the official path, or is the one-Pack boundary absolute?
 
-> We understand three possible test inputs: (1) the unlabelled target Pack only; (2) the target Pack plus a few labelled examples from the target sensor; (3) the target Pack plus labelled synchronized examples/timestamps. Which regime or regimes will be used for the official score? Must we submit one primary mode, or will several modes be evaluated separately? If several are evaluated, how are their scores combined and are teams allowed to choose the best? Please specify the exact number or maximum number of labelled/synchronized examples, whether teams may select them, whether they must come from the same Pack, and whether calibration examples are excluded from the scored Balanced Accuracy.
+Full record: `docs/W0075_ORGANIZER_EVALUATION_PROTOCOL_SUPPLEMENT_2026-12-28.md`.
+
+## Priority 2 — remaining scoring/calibration details (W0075)
+
+**Already answered:** submit all supported options and state which the team expects to score highest; evaluation input is one Pack with a small calibration portion plus remaining unlabeled, timestamp-free measurements. Do not ask whether only one option must be selected in advance.
+
+**Remaining draft wording:**
+
+> For reporting, will each submitted option be scored separately, and how will the results be compared or aggregated into the official score? Please specify the exact calibration count and composition permitted for each option, and confirm whether calibration examples are excluded from the scored Balanced Accuracy. Does the one-Pack input rule prohibit all cross-Pack-derived calibration statistics in the official evaluation path?
 
 ## Priority 3 — physical sensor and phase mapping (Q58 follow-up)
 

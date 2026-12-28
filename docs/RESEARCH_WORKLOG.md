@@ -2169,3 +2169,226 @@ Every future experiment must document, before code/compute: (1) a decision quest
 **Decision/scope:** Q40 semantic guidance is sufficiently clear to formalize, but numeric boundaries/event masks are not approved or proven. W0036 hold remains. No code/tests, raw CSV, cache, checkpoint, sample-level output, Target data, preprocessing, feature builder, training, inference, calibration, transform fitting or experiment was touched. Documentation-only.
 
 **Next single task:** resolve the official-score/calibration open items (Q55/Q43/Q57) or keep them explicitly open; no implementation or run.
+
+
+## W0061 — generic multi-kernel MMD loss (28.12.2026)
+
+**Objective:** implement the missing Stage 3 MMD loss primitive as isolated engineering work, using synthetic tensors only and preserving W0036.
+
+**Implementation:**
+- Added \`src/torch_native/domain_losses.py\` with \`multi_kernel_mmd_loss\`: biased multi-kernel Gaussian/RBF MMD², geometric bandwidth family, detached batch-mean off-diagonal bandwidth by default, optional fixed bandwidth, strict shape/device/dtype/finite-value/parameter validation, low-precision promotion to float32 and float64 preservation.
+- Added \`tests/torch_native/test_domain_losses.py\` with eight deterministic tests: identical distributions, shifted distributions, permutation invariance, gradient flow to both domains, fixed-bandwidth determinism, float16 promotion, shape/empty-batch validation and invalid-value/parameter validation.
+- Added \`docs/W0061_MMD_LOSS_SYNTHETIC_IMPLEMENTATION_2026-12-28.md\`; amended W0056 Stage 3 inventory.
+
+**Validation:** ran the eight tests against the implementation with PyTorch 2.10.0 CPU in an isolated temporary package containing only the new module and test file. Result: 8/8 PASS, 0 failures, 0 errors. No project dataset, raw CSV, cache, checkpoint, Target feature or label was opened.
+
+**Decision at initial W0061 checkpoint:** generic MMD loss primitive = implemented and synthetic-tested. This initial status was superseded by the implementation follow-up below: a legacy baseline-MLP train_mmd adapter was added and smoke-tested synthetically. Neither change provides evidence of improved sensor transfer. Bandwidth/kernel settings must be frozen before any future authorized comparison. Phase-Residual adapter, paired contrastive objective and real-data validation remain outstanding.
+
+**W0036 boundary:** unchanged. No preprocessing, cache build, real-data training/inference, calibration, transform fitting, Source OOF, Target access or real-data experiment was performed. Synthetic loss/trainer tests only. No experiment ID assigned. Main branch untouched; changes remain on the existing Draft PR #10 feature branch.
+
+
+**W0061 implementation follow-up — legacy MMD adapter:** added \`train_mmd\` to \`src/torch_native/m9_uda.py\` and MMD-specific configuration fields to \`UDAConfig\`. The adapter reuses the existing legacy mask-aware MLP feature wrapper, combines Source cross-entropy with weighted MMD, and receives only Source labels plus unlabeled target calibration features/masks. It has no target-label or evaluation-feature parameter. Added a signature guard and one-epoch synthetic training test in \`tests/torch_native/test_m9_protocol.py\`. Executed an isolated CPU synthetic smoke test: finite total/class/MMD losses and seven-class logits. This is legacy \`[N,36,100]\` only, not Phase-Residual. No real-data path was run.
+
+
+## W0062 — paired sensor InfoNCE primitive (28.12.2026)
+
+**Objective:** add a generic paired-view contrastive loss with explicit pair-ID alignment, using synthetic data only.
+
+**Implementation:** added \`paired_sensor_info_nce_loss\` to \`src/torch_native/domain_losses.py\`. The function performs symmetric source↔target InfoNCE, requires unique non-empty IDs with exact source/target set equality, and reorders target embeddings to source ID order before constructing positives. It validates finite floating tensors and positive temperature. Added three tests to \`tests/torch_native/test_domain_losses.py\`.
+
+**Validation:** three synthetic CPU tests passed (3/3): pair-ID reordering invariance vs deliberately mispaired IDs, finite gradients to both domains, and fail-closed invalid-ID/temperature handling. No project pair manifest, raw data, labels, cache, checkpoint or predictions were accessed.
+
+**Decision:** generic paired InfoNCE primitive = implemented. It verifies pair-ID set consistency only; it does not authenticate the IDs or establish official synchronization provenance. No manifest loader, trainer, Phase-Residual adapter or real-data run was added. W0036 unchanged.
+
+
+## W0063 — sparse-label few-shot calibration (28.12.2026)
+
+**Objective:** remove the all-seven-target-classes requirement from the M6 few-shot path, because organizer clarification permits one-analyte and multi-analyte few-shot calibration in principle.
+
+**Implementation:** added \`validate_sparse_fewshot_split\`, \`fit_sparse_fewshot_head\` and \`sparse_prototype_predict\` to \`src/torch_native/m6_fewshot.py\`. The split validator permits a non-empty subset of target classes while requiring full seven-class Source coverage, unique IDs and exact disjoint calibration/evaluation complement. The head fitter accepts only Source and target-calibration embeddings/labels; no evaluation feature/label parameter exists. Sparse prototypes update only target-observed classes and retain Source prototypes for all absent classes.
+
+**Tests:** added five tests in \`tests/torch_native/test_m6_sparse_fewshot.py\`: sparse one-class split, fail-closed partition/source validation, Source fallback for missing target classes, one-class head fitting and API signature guard. Test execution is pending; no passing status is claimed.
+
+**Decision:** generic sparse-label few-shot APIs are implemented for the legacy embedding/head contract. No calibration K, class subset, repeats or selection seed were selected. No Target data, labels, cache, checkpoint or predictions were accessed. No real-data fitting or scoring. No Phase-Residual adapter. W0036 unchanged.
+
+
+**W0063 validation/hardening follow-up:** added explicit float dtype, non-empty batch, feature width, tensor-device and label-device checks; base classifier width/output count must match the embedding dimension and seven-class ontology; sparse prototype inference rejects empty evaluation batches and non-integer labels. A separate isolated CPU harness exercising the five implemented behaviors completed 5/5 checks. The committed repository test file itself has not yet been executed; no repository-suite PASS claim.
+
+
+## W0064 — reusable frozen-weight ensemble fusion (28.12.2026)
+
+**Objective:** implement Stage 5 inference-time fusion contracts without fitting weights or touching real evaluation data.
+
+**Implementation:** added \`src/torch_native/ensemble.py\` with strict probability validation, exact sample-ID roster alignment, weighted soft voting from externally frozen weights, and deterministic hard voting with explicit tie priority. Added seven synthetic tests in \`tests/torch_native/test_ensemble.py\`.
+
+**Validation:** isolated CPU execution, 7/7 PASS. Covered ID reordering, duplicate/missing/extra IDs, frozen weighted arithmetic, invalid weights, malformed probability matrices, tie priority and class-index validation.
+
+**M12 interpretation:** historical M12 remains a diagnostic, not a selected ensemble. Its best soft M0+M10 result gained +0.0255 mean BACC over M0 (below +0.03) and reduced A5 recall. M7's one-hot pseudo-probabilities are not calibrated; the label-aware oracle is non-deployable.
+
+**Decision:** reusable fusion API = implemented and synthetic-tested. No weights fitted, no model selected, no real-data scoring, no Phase-Residual integration. Future weights must be calibrated/frozen on Source inner-validation/OOF and applied unchanged to held-out evaluation. W0036 unchanged.
+
+
+## W0065 — offline deployment release API (28.12.2026)
+
+**Objective:** implement a unified hash-verified offline loading/inference entry point for the existing baseline checkpoint format.
+
+**Implementation:** added \`src/torch_native/deployment.py\`:
+- streaming SHA-256 for regular artifacts;
+- atomic release-manifest creation with Pack/class order/sensor/preprocessing identity, Python/PyTorch/platform fingerprint, artifact size and digest;
+- strict manifest verification before checkpoint load;
+- reuse of safe checkpoint loader with mandatory task identity;
+- \`OfflinePredictor\` wrapper over frozen-normalizer label-free inference;
+- latency benchmark with warm-up, repeated measurements, median/p95/min/max and CUDA peak allocated memory (CPU memory explicitly unavailable).
+
+Added \`tests/torch_native/test_deployment.py\` with seven synthetic test cases. **Tests were authored but not executed in this session; no passing result is claimed.** W0065 documents this accurately.
+
+**Boundary:** baseline checkpoint contract only. No Phase-Residual/Q40 adapter, no Target labels, no real data, fitting, calibration or evaluation. SHA-256 is integrity checking, not artifact-origin authentication. W0036 unchanged.
+
+
+**W0065 CLI follow-up:** added \`scripts/build_offline_release.py\`. It builds the baseline seven-class task identity from canonical \`CLASS_NAMES\` and creates a hash-verified manifest for the selected checkpoint. It refuses overwrite unless \`--overwrite\` is explicitly supplied. CLI tests have not been executed.
+
+
+## W0066 — PR #10 validation and defect correction (28.12.2026)
+
+Validated the PR branch in an isolated temporary clone on Windows x64 with Python 3.12.1 / PyTorch 2.16.0+cpu. A separate venv was created; the user's dirty local worktree was not touched.
+
+**Corrections:**
+- fixed a NameError in \`validate_sparse_fewshot_split\` by checking Source/calibration label devices rather than out-of-scope embedding variables;
+- rewrote \`src/torch_native/ensemble.py\` to be PyTorch-only, removing NumPy from runtime and replacing the forbidden \`torch.bincount\` operation with class-axis equality/reduction;
+- converted ensemble tests to torch tensors and used a float32-appropriate assertion tolerance.
+
+**Focused Stage 3–6 regression:** 40 passed, 5 subtests passed (M6 sparse few-shot, ensemble, deployment, MMD/InfoNCE loss and M9 protocol modules).
+
+**Full repository regression:** unfiltered collection is blocked by the orphan test \`tests/torch_native/test_exp025_pack_local_cross_sensor.py\`, which imports absent module \`scripts.run_exp025_pack_local_cross_sensor\`. With only this stale module excluded, full suite result: **538 passed, 10 skipped, 16 warnings, 45 subtests passed**. The dependency-policy test passes.
+
+**Additional checks:** \`python -m compileall -q src scripts\` PASS; synthetic release CLI created a manifest and subsequent SHA-256/task-identity verification PASS. Temporary synthetic files were removed.
+
+No raw sensor/Target data, Target labels, real-data preprocessing/training/inference, calibration, transform fitting, Source OOF or experiment was performed. W0036/W0045 unchanged. Full suite is not called unqualified-green while the orphan EXP-025 import remains.
+
+
+## W0067 — EXP-025 stale test replacement and CI bootstrap (28.12.2026)
+
+The full-suite collection blocker was traced to an obsolete test importing the retired \`scripts.run_exp025_pack_local_cross_sensor\` API (\`EXPERIMENT_ID\`, \`make_run_id\`, \`read_outer_folds\`). The active EXP-025 protocol/runner instead uses a frozen preflight artifact and \`scripts/run_exp025_pt005_pack_local_source_cv.py\`; restoring the old module would create a misleading second experiment entry point.
+
+Replaced the obsolete test with \`tests/torch_native/test_exp025_pt005_pack_local_source_cv.py\`, covering seven-class metric output, same-/cross-sensor OOF aggregation, duplicate OOF-ID rejection and incomplete-coverage rejection. Synthetic fixtures only.
+
+Added \`.github/workflows/pr-validation.yml\` to install Python 3.12 CPU dependencies, record versions, compile \`src\`/ \`scripts\`, and run the complete unfiltered \`pytest -q tests\`. The first workflow result is pending/not yet observed; no PASS claim. No data/cache/Target/real training or inference was touched; W0036/W0045 unchanged.
+
+
+**W0067 CI result / test-fixture correction:** first GitHub Actions run on Python 3.12.16 + PyTorch 2.16.0+cpu compiled successfully and collected the full suite: 541 passed, 1 failed, 10 skipped, 16 warnings, 45 subtests. The single failure was the new incomplete-OOF test fixture sharing a mutable ID list between expected and observed rosters. Corrected the fixture to hold independent list copies. No production code failure was found in that run. Awaiting automatic CI rerun on the corrective commit; do not report the suite green until confirmed.
+
+
+**CI scheduling refinement:** added a branch-scoped concurrency group with \`cancel-in-progress: true\` so rapid documentation/test-fix commits do not waste multiple hosted runners reinstalling the same dependency stack. The newest branch-head run is the authoritative validation target.
+
+
+**W0067 final CI PASS:** GitHub Actions run \`52253325428\` on code/test commit \`8e23fbb5a6e1c7cdbf1a00e4725142d84d25ee47\` completed successfully. Environment: Python 3.12.16, PyTorch 2.16.0+cpu, NumPy 2.5.4, pandas 3.1.2, SciPy 1.18.1, scikit-learn 1.10.0, pytest 9.2.0. \`compileall -q src scripts\` PASS; unfiltered \`pytest -q tests\`: **542 passed, 10 skipped, 16 warnings, 45 subtests passed**, 18.40s. No failures or collection errors. Subsequent commits changed documentation and CI concurrency only; no runtime source/test code changed after the validated commit.
+
+
+## W0068 — shared Stage 4–6 inference composition (28.12.2026)
+
+Added \`ProbabilityPrediction\` and baseline/few-shot probability inference adapters in \`checkpoint_inference.py\`; integrated them into \`OfflinePredictor\`. Added \`inference_pipeline.py::fuse_probability_predictions\` to enforce common Pack/class-order/preprocessing/inference-sensor identity, exact sample-ID alignment and frozen-weight soft voting. The existing class-index \`predict\` API remains compatible.
+
+Added synthetic tests for normalized probability output, in-memory few-shot head application, explicit physical inference sensor, ensemble row reordering and fail-closed roster/task/weight mismatches. No real data, cache, labels, Target features or checkpoints accessed. The current release format still packages only the baseline checkpoint; few-shot-head artifact serialization and SHA-bound release binding remain outstanding. Phase-Residual/Q40 integration remains blocked. Awaiting CI.
+
+
+**W0068 calibration guard clarification:** probability outputs now explicitly carry \`probability_status="softmax_uncalibrated"\`; ensemble fusion rejects members with mismatched calibration status and propagates the status. Softmax normalization is not statistical calibration. No temperature scaling or calibration fitting was added because a leakage-safe calibration split/provenance must be fixed separately. Weighted fusion is not presented as a calibrated or selected ensemble.
+
+
+**W0068 CI PASS:** GitHub Actions run \`52254477590\` on commit \`c390a96a42e4900ab8518c18f6f7d863d58fad50\` passed. Environment: Python 3.12.16, PyTorch 2.16.0+cpu, NumPy 2.5.4, pandas 3.1.2, SciPy 1.18.1, scikit-learn 1.10.0, pytest 9.2.0. \`compileall -q src scripts\`: PASS. Full unfiltered suite: **549 passed, 10 skipped, 16 warnings, 45 subtests passed**, 19.63s; no failures or collection errors. The 16 warnings remain confined to the historical EXP-010 sklearn audit tests.
+
+
+## W0069 — checkpoint-bound sparse few-shot release artifact (28.12.2026)
+
+Added \`save_fewshot_head_artifact\` / \`load_fewshot_head_artifact\` in \`deployment.py\`. The artifact binds the linear head to base-checkpoint SHA-256, Pack/class order/source sensor/preprocessing, physical inference sensor, architecture/head dimensions, M6Config and a non-identifying calibration roster digest/count/class-count vector. It stores no raw IDs, labels, embeddings, predictions or optimizer state. Save-time checks enforce exact disjoint calibration/evaluation rosters.
+
+Integrated with \`OfflinePredictor.load_fewshot_head\` and \`predict_with_fewshot_head\`: release manifest verification covers both checkpoint and head artifact, then task/checkpoint/sensor bindings are rechecked before inference. Added synthetic round-trip, manifest, tamper, split-overlap and end-to-end inference tests. No real data/Target labels/model fitting. Awaiting CI. Caller lineage remains an explicit trust boundary: the serializer binds the provided head to the declared checkpoint but cannot independently attest the fitting process.
+
+
+**W0069 CI PASS:** GitHub Actions run \`52255295051\` passed on the W0069 code/test tree. Python 3.12.16, PyTorch 2.16.0+cpu, NumPy 2.5.4, pandas 3.1.2, SciPy 1.18.1, scikit-learn 1.10.0, pytest 9.2.0. \`compileall -q src scripts\`: PASS. Full unfiltered suite: **553 passed, 10 skipped, 16 warnings, 45 subtests passed**, 12.90s; no failures or collection errors.
+
+
+## W0070 — pinned dependencies and cross-platform regression (28.12.2026)
+
+Pinned SciPy 1.18.1 and scikit-learn 1.10.0; added \`requirements-ci.txt\` with pytest 9.2.0 and CPU PyTorch 2.16.0+cpu; CI now runs dependency consistency, compileall and the full test suite on Ubuntu and Windows.
+
+GitHub Actions run \`52256159106\`: both jobs PASS. Ubuntu Python 3.12.16 and Windows Python 3.12.10; both use PyTorch 2.16.0+cpu. Each OS: **553 passed, 10 skipped, 16 warnings, 45 subtests passed**; \`pip check\` and \`compileall\` PASS; no failures or collection errors. No real data, cache, Target access, calibration fitting or competition evaluation. W0036/W0045 unchanged.
+
+
+## W0071 — GitHub branch-target correction (28.12.2026)
+
+An authoring call creating W0070 omitted the explicit feature-branch argument and briefly added that documentation file to \`main\`. This was detected immediately. The file was removed from \`main\` in the next commit; a direct contents check confirms the W0070 path is absent from \`main\`. The two main commits are:
+- accidental add: \`ff5d289bb01d664ed87d4a4e519f44175d646330\`;
+- removal/restoration: \`4c065ddc308b132c37c41aadf47d0309b53fc3d0\`.
+
+No source code, tests or existing project documents were changed on \`main\`; the file tree for this path is restored. The main branch history does contain the add/remove pair, so it is not accurate to say that main history was untouched. No history rewrite/force-push was attempted. All subsequent W0070 documentation and project changes are on the PR feature branch.
+
+
+## W0071 — Few-shot fit provenance and ensemble weight contract (28.12.2026)
+
+- Added required caller-attested fit provenance to sparse few-shot release artifacts: base checkpoint, calibration roster, ordered label-vector digest, head-state digest, M6Config digest, trainer source digest and seed. Save recomputes fit-input/head fingerprints; load verifies checkpoint/roster binding and recomputes head/config digests. Raw IDs/labels remain excluded from the artifact.
+- Added frozen Source-OOF ensemble weight manifest builder/validator/JSON save-load. It binds task identity, member artifact hashes, normalized weights, validation roster/fold/OOF hashes, selection objective/method/seed/code revision, and rejects Target/evaluation leakage claims.
+- Added synthetic tests for artifact provenance mismatch and ensemble manifest round-trip/hash/leakage checks.
+- No weights were selected; no OOF or real-data operation was run. W0036/W0045 unchanged. Provenance is explicitly caller-attested, not proof of trainer execution.
+
+- Follow-up: added select_source_oof_weights, a deterministic simplex-grid selector over Source OOF probabilities/labels/fold IDs. It maximizes mean fold BACC, breaks ties toward fewer active members, then balanced weights; explicitly marks the score as a selection objective (not an unbiased estimate) and requires outer evaluation. Added synthetic selector tests only; no real OOF predictions were supplied.
+
+**W0071 CI:** GitHub Actions run 52279747208 completed successfully on Ubuntu and Windows for code/documentation head `595a3fd35755d105b946dab945d999e8688a09e6`: dependency check, compileall and unfiltered full test suite PASS on both platforms.
+
+
+## W0072 — ensemble release-manifest hardening (28.12.2026)
+
+Static review of the W0071 Source-OOF weight-manifest contract found two validation gaps: member names were not constrained to non-empty strings, and the loader did not reject extra recorded model-hash entries outside the declared weight roster. The JSON writer also used a predictable temporary path and allowed non-standard NaN/Infinity JSON values.
+
+Changes:
+- Require non-empty string ensemble member names and non-empty string class labels.
+- Require the recorded model-artifact hash roster, expected artifact roster and weight roster to match exactly.
+- Write JSON with allow_nan=False; use a unique temporary file in the destination directory and atomic replacement; refuse an existing destination/symlink.
+- Add synthetic regression coverage for invalid member names, unexpected artifact hashes and NaN serialization.
+
+Scope: synthetic contract tests only. No Source OOF data, model selection, calibration, real sensor data, Target data or labels were accessed. No weights were selected. W0036/W0045 remain unchanged; PR #10 remains Draft and unmerged. CI for the updated code/test tree is pending at authoring time.
+
+
+
+## W0073 — organizer clarification on Q38/Q40 and target calibration modes (28.12.2026)
+
+**Input:** user supplied organizer Q&A table dated 25.12.2026. Full normalized record: `docs/W0073_ORGANIZER_QA_SUPPLEMENT_2026-12-28.md`.
+
+**Confirmed facts**
+- Q40 service-zone prohibition applies to every modality, including BME688_H.
+- Typical segment: ~61 s; first ~20 s service subcycle; V-sweep ~20–60 s. The actual eligibility boundary is temperature-profile based: preceding peak (~363–392 °C) → minimum (~173 °C) → next peak.
+- Full available V-sweep range is allowed, including below 200 °C. ADC-censored MOX channel values remain masked; do not drop the entire temperature region.
+- V-sweeps from all three semantic segments are permitted. Analyte response minus mean of the two air responses is explicitly compatible with the organizer's scope.
+- Option (1): reserve a calibration subset from the delivered unlabeled Pack, then infer on remaining files one at a time.
+- Option (2): team-selected synchronized labeled target examples are allowed and excluded from BA.
+- Option (3): synchronized Source/Target pairs are confirmed; five pairs are a good amount, preferably concentrated on one or two analytes.
+
+**Decision / scope**
+- Updated the canonical organizer answer record, Q40 eligibility contract, project status and handoff.
+- Q40 semantics are now better specified; executable event-mask validation across Packs and sensor sides remains open. W0036/W0045 are not waived.
+- No raw-data access, preprocessing/cache work, model training, calibration fitting, inference, Source OOF or Target evaluation was performed.
+- Official score aggregation and exact calibration caps remain unresolved.
+- No organizer follow-up is needed for these answered points; preserve only the remaining open questions.
+
+**Next safe step:** revise the Q40 mask specification into an implementation-ready, testable state machine (temperature extrema, segment-local boundaries, channel-level censor masks, service-zone exclusion across modalities), then review against W0036 before any execution.
+
+
+## W0074 — executable synthetic Q40 eligibility protocol (28.12.2026)
+
+Implemented:
+- `src/torch_native/q40_protocol.py`: segment-local inclusive peak→minimum→next-peak temperature eligibility; service-zone exclusion across modalities; independent channel-validity intersection; three-segment analyte-minus-mean(two-air) helper.
+- `tests/torch_native/test_q40_protocol.py`: synthetic coverage for below-200 °C inclusion, service-zone precedence, MOX censoring vs BME validity, three independent segments, invalid extrema, common-support subtraction and incomplete segment rosters.
+- Updated Q40 contract with exact API and trust boundaries.
+
+Important: extrema are supplied as validated indices; the module intentionally does not auto-detect noisy extrema, infer service masks, interpolate grids, or wire into raw-data/cache/training/inference. No raw sensor data, Target data, labels, calibration or evaluation accessed. W0036/W0045 remain OPEN. CI is required before considering this increment validated.
+
+
+## W0075 — organizer clarification on official evaluation options and one-Pack input (28.12.2026)
+
+Recorded additional organizer answers dated 25.12.2026 in `docs/W0075_ORGANIZER_EVALUATION_PROTOCOL_SUPPLEMENT_2026-12-28.md`.
+
+- Organizers recommend submitting all supported options and naming the option the team expects to achieve the highest score; no need to preselect only one.
+- Official evaluation input is described as one Pack: a small calibration portion (several measurements, preferably one analyte; air is mentioned) and remaining measurements without labels/timestamps.
+- The proposed evaluation/training setup using portions of all four Packs and synchronized pairs from the other three Packs for a cross-Pack chip-difference table was rejected. W0075 therefore narrows the earlier general Q25 permission: do not use cross-Pack pairs/statistics in the official evaluation path absent separate written approval.
+- Exact calibration count/composition, separate score reporting for each option and official score aggregation remain unresolved.
+- Documentation only. No raw-data access, preprocessing, training, calibration, inference, Source OOF or Target evaluation. W0036/W0045 unchanged.
+

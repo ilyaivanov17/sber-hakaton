@@ -1,0 +1,4 @@
+# Reproducible CPU test environment for CI.
+-r requirements.txt
+pytest==9.2.0
+torch==2.16.0+cpu
