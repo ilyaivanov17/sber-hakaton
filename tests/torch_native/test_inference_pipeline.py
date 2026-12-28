@@ -31,6 +31,7 @@ def _prediction(
     class_order: tuple[str, ...] = CLASS_ORDER,
     pack: str = "Pack_1",
     preprocessing: str = "pt005-v1",
+    probability_status: str = "softmax_uncalibrated",
 ) -> ProbabilityPrediction:
     return ProbabilityPrediction(
         sample_ids=sample_ids,
@@ -43,6 +44,7 @@ def _prediction(
         model_architecture="synthetic_mlp",
         preprocessing_version=preprocessing,
         adapter="source_checkpoint",
+        probability_status=probability_status,
     )
 
 
@@ -140,6 +142,20 @@ class TestSharedInferencePipeline(unittest.TestCase):
             fuse_probability_predictions(
                 {"a": self.member_a, "b": self.member_b},
                 {"a": 1.0},
+            )
+
+
+    def test_fusion_rejects_mixed_calibration_status(self) -> None:
+        calibrated = _prediction(
+            self.member_b.sample_ids,
+            self.member_b.probabilities,
+            source_sensor="B",
+            probability_status="temperature_scaled",
+        )
+        with self.assertRaisesRegex(ValueError, "same probability calibration status"):
+            fuse_probability_predictions(
+                {"a": self.member_a, "b": calibrated},
+                {"a": 0.5, "b": 0.5},
             )
 
 
