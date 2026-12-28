@@ -3,8 +3,8 @@
 **Date:** 2026-12-28  
 **Stage:** 3 — domain adaptation  
 **Branch:** research/w0052-six-stage-training-roadmap-20261228  
-**Status:** IMPLEMENTED AS A GENERIC LOSS PRIMITIVE; SYNTHETIC UNIT TESTS ONLY  
-**Scope:** no Phase-Residual adapter, no model trainer, no real-data run.
+**Status:** LEGACY MLP ADAPTER IMPLEMENTED; SYNTHETIC TESTS/SMOKE ONLY  
+**Scope:** legacy baseline contract only; no Phase-Residual adapter or real-data run.
 
 ## Objective
 
@@ -37,7 +37,7 @@ Added tests/torch_native/test_domain_losses.py covering the standalone loss. Ext
 
 ## Validation
 
-Eight standalone MMD loss tests passed (8/8) on PyTorch CPU. The synthetic train_mmd path was also executed for one epoch with finite total/class/MMD losses and seven-class logits. No project data, raw CSV, cache, checkpoint, Target feature or label was read. No training, inference, calibration, OOF, preprocessing, experiment or Phase-Residual code path was executed.
+Eight standalone MMD loss tests passed (8/8) on PyTorch CPU. The synthetic train_mmd path was also executed for one epoch with finite total/class/MMD losses and seven-class logits. No project data, raw CSV, cache, checkpoint, Target feature or label was read. No real-data training, inference, calibration, OOF, preprocessing or experiment was executed; the only training smoke test used synthetic tensors.
 
 ## Decision and boundary
 
