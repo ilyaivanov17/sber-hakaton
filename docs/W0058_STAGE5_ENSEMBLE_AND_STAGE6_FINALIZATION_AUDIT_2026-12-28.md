@@ -114,3 +114,12 @@ Stage 6 now has an implementation increment beyond the earlier static inventory.
 The new API creates and verifies a hash-bound release manifest, records task identity and Python/PyTorch/platform fingerprint, checks artifact sizes and SHA-256 digests before loading, then delegates to the existing safe versioned checkpoint loader and label-free predictor. It also exposes repeatable batch-latency measurement and reports CUDA peak allocated memory only when applicable.
 
 Seven synthetic test cases were authored; they were **not executed** in this session. No test pass claim is made. The implementation is baseline \`[N,36,100]\` only and does not close Q40 or W0036. Stage 6 remains incomplete pending execution of regression tests, clean offline reproduction, dependency pinning, and an authorized final model/protocol.
+
+
+## W0066 — Stage 4–6 repository validation
+
+- Stage 4 sparse few-shot: 5/5 tests pass after correcting a misplaced device check in \`validate_sparse_fewshot_split\`; the validator now compares only the Source and calibration label tensors it actually receives.
+- Stage 5 ensemble: 7/7 tests pass. Runtime module is now PyTorch-only and complies with the dependency-policy guard.
+- Stage 6 deployment: 7/7 tests pass; compileall passes; synthetic CLI manifest creation and verification pass.
+- Full regression: 538 passed, 10 skipped, 16 warnings, 45 subtests passed when excluding the stale EXP-025 test module whose import target is absent from the current repository tree.
+- The unfiltered suite currently stops during collection on that orphan import. No real-data training, inference, calibration, Source OOF or Target access was performed. W0036 remains unchanged.
