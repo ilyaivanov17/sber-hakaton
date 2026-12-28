@@ -43,3 +43,14 @@ All fixtures use synthetic tensors and IDs. No project data, cache, real Target 
 The artifact cryptographically binds to the supplied base checkpoint and records calibration-roster provenance, but it cannot independently prove that the caller-provided head weights were actually produced by fitting that checkpoint on that roster. The fitting workflow must preserve that lineage; this helper does not authenticate a training process. No real few-shot calibration has been run.
 
 W0036/W0045 remain unchanged. No Phase-Residual/Q40 support is introduced.
+
+
+## Final CI verification
+
+GitHub Actions run **52255295051** on the W0069 code/test tree completed successfully.
+
+Environment: Python 3.12.16, PyTorch 2.16.0+cpu, NumPy 2.5.4, pandas 3.1.2, SciPy 1.18.1, scikit-learn 1.10.0, pytest 9.2.0.
+
+- \`python -m compileall -q src scripts\`: PASS.
+- Unfiltered \`python -m pytest -q tests\`: **553 passed, 10 skipped, 16 warnings, 45 subtests passed** in 12.90 seconds.
+- No failures and no collection errors.
