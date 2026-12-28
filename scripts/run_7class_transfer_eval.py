@@ -416,11 +416,11 @@ def _run_transfer(
                         )
                     metric_rows.append(row)
                     class_order = _class_order(pack)
-                    for sample_id, true_label, predicted_index in zip(
+                    for row_index, (sample_id, true_label, predicted_index) in enumerate(zip(
                         target_plan.sample_ids,
                         target_plan.source_class_labels,
                         result.predicted_class_indices.tolist(),
-                    ):
+                    )):
                         prediction_rows.append(
                             {
                                 "run_id": row["run_id"],
@@ -431,6 +431,10 @@ def _run_transfer(
                                 "sample_id": sample_id,
                                 "true_class": true_label,
                                 "predicted_class": class_order[predicted_index],
+                                **{
+                                    f"probability_{class_name}": float(result.probabilities[row_index, class_index])
+                                    for class_index, class_name in enumerate(class_order)
+                                },
                             }
                         )
                     run_notes.append(
@@ -895,7 +899,11 @@ def main() -> int:
         _write_csv(
             out / "transfer_predictions.csv",
             transfer_predictions,
-            ["run_id", "pack", "direction", "variant", "model", "sample_id", "true_class", "predicted_class"],
+            [
+                "run_id", "pack", "direction", "variant", "model", "sample_id",
+                "true_class", "predicted_class",
+                *[f"probability_{name}" for name in CLASS_NAMES],
+            ],
         )
         _write_csv(
             out / "transfer_metrics.csv",

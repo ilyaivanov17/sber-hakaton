@@ -224,6 +224,11 @@ class TestPairedZeroShotTransfer(unittest.TestCase):
         self.assertEqual(result_ab.source_sensor, "A")
         self.assertEqual(result_ab.target_sensor, "B")
         self.assertEqual(tuple(result_ab.predicted_class_indices.shape), (len(CLASS_NAMES),))
+        self.assertIsNotNone(result_ab.probabilities)
+        self.assertEqual(tuple(result_ab.probabilities.shape), (len(CLASS_NAMES), len(CLASS_NAMES)))
+        self.assertTrue(torch.isfinite(result_ab.probabilities).all())
+        self.assertTrue(torch.allclose(result_ab.probabilities.sum(dim=1), torch.ones(len(CLASS_NAMES)), atol=1e-5))
+        self.assertTrue(torch.equal(result_ab.probabilities.argmax(dim=1), result_ab.predicted_class_indices))
         self.assertEqual(result_ab.training_result.class_order, CLASS_ORDER)
         self.assertFalse(hasattr(result_ab, "target_labels"))
 
@@ -232,6 +237,11 @@ class TestPairedZeroShotTransfer(unittest.TestCase):
         self.assertEqual(result_ba.source_sensor, "B")
         self.assertEqual(result_ba.target_sensor, "A")
         self.assertEqual(tuple(result_ba.predicted_class_indices.shape), (len(CLASS_NAMES),))
+        self.assertIsNotNone(result_ba.probabilities)
+        self.assertEqual(tuple(result_ba.probabilities.shape), (len(CLASS_NAMES), len(CLASS_NAMES)))
+        self.assertTrue(torch.isfinite(result_ba.probabilities).all())
+        self.assertTrue(torch.allclose(result_ba.probabilities.sum(dim=1), torch.ones(len(CLASS_NAMES)), atol=1e-5))
+        self.assertTrue(torch.equal(result_ba.probabilities.argmax(dim=1), result_ba.predicted_class_indices))
 
     def test_evaluator_scores_paired_predictions_after_inference(self) -> None:
         plan, result = self._run("A", "B")

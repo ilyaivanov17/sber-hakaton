@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - research/w0052-six-stage-training-roadmap-20261228
+      - automation/w0076-readonly-quality-gates-20261228
   pull_request:
     branches:
       - main
@@ -45,4 +46,49 @@ jobs:
       - name: Compile source and scripts
         run: python -m compileall -q src scripts
       - name: Run full test suite
-        run: python -m pytest -q tests
+        run: |
+          python -c "from pathlib import Path; Path('artifacts').mkdir(exist_ok=True)"
+          python -m pytest -q tests --junitxml=artifacts/junit-${{ matrix.os }}.xml
+      - name: Upload platform JUnit report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: junit-${{ matrix.os }}
+          path: artifacts/junit-${{ matrix.os }}.xml
+          if-no-files-found: warn
+
+  aggregate-test-report:
+    name: aggregate cross-platform test report
+    if: always()
+    needs: [test]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Download platform JUnit reports
+        continue-on-error: true
+        uses: actions/download-artifact@v4
+        with:
+          pattern: junit-*
+          path: artifacts
+          merge-multiple: true
+      - name: Build unified JSON and Markdown report
+        run: |
+          python scripts/summarize_test_results.py \
+            --input ubuntu-latest=artifacts/junit-ubuntu-latest.xml \
+            --input windows-latest=artifacts/junit-windows-latest.xml \
+            --json-out artifacts/test-summary.json \
+            --markdown-out artifacts/test-summary.md
+      - name: Upload unified test summary
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: cross-platform-test-summary
+          path: |
+            artifacts/test-summary.json
+            artifacts/test-summary.md
+          if-no-files-found: warn

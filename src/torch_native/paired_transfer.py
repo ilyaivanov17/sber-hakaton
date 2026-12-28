@@ -83,6 +83,7 @@ class PairedTransferInferenceResult:
     sample_ids: tuple[str, ...]
     predicted_class_indices: torch.Tensor
     training_result: TrainingResult
+    probabilities: torch.Tensor | None = None
     source_sample_ids: tuple[str, ...] = ()
     source_plan_id: str | None = None
 
@@ -411,11 +412,34 @@ def run_paired_transfer_inference(
         training_result.normalizer,
         feature_mask=target_masks,
     )
-    predictions = predict_classes(
-        training_result.model,
-        normalized_target,
-        feature_mask=target_masks,
-    ).detach().to(device="cpu")
+    was_training = training_result.model.training
+    training_result.model.eval()
+    try:
+        with torch.no_grad():
+            logits = training_result.model(
+                normalized_target,
+                feature_mask=target_masks,
+            )
+            probabilities = torch.softmax(logits, dim=1)
+    finally:
+        training_result.model.train(was_training)
+    expected_probability_shape = (len(plan.sample_ids), CLASS_COUNT)
+    if tuple(probabilities.shape) != expected_probability_shape:
+        raise ValueError(
+            "Paired transfer probability shape mismatch: "
+            f"expected {expected_probability_shape}, got {tuple(probabilities.shape)}."
+        )
+    if not bool(torch.isfinite(probabilities).all().item()):
+        raise FloatingPointError("Paired transfer produced non-finite class probabilities.")
+    probabilities = probabilities.detach().to(device="cpu", dtype=torch.float32)
+    if not bool(torch.allclose(
+        probabilities.sum(dim=1),
+        torch.ones(len(plan.sample_ids), dtype=torch.float32),
+        atol=1e-5,
+        rtol=1e-5,
+    )):
+        raise FloatingPointError("Paired transfer probabilities do not sum to one.")
+    predictions = probabilities.argmax(dim=1)
     validate_label_tensor(
         predictions,
         class_count=CLASS_COUNT,
@@ -430,6 +454,7 @@ def run_paired_transfer_inference(
         sample_ids=target_batch.sample_ids,
         predicted_class_indices=predictions,
         training_result=training_result,
+        probabilities=probabilities,
         source_sample_ids=source_batch.sample_ids,
         source_plan_id=source_plan_id,
     )
