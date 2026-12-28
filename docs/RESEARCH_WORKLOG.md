@@ -2264,3 +2264,12 @@ Validated the PR branch in an isolated temporary clone on Windows x64 with Pytho
 **Additional checks:** \`python -m compileall -q src scripts\` PASS; synthetic release CLI created a manifest and subsequent SHA-256/task-identity verification PASS. Temporary synthetic files were removed.
 
 No raw sensor/Target data, Target labels, real-data preprocessing/training/inference, calibration, transform fitting, Source OOF or experiment was performed. W0036/W0045 unchanged. Full suite is not called unqualified-green while the orphan EXP-025 import remains.
+
+
+## W0067 — EXP-025 stale test replacement and CI bootstrap (28.12.2026)
+
+The full-suite collection blocker was traced to an obsolete test importing the retired \`scripts.run_exp025_pack_local_cross_sensor\` API (\`EXPERIMENT_ID\`, \`make_run_id\`, \`read_outer_folds\`). The active EXP-025 protocol/runner instead uses a frozen preflight artifact and \`scripts/run_exp025_pt005_pack_local_source_cv.py\`; restoring the old module would create a misleading second experiment entry point.
+
+Replaced the obsolete test with \`tests/torch_native/test_exp025_pt005_pack_local_source_cv.py\`, covering seven-class metric output, same-/cross-sensor OOF aggregation, duplicate OOF-ID rejection and incomplete-coverage rejection. Synthetic fixtures only.
+
+Added \`.github/workflows/pr-validation.yml\` to install Python 3.12 CPU dependencies, record versions, compile \`src\`/ \`scripts\`, and run the complete unfiltered \`pytest -q tests\`. The first workflow result is pending/not yet observed; no PASS claim. No data/cache/Target/real training or inference was touched; W0036/W0045 unchanged.
