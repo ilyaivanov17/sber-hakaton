@@ -10,13 +10,20 @@ import platform
 import statistics
 import tempfile
 import time
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
+
 from pathlib import Path
 from typing import Any, Mapping, Sequence
 
 import torch
 
-from src.torch_native.checkpoint import load_training_checkpoint
+from src.torch_native.checkpoint import load_training_checkpoint, read_training_checkpoint_metadata
+from src.torch_native.m6_fewshot import M6Config
+from src.torch_native.model import (
+    CNN_MODEL_ARCHITECTURE,
+    MASK_AWARE_MODEL_ARCHITECTURE,
+    MODEL_ARCHITECTURE,
+)
 from src.torch_native.checkpoint_inference import (
     CheckpointPrediction,
     ProbabilityPrediction,
@@ -343,9 +350,296 @@ def benchmark_offline_predictor(
     }
 
 
+FEWSHOT_HEAD_SCHEMA = 1
+FEWSHOT_HEAD_TYPE = "mox_sparse_fewshot_linear_head"
+_FEWSHOT_PAYLOAD_KEYS = {"schema_version", "artifact_type", "metadata", "head_state"}
+_FEWSHOT_METADATA_KEYS = {
+    "base_checkpoint_sha256",
+    "task_identity",
+    "inference_sensor",
+    "model_architecture",
+    "head_in_features",
+    "head_out_features",
+    "calibration_roster_sha256",
+    "calibration_sample_count",
+    "calibration_class_counts",
+    "m6_config",
+}
+_HEAD_FEATURE_WIDTHS = {
+    MODEL_ARCHITECTURE: 64,
+    MASK_AWARE_MODEL_ARCHITECTURE: 64,
+    CNN_MODEL_ARCHITECTURE: 32,
+}
+
+
+@dataclass(frozen=True)
+class FewShotHeadArtifact:
+    """Loaded sparse few-shot head plus non-identifying calibration provenance."""
+
+    head: torch.nn.Linear
+    metadata: Mapping[str, Any]
+
+
+def _canonical_roster_sha256(sample_ids: Sequence[str]) -> str:
+    canonical = sorted(sample_ids)
+    encoded = json.dumps(canonical, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+    return hashlib.sha256(encoded).hexdigest()
+
+
+def _validate_target_partition(
+    all_target_ids: Sequence[str],
+    calibration_sample_ids: Sequence[str],
+    evaluation_sample_ids: Sequence[str],
+) -> tuple[tuple[str, ...], tuple[str, ...]]:
+    all_ids = tuple(all_target_ids)
+    cal_ids = tuple(calibration_sample_ids)
+    eval_ids = tuple(evaluation_sample_ids)
+    for name, values in (
+        ("all_target_ids", all_ids),
+        ("calibration_sample_ids", cal_ids),
+        ("evaluation_sample_ids", eval_ids),
+    ):
+        if any(not isinstance(value, str) or not value.strip() for value in values):
+            raise ValueError(f"{name} must contain non-empty strings.")
+        if len(set(values)) != len(values):
+            raise ValueError(f"{name} must contain unique IDs.")
+    if not all_ids or not cal_ids or not eval_ids:
+        raise ValueError("Target, calibration and evaluation rosters must be non-empty.")
+    if set(cal_ids) & set(eval_ids):
+        raise ValueError("Calibration/evaluation ID overlap.")
+    if not set(cal_ids).issubset(set(all_ids)):
+        raise ValueError("Calibration IDs are not a subset of all_target_ids.")
+    if set(eval_ids) != set(all_ids) - set(cal_ids):
+        raise ValueError("Evaluation IDs must be the exact complement of calibration IDs.")
+    return cal_ids, eval_ids
+
+
+def save_fewshot_head_artifact(
+    path: str | Path,
+    head: torch.nn.Linear,
+    *,
+    base_checkpoint_path: str | Path,
+    inference_sensor: str,
+    all_target_ids: Sequence[str],
+    calibration_sample_ids: Sequence[str],
+    evaluation_sample_ids: Sequence[str],
+    calibration_labels: torch.Tensor,
+    config: M6Config,
+    overwrite: bool = False,
+) -> Path:
+    """Persist a fitted sparse M6 head bound to a specific base checkpoint.
+
+    Raw sample IDs, target labels, embeddings and evaluation records are not
+    serialized. Only a calibration-roster SHA-256, sample count and seven
+    aggregate class counts are retained as provenance.
+    """
+    if not isinstance(head, torch.nn.Linear):
+        raise TypeError("head must be a torch.nn.Linear instance.")
+    if inference_sensor not in {"A", "B"}:
+        raise ValueError("inference_sensor must be 'A' or 'B'.")
+    if not isinstance(config, M6Config):
+        raise TypeError("config must be an M6Config instance.")
+    cal_ids, _ = _validate_target_partition(
+        all_target_ids, calibration_sample_ids, evaluation_sample_ids
+    )
+    if not isinstance(calibration_labels, torch.Tensor) or calibration_labels.ndim != 1:
+        raise TypeError("calibration_labels must be a one-dimensional torch.Tensor.")
+    integer_dtypes = (torch.uint8, torch.int8, torch.int16, torch.int32, torch.int64)
+    if calibration_labels.dtype not in integer_dtypes:
+        raise TypeError("calibration_labels must use an integer dtype.")
+    if calibration_labels.numel() != len(cal_ids):
+        raise ValueError("calibration_labels length must match calibration_sample_ids.")
+    if bool(((calibration_labels < 0) | (calibration_labels >= 7)).any().item()):
+        raise ValueError("calibration_labels contain an invalid class index.")
+
+    base_path = Path(base_checkpoint_path)
+    base_metadata = read_training_checkpoint_metadata(base_path)
+    architecture = base_metadata["model_architecture"]
+    expected_width = _HEAD_FEATURE_WIDTHS.get(architecture)
+    if expected_width is None:
+        raise ValueError("Base checkpoint architecture is unsupported for sparse few-shot heads.")
+    if head.in_features != expected_width or head.out_features != 7:
+        raise ValueError("Few-shot head dimensions do not match the base checkpoint architecture.")
+    if head.weight.dtype != torch.float32 or (
+        head.bias is not None and head.bias.dtype != torch.float32
+    ):
+        raise ValueError("Few-shot head weights must use float32.")
+    if not bool(torch.isfinite(head.weight).all().item()) or (
+        head.bias is not None and not bool(torch.isfinite(head.bias).all().item())
+    ):
+        raise ValueError("Few-shot head contains non-finite parameters.")
+
+    labels = [int(value) for value in calibration_labels.detach().cpu().tolist()]
+    class_counts = [sum(label == class_index for label in labels) for class_index in range(7)]
+    task_identity = {
+        "pack": base_metadata["pack"],
+        "class_order": list(base_metadata["class_order"]),
+        "source_sensor": base_metadata["sensor"],
+        "preprocessing_version": base_metadata["preprocessing_version"],
+    }
+    metadata = {
+        "base_checkpoint_sha256": sha256_file(base_path),
+        "task_identity": task_identity,
+        "inference_sensor": inference_sensor,
+        "model_architecture": architecture,
+        "head_in_features": int(head.in_features),
+        "head_out_features": int(head.out_features),
+        "calibration_roster_sha256": _canonical_roster_sha256(cal_ids),
+        "calibration_sample_count": len(cal_ids),
+        "calibration_class_counts": class_counts,
+        "m6_config": asdict(config),
+    }
+    payload = {
+        "schema_version": FEWSHOT_HEAD_SCHEMA,
+        "artifact_type": FEWSHOT_HEAD_TYPE,
+        "metadata": metadata,
+        "head_state": {
+            "weight": head.weight.detach().to(device="cpu").contiguous().clone(),
+            "bias": (
+                None
+                if head.bias is None
+                else head.bias.detach().to(device="cpu").contiguous().clone()
+            ),
+        },
+    }
+    destination = Path(path)
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    if destination.exists() and not overwrite:
+        raise FileExistsError(f"Refusing to overwrite few-shot head artifact: {destination}")
+    fd, temporary_name = tempfile.mkstemp(
+        prefix=f".{destination.name}.",
+        suffix=".tmp",
+        dir=destination.parent,
+    )
+    os.close(fd)
+    temporary = Path(temporary_name)
+    try:
+        torch.save(payload, temporary)
+        if destination.exists() and not overwrite:
+            raise FileExistsError(f"Refusing to overwrite few-shot head artifact: {destination}")
+        os.replace(temporary, destination)
+    except Exception:
+        temporary.unlink(missing_ok=True)
+        raise
+    return destination
+
+
+def load_fewshot_head_artifact(
+    path: str | Path,
+    *,
+    base_checkpoint_path: str | Path,
+    expected_pack: str,
+    expected_class_order: Sequence[str],
+    expected_source_sensor: str,
+    expected_inference_sensor: str,
+    expected_preprocessing_version: str,
+    device: torch.device | str = "cpu",
+) -> FewShotHeadArtifact:
+    """Safely load a sparse head and verify its base checkpoint/task binding."""
+    source = Path(path)
+    if not source.is_file() or source.is_symlink():
+        raise FileNotFoundError(f"Few-shot head artifact is missing or not a regular file: {source}")
+    try:
+        payload = torch.load(source, map_location="cpu", weights_only=True)
+    except Exception as exc:
+        raise ValueError(f"Could not safely load few-shot head artifact: {exc}") from exc
+    if not isinstance(payload, dict) or set(payload) != _FEWSHOT_PAYLOAD_KEYS:
+        raise ValueError("Few-shot head payload has an invalid schema.")
+    if type(payload["schema_version"]) is not int or payload["schema_version"] != FEWSHOT_HEAD_SCHEMA:
+        raise ValueError("Unsupported few-shot head schema version.")
+    if payload["artifact_type"] != FEWSHOT_HEAD_TYPE:
+        raise ValueError("Unsupported few-shot head artifact type.")
+    metadata = payload["metadata"]
+    if not isinstance(metadata, dict) or set(metadata) != _FEWSHOT_METADATA_KEYS:
+        raise ValueError("Few-shot head metadata has an invalid schema.")
+
+    base_path = Path(base_checkpoint_path)
+    base_metadata = read_training_checkpoint_metadata(base_path)
+    expected_identity = {
+        "pack": expected_pack,
+        "class_order": list(expected_class_order),
+        "source_sensor": expected_source_sensor,
+        "preprocessing_version": expected_preprocessing_version,
+    }
+    if metadata["task_identity"] != expected_identity:
+        raise ValueError("Few-shot head task identity mismatch.")
+    if metadata["base_checkpoint_sha256"] != sha256_file(base_path):
+        raise ValueError("Few-shot head is bound to a different base checkpoint SHA-256.")
+    if metadata["inference_sensor"] != expected_inference_sensor:
+        raise ValueError("Few-shot head inference sensor mismatch.")
+    if (
+        base_metadata["pack"] != expected_pack
+        or base_metadata["class_order"] != list(expected_class_order)
+        or base_metadata["sensor"] != expected_source_sensor
+        or base_metadata["preprocessing_version"] != expected_preprocessing_version
+    ):
+        raise ValueError("Base checkpoint identity does not match the requested few-shot task.")
+
+    architecture = metadata["model_architecture"]
+    expected_width = _HEAD_FEATURE_WIDTHS.get(architecture)
+    if architecture != base_metadata["model_architecture"] or expected_width is None:
+        raise ValueError("Few-shot head architecture does not match the base checkpoint.")
+    if (
+        type(metadata["head_in_features"]) is not int
+        or metadata["head_in_features"] != expected_width
+        or type(metadata["head_out_features"]) is not int
+        or metadata["head_out_features"] != 7
+    ):
+        raise ValueError("Few-shot head dimensions are invalid.")
+    roster_sha = metadata["calibration_roster_sha256"]
+    if (
+        not isinstance(roster_sha, str)
+        or len(roster_sha) != 64
+        or any(character not in "0123456789abcdef" for character in roster_sha)
+    ):
+        raise ValueError("Few-shot calibration roster SHA-256 is invalid.")
+    sample_count = metadata["calibration_sample_count"]
+    counts = metadata["calibration_class_counts"]
+    if type(sample_count) is not int or sample_count <= 0:
+        raise ValueError("Few-shot calibration sample count is invalid.")
+    if (
+        not isinstance(counts, list)
+        or len(counts) != 7
+        or any(type(value) is not int or value < 0 for value in counts)
+        or sum(counts) != sample_count
+    ):
+        raise ValueError("Few-shot calibration class counts are invalid.")
+    config = metadata["m6_config"]
+    if not isinstance(config, dict) or set(config) != set(asdict(M6Config())):
+        raise ValueError("Few-shot M6Config metadata is invalid.")
+
+    state = payload["head_state"]
+    if not isinstance(state, dict) or set(state) != {"weight", "bias"}:
+        raise ValueError("Few-shot head state has an invalid schema.")
+    weight, bias = state["weight"], state["bias"]
+    if (
+        not isinstance(weight, torch.Tensor)
+        or weight.dtype != torch.float32
+        or tuple(weight.shape) != (7, expected_width)
+        or not bool(torch.isfinite(weight).all().item())
+    ):
+        raise ValueError("Few-shot head weight tensor is invalid.")
+    if bias is not None and (
+        not isinstance(bias, torch.Tensor)
+        or bias.dtype != torch.float32
+        or tuple(bias.shape) != (7,)
+        or not bool(torch.isfinite(bias).all().item())
+    ):
+        raise ValueError("Few-shot head bias tensor is invalid.")
+
+    head = torch.nn.Linear(expected_width, 7, bias=bias is not None)
+    head.load_state_dict({"weight": weight, **({"bias": bias} if bias is not None else {})})
+    head.to(device=device)
+    head.eval()
+    return FewShotHeadArtifact(head=head, metadata=dict(metadata))
+
+
 __all__ = [
+    "FewShotHeadArtifact",
     "OfflinePredictor",
     "benchmark_offline_predictor",
+    "load_fewshot_head_artifact",
+    "save_fewshot_head_artifact",
     "build_release_manifest",
     "load_offline_predictor",
     "sha256_file",
