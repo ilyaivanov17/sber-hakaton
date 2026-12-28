@@ -1,4 +1,22 @@
-# W0031 — финальные ответы организаторов и текущий статус (28.12.2026)
+# W0032 — статический аудит PT-005 и единый проектный чек-лист (28.12.2026)
+
+**Главный план:** [MASTER_PROJECT_CHECKLIST.md](MASTER_PROJECT_CHECKLIST.md). Это единая точка статуса P1–P6, требований Q&A, blockers и следующего шага. Исторические записи ниже сохраняются как история.
+
+**W0032 — что реально проверено по исходникам:**
+- `src/torch_native/preprocessing/paired_vcycle.py`: selector использует rolling median, global trough, последнюю high-temperature run до trough и первую после; возвращает cooling/heating bounds отдельно для каждого UserLabel phase block.
+- Service band 295–305 °C не маскируется явно: сейчас это dwell diagnostic; файл отклоняется только если contiguous dwell >2.5 s. Соответствие Q40 на реальных трассах не доказано.
+- PT-005 наследует `out_of_range_policy="clip"` и ADC max 10,400,000 Ω из PT-004 config. Код принимает clipped values; это расходится с рекомендацией организаторов исключать/маскировать saturation.
+- `p7_inference.run_mode_inference(M2)` вычисляет target statistics по всем rows переданного batch; нельзя передавать туда весь unlabeled Target Pack. M0 не использует Target statistics. M3 использует только явно выделенные calibration rows, но production orchestration требует отдельной проверки.
+- `run_transfer_inference` делает Source-only fit, затем Target TEST prediction с Source normalizer; это fold API, не доказательство per-file submission wrapper.
+- **Не запускались** тесты, обучение, Target inference или raw-cache audit в W0032. Последняя записанная полная регрессия — историческая: 411 PASS, 0 FAIL, 0 ERROR, 10 CUDA SKIP (25.12.2026).
+
+**Решение:** PT-005 не продвигать в production; не менять PT-004/M0/P8 defaults; M2 не использовать для multi-file Target inference; M23/M24+ pooled training запрещены до химического mapping Q58.
+
+**Следующий шаг:** W0033 — изолированно исправить PT-005 ADC saturation handling (не меняя PT-004), добавить focused tests; затем отдельно закрывать Q40 real-trace audit. Подробный полный список: [MASTER_PROJECT_CHECKLIST.md](MASTER_PROJECT_CHECKLIST.md).
+
+---
+
+# Исторический snapshot W0031 — финальные ответы организаторов (28.12.2026)
 
 **Актуальность:** 28.12.2026. Получена финальная таблица ответов организаторов 1–121. Полная инженерная фиксация: [ORGANIZER_FINAL_RULES_2026-12-28.md](ORGANIZER_FINAL_RULES_2026-12-28.md). Этот документ и ответы 28.12 supersede older blocker assumptions below.
 
