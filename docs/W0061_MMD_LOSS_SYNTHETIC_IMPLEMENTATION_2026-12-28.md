@@ -12,7 +12,7 @@ Add the missing MMD kernel-discrepancy primitive identified in W0056, without co
 
 ## Implementation
 
-Added src/torch_native/domain_losses.py with multi_kernel_mmd_loss:
+Added src/torch_native/domain_losses.py with multi_kernel_mmd_loss and connected it to the legacy M9.2 MLP adaptation path through train_mmd in src/torch_native/m9_uda.py:
 - multi-kernel Gaussian/RBF MMD² using a biased V-statistic;
 - geometrically spaced kernel bandwidths;
 - detached batch-mean off-diagonal squared-distance bandwidth by default;
@@ -21,11 +21,11 @@ Added src/torch_native/domain_losses.py with multi_kernel_mmd_loss:
 - float16/bfloat16 promotion to float32 for distance stability; float64 retained;
 - differentiable loss with gradients to both domains.
 
-The primitive deliberately accepts embeddings only. It does not accept labels, sample IDs, calibration/evaluation partitions, Packs or raw sensor tensors; it cannot select a target cohort or initiate adaptation.
+The loss primitive accepts embeddings only. The legacy train_mmd adapter accepts Source labels plus unlabeled target calibration features/masks; it has no target-label or evaluation-feature argument. It reuses the existing MLPFeatureClassifier and does not implement a Phase-Residual adapter.
 
 ## Synthetic test coverage
 
-Added tests/torch_native/test_domain_losses.py covering:
+Added tests/torch_native/test_domain_losses.py covering the standalone loss. Extended tests/torch_native/test_m9_protocol.py to cover train_mmd on a tiny synthetic baseline batch and verify the adapter signature excludes target labels/evaluation features. Coverage includes:
 1. identical domains → zero MMD;
 2. shifted domains → positive MMD;
 3. permutation invariance;
@@ -37,10 +37,10 @@ Added tests/torch_native/test_domain_losses.py covering:
 
 ## Validation
 
-Tests were executed against deterministic synthetic tensors with PyTorch CPU. No project data, raw CSV, cache, checkpoint, Target feature or label was read. No training, inference, calibration, OOF, preprocessing, experiment or Phase-Residual code path was executed.
+Eight standalone MMD loss tests passed (8/8) on PyTorch CPU. The synthetic train_mmd path was also executed for one epoch with finite total/class/MMD losses and seven-class logits. No project data, raw CSV, cache, checkpoint, Target feature or label was read. No training, inference, calibration, OOF, preprocessing, experiment or Phase-Residual code path was executed.
 
 ## Decision and boundary
 
-The MMD loss primitive is ready for later integration behind a separately reviewed adaptation protocol. It is not a complete MMD adaptation method and provides no evidence of improved sensor transfer. Bandwidth selection and kernel count remain experiment parameters that must be frozen before any authorized comparison.
+The generic MMD loss and legacy baseline-MLP train_mmd adapter are implemented and synthetic-smoke-tested. This is not a Phase-Residual adapter and provides no evidence of improved sensor transfer. Bandwidth selection and kernel count remain experiment parameters that must be frozen before any authorized comparison.
 
 W0036 remains unchanged. No real-data execution is authorized by this change.
