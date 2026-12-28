@@ -177,7 +177,8 @@ def deterministic_hard_vote(
     stacked = torch.stack([arrays[name] for name in names], dim=0)
     result = torch.empty(stacked.shape[1], dtype=torch.long, device=stacked.device)
     for row in range(stacked.shape[1]):
-        counts = torch.bincount(stacked[:, row], minlength=expected_classes)
+        class_ids = torch.arange(expected_classes, device=stacked.device, dtype=torch.long)
+        counts = (stacked[:, row].unsqueeze(1) == class_ids.unsqueeze(0)).sum(dim=0)
         maximum = counts.max()
         for member_index in range(stacked.shape[0]):
             candidate = stacked[member_index, row]
