@@ -409,6 +409,7 @@ _FEWSHOT_METADATA_KEYS = {
     "calibration_sample_count",
     "calibration_class_counts",
     "m6_config",
+    "fit_provenance",
 }
 _HEAD_FEATURE_WIDTHS = {
     MODEL_ARCHITECTURE: 64,
@@ -459,6 +460,115 @@ def _validate_target_partition(
     return cal_ids, eval_ids
 
 
+
+def build_fewshot_fit_provenance(
+    head: torch.nn.Linear,
+    *,
+    base_checkpoint_path: str | Path,
+    calibration_sample_ids: Sequence[str],
+    calibration_labels: torch.Tensor,
+    config: M6Config,
+    seed: int,
+    trainer_code_sha256: str,
+) -> dict[str, Any]:
+    """Fingerprint a completed sparse-head fit and its declared inputs.
+
+    This is a caller-attested fit record, not a cryptographic proof that a
+    particular training process produced the weights.
+    """
+    if not isinstance(head, torch.nn.Linear):
+        raise TypeError("head must be a torch.nn.Linear instance.")
+    if not isinstance(config, M6Config):
+        raise TypeError("config must be an M6Config instance.")
+    if isinstance(seed, bool) or not isinstance(seed, int) or seed < 0:
+        raise ValueError("seed must be a non-negative integer.")
+    if (
+        not isinstance(trainer_code_sha256, str)
+        or len(trainer_code_sha256) != 64
+        or any(ch not in "0123456789abcdef" for ch in trainer_code_sha256)
+    ):
+        raise ValueError("trainer_code_sha256 must be a lowercase SHA-256 digest.")
+    ids = tuple(calibration_sample_ids)
+    if not ids or any(not isinstance(value, str) or not value.strip() for value in ids):
+        raise ValueError("calibration_sample_ids must be non-empty strings.")
+    if len(set(ids)) != len(ids):
+        raise ValueError("calibration_sample_ids must be unique.")
+    if (
+        not isinstance(calibration_labels, torch.Tensor)
+        or calibration_labels.ndim != 1
+        or calibration_labels.numel() != len(ids)
+    ):
+        raise ValueError("calibration_labels must match calibration_sample_ids.")
+    integer_dtypes = (torch.uint8, torch.int8, torch.int16, torch.int32, torch.int64)
+    if calibration_labels.dtype not in integer_dtypes:
+        raise TypeError("calibration_labels must use an integer dtype.")
+    if bool(((calibration_labels < 0) | (calibration_labels >= 7)).any().item()):
+        raise ValueError("calibration_labels contain an invalid class index.")
+    if not bool(torch.isfinite(head.weight).all().item()) or (
+        head.bias is not None and not bool(torch.isfinite(head.bias).all().item())
+    ):
+        raise ValueError("head contains non-finite parameters.")
+    head_bytes = bytes(head.weight.detach().cpu().contiguous().view(torch.uint8).reshape(-1).tolist())
+    if head.bias is not None:
+        head_bytes += bytes(head.bias.detach().cpu().contiguous().view(torch.uint8).reshape(-1).tolist())
+    label_payload = json.dumps(
+        [int(value) for value in calibration_labels.detach().cpu().tolist()],
+        separators=(",", ":"),
+    ).encode("utf-8")
+    config_payload = json.dumps(asdict(config), sort_keys=True, separators=(",", ":")).encode("utf-8")
+    return {
+        "schema_version": 1,
+        "status": "caller_attested_fit_record",
+        "fit_method": "sparse_fewshot_linear_head",
+        "seed": seed,
+        "base_checkpoint_sha256": sha256_file(base_checkpoint_path),
+        "calibration_roster_sha256": _canonical_roster_sha256(ids),
+        "calibration_label_vector_sha256": hashlib.sha256(label_payload).hexdigest(),
+        "head_state_sha256": hashlib.sha256(head_bytes).hexdigest(),
+        "m6_config_sha256": hashlib.sha256(config_payload).hexdigest(),
+        "trainer_code_sha256": trainer_code_sha256,
+    }
+
+
+def _validate_fewshot_fit_provenance(
+    provenance: Mapping[str, Any],
+    *,
+    head: torch.nn.Linear,
+    base_checkpoint_path: str | Path,
+    calibration_sample_ids: Sequence[str],
+    calibration_labels: torch.Tensor,
+    config: M6Config,
+) -> dict[str, Any]:
+    required = {
+        "schema_version", "status", "fit_method", "seed",
+        "base_checkpoint_sha256", "calibration_roster_sha256",
+        "calibration_label_vector_sha256", "head_state_sha256",
+        "m6_config_sha256", "trainer_code_sha256",
+    }
+    if not isinstance(provenance, Mapping) or set(provenance) != required:
+        raise ValueError("Few-shot fit provenance has an invalid schema.")
+    if (
+        type(provenance["schema_version"]) is not int
+        or provenance["schema_version"] != 1
+        or provenance["status"] != "caller_attested_fit_record"
+        or provenance["fit_method"] != "sparse_fewshot_linear_head"
+    ):
+        raise ValueError("Few-shot fit provenance type/status is invalid.")
+    if type(provenance["seed"]) is not int or provenance["seed"] < 0:
+        raise ValueError("Few-shot fit provenance seed is invalid.")
+    expected = build_fewshot_fit_provenance(
+        head,
+        base_checkpoint_path=base_checkpoint_path,
+        calibration_sample_ids=calibration_sample_ids,
+        calibration_labels=calibration_labels,
+        config=config,
+        seed=provenance["seed"],
+        trainer_code_sha256=provenance["trainer_code_sha256"],
+    )
+    if dict(provenance) != expected:
+        raise ValueError("Few-shot fit provenance does not match checkpoint, roster, labels, config or head weights.")
+    return dict(provenance)
+
 def save_fewshot_head_artifact(
     path: str | Path,
     head: torch.nn.Linear,
@@ -470,6 +580,7 @@ def save_fewshot_head_artifact(
     evaluation_sample_ids: Sequence[str],
     calibration_labels: torch.Tensor,
     config: M6Config,
+    fit_provenance: Mapping[str, Any],
     overwrite: bool = False,
 ) -> Path:
     """Persist a fitted sparse M6 head bound to a specific base checkpoint.
@@ -515,6 +626,14 @@ def save_fewshot_head_artifact(
         raise ValueError("Few-shot head contains non-finite parameters.")
 
     labels = [int(value) for value in calibration_labels.detach().cpu().tolist()]
+    verified_fit_provenance = _validate_fewshot_fit_provenance(
+        fit_provenance,
+        head=head,
+        base_checkpoint_path=base_path,
+        calibration_sample_ids=cal_ids,
+        calibration_labels=calibration_labels,
+        config=config,
+    )
     class_counts = [sum(label == class_index for label in labels) for class_index in range(7)]
     task_identity = {
         "pack": base_metadata["pack"],
@@ -533,6 +652,7 @@ def save_fewshot_head_artifact(
         "calibration_sample_count": len(cal_ids),
         "calibration_class_counts": class_counts,
         "m6_config": asdict(config),
+        "fit_provenance": verified_fit_provenance,
     }
     payload = {
         "schema_version": FEWSHOT_HEAD_SCHEMA,
@@ -651,6 +771,40 @@ def load_fewshot_head_artifact(
         or sum(counts) != sample_count
     ):
         raise ValueError("Few-shot calibration class counts are invalid.")
+    provenance = metadata["fit_provenance"]
+    provenance_keys = {
+        "schema_version", "status", "fit_method", "seed",
+        "base_checkpoint_sha256", "calibration_roster_sha256",
+        "calibration_label_vector_sha256", "head_state_sha256",
+        "m6_config_sha256", "trainer_code_sha256",
+    }
+    if not isinstance(provenance, dict) or set(provenance) != provenance_keys:
+        raise ValueError("Few-shot fit provenance is invalid.")
+    if (
+        type(provenance["schema_version"]) is not int
+        or provenance["schema_version"] != 1
+        or provenance["status"] != "caller_attested_fit_record"
+        or provenance["fit_method"] != "sparse_fewshot_linear_head"
+        or type(provenance["seed"]) is not int
+        or provenance["seed"] < 0
+    ):
+        raise ValueError("Few-shot fit provenance status or seed is invalid.")
+    for key in (
+        "base_checkpoint_sha256", "calibration_roster_sha256",
+        "calibration_label_vector_sha256", "head_state_sha256",
+        "m6_config_sha256", "trainer_code_sha256",
+    ):
+        value = provenance[key]
+        if (
+            not isinstance(value, str) or len(value) != 64
+            or any(character not in "0123456789abcdef" for character in value)
+        ):
+            raise ValueError(f"Few-shot fit provenance {key} is invalid.")
+    if (
+        provenance["base_checkpoint_sha256"] != metadata["base_checkpoint_sha256"]
+        or provenance["calibration_roster_sha256"] != metadata["calibration_roster_sha256"]
+    ):
+        raise ValueError("Few-shot fit provenance is not bound to artifact checkpoint/roster.")
     config = metadata["m6_config"]
     if not isinstance(config, dict) or set(config) != set(asdict(M6Config())):
         raise ValueError("Few-shot M6Config metadata is invalid.")
