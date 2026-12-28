@@ -1,5 +1,3 @@
+## W0083 — file-level error and reliability taxonomy
 
-
-## W0082 — transfer interface contract audit
-
-A read-only AST audit now checks CLI options, PairedTransferInferenceResult fields, transfer/source-CV prediction CSV columns, dynamic class-probability columns and documentation references. Seven synthetic tests added. This is a structural drift check, not semantic validation or organizer-compliance certification. CI pending; no data or model operations. W0036/W0045 remain OPEN.
+Stable diagnostics are integrated into the read-only raw CSV audit. JSON report schema v2 includes per-file codes/severity/advisory disposition and aggregate counts. Seven synthetic tests added. ADC-censored readings are channel-level invalids, not automatic whole-file rejection. Unknown failures route to manual review. CI pending. No real data/model operations; W0036/W0045 remain OPEN.

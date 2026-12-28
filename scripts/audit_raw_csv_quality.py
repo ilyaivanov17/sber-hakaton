@@ -18,6 +18,12 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
+from scripts.file_error_taxonomy import (
+    classify_file_error,
+    diagnostic_to_dict,
+    quality_diagnostics,
+)
+
 MISSING = {"", "na", "n/a", "nan", "none", "null"}
 R_COLUMNS = tuple(f"R{i}" for i in range(1, 18))
 TEMP_GROUPS = (
@@ -107,7 +113,7 @@ def audit_file(path: Path, root: Path, *, encoding: str, adc_cap: float) -> dict
                         adjacent_duplicates += 1
                 previous_valid_timestamp = timestamp
 
-    return {
+    result = {
         "relative_path": path.relative_to(root).as_posix(),
         "status": "audited" if malformed_rows == 0 else "malformed_rows",
         "file_size_bytes": path.stat().st_size,
@@ -125,6 +131,8 @@ def audit_file(path: Path, root: Path, *, encoding: str, adc_cap: float) -> dict
         "adc_censored_counts_by_mox_channel": dict(adc_censored),
         "numeric_columns": stats,
     }
+    result["diagnostics"] = [diagnostic_to_dict(item) for item in quality_diagnostics(result)]
+    return result
 
 
 def build_report(root: Path, *, pattern: str, encoding: str, adc_cap: float) -> dict[str, Any]:
@@ -141,14 +149,16 @@ def build_report(root: Path, *, pattern: str, encoding: str, adc_cap: float) -> 
         try:
             results.append(audit_file(path, root, encoding=encoding, adc_cap=adc_cap))
         except Exception as exc:
+            diagnostic = classify_file_error(type(exc).__name__, str(exc))
             rejected.append({
                 "relative_path": path.relative_to(root).as_posix(),
                 "status": "rejected",
                 "error_type": type(exc).__name__,
                 "error": str(exc).replace(str(path), path.relative_to(root).as_posix()),
+                "diagnostic": diagnostic_to_dict(diagnostic),
             })
     return {
-        "schema_version": 1,
+        "schema_version": 2,
         "audit": "read_only_streaming_raw_csv_quality",
         "created_utc": datetime.now(timezone.utc).isoformat(),
         "source_root_name": root.name,
@@ -163,6 +173,11 @@ def build_report(root: Path, *, pattern: str, encoding: str, adc_cap: float) -> 
         "invalid_timestamp_rows": sum(item["invalid_timestamp_rows"] for item in results),
         "non_monotonic_timestamp_transitions": sum(item["non_monotonic_timestamp_transitions"] for item in results),
         "adjacent_duplicate_timestamp_transitions": sum(item["adjacent_duplicate_timestamp_transitions"] for item in results),
+        "diagnostic_counts": {
+            code: sum(1 for item in results for diagnostic in item["diagnostics"] if diagnostic["code"] == code)
+                  + sum(1 for item in rejected if item["diagnostic"]["code"] == code)
+            for code in sorted({d["code"] for item in results for d in item["diagnostics"]} | {item["diagnostic"]["code"] for item in rejected})
+        },
         "files": results,
         "rejected_files": rejected,
         "limitations": [
@@ -171,6 +186,7 @@ def build_report(root: Path, *, pattern: str, encoding: str, adc_cap: float) -> 
             "ADC censoring is counted only in columns named R1..R17 using the explicitly reported cap.",
             "Temperature extrema and Q40/service-zone eligibility are not inferred by this audit.",
             "A successful CSV audit is not certification of feature eligibility or official evaluation readiness.",
+            "Diagnostic dispositions are advisory; no row repair, file dropping, or feature masking is executed.",
         ],
     }
 

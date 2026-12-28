@@ -1,9 +1,7 @@
+## W0083 — file-level error and reliability taxonomy (28.12.2026)
 
-
-## W0082 — transfer interface contract audit (28.12.2026)
-
-- Added scripts/audit_transfer_contract.py, a read-only static AST audit for the 7-class transfer runner, PairedTransferInferenceResult, and prediction CSV schemas.
-- Checks required CLI options/choices, result dataclass fields, transfer prediction columns including dynamic per-class probability columns, source-CV prediction columns, and corresponding documentation terms.
-- Reports PASS/WARNING/BLOCKED; no imports of application modules, cache reads, raw-data access, training or inference.
-- Added seven synthetic tests and docs/W0082_TRANSFER_INTERFACE_CONTRACT_2026-12-28.md.
-- CI pending for this iteration. No real data/model operations. W0036/W0045 remain OPEN.
+- Added scripts/file_error_taxonomy.py with stable diagnostic codes, severity, advisory disposition and fail-closed unknown-error handling.
+- Integrated per-file diagnostic lists and aggregate diagnostic_counts into scripts/audit_raw_csv_quality.py; report schema advanced to v2.
+- ADC-censored MOX values are explicitly channel-level invalids (mask_channel_values), not whole-file or temperature-region rejection. Independent channels remain independent.
+- Added seven synthetic tests. No real Pack/cache/Target, model, training, inference, calibration, evaluation or metrics used. W0036/W0045 remain OPEN.
+- Organizer Q&A provenance: added two answers from other teams (air + two analytes as upper-bound labeled calibration option; selected calibration examples excluded from BA). They are shared context only, not project-specific authorization or a fixed quota. W0075 remains controlling for our official one-Pack path.
