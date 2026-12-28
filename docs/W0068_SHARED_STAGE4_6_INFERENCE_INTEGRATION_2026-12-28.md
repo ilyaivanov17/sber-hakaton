@@ -1,0 +1,64 @@
+# W0068 — shared Stage 4–6 inference composition
+
+**Date:** 2026-12-28  
+**Stage:** 4–6 integration  
+**Status:** IMPLEMENTED; synthetic tests added; full CI rerun pending.
+
+## Objective
+
+Connect the sparse few-shot head and reusable ensemble fusion to the same label-free, identity-bound inference path used by the offline baseline predictor.
+
+## Implementation
+
+### Probability-bearing checkpoint inference
+
+Added \`ProbabilityPrediction\` and \`predict_probabilities_with_loaded_checkpoint\` to \`src/torch_native/checkpoint_inference.py\`.
+
+The result carries:
+- exact sample ID roster;
+- seven-class probability matrix and predicted class indices;
+- Pack-local class order;
+- checkpoint training sensor and explicit physical inference sensor;
+- architecture, preprocessing version and adapter provenance.
+
+The probability API requires explicit unique sample IDs and \`inference_sensor\` (\`A\` or \`B\`). It applies the checkpoint's Source-fitted normalizer, runs eval/inference mode, softmaxes logits, checks finite values and restores the model's original training state.
+
+### Few-shot inference adapter
+
+Added \`predict_probabilities_with_fewshot_head\`. It applies an already fitted \`nn.Linear\` sparse few-shot head to embeddings extracted from the checkpoint model. It:
+- reuses the exact checkpoint normalizer and backbone;
+- verifies model/head device and head dimensions;
+- requires explicit sample IDs and physical inference sensor;
+- accepts no Target labels and performs no fitting;
+- returns the same \`ProbabilityPrediction\` contract as the source checkpoint.
+
+\`OfflinePredictor\` now exposes \`predict_probabilities\` and \`predict_with_fewshot_head\`, while preserving the original class-index-only \`predict\` API.
+
+### Ensemble composition
+
+Added \`src/torch_native/inference_pipeline.py::fuse_probability_predictions\`:
+- requires all members to use the same Pack, class order, preprocessing version and physical inference sensor;
+- permits different source training sensors;
+- aligns member probability rows by exact sample IDs and rejects missing/extra/duplicate IDs;
+- delegates to the existing frozen-weight soft-vote implementation;
+- returns the same probability-bearing result type.
+
+Weights remain caller-supplied and must be fixed by a separately authorized Source-only validation protocol. This API does not fit or select weights and does not include oracle selection.
+
+## Synthetic tests
+
+Added:
+- baseline probability output and softmax normalization;
+- few-shot-head application equivalence to the source head when the same linear layer is supplied;
+- explicit inference-sensor validation;
+- ensemble row reordering by sample ID;
+- same-sensor/Pack/class-order/preprocessing constraints;
+- roster and weight mismatch rejection.
+
+No real data, cache, labels, Target features or checkpoints were accessed. The few-shot head in these tests is an in-memory synthetic model component.
+
+## Remaining release boundary
+
+The current release manifest and loader still package/load the baseline checkpoint. This increment wires a pre-fitted few-shot head into the common inference API, but does not yet serialize or bind few-shot head weights into a release artifact. A subsequent release-format change must bind the head to the exact base-checkpoint SHA-256, Pack/class order, preprocessing version and a non-identifying calibration-roster digest before few-shot deployment can be considered reproducible.
+
+No Phase-Residual adapter or Q40 eligibility provenance is added. W0036/W0045 remain unchanged; no real-data execution is authorized by this increment.
