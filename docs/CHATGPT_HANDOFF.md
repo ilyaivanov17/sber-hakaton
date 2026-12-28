@@ -6,3 +6,10 @@
 - W0086 CI pending; do not mark complete until both platform jobs and aggregate report pass.
 - Full project checklist: docs/MASTER_PROJECT_CHECKLIST.md.
 - PR #11 remains Draft/unmerged. W0036/W0045 remain OPEN; no real-data operations.
+
+## Current state — W0087
+
+- W0086 CI run 52296546808 completed successfully: Ubuntu, Windows and aggregate report PASS.
+- W0087 adds `src/torch_native/submission_contract.py`, ten synthetic tests and the full 25.12.2026 organizer-answer addendum; CI pending.
+- Official one-Pack contract requires explicit mode key, same-Pack roster, both sensor directions and calibration/evaluation partition; calibration IDs are excluded from scoring. Cross-Pack pairs are rejected in the official path; the separate bonus workflow is not implemented here.
+- Exact launch-key schema and numeric bonus-pair cap remain open. W0036/W0045 remain OPEN; no real-data operations.

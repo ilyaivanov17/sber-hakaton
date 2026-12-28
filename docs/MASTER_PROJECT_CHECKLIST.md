@@ -29,9 +29,9 @@ This is the single project-level checklist. It separates implemented software, v
 - [x] Record that both A→B and B→A directions are part of the shared cross-team clarification; preserve both in internal testing.
 - [x] Record that explicit launch by a key was accepted for the other team; do not treat its exact CLI key syntax as a project-specific mandate.
 - [x] Keep the newly supplied 25.12.2026 answers marked as cross-team/common context, not our team's own questions or an authorization to access other data.
-- [ ] Confirm the exact launch-key schema and required mode arguments for our submission adapter.
+- [x] Record that launch mode must be selected by an explicit key; exact project key schema remains open.\n- [x] Record both A→B and B→A directions for every Pack.\n- [x] Record calibration/evaluation separation: same-Pack calibration files are excluded from BA (14 of 100 leaves 86 scored in the stated example).\n- [x] Record composition guidance: mostly air + a few measurements of 1–2 analytes; avoid two examples of every analyte.\n- [x] Record conditional R3–R12 availability, allowed environment columns, flexible filtering and no time-based drift correction.\n- [ ] Finalize exact launch-key schema and required mode arguments.
 - [ ] Confirm official BA1/BA2 score aggregation and whether held-out sensor-1 BA1 is included.
-- [ ] Confirm exact calibration count, class/analyte composition, and which examples are excluded from scoring for each mode.
+- [x] Calibration examples are excluded from BA; 14/100 leaves 86 evaluation rows in the stated example.\n- [x] Organizer composition preference is predominantly air plus a few measurements of 1–2 analytes; no fixed quota was stated.\n- [ ] Confirm exact calibration count/composition for each mode beyond this guidance.
 - [ ] Confirm whether the extra 13-class Pack is available to our team and whether tuning/model selection on it is allowed.
 - [ ] Confirm physical chip mapping and whether the two-chip dataset promised by organizers has been delivered.
 - [ ] Confirm the official per-mode reporting/scoring treatment; never invent aggregation.
@@ -103,7 +103,7 @@ This is the single project-level checklist. It separates implemented software, v
 - [x] Few-shot head release artifact binds checkpoint, calibration roster and fit-provenance digests.
 - [ ] Obtain official calibration count/composition and scoring-exclusion rule.
 - [ ] Freeze mode key, calibration roster, class subset, seed and evaluation complement before any authorized fit.
-- [ ] Add a project-specific official one-Pack adapter that rejects foreign-Pack inputs and cross-Pack pair matrices.
+- [x] W0087: static official one-Pack request validator rejects foreign-Pack inputs and cross-Pack pair matrices; calibration/evaluation rosters must partition the Pack roster.\n- [ ] Wire the validator into the final executable submission CLI after the official mode-key schema is frozen.
 - [ ] Execute calibration only after W0036 authorization; never fit on evaluation labels/features.
 - [ ] Verify calibration artifact lineage against actual training invocation, not only caller-attested metadata.
 
@@ -126,7 +126,7 @@ This is the single project-level checklist. It separates implemented software, v
 - [x] Few-shot head can be packaged as a checkpoint-bound release artifact.
 - [x] Dependency versions are pinned for the CI environment; Ubuntu/Windows CI exists.
 - [x] W0084 emits platform JUnit and unified JSON/Markdown CI artifacts.
-- [ ] Add a dedicated official submission adapter for the one-Pack input and explicit mode key.
+- [x] W0087: one-Pack validation contract with explicit mode key, Pack identity, both directions and calibration/evaluation separation.\n- [ ] Wire the validation contract into the final executable CLI after the official key schema is finalized.
 - [ ] Ensure adapter supports both A→B and B→A and all authorized evaluation modes without mixing metrics.
 - [ ] Complete clean offline-machine reproduction using only the final authorized artifacts.
 - [ ] Measure deployment latency/memory on the competition hardware; distinguish synthetic smoke tests from measured production runtime.
@@ -161,14 +161,14 @@ This is the single project-level checklist. It separates implemented software, v
 | W0083 | File error/reliability taxonomy | DONE; 7 tests; Ubuntu/Windows PASS |
 | W0084 | Unified cross-platform test report | DONE; 7 tests; Ubuntu/Windows + aggregation PASS |
 | W0085 | Read-only feature diagnostics | DONE; 10 test cases; Ubuntu/Windows + aggregation PASS |
-| W0086 | Static calibration/feature provenance audit | IN PROGRESS; CI pending |
+| W0086 | Static calibration/feature provenance audit | DONE; 8 synthetic tests; Ubuntu/Windows/aggregation PASS |\n| W0087 | Official one-Pack submission validation contract | IMPLEMENTED; 10 synthetic tests; CI pending |
 
 W0085 CI: [run 52295509577](https://github.com/ilyaivanov17/sber-hakaton/actions/runs/52295509577), Ubuntu PASS, Windows PASS, aggregation PASS.
 
 ## 7. Immediate next engineering iterations
 
-- [ ] W0086 — finish static calibration/feature provenance audit, verify current source report, cross-platform CI, document findings.
-- [ ] W0087 — official one-Pack submission adapter contract: explicit mode key, Pack identity, both directions, calibration/evaluation roster separation; static/synthetic only until authorization.
+- [x] W0086 — static calibration/feature provenance audit; 8 synthetic tests; CI run 52296546808 Ubuntu/Windows/aggregation PASS.
+- [x] W0087 — official one-Pack validation contract: explicit mode key, Pack identity, both directions, calibration/evaluation roster separation; 10 synthetic tests; CI pending.
 - [ ] W0088 — clean offline release reproduction and artifact integrity test using synthetic fixtures only.
 - [ ] W0089 — Q40 annotation/provenance validation plan and independent review workflow design; implementation remains gated by W0036/W0045.
 - [ ] W0090 — final experiment preregistration package: folds, modes, metrics, uncertainty, compute budget, success/failure/guardrails; no real run until approved.
@@ -183,10 +183,10 @@ W0085 CI: [run 52295509577](https://github.com/ilyaivanov17/sber-hakaton/actions
 - [ ] No real Target access, cache rebuild, real training/inference, Source OOF, calibration, evaluation or BACC computation while the applicable hold remains active.
 - [ ] No official KPI/0.80/0.90 success claim until independently authorized evaluation exists.
 
-## 9. CI / Git release state
+## 9. Additional organizer clarifications (25.12.2026)\n\n- [x] Options (2)/(3): calibration examples come from the same Pack/folder as evaluation and are excluded from BA; 14 calibration files from 100 leave 86 scored files in the stated example.\n- [x] Prefer mostly air plus a few measurements of 1–2 analytes; two examples of every analyte are discouraged. No exact universal quota was given.\n- [x] Explicit launch key; both A→B and B→A per Pack.\n- [x] Official Pack-k path must not use other-Pack synchronized pairs. Separate cross-Pack bonus confirmed for a small number of synchronized pairs from air + 1–2 analytes; numeric cap unspecified.\n- [x] R3–R12 may be used if available; check completeness. Environmental temperature/pressure/humidity columns may be used.\n- [x] No timestamp-based drift correction; timestamps remain useful for synchronized-pair matching.\n- [x] Any preprocessing filter is allowed; 40 Hz is not mandatory. Temperature range is team choice; Pipeline reference 168–395 °C.\n\n## 10. CI / Git release state
 
 - [x] W0082/W0083 CI run 52293625401: Ubuntu and Windows PASS.
 - [x] W0084 CI run 52294581677: Ubuntu, Windows and aggregation PASS.
 - [x] W0085 CI run 52295509577: Ubuntu, Windows and aggregation PASS.
-- [ ] W0086 CI run: pending.
+- [x] W0086 CI run 52296546808: Ubuntu, Windows and aggregate report PASS.\n- [ ] W0087 CI run: pending.
 - [ ] PR #11 remains Draft and unmerged; preserve the stacked PR base chain.
