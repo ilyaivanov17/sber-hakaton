@@ -2333,3 +2333,17 @@ No source code, tests or existing project documents were changed on \`main\`; th
 - Follow-up: added select_source_oof_weights, a deterministic simplex-grid selector over Source OOF probabilities/labels/fold IDs. It maximizes mean fold BACC, breaks ties toward fewer active members, then balanced weights; explicitly marks the score as a selection objective (not an unbiased estimate) and requires outer evaluation. Added synthetic selector tests only; no real OOF predictions were supplied.
 
 **W0071 CI:** GitHub Actions run 52279747208 completed successfully on Ubuntu and Windows for code/documentation head `595a3fd35755d105b946dab945d999e8688a09e6`: dependency check, compileall and unfiltered full test suite PASS on both platforms.
+
+
+## W0072 — ensemble release-manifest hardening (28.12.2026)
+
+Static review of the W0071 Source-OOF weight-manifest contract found two validation gaps: member names were not constrained to non-empty strings, and the loader did not reject extra recorded model-hash entries outside the declared weight roster. The JSON writer also used a predictable temporary path and allowed non-standard NaN/Infinity JSON values.
+
+Changes:
+- Require non-empty string ensemble member names and non-empty string class labels.
+- Require the recorded model-artifact hash roster, expected artifact roster and weight roster to match exactly.
+- Write JSON with allow_nan=False; use a unique temporary file in the destination directory and atomic replacement; refuse an existing destination/symlink.
+- Add synthetic regression coverage for invalid member names, unexpected artifact hashes and NaN serialization.
+
+Scope: synthetic contract tests only. No Source OOF data, model selection, calibration, real sensor data, Target data or labels were accessed. No weights were selected. W0036/W0045 remain unchanged; PR #10 remains Draft and unmerged. CI for the updated code/test tree is pending at authoring time.
+
