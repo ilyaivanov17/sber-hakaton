@@ -1,7 +1,7 @@
 from __future__ import annotations
 import json, tempfile, unittest
 from pathlib import Path
-from scripts.register_experiment import build_manifest, resolve_inputs
+from scripts.register_experiment import build_manifest, resolve_inputs, write_new_manifest
 
 class ExperimentPassportTests(unittest.TestCase):
     def fixture(self, root):
@@ -66,11 +66,10 @@ class ExperimentPassportTests(unittest.TestCase):
             root = Path(tmp); data, config = self.fixture(root)
             m = build_manifest(self.args(root, data, config))
             out = root / "passport.json"
-            out.write_text(json.dumps(m), encoding="utf-8")
+            write_new_manifest(out, m)
             original = out.read_bytes()
             with self.assertRaises(FileExistsError):
-                fd = __import__("os").open(out, __import__("os").O_WRONLY | __import__("os").O_CREAT | __import__("os").O_EXCL, 0o600)
-                __import__("os").close(fd)
+                write_new_manifest(out, {"status": "REPLACED"})
             self.assertEqual(out.read_bytes(), original)
 
 if __name__ == "__main__":
