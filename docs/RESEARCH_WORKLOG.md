@@ -2381,3 +2381,14 @@ Implemented:
 
 Important: extrema are supplied as validated indices; the module intentionally does not auto-detect noisy extrema, infer service masks, interpolate grids, or wire into raw-data/cache/training/inference. No raw sensor data, Target data, labels, calibration or evaluation accessed. W0036/W0045 remain OPEN. CI is required before considering this increment validated.
 
+
+## W0075 — organizer clarification on official evaluation options and one-Pack input (28.12.2026)
+
+Recorded additional organizer answers dated 25.12.2026 in `docs/W0075_ORGANIZER_EVALUATION_PROTOCOL_SUPPLEMENT_2026-12-28.md`.
+
+- Organizers recommend submitting all supported options and naming the option the team expects to achieve the highest score; no need to preselect only one.
+- Official evaluation input is described as one Pack: a small calibration portion (several measurements, preferably one analyte; air is mentioned) and remaining measurements without labels/timestamps.
+- The proposed evaluation/training setup using portions of all four Packs and synchronized pairs from the other three Packs for a cross-Pack chip-difference table was rejected. W0075 therefore narrows the earlier general Q25 permission: do not use cross-Pack pairs/statistics in the official evaluation path absent separate written approval.
+- Exact calibration count/composition, separate score reporting for each option and official score aggregation remain unresolved.
+- Documentation only. No raw-data access, preprocessing, training, calibration, inference, Source OOF or Target evaluation. W0036/W0045 unchanged.
+
