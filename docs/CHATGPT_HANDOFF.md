@@ -1,8 +1,8 @@
-## W0085 — read-only synthetic feature diagnostics
+## Current state — W0086
 
-- Added src/torch_native/feature_diagnostics.py with diagnose_feature_sample and feature_diagnostics_v1 JSON serialization.
-- Reports structural issues, per-channel support and descriptive stats; no-support/low-support/constant are warnings, mask/sentinel/finiteness violations are invalid.
-- Nine synthetic tests added; no input mutation.
-- W0084 CI run 52294581677: Ubuntu PASS, Windows PASS, aggregation PASS; platform and unified artifacts uploaded.
-- W0085 CI pending; do not mark complete until both platforms finish.
-- No real data/cache/training/inference/calibration/evaluation. W0036/W0045 remain OPEN.
+- W0085 is fully CI green: run 52295509577, Ubuntu + Windows + aggregate report PASS.
+- W0086 adds scripts/audit_calibration_provenance.py and eight synthetic tests. It checks label-free target batches, calibration/evaluation split, sparse few-shot API, probability status, ensemble alignment and few-shot artifact provenance.
+- W0086 intentionally warns on unresolved Q40_POLICY_VALIDATED provenance and on keeping cross-Pack research helpers outside the official one-Pack path.
+- W0086 CI pending; do not mark complete until both platform jobs and aggregate report pass.
+- Full project checklist: docs/MASTER_PROJECT_CHECKLIST.md.
+- PR #11 remains Draft/unmerged. W0036/W0045 remain OPEN; no real-data operations.
