@@ -105,3 +105,12 @@ Seven isolated CPU synthetic tests passed (7/7). This is an inference-time fusio
 M12 remains a historical diagnostic, not a selected winner: the best reported soft ensemble M0+M10 gained +0.0255 mean BACC versus M0, below the +0.03 criterion, and reduced A5 recall; M7 soft probabilities were one-hot placeholders and are not calibrated. The oracle selector is label-aware and non-deployable.
 
 **Updated Stage 5 status:** reusable label-free fusion API = implemented and synthetic-tested; winning composition, comparable Source OOF probabilities, frozen weights and Phase-Residual integration = outstanding. No real-data scoring or weight fitting was performed. W0036 unchanged.
+
+
+## W0065 implementation amendment — Stage 6 offline release API (28.12.2026)
+
+Stage 6 now has an implementation increment beyond the earlier static inventory. Added \`src/torch_native/deployment.py\` and \`tests/torch_native/test_deployment.py\`.
+
+The new API creates and verifies a hash-bound release manifest, records task identity and Python/PyTorch/platform fingerprint, checks artifact sizes and SHA-256 digests before loading, then delegates to the existing safe versioned checkpoint loader and label-free predictor. It also exposes repeatable batch-latency measurement and reports CUDA peak allocated memory only when applicable.
+
+Seven synthetic test cases were authored; they were **not executed** in this session. No test pass claim is made. The implementation is baseline \`[N,36,100]\` only and does not close Q40 or W0036. Stage 6 remains incomplete pending execution of regression tests, clean offline reproduction, dependency pinning, and an authorized final model/protocol.
