@@ -88,3 +88,20 @@ This document is documentation-only. No tests were run. No model was fitted. No 
 **Stages 5–6: BASELINE TOOLING EXISTS; PHASE-RESIDUAL DEPLOYMENT IS BLOCKED BY THE Q40 ELIGIBILITY/PROVENANCE GAP.**
 
 The next action is to consolidate W0053–W0058 into a single engineering decision register, then preserve the work as a draft PR. Do not start implementation or real-data experiments until the specific W0036 gates authorize them.
+
+
+## W0064 implementation amendment — reusable fusion API (28.12.2026)
+
+Stage 5 is no longer documentation-only at the reusable tooling level. Added \`src/torch_native/ensemble.py\` and \`tests/torch_native/test_ensemble.py\`.
+
+The module provides:
+- strict probability validation;
+- exact sample-ID roster alignment with duplicate/missing/extra ID rejection;
+- weighted soft voting with externally frozen weights (exact model/weight key match; finite non-negative weights summing to one);
+- deterministic hard voting with explicit tie priority.
+
+Seven isolated CPU synthetic tests passed (7/7). This is an inference-time fusion primitive, not a learned ensemble: it does not fit weights, calibrate members, inspect labels, choose models or train a backbone. Its callers must supply comparable calibrated probabilities and weights frozen by a preregistered Source inner-validation/OOF procedure.
+
+M12 remains a historical diagnostic, not a selected winner: the best reported soft ensemble M0+M10 gained +0.0255 mean BACC versus M0, below the +0.03 criterion, and reduced A5 recall; M7 soft probabilities were one-hot placeholders and are not calibrated. The oracle selector is label-aware and non-deployable.
+
+**Updated Stage 5 status:** reusable label-free fusion API = implemented and synthetic-tested; winning composition, comparable Source OOF probabilities, frozen weights and Phase-Residual integration = outstanding. No real-data scoring or weight fitting was performed. W0036 unchanged.
