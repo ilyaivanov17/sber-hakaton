@@ -195,6 +195,115 @@ def deterministic_hard_vote(
     return result
 
 
+def _simplex_integer_compositions(total: int, parts: int):
+    if parts == 1:
+        yield (total,)
+        return
+    for first in range(total + 1):
+        for remainder in _simplex_integer_compositions(total - first, parts - 1):
+            yield (first, *remainder)
+
+
+def select_source_oof_weights(
+    roster: Mapping[str, tuple[Sequence[str], torch.Tensor]],
+    canonical_sample_ids: Sequence[str],
+    source_labels: torch.Tensor,
+    fold_ids: Sequence[str],
+    *,
+    grid_step: float = 0.1,
+    expected_classes: int = 7,
+) -> dict[str, object]:
+    """Deterministic simplex-grid selection using Source OOF predictions only.
+
+    The returned score is a selection objective on the supplied OOF folds,
+    not an unbiased final estimate. Final performance requires an untouched
+    outer fold or other independent evaluation.
+    """
+    if not isinstance(source_labels, torch.Tensor) or source_labels.ndim != 1:
+        raise TypeError("source_labels must be a one-dimensional torch.Tensor.")
+    ids = tuple(canonical_sample_ids)
+    folds = tuple(fold_ids)
+    if len(ids) != source_labels.numel() or len(folds) != len(ids):
+        raise ValueError("sample IDs, labels and fold IDs must have equal lengths.")
+    if len(set(ids)) != len(ids) or any(not isinstance(value, str) or not value.strip() for value in ids):
+        raise ValueError("canonical Source OOF sample IDs must be unique non-empty strings.")
+    if any(not isinstance(value, str) or not value.strip() for value in folds):
+        raise ValueError("fold_ids must contain non-empty strings.")
+    unique_folds = tuple(sorted(set(folds)))
+    if len(unique_folds) < 2:
+        raise ValueError("Source OOF weight selection requires at least two folds.")
+    integer_dtypes = (torch.uint8, torch.int8, torch.int16, torch.int32, torch.int64)
+    if source_labels.dtype not in integer_dtypes:
+        raise TypeError("source_labels must use an integer dtype.")
+    if bool(((source_labels < 0) | (source_labels >= expected_classes)).any().item()):
+        raise ValueError("source_labels contain an invalid class index.")
+    if set(source_labels.detach().cpu().tolist()) != set(range(expected_classes)):
+        raise ValueError("Source OOF labels must cover all expected classes.")
+    if isinstance(grid_step, bool) or not isinstance(grid_step, (int, float)):
+        raise TypeError("grid_step must be numeric.")
+    step = float(grid_step)
+    if not math.isfinite(step) or step <= 0.0 or step > 1.0:
+        raise ValueError("grid_step must be finite and in (0, 1].")
+    grid_units = round(1.0 / step)
+    if not math.isclose(grid_units * step, 1.0, rel_tol=0.0, abs_tol=1e-8):
+        raise ValueError("grid_step must divide 1.0 exactly within tolerance.")
+    names = tuple(sorted(roster))
+    if not names or len(names) > 5:
+        raise ValueError("Source OOF selector supports between one and five ensemble members.")
+    if grid_units > 20:
+        raise ValueError("grid_step finer than 0.05 is not supported.")
+    aligned = align_probability_roster(roster, ids, expected_classes=expected_classes)
+    devices = {matrix.device for matrix in aligned.values()}
+    if len(devices) != 1 or source_labels.device not in devices:
+        raise ValueError("All Source OOF predictions and labels must share one device.")
+    labels = source_labels.to(dtype=torch.long)
+    best_weights = None
+    best_score = -math.inf
+    best_equal_distance = math.inf
+    for units in _simplex_integer_compositions(grid_units, len(names)):
+        weights = {name: units[index] / grid_units for index, name in enumerate(names)}
+        fused, predicted = weighted_soft_vote(aligned, weights, expected_classes=expected_classes)
+        fold_scores = []
+        for fold in unique_folds:
+            mask = torch.tensor([value == fold for value in folds], dtype=torch.bool, device=labels.device)
+            fold_labels = labels[mask]
+            fold_predictions = predicted[mask]
+            present_classes = torch.unique(fold_labels)
+            recalls = []
+            for class_index in present_classes:
+                class_mask = fold_labels == class_index
+                recalls.append((fold_predictions[class_mask] == class_index).float().mean())
+            fold_scores.append(torch.stack(recalls).mean())
+        score = float(torch.stack(fold_scores).mean().item())
+        equal_distance = sum((value - 1.0 / len(names)) ** 2 for value in weights.values())
+        if (
+            score > best_score + 1e-12
+            or (
+                abs(score - best_score) <= 1e-12
+                and equal_distance < best_equal_distance - 1e-12
+            )
+        ):
+            best_score = score
+            best_equal_distance = equal_distance
+            best_weights = weights
+    if best_weights is None:
+        raise RuntimeError("No valid ensemble weight candidate was evaluated.")
+    return {
+        "weights": best_weights,
+        "selection_objective": "mean_fold_balanced_accuracy_on_source_oof",
+        "selection_score": best_score,
+        "fold_count": len(unique_folds),
+        "sample_count": len(ids),
+        "model_names": list(names),
+        "grid_step": step,
+        "data_scope": "source_inner_validation_or_oof_only",
+        "target_data_used": False,
+        "evaluation_labels_used": False,
+        "score_is_unbiased_estimate": False,
+        "requires_outer_evaluation": True,
+    }
+
+
 _WEIGHT_MANIFEST_SCHEMA = 1
 _WEIGHT_MANIFEST_TYPE = "mox_source_oof_ensemble_weights"
 _HASH_FIELDS = (
@@ -391,6 +500,7 @@ __all__ = [
     "build_ensemble_weight_manifest",
     "load_ensemble_weight_manifest",
     "save_ensemble_weight_manifest",
+    "select_source_oof_weights",
     "deterministic_hard_vote",
     "validate_probability_matrix",
     "weighted_soft_vote",
