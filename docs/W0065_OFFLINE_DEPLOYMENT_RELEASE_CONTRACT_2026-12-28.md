@@ -80,3 +80,10 @@ python -m scripts.build_offline_release \\
 ## W0066 validation follow-up
 
 The full unit suite (excluding the unrelated stale EXP-025 test module documented in W0066) includes the seven deployment tests and passes. \`python -m compileall -q src scripts\` passed. The CLI smoke test used only a temporary synthetic byte payload; the generated manifest was verified and both temporary files were removed. No real model artifact or sensor data was used.
+
+
+## W0068 amendment — inference adapters
+
+\`OfflinePredictor\` now exposes probability-bearing baseline inference and an adapter for an already-fitted sparse few-shot linear head. Both return the common \`ProbabilityPrediction\` contract with explicit sample IDs and physical inference sensor. The original class-index \`predict\` API remains unchanged.
+
+**Packaging limitation:** release manifest serialization/loading still includes the baseline checkpoint only. A few-shot head can be applied in-process but is not yet a release artifact bound to the base checkpoint hash and calibration roster digest. Ensemble fusion is available as a separate pure inference function and requires externally frozen weights. No Phase-Residual/Q40 support.
