@@ -1,3 +1,13 @@
+# W0032 — continuation handoff (28.12.2026)
+
+**Начинать с:** [единый главный чек-лист](MASTER_PROJECT_CHECKLIST.md), затем AGENTS.md, COMPETITION_MISSION.md, PROJECT_STATUS.md, WORK_PLAN_PYTORCH_ONLY.md и последние записи RESEARCH_WORKLOG.md.
+
+**Текущая реальность:** статический аудит W0032 нашёл PT-005 ADC clipping вместо exclusion, недостаточное доказательство исключения service zones, и риск нарушения Q117 в P7 M2 при пакетной подаче Target files. PT-005 остаётся research-only; PT-004/M0/P8 defaults не менять. Никакого нового обучения и Target inference не запускалось.
+
+**Единственный следующий шаг:** W0033 — изолированная PT-005 ADC saturation exclusion policy + synthetic tests, затем focused preprocessing regression. Полный список сделанного/оставшегося — в MASTER_PROJECT_CHECKLIST.md.
+
+---
+
 # W0031 — final organizer Q&A handoff (28.12.2026)
 
 # W0031 — continuation handoff / 28.12.2026
