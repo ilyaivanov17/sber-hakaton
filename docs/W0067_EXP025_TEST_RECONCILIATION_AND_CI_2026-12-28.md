@@ -45,3 +45,24 @@ The first automated run used Python 3.12.16, PyTorch 2.16.0+cpu, NumPy 2.5.4, pa
 - The only failure was in the newly added incomplete-OOF-coverage test itself. Its fixture accidentally shared one mutable sample-ID list between the expected preflight roster and prediction roster, so the deliberate mutation changed both sides and did not create a mismatch.
 
 Corrected the fixture to use independent list copies. No production implementation defect was identified by this first run. The workflow is expected to rerun on the corrective commit; final full-suite status remains pending until that run completes.
+
+
+## Final verification
+
+The corrected code/test tree passed GitHub Actions run **52253325428** at commit \`8e23fbb5a6e1c7cdbf1a00e4725142d84d25ee47\`.
+
+Environment:
+- Python 3.12.16
+- PyTorch 2.16.0+cpu
+- NumPy 2.5.4
+- pandas 3.1.2
+- SciPy 1.18.1
+- scikit-learn 1.10.0
+- pytest 9.2.0
+
+Results:
+- \`python -m compileall -q src scripts\`: PASS.
+- Unfiltered \`python -m pytest -q tests\`: **542 passed, 10 skipped, 16 warnings, 45 subtests passed** in 18.40 seconds.
+- No failures or collection errors.
+
+The later commits on the branch after the validated code commit changed only documentation/worklog and CI scheduling; no runtime source or test code changed after this passing run. The final branch-head workflow is also configured to run and remains the last status to observe.
