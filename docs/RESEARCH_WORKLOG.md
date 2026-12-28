@@ -2312,3 +2312,12 @@ Integrated with \`OfflinePredictor.load_fewshot_head\` and \`predict_with_fewsho
 Pinned SciPy 1.18.1 and scikit-learn 1.10.0; added \`requirements-ci.txt\` with pytest 9.2.0 and CPU PyTorch 2.16.0+cpu; CI now runs dependency consistency, compileall and the full test suite on Ubuntu and Windows.
 
 GitHub Actions run \`52256159106\`: both jobs PASS. Ubuntu Python 3.12.16 and Windows Python 3.12.10; both use PyTorch 2.16.0+cpu. Each OS: **553 passed, 10 skipped, 16 warnings, 45 subtests passed**; \`pip check\` and \`compileall\` PASS; no failures or collection errors. No real data, cache, Target access, calibration fitting or competition evaluation. W0036/W0045 unchanged.
+
+
+## W0071 — GitHub branch-target correction (28.12.2026)
+
+An authoring call creating W0070 omitted the explicit feature-branch argument and briefly added that documentation file to \`main\`. This was detected immediately. The file was removed from \`main\` in the next commit; a direct contents check confirms the W0070 path is absent from \`main\`. The two main commits are:
+- accidental add: \`ff5d289bb01d664ed87d4a4e519f44175d646330\`;
+- removal/restoration: \`4c065ddc308b132c37c41aadf47d0309b53fc3d0\`.
+
+No source code, tests or existing project documents were changed on \`main\`; the file tree for this path is restored. The main branch history does contain the add/remove pair, so it is not accurate to say that main history was untouched. No history rewrite/force-push was attempted. All subsequent W0070 documentation and project changes are on the PR feature branch.
