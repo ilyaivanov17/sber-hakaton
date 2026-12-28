@@ -1,11 +1,17 @@
 from __future__ import annotations
 
 import unittest
+import tempfile
+from pathlib import Path
 
 import torch
 
 from src.torch_native.ensemble import (
     align_probability_roster,
+    build_ensemble_weight_manifest,
+    load_ensemble_weight_manifest,
+    save_ensemble_weight_manifest,
+    validate_ensemble_weight_manifest,
     deterministic_hard_vote,
     validate_probability_matrix,
     weighted_soft_vote,
@@ -85,6 +91,71 @@ class TestReusableEnsembleFusion(unittest.TestCase):
             deterministic_hard_vote({"A": torch.tensor([0]), "B": torch.tensor([1])}, ("A",))
         with self.assertRaises(ValueError):
             deterministic_hard_vote({"A": torch.tensor([0.0])}, ("A",))
+
+
+    def _weight_manifest(self):
+        digest = "a" * 64
+        return build_ensemble_weight_manifest(
+            weights={"M0": 0.6, "M10": 0.4},
+            model_artifact_sha256={"M0": "b" * 64, "M10": "c" * 64},
+            task_identity={
+                "pack": "Pack_1",
+                "class_order": [f"Pack_1::{name}" for name in (
+                    "air", "Analyte_1", "Analyte_2", "Analyte_3",
+                    "Analyte_4", "Analyte_5", "Analyte_6"
+                )],
+                "source_sensor": "A",
+                "preprocessing_version": "synthetic-v1",
+            },
+            source_validation_roster_sha256=digest,
+            source_fold_manifest_sha256="d" * 64,
+            oof_prediction_sha256="e" * 64,
+            selection_method="predeclared_grid_search",
+            selection_objective="mean_source_inner_fold_balanced_accuracy",
+            selection_seed=42,
+            code_revision="synthetic-test-revision",
+        )
+
+    def test_weight_manifest_roundtrip_and_hash_binding(self) -> None:
+        manifest = self._weight_manifest()
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "weights.json"
+            save_ensemble_weight_manifest(path, manifest)
+            loaded = load_ensemble_weight_manifest(
+                path,
+                expected_task_identity=manifest["task_identity"],
+                expected_model_artifact_sha256=manifest["model_artifact_sha256"],
+            )
+            self.assertEqual(loaded["weights"], {"M0": 0.6, "M10": 0.4})
+            with self.assertRaises(FileExistsError):
+                save_ensemble_weight_manifest(path, manifest)
+            with self.assertRaises(ValueError):
+                load_ensemble_weight_manifest(
+                    path,
+                    expected_task_identity=manifest["task_identity"],
+                    expected_model_artifact_sha256={"M0": "f" * 64, "M10": "c" * 64},
+                )
+
+    def test_weight_manifest_rejects_target_or_eval_leakage_claims(self) -> None:
+        manifest = self._weight_manifest()
+        invalid = dict(manifest)
+        invalid_selection = dict(manifest["selection"])
+        invalid_selection["target_data_used"] = True
+        invalid["selection"] = invalid_selection
+        with self.assertRaises(ValueError):
+            validate_ensemble_weight_manifest(
+                invalid,
+                expected_task_identity=manifest["task_identity"],
+                expected_model_artifact_sha256=manifest["model_artifact_sha256"],
+            )
+        invalid = dict(manifest)
+        invalid["oof_prediction_sha256"] = "not-a-hash"
+        with self.assertRaises(ValueError):
+            validate_ensemble_weight_manifest(
+                invalid,
+                expected_task_identity=manifest["task_identity"],
+                expected_model_artifact_sha256=manifest["model_artifact_sha256"],
+            )
 
 
 if __name__ == "__main__":
