@@ -1317,3 +1317,13 @@ Runner compilation succeeded, four focused tests passed, and one-fold CUDA smoke
 - Use the same IDs, folds, directions, seeds and Source-TRAIN-only normalization for control and candidate. Draft gate: +0.03 equal-weight Source OOF BACC, at least 6/8 Pack-by-direction improvements, no context loss worse than -0.03, no new class zero-recall collapse, and air-recall loss no greater than 0.03. Exact uncertainty, aggregation and compute cap still need preregistration.
 - NO RUN AUTHORIZED. Q40 event-level eligibility is not fully validated; no independent authorized Target evaluation source is established; candidate compute budget and final preregistration remain open. Source OOF is not Target BACC.
 - Full rationale and single next action: docs/W0045_PHASE_RESIDUAL_MODEL_STRATEGY_REVIEW_2026-12-27.md. Production M0/PT-004/P8 and PT-005 remain unchanged.
+
+
+## Update 28.12.2026 — W0068/W0069 Stage 4–6 integration
+
+- **Stage 3:** generic multi-kernel MMD loss and legacy baseline-MLP \`train_mmd\` adapter are implemented and synthetic-tested; paired sensor InfoNCE loss is implemented with explicit pair-ID set alignment. No authoritative pair-manifest loader or real-data paired training.
+- **Stage 4:** sparse few-shot head fitting/prediction exists; head can now be saved as a safe, checkpoint-SHA-bound artifact. Artifact metadata retains only calibration-roster digest, sample count, aggregate seven-class counts and M6Config; no raw calibration IDs or labels.
+- **Stage 5:** baseline/few-shot probability outputs share \`ProbabilityPrediction\`; weighted soft-vote fusion aligns by sample ID and checks Pack, class order, preprocessing, inference sensor and probability-status consistency. Softmax scores are explicitly \`softmax_uncalibrated\`; no calibration claim, no selected weights and no deployable ensemble winner.
+- **Stage 6:** release manifest can include both the base checkpoint and few-shot head artifact; \`OfflinePredictor\` loads and applies the checkpoint-bound head. Existing class-index prediction API remains compatible.
+- **Validation:** Python 3.12.16 / PyTorch 2.16.0+cpu; \`compileall\` PASS; full unfiltered suite **553 passed, 10 skipped, 16 warnings, 45 subtests**, no failures or collection errors (CI run 52255295051).
+- **Execution boundary:** synthetic tests only. No real-data preprocessing/cache rebuild, real training/inference, Source OOF, Target access, calibration fitting or BACC computation. W0036/W0045 unchanged; Phase-Residual/Q40 integration remains blocked.
