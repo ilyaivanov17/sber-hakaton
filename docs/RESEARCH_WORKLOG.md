@@ -2226,3 +2226,20 @@ Every future experiment must document, before code/compute: (1) a decision quest
 **M12 interpretation:** historical M12 remains a diagnostic, not a selected ensemble. Its best soft M0+M10 result gained +0.0255 mean BACC over M0 (below +0.03) and reduced A5 recall. M7's one-hot pseudo-probabilities are not calibrated; the label-aware oracle is non-deployable.
 
 **Decision:** reusable fusion API = implemented and synthetic-tested. No weights fitted, no model selected, no real-data scoring, no Phase-Residual integration. Future weights must be calibrated/frozen on Source inner-validation/OOF and applied unchanged to held-out evaluation. W0036 unchanged.
+
+
+## W0065 — offline deployment release API (28.12.2026)
+
+**Objective:** implement a unified hash-verified offline loading/inference entry point for the existing baseline checkpoint format.
+
+**Implementation:** added \`src/torch_native/deployment.py\`:
+- streaming SHA-256 for regular artifacts;
+- atomic release-manifest creation with Pack/class order/sensor/preprocessing identity, Python/PyTorch/platform fingerprint, artifact size and digest;
+- strict manifest verification before checkpoint load;
+- reuse of safe checkpoint loader with mandatory task identity;
+- \`OfflinePredictor\` wrapper over frozen-normalizer label-free inference;
+- latency benchmark with warm-up, repeated measurements, median/p95/min/max and CUDA peak allocated memory (CPU memory explicitly unavailable).
+
+Added \`tests/torch_native/test_deployment.py\` with seven synthetic test cases. **Tests were authored but not executed in this session; no passing result is claimed.** W0065 documents this accurately.
+
+**Boundary:** baseline checkpoint contract only. No Phase-Residual/Q40 adapter, no Target labels, no real data, fitting, calibration or evaluation. SHA-256 is integrity checking, not artifact-origin authentication. W0036 unchanged.
