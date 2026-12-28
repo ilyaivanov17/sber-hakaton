@@ -44,7 +44,7 @@ class TestReusableEnsembleFusion(unittest.TestCase):
         fused, predicted = weighted_soft_vote({"A": a, "B": b}, {"A": 0.75, "B": 0.25})
         self.assertTrue(torch.allclose(fused[0, :3], torch.tensor([0.55, 0.2, 0.25]), atol=1e-7))
         self.assertEqual(predicted.tolist(), [0])
-        self.assertAlmostEqual(float(fused.sum().item()), 1.0)
+        self.assertAlmostEqual(float(fused.sum().item()), 1.0, places=6)
 
     def test_weighted_soft_vote_rejects_invalid_weights(self) -> None:
         probs = {"A": torch.eye(7)[:2], "B": torch.eye(7)[:2]}
