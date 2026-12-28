@@ -1,4 +1,20 @@
-# Current handoff - W0046 organizer transcript incorporated (2026-12-27)
+# Current handoff — W0073 organizer clarification incorporated (2026-12-28)
+
+Read `docs/W0073_ORGANIZER_QA_SUPPLEMENT_2026-12-28.md`, the updated `docs/ORGANIZER_OUR_ANSWERED_QA_2026-12-27.md`, and `docs/Q40_TARGET_FEATURE_ELIGIBILITY_CONTRACT_2026-12-27.md`.
+
+## New authoritative facts
+- Exclude service zones from all channels, including BME688_H.
+- Use temperature extrema to delimit the informative V-sweep: peak before trough → trough → next peak. Typical segment timing (~20 s service, ~20–60 s V-sweep) is descriptive only.
+- Full V-sweep temperature support is allowed below 200 °C. Mask ADC-censored channel values rather than deleting the temperature interval.
+- V-sweeps from all three file segments may be used, including analyte minus average of two air sweeps.
+- Option (1) requires a reserved calibration subset followed by independent one-file-at-a-time inference on the remainder.
+- Option (2) permits team-selected synchronized labeled target examples, excluded from BA.
+- Option (3) confirms synchronized pairs; five is a good amount, preferably focused on 1–2 analytes.
+
+## Holds
+W0036/W0045 remain in force. Q40 implementation/validation is still open; this update does not authorize raw-data processing, feature building, training, calibration, inference, Source OOF or Target evaluation. Official score aggregation and exact calibration caps remain unresolved.
+
+
 
 Read `docs/W0046_ORGANIZER_TRANSCRIPT_SUPPLEMENT_2026-12-27.md`, `docs/Q40_TARGET_FEATURE_ELIGIBILITY_CONTRACT_2026-12-27.md`, and `docs/ORGANIZER_OPEN_QUESTIONS_MOX_W0046_2026-12-27.md`, then `docs/ORGANIZER_OUR_ANSWERED_QA_2026-12-27.md` and the W0045 strategy review.
 
