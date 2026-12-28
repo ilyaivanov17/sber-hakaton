@@ -2169,3 +2169,19 @@ Every future experiment must document, before code/compute: (1) a decision quest
 **Decision/scope:** Q40 semantic guidance is sufficiently clear to formalize, but numeric boundaries/event masks are not approved or proven. W0036 hold remains. No code/tests, raw CSV, cache, checkpoint, sample-level output, Target data, preprocessing, feature builder, training, inference, calibration, transform fitting or experiment was touched. Documentation-only.
 
 **Next single task:** resolve the official-score/calibration open items (Q55/Q43/Q57) or keep them explicitly open; no implementation or run.
+
+
+## W0061 — generic multi-kernel MMD loss (28.12.2026)
+
+**Objective:** implement the missing Stage 3 MMD loss primitive as isolated engineering work, using synthetic tensors only and preserving W0036.
+
+**Implementation:**
+- Added \`src/torch_native/domain_losses.py\` with \`multi_kernel_mmd_loss\`: biased multi-kernel Gaussian/RBF MMD², geometric bandwidth family, detached batch-mean off-diagonal bandwidth by default, optional fixed bandwidth, strict shape/device/dtype/finite-value/parameter validation, low-precision promotion to float32 and float64 preservation.
+- Added \`tests/torch_native/test_domain_losses.py\` with eight deterministic tests: identical distributions, shifted distributions, permutation invariance, gradient flow to both domains, fixed-bandwidth determinism, float16 promotion, shape/empty-batch validation and invalid-value/parameter validation.
+- Added \`docs/W0061_MMD_LOSS_SYNTHETIC_IMPLEMENTATION_2026-12-28.md\`; amended W0056 Stage 3 inventory.
+
+**Validation:** ran the eight tests against the implementation with PyTorch 2.10.0 CPU in an isolated temporary package containing only the new module and test file. Result: 8/8 PASS, 0 failures, 0 errors. No project dataset, raw CSV, cache, checkpoint, Target feature or label was opened.
+
+**Decision:** generic MMD loss primitive = implemented and synthetic-tested. This is not an MMD training adapter and provides no evidence of improved sensor transfer. Bandwidth/kernel settings must be frozen before any future authorized comparison. Phase-Residual adapter, trainer integration, paired contrastive objective and real-data validation remain outstanding.
+
+**W0036 boundary:** unchanged. No preprocessing, cache build, training, inference, calibration, transform fitting, Source OOF, Target access or experiment was performed. No experiment ID assigned. Main branch untouched; changes remain on the existing Draft PR #10 feature branch.
