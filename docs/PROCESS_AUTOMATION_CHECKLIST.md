@@ -81,3 +81,15 @@ PR: #11 — stacked Draft PR; do not merge independently of its base chain.
 - [x] W0036 remains OPEN
 - [x] W0045 remains OPEN
 - [ ] Do not implement Phase-Residual/Q40 integration until independent W0036/W0045 requirements are satisfied
+
+
+## W0082 — transfer interface contract audit
+- [x] Static AST extraction of CLI flags and choices
+- [x] PairedTransferInferenceResult field inventory
+- [x] transfer_predictions.csv and source_cv_predictions.csv schema extraction
+- [x] Dynamic per-class probability column detection
+- [x] Documentation coverage checks
+- [x] PASS / WARNING / BLOCKED report with exit codes
+- [x] Seven synthetic tests added
+- [ ] Ubuntu CI
+- [ ] Windows CI
