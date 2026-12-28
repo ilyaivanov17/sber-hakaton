@@ -40,10 +40,15 @@ Added \`tests/torch_native/test_m6_sparse_fewshot.py\`:
 - source-initialized head trains with only one target class represented;
 - API signature excludes target evaluation features and labels.
 
-**Execution status:** tests are committed to the branch but have not yet been executed in the project repository environment. Do not treat this as a passing test result.
+**Execution status:** an isolated CPU harness exercising the five implemented behaviors completed 5/5 checks (sparse split, fail-closed partition/source validation, sparse prototype fallback, one-class head fitting and API signature guard). The committed project test file itself has not yet been executed in the repository environment; do not report the repository suite as passing.
 
 ## Experimental boundary
 
 No calibration budget is chosen here. Organizer Q&A permits few-shot in principle but does not specify the official number of labeled examples or the final split. Any K, class subset, repeat count, selection seed and success criterion must be frozen before an authorized experiment. This implementation does not read Target data, fit a model on real samples, score Target, or alter the production inference path.
 
 The helper is for the existing legacy \`[N, D]\` embedding and seven-class MLP-head contract. It is not a Phase-Residual adapter. W0036 remains unchanged.
+
+
+## W0063 hardening follow-up
+
+Added explicit floating-point, non-empty batch, embedding-width, tensor-device and label-device checks; source head width/output count must match the embedding dimension and seven-class ontology. Prototype inputs reject empty evaluation batches and non-integer labels. These checks were included in the isolated 5/5 harness where applicable. Repository test execution remains pending.
