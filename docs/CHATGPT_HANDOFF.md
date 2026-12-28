@@ -1,4 +1,12 @@
-# Current handoff — W0073 organizer clarification incorporated (2026-12-28)
+## W0074 — Q40 protocol implementation
+
+Read `src/torch_native/q40_protocol.py`, `tests/torch_native/test_q40_protocol.py` and the W0074 section in the Q40 contract.
+
+The helper takes explicit validated extrema indices per segment, constructs inclusive peak→minimum→next-peak masks, removes service zones for every modality, and intersects modality-specific validity separately. It supports the three segments and common-support analyte-minus-two-air subtraction.
+
+Do not mistake this for end-to-end Q40 closure: extrema detection/annotation trust, service-mask provenance, alignment/interpolation, builder/cache integration and validation across Packs/sensor sides are still open. No raw-data processing or real experiments. W0036/W0045 remain in force.
+
+
 
 Read `docs/W0073_ORGANIZER_QA_SUPPLEMENT_2026-12-28.md`, the updated `docs/ORGANIZER_OUR_ANSWERED_QA_2026-12-27.md`, and `docs/Q40_TARGET_FEATURE_ELIGIBILITY_CONTRACT_2026-12-27.md`.
 
