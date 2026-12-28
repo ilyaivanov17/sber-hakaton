@@ -34,3 +34,14 @@ The workflow is configured for pushes to this feature branch and pull requests t
 ## Safety and scope
 
 This change only corrects obsolete test coverage and adds automated validation. It does not execute EXP-025, read the PT-005 cache, train a model, access Target, or alter W0036/W0045. No experiment ID or performance result is created.
+
+
+## First CI execution and correction
+
+The first automated run used Python 3.12.16, PyTorch 2.16.0+cpu, NumPy 2.5.4, pandas 3.1.2, SciPy 1.18.1, scikit-learn 1.10.0 and pytest 9.2.0.
+
+- \`compileall -q src scripts\`: PASS.
+- Full test suite: **541 passed, 1 failed, 10 skipped, 16 warnings, 45 subtests passed**.
+- The only failure was in the newly added incomplete-OOF-coverage test itself. Its fixture accidentally shared one mutable sample-ID list between the expected preflight roster and prediction roster, so the deliberate mutation changed both sides and did not create a mismatch.
+
+Corrected the fixture to use independent list copies. No production implementation defect was identified by this first run. The workflow is expected to rerun on the corrective commit; final full-suite status remains pending until that run completes.
