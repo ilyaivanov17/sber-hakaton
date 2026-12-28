@@ -1,3 +1,17 @@
+# W0031 — current work plan after final organizer answers (28.12.2026)
+
+**W0031 / 28.12.2026 — окончательные ответы организаторов получены.** Сводный источник: [ORGANIZER_FINAL_RULES_2026-12-28.md](ORGANIZER_FINAL_RULES_2026-12-28.md). Старые формулировки блокеров Q40/Q58/Q117 в исторических секциях ниже superseded.
+
+**Обязательные изменения плана:** Q40/Q116 теперь дают рабочее правило: найти температурный пик и выделять разрешённые V-shaped sweeps, исключая service/gas-transition zones; точных timestamp границ не будет. Q58/Q104 закрывают семантику: labels pack-local, совпадают между сенсорами одного Pack, но не между Pack. Q117 требует independent per-file inference без общей статистики Target batch. Q84 запрещает использовать пары других Pack для official Pack-k calibration. Q120: no passing threshold; ranking only. Q121: оптимизировать не только T, но и устойчивость при минимальном calibration burden.
+
+**Текущая задача:** read-only audit кода PT-005 selector и inference data flow на соответствие Q40/Q116/Q117; проверить, что V-cycle selector использует температурный пик и не захватывает service zones, а predict не вычисляет pack-wide Target statistics. После аудита — точечные тесты и только затем preregistered calibration robustness experiment.
+
+**Не менять:** M0/PT-004/P8 defaults, исторические EXP-025/026, frozen M23; не запускать model zoo; не объединять классы между Pack; не использовать Target batch statistics; не объявлять локальные T/BACC официальными. Q43/Q55/Q57/Q119 по scoring/calibration aggregation всё ещё unresolved.
+
+Подробные уже выполненные инженерные работы и численные результаты сохранены в README/PROJECT_STATUS и полном документе итоговых правил.
+
+---
+
 # Current research overlay — W0030 / 25.12.2026
 **Release status (W0030):** PR #5 and PR #6 are both merged. Latest verified GitHub main checkpoint after PR #6 is 2bd4a3b6b2823a5f954f29fc125fb8a07106b88e. PT-005 and EXP-025/026 source/tests and current handoff are now in main. No additional code release is pending.
 
