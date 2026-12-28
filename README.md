@@ -10,7 +10,7 @@
 
 # MOX Gas Sensor Transfer — Skoltech × Sber Hackathon 2026–2027
 
-**Последняя актуализация:** 25.12.2026 — W0030 / PR #5 и PR #6 merged в main.
+**Последняя актуализация:** 28.12.2026 — W0032; единый чек-лист и текущий аудит опубликованы в feature branch, PR ожидает review.
 **Репозиторий:** https://github.com/ilyaivanov17/sber-hakaton
 **Последние release merges:** PR #5 ba0f94747951a5c8de3e8c8264981f256b97449d; PR #6 post-merge docs sync 2bd4a3b6b2823a5f954f29fc125fb8a07106b88e.
 **Цель:** воспроизводимый 7-class cross-sensor transfer MOX; основной benchmark — strict zero-shot A→B и B→A.
