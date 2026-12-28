@@ -1,9 +1,9 @@
-## W0083 — file-level error and reliability taxonomy
+## W0084 — unified cross-platform CI/test report
 
-- Added scripts/file_error_taxonomy.py; integrated into scripts/audit_raw_csv_quality.py.
-- Report schema v2 includes per-file diagnostics and aggregate diagnostic_counts.
-- Seven synthetic tests: missing file, encoding, temperature source, unknown error, ADC channel masking, timestamp flags, serialization.
-- ADC censoring is channel-level; no automatic file/temperature-region rejection.
-- Added docs/W0083_FILE_ERROR_RELIABILITY_TAXONOMY_2026-12-28.md.
-- Added cross-team Q&A calibration answers to W0081 provenance: air + two analytes upper-bound; selected calibration examples excluded from BA. Not our own question/authorization; W0075 remains controlling.
-- CI pending. No real data/cache/training/inference/evaluation. W0036/W0045 remain OPEN.
+- Added scripts/summarize_test_results.py (stdlib-only JUnit XML to JSON + Markdown).
+- CI now saves separate Ubuntu/Windows JUnit XML artifacts and runs an aggregation job to publish a unified report artifact.
+- Seven synthetic tests cover aggregate counts, skipped/failing tests, missing/invalid/empty reports, duplicate platform names and Markdown inventory.
+- W0082 and W0083 are confirmed PASS on Ubuntu and Windows in CI run 52293625401 (commit 525e8af).
+- W0084 CI is pending; poll its workflow run before marking complete.
+- W0081 provenance now includes cross-team answers: explicit run key, both directions in each Pack, and recommendation against cross-Pack synchronized-pair chip-difference matrices. This does not override W0075 one-Pack official evaluation boundary.
+- No real data/cache/training/inference/calibration/evaluation. W0036/W0045 remain OPEN.

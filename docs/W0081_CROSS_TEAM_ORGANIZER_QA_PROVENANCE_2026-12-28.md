@@ -65,7 +65,6 @@ The answer that all options should be submitted and the team should identify the
 
 This is a documentation/provenance correction only. No raw Pack, Target data, cache, model, or experiment was accessed or changed. No training, inference, calibration, evaluation, or metric computation was run. W0036 and W0045 remain OPEN.
 
-
 ## 7. Additional cross-team calibration answers received 2026-12-28
 
 The project owner supplied two further rows from the same 25.12.2026 cross-team Q&A table and explicitly confirmed they are **general answers to other teams' questions**, not questions asked by our team:
@@ -74,3 +73,13 @@ The project owner supplied two further rows from the same 25.12.2026 cross-team 
 - Calibration examples are excluded from BA. A set of 14 examples dominated by air, with a couple of examples from one or two analytes, was considered acceptable; taking two examples of every analyte was discouraged.
 
 These answers may inform conservative design discussion, but they do not establish our team's exact calibration quota, do not authorize a broader data scope, and do not replace W0075. In particular, W0075 remains the controlling one-Pack official evaluation boundary. Do not import the other team's reported score changes or class/sample composition as our own evidence.
+
+## 8. Additional cross-team interface and chip-direction answers received 2026-12-28
+
+The project owner supplied three more rows from the same 25.12.2026 Q&A table and explicitly stated that these are **general answers to other teams' questions**, not questions asked by our team:
+
+- **Explicit run-mode key:** organizers said they are prepared to launch the solution by a key and asked teams to describe this. This is interface guidance for the team that asked. For our code, keep the run mode explicit and document the CLI contract; do not infer mode from the incidental composition of supplied files. The exact accepted key/value syntax for our submission still needs to be checked against our own adapter requirements.
+- **Both chip directions:** the other team was told that both directions would be evaluated in each Pack. This is consistent with the project's engineering matrix requiring A→B and B→A, but is not independent proof of our physical sensor-ID mapping or of the official scoring roster. Retain both directions in our internal transfer validation and verify chip identity from our own source.
+- **Cross-Pack synchronized pairs:** organizers advised against using unlabeled synchronized pairs from the other three Packs to construct a chip-difference matrix for the Pack currently under evaluation, because that setup is not sufficiently similar to the practical calibration procedure. Treat this as additional evidence against cross-Pack pair calibration. It does not relax W0075; the official path remains one Pack with its own calibration portion and remaining unlabeled files.
+
+These are secondary, cross-team clarifications. They do not grant permission to access other Packs during official evaluation, do not establish a fixed calibration quota, and do not resolve BA1 scoring or the physical experiment-ID-to-chip mapping for our project.

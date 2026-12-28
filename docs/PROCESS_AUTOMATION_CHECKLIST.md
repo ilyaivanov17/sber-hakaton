@@ -11,9 +11,12 @@ PR: #11 — stacked Draft PR; do not merge independently of its base chain.
 | W0078 | Automated PR change audit | DONE | 7 PASS | PASS | PASS |
 | W0079 | Earlier organizer-Q&A documentation pass | HISTORICAL; provenance caveat added in W0081 | N/A | N/A | N/A |
 | W0080 | Probability-bearing paired-transfer output | DONE | Extended bidirectional synthetic test | PASS | PASS |
-| W0081 | Cross-team organizer Q&A provenance and applicability | DONE | N/A (docs only) | PASS via later run | PASS via later run |
-| W0082 | Static transfer CLI/API/CSV contract audit | DONE | 7 added | PENDING | PENDING |
-| W0083 | File error/reliability taxonomy integrated into raw CSV audit | DONE | 7 added | PENDING | PENDING |
+| W0081 | Cross-team organizer Q&A provenance and applicability | DONE | N/A (docs only) | PASS | PASS |
+| W0082 | Static transfer CLI/API/CSV contract audit | DONE | 7 added | PASS | PASS |
+| W0083 | File error/reliability taxonomy integrated into raw CSV audit | DONE | 7 added | PASS | PASS |
+| W0084 | Unified cross-platform CI/test report | DONE; CI pending | 7 added | PENDING | PENDING |
+
+W0082/W0083 were validated by CI run 52293625401 (Ubuntu and Windows PASS) on commit 525e8afedf592dddd6ac64f66fbeb4469b44e5da.
 
 ## Completed automation
 
@@ -57,7 +60,8 @@ PR: #11 — stacked Draft PR; do not merge independently of its base chain.
 - [x] Preserve W0075 one-Pack official evaluation boundary
 - [x] Keep sensor map, 13-class Pack and score claims unverified for our project
 - [x] Keep BA1 on held-out sensor-1 files open
-- [x] Record the additional 28.12 calibration answers as cross-team evidence, not our questions
+- [x] Record cross-team calibration composition answers as non-binding context
+- [x] Record explicit run-key guidance, both-directions answer, and recommendation against cross-Pack pair matrices as cross-team context
 
 ### W0082 — transfer interface contract audit
 - [x] Static AST extraction of CLI flags and choices
@@ -65,9 +69,8 @@ PR: #11 — stacked Draft PR; do not merge independently of its base chain.
 - [x] Transfer/source-CV CSV schema extraction and probability column detection
 - [x] Documentation coverage checks
 - [x] PASS / WARNING / BLOCKED report
-- [x] Seven synthetic tests added
-- [ ] Ubuntu CI
-- [ ] Windows CI
+- [x] Seven synthetic regression tests
+- [x] CI run 52293625401: Ubuntu PASS, Windows PASS
 
 ### W0083 — file error/reliability taxonomy
 - [x] Stable error codes, severities and advisory dispositions
@@ -76,23 +79,31 @@ PR: #11 — stacked Draft PR; do not merge independently of its base chain.
 - [x] Per-file diagnostic list and aggregate diagnostic counts
 - [x] Explicit ADC-censoring rule: channel-level mask, not whole-file rejection
 - [x] Unknown errors fail closed to manual review
+- [x] Seven synthetic regression tests
+- [x] CI run 52293625401: Ubuntu PASS, Windows PASS
+
+### W0084 — unified cross-platform CI/test report
+- [x] Pytest JUnit XML emitted independently on Ubuntu and Windows
+- [x] Per-platform JUnit artifacts uploaded even after test-step failure
+- [x] Aggregation job downloads platform reports and builds JSON + Markdown
+- [x] Missing/invalid/empty reports cannot be reported as PASS
+- [x] Report includes test/pass/failure/error/skip counts, duration, and artifact names
 - [x] Seven synthetic tests added
-- [ ] Ubuntu CI
-- [ ] Windows CI
+- [ ] Validate W0084 workflow and summarizer in Ubuntu/Windows CI
 
 ## Next iterations
-- [ ] W0084 — unified CI/test report with platform, skips, warnings and artifact references
 - [ ] W0085 — read-only synthetic feature diagnostics, no Q40/Target integration
 
 ## Open organizer questions for our project
 - [ ] Is BA1 on held-out sensor-1 files included in the official score?
 - [ ] Is the extra 13-class Pack available to our team, and is tuning/model selection permitted on it?
-- [ ] Does cross-Pack synchronized-pair calibration apply to our official evaluation, or only to a separate bonus/research demonstration?
 - [ ] Exact calibration count/composition and official score aggregation.
 - [ ] Confirm physical experiment-ID-to-chip mapping from our own source.
+- [ ] Confirm the exact launch-key schema required by our submission adapter.
+- [x] Cross-Pack synchronized pairs from the other three Packs should not be used to build the official Pack-k chip-difference calibration matrix, based on the cross-team organizer recommendation and the existing W0075 one-Pack boundary.
 
 ## Standing gates
-- [x] No real Pack or Target data used by W0076–W0083
+- [x] No real Pack or Target data used by W0076–W0084
 - [x] No real cache build, training, inference, calibration, evaluation, or metric computation
 - [x] W0036 remains OPEN
 - [x] W0045 remains OPEN
