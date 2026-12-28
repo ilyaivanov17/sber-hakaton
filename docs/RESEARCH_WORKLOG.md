@@ -2305,3 +2305,10 @@ Integrated with \`OfflinePredictor.load_fewshot_head\` and \`predict_with_fewsho
 
 
 **W0069 CI PASS:** GitHub Actions run \`52255295051\` passed on the W0069 code/test tree. Python 3.12.16, PyTorch 2.16.0+cpu, NumPy 2.5.4, pandas 3.1.2, SciPy 1.18.1, scikit-learn 1.10.0, pytest 9.2.0. \`compileall -q src scripts\`: PASS. Full unfiltered suite: **553 passed, 10 skipped, 16 warnings, 45 subtests passed**, 12.90s; no failures or collection errors.
+
+
+## W0070 — pinned dependencies and cross-platform regression (28.12.2026)
+
+Pinned SciPy 1.18.1 and scikit-learn 1.10.0; added \`requirements-ci.txt\` with pytest 9.2.0 and CPU PyTorch 2.16.0+cpu; CI now runs dependency consistency, compileall and the full test suite on Ubuntu and Windows.
+
+GitHub Actions run \`52256159106\`: both jobs PASS. Ubuntu Python 3.12.16 and Windows Python 3.12.10; both use PyTorch 2.16.0+cpu. Each OS: **553 passed, 10 skipped, 16 warnings, 45 subtests passed**; \`pip check\` and \`compileall\` PASS; no failures or collection errors. No real data, cache, Target access, calibration fitting or competition evaluation. W0036/W0045 unchanged.
