@@ -1,0 +1,90 @@
+# W0058 — Stage 5 ensemble and Stage 6 offline finalization inventory
+
+**Date:** 2026-12-28  
+**Status:** STATIC CODE/DOCUMENT INVENTORY — no models fitted, no tests run, no real data accessed.  
+**Branch:** `research/w0052-six-stage-training-roadmap-20261228`
+
+## 1. Stage 5 — ensemble inventory
+
+### Existing M12 implementation
+
+The ensemble workflow is implemented in `scripts/run_m12_ensemble.py` (with tests in `tests/torch_native/test_m12_ensemble.py`), not as a reusable `src/torch_native/m12_ensemble.py` module.
+
+The script is a historical, strict-zero-shot diagnostic combining:
+- M0 mask-aware MLP;
+- M7 compact representation;
+- M10 physics-aware R1/R2 shrinkage LDA.
+
+It computes common evaluation IDs by sample ID, supports hard and soft voting, validates probability matrices, rejects duplicate sample-index keys, constructs complete date-grouped OOF scores for LDA, and includes nested date-held-out temperature calibration.
+
+Important limitations documented in the script:
+- no backbone retraining;
+- equal soft-vote weights because comparable source OOF probabilities were unavailable for M0/M7;
+- M7 enters soft voting as one-hot pseudo-probabilities, which are uncalibrated;
+- M10 uses source-OOF temperature-scaled LDA probabilities;
+- hard/soft vote comparisons are diagnostic, not a learned, production-frozen gating model.
+
+The `hard_prediction_selector_oracle` is explicitly an oracle/upper-bound diagnostic that has access to truth when constructing its selection result. It must never be used as an inference-time selector or represented as a deployable ensemble.
+
+### Stage 5 decision
+
+M12 is useful historical evidence and reusable voting/validation logic, but it is not a ready-made Phase-Residual ensemble. A future Phase-Residual ensemble should:
+1. include only individually validated models;
+2. align predictions by exact sample ID and Pack-local class order;
+3. require probability calibration on Source inner validation/OOF only;
+4. freeze weights before any outer evaluation;
+5. compare against every member on identical IDs;
+6. reject gains that cause severe Pack × direction × class regressions;
+7. never use target evaluation labels, oracle selectors or post-hoc per-Pack weights.
+
+No ensemble training or scoring is authorized now.
+
+## 2. Stage 6 — offline inference and artifact inventory
+
+### Existing baseline path
+
+The inspected baseline files include:
+- `src/torch_native/checkpoint.py`: versioned inference checkpoint, model/normalizer/task identity checks, safe `weights_only=True` loading, atomic save and overwrite refusal by default.
+- `src/torch_native/checkpoint_inference.py`: label-free checkpoint inference; applies frozen normalization and model; requires masks for mask-aware checkpoints; validates sample IDs; switches to eval/inference mode and restores the caller's previous model mode.
+- `src/torch_native/inference.py`: source-only fit followed by target-TEST-only inference; target batch is loaded only after source fit.
+
+These establish useful offline packaging patterns for the baseline 36×100 contract.
+
+### Phase-Residual path
+
+W0047 also provides a separate checkpoint and single-file inference API. However, W0055 identified that Phase-Residual inference accepts plain tensors without a Q40 eligibility proof, while its raw builder always emits `Q40_UNVERIFIED` and `target_feature_eligible=False`. This path must not be used for competition inference until a typed, provenance-bound eligibility contract is integrated and independently validated.
+
+### Final deliverable contract
+
+The eventual release should contain:
+- one offline PyTorch inference API for one measurement and optional Pack batch;
+- a versioned preprocessing/feature/model contract with Pack-local seven-class ontology;
+- explicit channel/ADC/missingness masks and no-BME fallback;
+- source-trained normalizer and model checkpoint with task identity;
+- SHA-256 manifest for source/config/artifact versions;
+- reproducible local training command, fixed seeds and dependency versions;
+- runtime, memory and artifact-size measurements;
+- model card/limitations and a compact 1–3 slide PDF report.
+
+No raw CSV, cache tensors, private sample-level predictions or Target labels are to be published.
+
+## 3. Combined stage status
+
+| Stage | Static inventory status | Main blocker |
+|---|---|---|
+| 1 — baseline | Existing MLP/CNN/trainer audited in W0053 | No new matched comparison authorized |
+| 2 — physical features | Phase-Residual contract and local implementation audited in W0054/W0055 | Q40 integration/provenance gap; derivatives/hysteresis/inter-channel/BME schemas absent |
+| 3 — domain adaptation | Legacy CORAL/DANN/M2/PDS inventoried in W0056 | No MMD or paired-contrastive implementation found in inspected files; no Phase-Residual adapters |
+| 4 — few-shot | Legacy M6 methods inventoried in W0057 | Prototype requires all 7 target calibration classes; no ID-bound calibration manifest; no Phase-Residual adapter |
+| 5 — ensemble | M12 diagnostic workflow inventoried here | No calibrated, frozen Phase-Residual ensemble |
+| 6 — finalization | Baseline checkpoint/inference and isolated Phase-Residual artifacts inventoried here | Q40 eligibility gate and winning authorized model/protocol not resolved |
+
+## 4. W0036 boundary
+
+This document is documentation-only. No tests were run. No model was fitted. No real Source/Target data, labels, caches or predictions were accessed. No checkpoint was created. W0036 remains active; no new OOF, adaptation, calibration, ensemble or Target inference is authorized.
+
+## 5. Conclusion and next step
+
+**Stages 5–6: BASELINE TOOLING EXISTS; PHASE-RESIDUAL DEPLOYMENT IS BLOCKED BY THE Q40 ELIGIBILITY/PROVENANCE GAP.**
+
+The next action is to consolidate W0053–W0058 into a single engineering decision register, then preserve the work as a draft PR. Do not start implementation or real-data experiments until the specific W0036 gates authorize them.
