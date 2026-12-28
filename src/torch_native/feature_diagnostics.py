@@ -108,6 +108,7 @@ def diagnose_feature_sample(
     if features.dtype != torch.float32:
         add("FEATURE_DTYPE_INVALID", "error",
             f"Expected torch.float32 features; received {features.dtype}.")
+        return FeatureDiagnosticReport("INVALID", sample_id, min_support_points, tuple(issues), ())
     finite_features = torch.isfinite(features)
     nonfinite_count = int((~finite_features).sum().item())
     if nonfinite_count:

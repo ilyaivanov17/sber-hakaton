@@ -74,6 +74,7 @@ class TestFeatureDiagnostics(unittest.TestCase):
     def test_nonzero_signal_at_masked_position_is_invalid(self) -> None:
         features, mask = _sample()
         mask[0, 0, 0] = False
+        features[0, 0] = 5.0
         report = diagnose_feature_sample(features, mask)
         self.assertEqual(report.status, "INVALID")
         self.assertEqual(report.issue_counts["NONZERO_AT_MASKED_POSITION"], 1)
@@ -93,6 +94,9 @@ class TestFeatureDiagnostics(unittest.TestCase):
         bad_dtype = diagnose_feature_sample(features.double(), mask)
         self.assertEqual(bad_dtype.status, "INVALID")
         self.assertIn("FEATURE_DTYPE_INVALID", bad_dtype.issue_counts)
+        bad_integer_dtype = diagnose_feature_sample(features.to(torch.int64), mask)
+        self.assertEqual(bad_integer_dtype.status, "INVALID")
+        self.assertIn("FEATURE_DTYPE_INVALID", bad_integer_dtype.issue_counts)
 
     def test_bad_mask_shape_and_dtype_are_invalid(self) -> None:
         features, mask = _sample()
