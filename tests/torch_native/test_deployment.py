@@ -8,6 +8,7 @@ from pathlib import Path
 import torch
 
 from src.torch_native.checkpoint import save_training_checkpoint
+from src.torch_native.m6_fewshot import head_module
 from src.torch_native.contracts import CLASS_NAMES, INPUT_SHAPE, MASK_ROWS, SIGNAL_ROWS
 from src.torch_native.deployment import (
     benchmark_offline_predictor,
@@ -146,6 +147,52 @@ class TestOfflineDeployment(unittest.TestCase):
                 self.manifest,
                 task_identity=self.identity,
                 artifacts={"checkpoint": self.checkpoint},
+            )
+
+
+    def test_probability_and_fewshot_adapters_share_the_checkpoint_pipeline(self) -> None:
+        predictor = load_offline_predictor(
+            self.manifest,
+            checkpoint_name="checkpoint",
+            expected_pack=PACK,
+            expected_class_order=CLASS_ORDER,
+            expected_sensor=SENSOR,
+            expected_preprocessing_version=PREPROCESSING,
+        )
+        ids = tuple(f"prob-{index}" for index in range(len(self.features)))
+        baseline = predictor.predict_probabilities(
+            self.features,
+            sample_ids=ids,
+            inference_sensor="A",
+        )
+        fewshot = predictor.predict_with_fewshot_head(
+            head_module(self.result.model),
+            self.features,
+            sample_ids=ids,
+            inference_sensor="A",
+        )
+        self.assertEqual(baseline.sample_ids, ids)
+        self.assertEqual(baseline.adapter, "source_checkpoint")
+        self.assertEqual(fewshot.adapter, "sparse_fewshot_linear_head")
+        self.assertTrue(torch.allclose(baseline.probabilities.sum(dim=1), torch.ones(len(ids))))
+        self.assertTrue(torch.allclose(baseline.probabilities, fewshot.probabilities, atol=1e-6))
+        self.assertTrue(torch.equal(baseline.predicted_class_indices, fewshot.predicted_class_indices))
+
+    def test_probability_api_requires_explicit_valid_inference_sensor(self) -> None:
+        predictor = load_offline_predictor(
+            self.manifest,
+            checkpoint_name="checkpoint",
+            expected_pack=PACK,
+            expected_class_order=CLASS_ORDER,
+            expected_sensor=SENSOR,
+            expected_preprocessing_version=PREPROCESSING,
+        )
+        ids = tuple(f"prob-{index}" for index in range(len(self.features)))
+        with self.assertRaisesRegex(ValueError, "inference_sensor"):
+            predictor.predict_probabilities(
+                self.features,
+                sample_ids=ids,
+                inference_sensor="C",
             )
 
 
