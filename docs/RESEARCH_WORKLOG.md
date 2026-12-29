@@ -2666,3 +2666,22 @@ exit_code=0
 
 **Files:** added strict metric module, targeted tests and W0097 report; appended this worklog and checklist. R1 remains PARTIAL; no official scoring adapter.  
 **Next:** separate M40 strict adapter / versioned output namespace; preserve legacy outputs.
+
+## W0099 — W0036 gate review and M22-FSEL preregistration (29.12.2026)
+
+- Primary W0036 source checked: `docs/RESEARCH_STRATEGY_RESET_2026-12-27.md:60-71` (eight gates) and `:87-98` (hold/prohibitions). W0036 remains **ACTIVE / NOT PASSED**.
+- Protocol-specific gate review for the next M22-family FSEL experiment: **PASS** gates 1 (decision question), 2 (falsifiable mechanism), 3 (evidence/novelty), 6 (decision gates), 7 (resource budget) and 8 (KPI relevance protocol); gate **4 NOT PASSED** (H1/Q40 real evidence and R2 physical mapping open); gate **5 PARTIAL** (Source validation design exists; H2 independent final evaluation missing). Overall hold is not lifted.
+- New preregistration: `configs/w0099_m22_fsel_preregistration.json` (protocol `w0099-v1`, SHA-256 `cc3ae6a2dd601b671fcf807f9ab38cf109271e3a7a4d39e391e26e58c931ed2c`). New report: `docs/W0099_W0036_GATE_REVIEW_AND_M22_FSEL_PREREGISTRATION_2026-12-29.md`.
+- Design: Source-DG candidate uses M22-family fixed-30 + clean V-sweep-only 14-feature humidity; FSEL over 3,400 MOX signal cells uses labeled source-sensor train labels plus unlabeled opposite Source-train for the shift term; no Target, no opposite labels, no SNORM, no preprocessing/feature-builder edit. Matched control is no-FSEL M22; k grid 340/680/1360 selected by inner date-LODO for P1/P3/P4; P2 fixed-k=680 fallback; P4 nested; seeds 42/43/44 outer and seed 42 inner; both directions separate.
+- Decision rules fixed: GO if equal-weight 8-context paired Source BACC gain >= +0.03, at least 6/8 positive contexts, both directions positive, no context loss > 0.03, >=3/4 Packs positive, paired date-cluster bootstrap 95% CI lower bound > 0, no new zero-recall class, no class recall drop > 0.10, air recall drop <= 0.05; else NO-GO closes this direction without retuning. Hard cap 10,800 s; smoke 8 fits/900 s; runtime baseline from prior M37b logs (median 14.4 s/fit, range 10.0–33.1 s). Expected 288 fits; no execution.
+- PR check: #13 remains open/draft, head `57982f0`, base PR #11 branch, 164 files, CI run `52523692955` PASS on Ubuntu/Windows/aggregate; #8–#11 remain open/unmerged. At protocol-only time W0099 files were local; see implementation amendment for publication to PR #13.
+- Boundary: no raw CSV/cache/prediction/Target opened; no training/inference/calibration/cache build/experiment; no Python code change and no full pytest (not required); JSON structural check PASS; no historical results changed. Next: obtain real H1/Q40 evidence + R2 hardware/cohort crosswalk, H4 owner cap approval and R1 aggregation; only then implement the runner/tests, run the smoke, and (if valid) the preregistered Source-DG comparison.
+
+### W0099 implementation amendment (same date)
+
+- Added synthetic-only implementation: `src/torch_native/m22_fsel.py`, `scripts/team6_w0099_m22_fsel.py`, `tests/torch_native/test_m22_fsel.py`.
+- Runner supports nested k selection for P1/P3/P4, P2 fixed-k=680 fallback, matched no-FSEL control, both directions, seeds 42/43/44 outer and 42 inner, strict seven-class metrics plus per-class precision/recall/F1/confusion outputs. `--real` is fail-closed behind an external authorization manifest requiring the exact config hash, PASS gates 4/5, owner and W0036 PASS. No such manifest exists; no real data path was executed.
+- Focused tests: 10 passed. Synthetic smoke: PASS (6 outer rows, 12 inner rows; shortened k/epochs, not a BACC result). Fixed mask sentinel handling and macro-F1 computation during implementation.
+- W0099 config amended with implementation status/fallback metadata; new SHA-256 `6e2cfe5064be16956f1c755a213f600cdfde0e20811b4aa96d274c71a835350f` (protocol-only hash in the earlier entry was `cc3ae6a2...`). Fallback hypothesis: non-strict both-Source M34/M40, separate mode only.
+- Boundary unchanged: no real data/Target/training/inference/calibration; W0036 ACTIVE/NOT PASSED. No full pytest (no existing Python changed; only new synthetic-only files); no Git mutation.
+- Publication: W0099 docs/config, FSEL module, runner and tests were added to existing draft PR #13 branch `release/w0088-w0097-source-20261229`; no new PR, no merge, no history rewrite.
