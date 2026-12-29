@@ -1,0 +1,88 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "q40_annotation_manifest.schema.json",
+  "title": "Q40 timestamp-bound annotation manifest",
+  "description": "Annotation metadata for one raw Pack/sensor/measurement/phase file. This schema checks document shape only; it does not authenticate reviewers or certify event truth.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "pack",
+    "sensor",
+    "measurement_id",
+    "phase",
+    "raw_file_sha256",
+    "annotation_source",
+    "reviewed_by",
+    "reviewed",
+    "complete",
+    "timestamp_unit",
+    "intervals"
+  ],
+  "properties": {
+    "schema_version": { "const": 1 },
+    "pack": { "type": "string", "minLength": 1 },
+    "sensor": { "enum": ["A", "B"] },
+    "measurement_id": { "type": "string", "minLength": 1 },
+    "phase": { "enum": ["purge", "analyte", "air"] },
+    "raw_file_sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-fA-F]{64}$"
+    },
+    "annotation_source": { "type": "string", "minLength": 1 },
+    "reviewed_by": { "type": "string", "minLength": 1 },
+    "reviewed": { "type": "boolean" },
+    "complete": { "type": "boolean" },
+    "timestamp_unit": { "const": "ms" },
+    "intervals": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/eventInterval" }
+    }
+  },
+  "$defs": {
+    "eventInterval": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "start_timestamp_ms",
+        "end_timestamp_ms",
+        "kind",
+        "direction"
+      ],
+      "properties": {
+        "start_timestamp_ms": { "type": "number" },
+        "end_timestamp_ms": { "type": "number" },
+        "kind": {
+          "enum": [
+            "informative_v_sweep",
+            "gas_replacement",
+            "service_hold",
+            "short_transition",
+            "unstable",
+            "ambiguous_boundary"
+          ]
+        },
+        "direction": {
+          "type": ["string", "null"],
+          "enum": ["cooling", "heating", null]
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": { "kind": { "const": "informative_v_sweep" } },
+            "required": ["kind"]
+          },
+          "then": {
+            "properties": {
+              "direction": { "enum": ["cooling", "heating"] }
+            }
+          },
+          "else": {
+            "properties": { "direction": { "type": "null" } }
+          }
+        }
+      ]
+    }
+  }
+}

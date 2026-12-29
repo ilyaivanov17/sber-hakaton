@@ -1,0 +1,81 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "team5_preregistration.schema.json",
+  "title": "Team5 iteration-5 preregistration",
+  "type": "object",
+  "required": ["schema_version", "document", "status", "as_of_local", "global_authorization", "official_rules", "target_information_and_calibration_rules", "q40_rules", "protocol_taxonomy", "epoch_policy_fixed30", "experiments", "organizer_dependencies", "prohibited_claims_and_practices"],
+  "additionalProperties": true,
+  "properties": {
+    "schema_version": {"const": 1},
+    "document": {"const": "team5_iteration5_preregistration"},
+    "status": {"enum": ["CONSOLIDATED_DRAFT_NOT_FROZEN", "FROZEN"]},
+    "status_legend": {
+      "type": "object",
+      "required": ["CONFIRMED", "PROPOSAL", "BLOCKED"],
+      "additionalProperties": false,
+      "properties": {
+        "CONFIRMED": {"type": "string"},
+        "PROPOSAL": {"type": "string"},
+        "BLOCKED": {"type": "string"}
+      }
+    },
+    "experiments": {
+      "type": "object",
+      "required": ["M35", "M36", "ExpA", "M37", "M38"],
+      "additionalProperties": false,
+      "properties": {
+        "M35": {"$ref": "#/$defs/experiment"},
+        "M36": {"$ref": "#/$defs/experiment"},
+        "ExpA": {"$ref": "#/$defs/experiment"},
+        "M37": {"$ref": "#/$defs/experiment"},
+        "M38": {"$ref": "#/$defs/experiment"}
+      }
+    },
+    "epoch_policy_fixed30": {
+      "type": "object",
+      "required": ["decision", "rationale", "predeclaration_ordering_evidence", "residual_risk", "rule"],
+      "additionalProperties": {"$ref": "#/$defs/status_value"}
+    },
+    "organizer_dependencies": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "status", "value"],
+        "properties": {
+          "id": {"type": "string"},
+          "status": {"enum": ["CONFIRMED", "PROPOSAL", "BLOCKED"]},
+          "value": {"type": "string"}
+        }
+      }
+    },
+    "prohibited_claims_and_practices": {"type": "array", "items": {"type": "string"}, "minItems": 5}
+  },
+  "$defs": {
+    "status_value": {
+      "type": "object",
+      "required": ["status", "value"],
+      "additionalProperties": false,
+      "properties": {
+        "status": {"enum": ["CONFIRMED", "PROPOSAL", "BLOCKED"]},
+        "value": {"type": "string"},
+        "evidence": {"type": "string"}
+      }
+    },
+    "experiment": {
+      "type": "object",
+      "required": ["title", "owner", "script", "lifecycle_status", "fields", "required_comparison"],
+      "properties": {
+        "title": {"type": "string"},
+        "owner": {"type": "string"},
+        "script": {"type": "string"},
+        "lifecycle_status": {"type": "string"},
+        "required_comparison": {"type": "string"},
+        "fields": {
+          "type": "object",
+          "minProperties": 6,
+          "additionalProperties": {"$ref": "#/$defs/status_value"}
+        }
+      }
+    }
+  }
+}

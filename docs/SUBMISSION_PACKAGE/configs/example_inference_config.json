@@ -1,0 +1,27 @@
+{
+  "schema_version": 1,
+  "status": "TEMPLATE_ONLY_NO_TRAINED_WEIGHTS",
+  "python": "3.12.1",
+  "checkpoint": {
+    "path": "PLACEHOLDER_AFTER_AUTHORIZED_TRAINING/checkpoint.pt",
+    "provenance_sidecar": "PLACEHOLDER_AFTER_AUTHORIZED_TRAINING/checkpoint.pt.provenance.json",
+    "expected_dataset_provenance_digest": "PLACEHOLDER_64_HEX"
+  },
+  "identity": {
+    "pack": "PLACEHOLDER_PACK",
+    "source_sensor": "PLACEHOLDER_A_OR_B",
+    "target_sensor": "PLACEHOLDER_OTHER_SENSOR",
+    "class_order": ["PLACEHOLDER"],
+    "preprocessing_version": "PLACEHOLDER"
+  },
+  "q40": {
+    "aggregate_attestation_path": "PLACEHOLDER_AUTHORIZED_ATTESTATION.json",
+    "real_annotations_required": true,
+    "target_feature_eligible": false
+  },
+  "notes": [
+    "No real weights or predictions are included in W0089.",
+    "Target inference/calibration requires separate owner authorization.",
+    "Use predict_provenanced_phase_residual_sample; never naked tensors."
+  ]
+}

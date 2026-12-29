@@ -1,0 +1,34 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "q40_adjudication_record.schema.json",
+  "title": "Q40 annotation adjudication record",
+  "description": "Adjudication provenance binding two independent annotation manifests to one final human-reviewed annotation.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "first_annotation_sha256",
+    "second_annotation_sha256",
+    "adjudicator_id",
+    "decision",
+    "rationale",
+    "final_annotation"
+  ],
+  "properties": {
+    "schema_version": { "const": 1 },
+    "first_annotation_sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-fA-F]{64}$"
+    },
+    "second_annotation_sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-fA-F]{64}$"
+    },
+    "adjudicator_id": { "type": "string", "minLength": 1 },
+    "decision": { "enum": ["resolved", "unresolved"] },
+    "rationale": { "type": "string", "minLength": 1 },
+    "final_annotation": {
+      "$ref": "q40_annotation_manifest.schema.json"
+    }
+  }
+}

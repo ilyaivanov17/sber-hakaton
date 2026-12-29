@@ -1,9 +1,12 @@
 # MOX Gas Sensor Transfer — Skoltech × Sber Hackathon 2026–2027
 
-**Last updated:** 2026-12-27 - W0037 / data and measurement-physics root-cause audit; EXP-029 remains on hold.
+**Last updated:** 2026-12-29 - W0098 / source-release publication and M43 audit handoff; W0036 remains active.
 **Репозиторий:** https://github.com/ilyaivanov17/sber-hakaton
-**Latest main HEAD:** `a04df4714ea844e38de31f34a296ab8f4c67b1e7` (PR #7 merge; PR #5/#6/#7 merged).
+**Latest verified `origin/main`:** `6230bf8241a7b7a48a613c85eafed8d88b86f24e` (W0031 snapshot).
+**This release branch:** stacked on open PR #8–#11 (base head `42aebf627aada1baee9074927a30a5a6da29e4fa`); it adds W0088–W0097 source, tests, configs and documentation without modifying `main`.
 **Цель:** воспроизводимый 7-class cross-sensor transfer MOX; основной benchmark — strict zero-shot A→B и B→A.
+
+> **Текущая граница:** W0036 hold active; H1/Q40 real evidence, H2 independent Target evaluation, H3 frozen preregistration and H4 compute budget are NOT complete. No new real-data training, inference, calibration, cache rebuild or Target access is authorized by the source release. M41/M42 numbers are Source-side research diagnostics, not official BA1/BA2 or Target score. Start with `docs/MASTER_PROJECT_CHECKLIST.md`, `docs/PROJECT_WORKING_PROTOCOL_2026-12-29.md`, `docs/NEXT_TRAINING_READINESS_2026-12-29.md` and `docs/W0098_SOURCE_RELEASE_2026-12-29.md`.
 
 > **Точка входа перед любой работой:** сначала прочитать AGENTS.md, затем docs/COMPETITION_MISSION.md, docs/PROJECT_STATUS.md, docs/WORK_PLAN_PYTORCH_ONLY.md, docs/CHATGPT_HANDOFF.md и последние записи docs/RESEARCH_WORKLOG.md. Не начинать новый эксперимент, пока не сверены актуальные ограничения Q40/Q58 и уже существующие артефакты.
 
@@ -148,6 +151,19 @@ Windows PowerShell from repository root:
     & $py scripts\run_test_tiers.py --tier fast
     & $py scripts\run_test_tiers.py --tier preprocessing
     & $py scripts\run_test_tiers.py --tier full
+
+Python 3.12 reproducibility (W0080; clean isolated environment, no dependency changes):
+
+    py -3.12 --version
+    py -3.12 -m pip --version
+    & $py --version
+    & $py -c "import torch, numpy; print(torch.__version__, numpy.__version__)"
+    & $py -m unittest tests.torch_native.test_q40_attestation tests.torch_native.test_phase_residual_provenance -v
+    & $py -m pip check
+
+The base `py -3.12` interpreter is Python 3.12.1 x64 but does not contain torch/pandas; the P5 clean venv (`sber-hakaton-p5-clean-20261220`) is Python 3.12.1 x64 with torch 2.16.0+cpu / NumPy 2.5.5. The CI lock (`requirements.txt`) pins PyTorch 2.16.0+cpu and NumPy 2.5.4 by default; do not claim package parity across the two environments without a clean install/CI rerun. See `docs/W0080_PYTHON312_ENVIRONMENT_REPRODUCIBILITY_2026-12-28.md`.
+
+W0082–W0090 add the Q40-aware Phase-Residual builder, exact grid mapping, mandatory provenance boundary for dataset/trainer/checkpoint/inference, synthetic end-to-end tests and submission templates. Read `docs/W0090_FINAL_TECHNICAL_READINESS_AUDIT_2026-12-28.md` first. **No real Source-only training, Target access, OOF, cache rebuild or BACC is authorized; H1/Q40 real evidence remains open.** Status: READY FOR OWNER REVIEW; NOT READY for real Source-only training authorization.
 
 Unit test tiers do not read raw MOX data, build the feature cache or train a model. Reuse the audited PT-005 cache for experiments; do not rebuild it for small edits. See docs/TEST_EXECUTION_OPTIMIZATION.md.
 

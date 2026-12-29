@@ -1,0 +1,265 @@
+{
+  "schema_version": 1,
+  "document": "team5_iteration5_preregistration",
+  "status": "CONSOLIDATED_DRAFT_NOT_FROZEN",
+  "as_of_local": "2026-12-29T09:38:00+03:00",
+  "artifact_status_verified": {
+    "M35": "COMPLETED run + FINALIZER DELIVERED 09:32:58: artifacts/team4_m35/{summary.json,metrics.csv,per_class_metrics.csv,confusions.json,aggregates.csv,README.md}; reports/team5_data/M35_FINALIZATION_AUDIT_2026-12-29.md all checks PASS, inputs unchanged True; 108/108 runs recomputed exact by validator-4 and by finalizer; M22 clean E1 M18-schema, strict vs both-sensor; M13 declared but NOT run; P4 not run; target flags false; Q40_UNVERIFIED",
+    "M36": "COMPLETED: artifacts/team4_m36 (summary/runs/per_class/confusions, 18 candidate + 18 baseline runs, recomputed exact); rare-class weight boost beta=1.5 on M34 AUG_ALL; mean BACC null (-.000323); non-strict; M34 custom 4-dim V-sweep humidity; no beta=1.0 parity run; target flags false; Q40_UNVERIFIED",
+    "ExpA": "COMPLETED: artifacts/team4_expA (108/108 runs recomputed exact by validator-4); superseded buggy run artifacts/team4_expA_BUG_identical retained as negative control only; clean 14-feature M18-order E1 vs V-sweep humidity; STRICT + AUG + AUG_ALL; target flags false; Q40_UNVERIFIED",
+    "M37": "IN PROGRESS at audit snapshot 09:36:39 MSK: scripts/team5_m37_{common,runner,finalize}.py + team5_m37b_{factorial,finalize}.py present; artifacts/team5_m37 = 50 files, 36 partial predictions (STRICT_E1_clean 24, STRICT_Vsweep_clean 12); artifacts/team5_m37b = 82 files, 28 partial predictions (VS_AUG_BASE 18, VS_AUG_SBAL 6, VS_AUG_ALL 2, VS_AUG_PSNORM 2); NO finalizer outputs/summary. validator5 audit5.json 09:36:26 reported '[M37B] parts metric mismatches 1' and '[M37B] parts rows 27 != runs 28' while M37b was still writing — must be re-audited after completion; cannot cite final numbers",
+    "M38": "IN PROGRESS at audit snapshot 09:36:39 MSK: scripts/team5_m38_temperature_band.py + finalize and team5_m38b_compact_features.py + artifacts/team5_m38b/PREREGISTRATION.md present; artifacts/team5_m38 = 44 files, 38 partial predictions (control 26, band 12); artifacts/team5_m38b = 32 files, 28 partial predictions (LDA_C0 6, LDA_C1 6, LDA_C2 6, LDA_C2_H_PLUS_VSWEEP14 6, STRICT_C2_REGIME_DYNAMIC 4) plus run.log/run_manifest; NO finalizer outputs/summary; cannot cite final numbers"
+  },
+  "author": "competition-auditor (iteration 5)",
+  "read_only_sources": [
+    "configs/team3_preregistration.json (+ .schema.json)",
+    "reports/team3_audit/M32_COMPETITION_RULES_AUDIT_2026-12-29.md",
+    "reports/team4_validation/iteration4_audit.md (+ iteration4_audit.json)",
+    "reports/team4_data/build.log, humidity_clean_summary.json, SCHEMA_AUDIT_2026-12-29.json",
+    "artifacts/team4_m35/parts/*.csv, artifacts/team4_m35/predictions/*.csv, artifacts/team4_m35_run.log",
+    "artifacts/team4_m36/summary.json, artifacts/team4_expA/summary.json, artifacts/team4_expA_BUG_identical/summary.json",
+    "scripts/team4_m35_clean_e1_p123.py, scripts/team4_m36_rare_class_aug.py, scripts/team4_m36_parity.py, scripts/team4_expA_clean14.py, scripts/team4_signal_clean_humidity.py",
+    "artifacts/team2_m28/REPORT.md, artifacts/team3_m30/REPORT.md, artifacts/team3_m31/REPORT.md, artifacts/team3_m34/REPORT.md"
+    ,"scripts/team4_m35_finalize.py, reports/team5_data/M35_FINALIZATION_AUDIT_2026-12-29.md, reports/team5_data/m35_finalization_audit.json"
+    ,"scripts/team5_m37_common.py, scripts/team5_m37_runner.py, scripts/team5_m37_finalize.py, scripts/team5_m37b_factorial.py"
+    ,"scripts/team5_m38_temperature_band.py, scripts/team5_m38_finalize.py, scripts/team5_m38b_compact_features.py, artifacts/team5_m38b/PREREGISTRATION.md"
+  ],
+  "status_legend": {
+    "CONFIRMED": "Backed by official PDF, organizer answer, or verified project contract; usable as a binding fact.",
+    "PROPOSAL": "Team/owner predeclared protocol choice or engineering heuristic; not organizer-confirmed; not frozen.",
+    "BLOCKED": "Unresolved organizer dependency, missing real evidence, or forbidden until separate written authorization."
+  },
+  "global_authorization": {
+    "w0036_hold": {"status": "BLOCKED", "value": "W0036 eight-gate hold remains the governing research authorisation; no W0036 gate is evidenced as closed by iteration-5 results."},
+    "owner_scope_for_iteration5": {"status": "PROPOSAL", "value": "Bounded Source-only research runs (M35/M36/ExpA; M37/M38 if delivered) were launched by the team; this document records their predeclared protocols and validity corrections; it does not authorise Target use, calibration on Target, or any official KPI claim."},
+    "competition_eligible_artifacts": {"status": "BLOCKED", "value": "No iteration-5 artifact is Q40-verified or Target-evaluated; none is competition-eligible."}
+  },
+  "official_rules": {
+    "metric": {
+      "status": "CONFIRMED",
+      "value": "T = 100 x (BA1 + BA2); BA1 = balanced accuracy on the source-chip dataset, BA2 = balanced accuracy on the other-chip dataset; 0.01 BA = 1 technical point; max 200; T/40 maps to 0-5.",
+      "evidence": "Challenge_final_Задание.pdf p.4 (Оценка и ограничения); Положение_хакатона_Сколтех_Сбер_ценные_призы.pdf §9.3; re-verified in M32 audit §1."
+    },
+    "official_metric_status_in_our_artifacts": {
+      "status": "BLOCKED",
+      "value": "No BA1, BA2 or T is computable from current artifacts. Every iteration-5 number is per-Pack x direction x date 7-class macro recall (BACC) on a labelled Source date-holdout (Source cross-sensor proxy) or a non-strict both-sensor diagnostic. There is no same-sensor BA1 proxy and no Target-based BA2, therefore no T proxy. Do not label any value BA1/BA2/T/WASS."
+    },
+    "required_reports": {"status": "CONFIRMED", "value": "Precision, recall, confusion matrices in addition to balanced accuracy.", "evidence": "Challenge_final_Задание.pdf p.4."},
+    "wass": {"status": "CONFIRMED", "value": "WASS is NOT an official term: 0 occurrences in both competition PDFs. Do not use it as a metric; residual negative-context mentions in old artifacts are documentation residue.", "evidence": "M32 pypdf scan of both PDFs; reports/team_validation_20261229."},
+    "split_and_aggregation": {"status": "BLOCKED", "value": "Exact four-experiment definitions, split protocol, BA1/BA2 information regime, Pack/direction weighting and aggregation order remain unresolved (Q11/Q15/Q43/Q45/Q55/Q57). No single pooled score may be invented; validation already showed the headline changes with aggregation (+0.0204 run-mean vs +0.0158 equal-Pack vs +0.0155 pooled)."},
+    "environment": {"status": "CONFIRMED", "value": "Windows 10-11 or Ubuntu 22.04+, Python >=3.11, x64, RAM <=32 GB; PyTorch and/or TensorFlow; local training and inference; external sites/services forbidden; seeds/configs/library versions required; reproducible retraining.", "evidence": "Challenge_final_Задание.pdf p.4-5; Положение §6.2."},
+    "deadline_and_final": {"status": "CONFIRMED", "value": "Submission 11.01.2027 23:59 MSK; in-person final 30.01.2027; 1-3 slide PDF presentation; source code, instructions, metrics, confusion matrices, artifacts.", "evidence": "Challenge_final_Задание.pdf p.5; COMPETITION_MISSION.md."},
+    "seven_pack_local_classes": {"status": "CONFIRMED", "value": "Seven classes air + Analyte_1..Analyte_6, strictly Pack-local; identical suffixes across Packs may be different chemicals (Q58); air is a supervised class."},
+    "separate_directions_and_packs": {"status": "CONFIRMED", "value": "Report A->B and B->A separately for each Pack; A->A and B->B are diagnostic same-sensor controls, not transfer scores."},
+    "one_pack_evaluation_input": {"status": "CONFIRMED", "value": "Official evaluation input is one Pack: a small calibration portion plus remaining unlabeled measurements. Cross-Pack synchronized pairs / cross-Pack chip-difference tables are outside the official evaluation path unless organizers reconcile in writing."},
+    "submit_all_modes": {"status": "CONFIRMED", "value": "Submit all supported input options and nominate the team's expected best mode; do not collapse modes into one blended metric."},
+    "per_file_inference": {"status": "CONFIRMED", "value": "Whole Pack is delivered as a batch, but each measurement should be interpretable independently; do not use whole evaluation-batch statistics for sequential inference."}
+  },
+  "target_information_and_calibration_rules": {
+    "option_1_unlabeled_pack": {"status": "CONFIRMED", "value": "Unlabeled target Pack; a calibration subset is carved out; remaining measurements are processed independently per file; do not use the whole evaluation batch as a joint statistics sample. Calibration count/content not fixed."},
+    "option_2_few_labeled_target": {"status": "CONFIRMED", "value": "Small number of labeled target-sensor examples; selected calibration examples are excluded from BA. Limit not specified; preferred 1-2 analytes; 'five pairs' is illustrative."},
+    "option_3_synchronized_pairs": {"status": "CONFIRMED", "value": "Synchronized Source/Target pairs for calibration; five pairs described as a good size; 1-2 analytes preferred; selected calibration examples excluded from BA; pairs must belong to the evaluated Pack (Q47)."},
+    "cross_pack_calibration": {"status": "BLOCKED", "value": "Q25 general allowance is superseded for the official path by W0075 one-Pack boundary; keep out of official adapter unless organizers reconcile in writing."},
+    "official_scoring_mode": {"status": "BLOCKED", "value": "Which target-information mode defines the official score, whether all three options are scored separately/aggregated, and the calibration budget remain open (Q43/Q55/Q57)."},
+    "calibration_exclusion_from_ba": {"status": "CONFIRMED", "value": "Calibration examples must be fixed in advance and excluded from BA; evaluation labels must never be used for adaptation or model selection."},
+    "target_contextual_prohibition": {"status": "BLOCKED", "value": "Target raw/labels/features/statistics/calibration/adaptation/inference/evaluation are FORBIDDEN under W0036/W0090 until separate written owner authorization and an independent authorized Target evaluation path exist. Do not reuse the local Target holdout for repeated model selection."},
+    "calibration_analogue_of_both_sensor": {"status": "BLOCKED", "value": "Non-strict both-sensor Source augmentation is NOT one of the three calibration options: it trains on all opposite-sensor labelled Source train dates, whereas calibration examples are small and excluded from BA. No official regime currently authorises it; treat it as a separate diagnostic candidate family pending organizer clarification."}
+  },
+  "q40_rules": {
+    "semantic_rule": {"status": "CONFIRMED", "value": "Only informative V-shaped cooling/heating sweeps are target-eligible. Exclude gas replacement/purge transitions, ~300 C service holds, short loops, unstable service segments; normal monotonic V-sweep passages near 300 C remain eligible. Service-zone exclusion applies to all channels including BME688_H."},
+    "range": {"status": "CONFIRMED", "value": "Lower setpoint ~175 C was mentioned but is not a universal numeric cutoff; entire available V-sweep range including below 200 C is admissible; do not impose a 200 C cutoff. ADC-censored MOX values remain missing/masked."},
+    "exact_boundaries": {"status": "BLOCKED", "value": "Organizers did not supply exact timestamp/derivative boundaries or a fixed temporal mask; guidance is approximate peak -> minimum (~173 C) -> next peak and ~20 s service sub-cycle in a ~61 s segment. Any event mask is a team engineering heuristic."},
+    "real_evidence": {"status": "BLOCKED", "value": "Real Q40 annotations, two independent reviews, adjudication records and governance evidence remain ABSENT; search of configs/reports/artifacts found only the two JSON schemas (q40_annotation_manifest.schema.json, q40_adjudication_record.schema.json) and synthetic code/tests. Q40 remains OPEN / NOT PROVEN. PT-005 is Q40_UNVERIFIED legacy; PT-004 Pack_4 is Q40-blocked."},
+    "clean_14_feature_humidity": {"status": "BLOCKED", "value": "reports/team4_data/humidity_E1_clean_14.csv and humidity_Vsweep_clean_14.csv are M18-schema-valid 14-feature files (h_delta ... h_available, parsed through canonical humidity_values_from_row), but they are team engineering builds: both exclude the [295,305] C service band; the V-sweep side uses the PT-005-like research selector. They are Q40_UNVERIFIED and must not be described as organizer-validated Q40 event masks."},
+    "whole_phase_humidity": {"status": "PROPOSAL", "value": "M24/E1 whole-phase 14-feature humidity (M18 schema) uses all rows of each phase including service zones; Source research only if explicitly flagged; must not enter target-model/demo or any Q40-compliant claim."}
+  },
+  "protocol_taxonomy": {
+    "strict_zero_shot": {
+      "status": "CONFIRMED",
+      "definition": "Fit model, scaler, feature selection and all learned parameters on source sensor TRAIN only; no target/unlabeled-target/labels/statistics at fit; paired target counterpart opened only after source-only fit for evaluation; sample IDs are keys only; unpaired target excluded from primary paired TEST; target-side adaptation/pseudo-labeling/alignment forbidden.",
+      "claim_rule": "May be called strict zero-shot / zero-shot-compatible."
+    },
+    "non_strict_both_sensor_augmentation": {
+      "status": "CONFIRMED",
+      "definition": "Model fit on labelled records from BOTH sensor sides of Source train dates (source sensor + opposite sensor), held-out date excluded from both sides; no Target.",
+      "claim_rule": "MUST NOT be called strict zero-shot or calibration; report separately; it has no official described calibration analogue."
+    },
+    "calibration_modes": {
+      "status": "CONFIRMED",
+      "definition": "Options (1)-(3) above, with calibration examples fixed in advance and excluded from BA; target labels of evaluation data forbidden.",
+      "claim_rule": "Must be labelled as calibration, never strict zero-shot; exact budget open."
+    },
+    "cross_pack": {"status": "BLOCKED", "definition": "Out of official evaluation path per W0075; research only unless written reconciliation."}
+  },
+  "epoch_policy_fixed30": {
+    "decision": {"status": "PROPOSAL", "value": "Fixed 30 epochs, no inner-epoch selection, used uniformly in M30/M33/M34/M35/M36/ExpA and M37/M38 if run; all reported variants share this schedule."},
+    "rationale": {"status": "CONFIRMED", "value": "M28 report: inner-epoch selection underfit P1/P4 (P4 selected mean epochs 6.8/3.9 while inner validation far exceeded outer; low-epoch refits worse by .02-.10 BACC); fixed-30 was a predeclared schedule, not outer-TEST selection, and added +.064 M22 / +.054 M13 on P4 PT-005 634. M31 report: P1 fixed-30 .312081 vs inner-only rules .288400-.297965; P2 all policies fall back to 30 (single inner date). M31 report explicitly states no policy may be frozen from outer BACC; fixed-30 for P1 must be predeclared from M28 underfit/inner evidence before any Target evaluation, else formal claims use repeated_inner_outerfold."},
+    "predeclaration_ordering_evidence": {"status": "CONFIRMED", "value": "M35 script docstring/mtime 08:45:05 precedes the M35 run (first predictions 09:17); ExpA script 08:45:20 precedes its run; M36 script 08:43:30 precedes its run. fixed-30 is encoded in the script defaults (--fixed-epochs 30) before fitting."},
+    "residual_risk": {"status": "BLOCKED", "value": "M28 itself tested fixed-30 after observing M24 inner-selection underfit; fixed-30 is therefore a protocol decision informed by prior Source diagnostics, not a blind a-priori schedule. It is acceptable only if frozen in a single predeclared rule before any Target evaluation; M31's leakage-free default (repeated_inner_outerfold) remains the alternative if the team does not freeze fixed-30."},
+    "rule": {"status": "PROPOSAL", "value": "Freeze ONE epoch policy in the final preregistration; do not switch between fixed-30 and repeated_inner_outerfold based on outer TEST results."}
+  },
+  "experiments": {
+    "M35": {
+      "title": "Clean M18-schema E1 14-feature humidity on Packs 1-3: M22 strict single-sensor vs both-sensor Source augmentation, fixed-30",
+      "owner": "ML Researcher B (Team 4) / data5 finalizer",
+      "lifecycle_status": "COMPLETED run + FINALIZER DELIVERED 09:32:58: 108/108 predictions + 108 part rows; artifacts/team4_m35/{summary.json,metrics.csv,per_class_metrics.csv,confusions.json,aggregates.csv,README.md}; finalizer/audit = scripts/team4_m35_finalize.py -> reports/team5_data/M35_FINALIZATION_AUDIT_2026-12-29.md (all checks PASS, inputs unchanged True); validator-4 and finalizer both recomputed 108/108 exact",
+      "script": "scripts/team4_m35_clean_e1_p123.py (finalizer: scripts/team4_m35_finalize.py)",
+      "fields": {
+        "packs_and_cohorts": {"status": "PROPOSAL", "value": "Pack_1 793 (10-06/07/08), Pack_2 411 (10-12/13), Pack_3 1025 (10-16/17/18/19); PT-005 paired cohort; Pack_3 1025 local working cohort, not official 1,024 core; Pack_4 not run (historical only)."},
+        "folds": {"status": "PROPOSAL", "value": "M24 leave-one-Source-date-out; held-out date excluded from both sensor sides; both directions A->B/B->A; test sample IDs/labels identical strict vs both (0 violations)."},
+        "seeds_and_epochs": {"status": "PROPOSAL", "value": "Seeds 42/43/44; predeclared fixed 30 epochs (--fixed-epochs default 30), batch 128, lr 1e-3, wd 1e-4, dropout 0.2, patience 6; no inner selection."},
+        "variants": {"status": "PROPOSAL", "value": "M22_strict_E1_M18 (STRICT), M22_both_sensor_E1_M18 (NON-STRICT); 54 runs each. M13_strict/M13_both_sensor are declared in VARIANTS but were NOT run by M35; there is no M13 control in this artifact."},
+        "humidity": {"status": "BLOCKED", "value": "reports/team4_data/humidity_E1_clean_14.csv, clean M18-schema 14-feature E1 humidity parsed with canonical humidity_values_from_row; service band [295,305] C excluded. Schema-valid M18 14-feature, but Q40_UNVERIFIED engineering definition (service exclusion is a team heuristic). Unlike M28/M33 it does not use raw whole-phase M24 humidity."},
+        "protocol_class": {"status": "CONFIRMED", "value": "M22_strict_E1_M18 = strict single-sensor Source-only, zero-shot-compatible; M22_both_sensor_E1_M18 = NON-STRICT both-sensor Source augmentation, NOT strict zero-shot and NOT calibration; labels in script/summary fields."},
+        "target_access": {"status": "CONFIRMED", "value": "None; Source-only; no Target/calibration/adaptation; flags false."},
+        "q40_status": {"status": "BLOCKED", "value": "Q40_UNVERIFIED; competition_eligible=false."},
+        "selection_posture": {"status": "PROPOSAL", "value": "All predeclared cells reported; no outer-TEST tuning; fixed-30; no seed ensemble; strict and non-strict tables separate."},
+        "portability": {"status": "PROPOSAL", "value": "PT005_CACHE is a hardcoded absolute path (<LOCAL_CACHE_PATH_REDACTED>"},
+        "cohort_note": {"status": "PROPOSAL", "value": "M35 finalizer: Pack_2 manifest has 415 primary-eligible IDs but the M35 fold cohort is 411 (4 IDs, e.g. Pack_2__Analyte_1__20261013_141137, excluded by PT-005 A/B cache + clean-humidity common-ID requirement); Pack_1 793 and Pack_3 1025 match manifest exactly. Pre-existing cohort restriction, not a finalizer change."}
+      },
+      "required_comparison": "M22 strict vs both-sensor at identical cohort/folds/seeds/clean-E1 humidity; report separately. Do NOT compare M35 clean-E1 numbers to M28/M30 whole-phase-E1 numbers or to M30 M13 (no humidity).",
+      "validity_correction": {
+        "status": "CONFIRMED",
+        "value": "Humidity uses the canonical M18 contract (humidity_values_from_row requires h_available/humidity_available; required columns = sample_id, sensor, humidity_available, h_available + HUMIDITY_FEATURES) and fails closed on missing/outside-cohort rows; this is the clean M18 14-feature schema, not the M30/M31 broken adapter and not the M34 custom 4-dim mapping. No M22-schema mismatch found."
+      },
+      "observed_results": {
+        "status": "NON_STRICT_AND_STRICT_RESEARCH_ONLY; FINALIZER PENDING",
+        "note": "Recomputed by validator-4 from the 108 part rows (reports/team4_validation/iteration4_audit.md §3) and independently by the M35 finalizer (reports/team5_data/M35_FINALIZATION_AUDIT_2026-12-29.md, all checks PASS, inputs unchanged True; both sensor means identical to 6 dp). target flags false; Q40_UNVERIFIED.",
+        "pack_mean_bacc": {
+          "Pack_1": {"strict": 0.390142, "both_sensor": 0.591070, "delta": 0.200927, "n_runs": 18},
+          "Pack_2": {"strict": 0.276098, "both_sensor": 0.521881, "delta": 0.245783, "n_runs": 12},
+          "Pack_3": {"strict": 0.355905, "both_sensor": 0.710201, "delta": 0.354296, "n_runs": 24}
+        },
+        "headline_rule": "Both-sensor column is NON-STRICT and must not be called strict zero-shot or calibration. Strict P1-P3 baselines are near chance; the large both-sensor deltas are a diagnostic of sensor-side coverage, not zero-shot performance. Values are clean-E1 14-feature and are NOT numerically comparable to M28/M30/M34/ExpA controls."
+      }
+    },
+    "M36": {
+      "title": "Rare-class weight boost beta=1.5 on M34 AUG_ALL (Pack_4, non-strict both-sensor)",
+      "owner": "ML Researcher B (Team 4)",
+      "lifecycle_status": "COMPLETED: artifacts/team4_m36 (summary.json, runs.csv, per_class_metrics.csv, confusions.json; 18 candidate + 18 baseline prediction files, all recomputed exact by validator-4); beta=1.0 parity run NOT executed (parity_beta1_vs_M34 = [])",
+      "script": "scripts/team4_m36_rare_class_aug.py (parity: scripts/team4_m36_parity.py)",
+      "fields": {
+        "packs_and_cohorts": {"status": "PROPOSAL", "value": "Pack_4 PT-005 634, 3 dates; 18 runs (3 dates x 2 directions x 3 seeds)."},
+        "folds": {"status": "PROPOSAL", "value": "M34 folds; held-out date excluded both sides; candidate IDs/labels equal baseline on every fold."},
+        "seeds_and_epochs": {"status": "PROPOSAL", "value": "Seeds 42/43/44; fixed 30 epochs; M22; per-sensor train-fitted normalization; sensor-stratified 50/50 batches + equal sensor loss."},
+        "intervention": {"status": "PROPOSAL", "value": "Predeclared source-TRAIN-only class-weight boost beta=1.5 for Analyte_1, Analyte_2, Analyte_5 (M22 weights x beta, renormalized to mean 1); no oversampling/focal; no outer-TEST tuning."},
+        "variants": {"status": "PROPOSAL", "value": "Candidate RARE1.5 vs M34 AUG_ALL_M22 baseline (.657111). Baseline recomputed from M34 prediction files 18/18 exact; H0 'no change' parity beta=1.0 not run."},
+        "humidity": {"status": "BLOCKED", "value": "Inherits M34 custom 4-dim V-sweep adapter (v_h_delta, v_h_purge_median, v_h_analyte_median, v_h_air_median in encoder slots 0-3, 10 zeros) — NOT M18-schema; valid only as custom-adapter evidence."},
+        "protocol_class": {"status": "CONFIRMED", "value": "NON-STRICT both-sensor Source augmentation (M34 AUG_ALL); NOT strict zero-shot, NOT calibration."},
+        "target_access": {"status": "CONFIRMED", "value": "None; flags false."},
+        "q40_status": {"status": "BLOCKED", "value": "Q40_UNVERIFIED; competition_eligible=false."},
+        "selection_posture": {"status": "PROPOSAL", "value": "Single predeclared beta=1.5 intervention; all 18 runs reported; null BACC result must be reported as null, not as improvement."}
+      },
+      "required_comparison": "Candidate vs M34 AUG_ALL_M22 only (same protocol/folds/inputs). Do NOT compare to expA AUG_ALL_Vsweep_clean (.654078) or AUG_ALL_E1_clean (.634974).",
+      "observed_results": {
+        "status": "NON_STRICT_NULL_BACC_RESEARCH_ONLY",
+        "note": "Recomputed by validator-4 from 18 candidate + 18 baseline prediction files (iteration4_audit.md §2).",
+        "mean_bacc": {"candidate": 0.656788, "baseline": 0.657111, "delta": -0.000323, "paired_positive": 9, "n": 18},
+        "pooled_bacc": {"candidate": 0.678010, "baseline": 0.680573, "delta": -0.002563},
+        "macro_f1": {"candidate": 0.625469, "baseline": 0.620747, "delta": 0.004722},
+        "interpretation": "Mean BACC null (slightly negative, within noise). Boost raises A1/A5/A2 recall (+.0667/+.0731/+.0206) but lowers A3/A6/A4 (-.0852/-.0737/-.0178) in pooled recall; error redistribution, not removal. Do not present as an improvement or as strict zero-shot.",
+        "baseline_naming_collision": "M36 'AUG_ALL_M22' (.657111) is M34 AUG_ALL with custom 4-dim V-sweep encoder, not expA clean 14-feature AUG_ALL."
+      }
+    },
+    "ExpA": {
+      "title": "Pack_4 M22 14-feature clean humidity: E1_clean vs Vsweep_clean, strict and non-strict both-sensor",
+      "owner": "ML Researcher B / Signal Researcher (Team 4)",
+      "lifecycle_status": "COMPLETED: artifacts/team4_expA (108/108 runs recomputed exact by validator-4; summary/comparisons/per-class/confusions exact); buggy run artifacts/team4_expA_BUG_identical retained only as negative control (E1==Vsweep in all 54 paired runs)",
+      "script": "scripts/team4_expA_clean14.py (data: scripts/team4_signal_clean_humidity.py)",
+      "fields": {
+        "packs_and_cohorts": {"status": "PROPOSAL", "value": "Pack_4 PT-005 634; dates 2026-10-19 (75), 10-20 (303), 10-21 (256); disjoint, union 634; identical test IDs/labels across all six variants and both directions."},
+        "folds": {"status": "PROPOSAL", "value": "M24 date LODO; held-out date excluded both sensor sides; STRICT n_train=634-n_test, AUG/AUG_ALL n_train=2*(634-n_test); seeds 42/43/44; 18 runs/variant, 108 total."},
+        "seeds_and_epochs": {"status": "PROPOSAL", "value": "Seeds 42/43/44; fixed 30 epochs, batch 128, lr 1e-3, wd 1e-4, dropout 0.2; no inner selection."},
+        "variants": {"status": "PROPOSAL", "value": "STRICT: STRICT_E1_clean (.298278), STRICT_Vsweep_clean (.306468). NON-STRICT AUG: AUG_E1_clean (.605965), AUG_Vsweep_clean (.643598). NON-STRICT AUG_ALL: AUG_ALL_E1_clean (.634974), AUG_ALL_Vsweep_clean (.654078)."},
+        "humidity": {"status": "BLOCKED", "value": "Both files are M18-schema-valid 14-feature (same 1268 keys = 634 IDs x sensors A/B; same dates/labels; 14 M18-order columns; no NaNs). 1268/1268 rows differ: 8 core humidity features differ, 6 coverage/reliability/availability fields identical. Both exclude [295,305] C service band. E1 = whole-phase medians/pop-std after service-band exclusion; Vsweep = only rows inside PT-005 selected cooling+heating sweep intervals. Both Q40_UNVERIFIED engineering definitions; V-sweep selector is PT-005-like, not organizer-validated."},
+        "only_humidity_differs": {"status": "CONFIRMED", "value": "Same m28.pack_data('Pack_4') base and same m34 fit_predict_strict/fit_predict_aug functions; E1/Vsweep specs differ only in humidity source ('e1' vs 'vsweep'); seeds/epochs/folds shared. Holds at model-input level only: the two definitions derive from different raw row sets by design, so not a pure same-rows feature swap."},
+        "protocol_class": {"status": "CONFIRMED", "value": "STRICT_E1_clean/STRICT_Vsweep_clean = strict single-sensor Source-only, zero-shot-compatible; AUG_*/AUG_ALL_* = NON-STRICT both-sensor Source augmentation (labelled opposite-sensor Source dates in fit); NOT strict zero-shot and NOT calibration. Labels internally consistent in all 108 rows."},
+        "target_access": {"status": "CONFIRMED", "value": "None; all 1268 raw_path entries are Pack_4 Source paths; target flags false; no Target path literal in runner."},
+        "q40_status": {"status": "BLOCKED", "value": "Q40_UNVERIFIED; competition_eligible=false."},
+        "selection_posture": {"status": "PROPOSAL", "value": "All six variants predeclared and reported; no outer-TEST tuning; do not promote STRICT_Vsweep_clean on the +.0082 mean (not robust)."},
+        "comparability": {"status": "BLOCKED", "value": "Not comparable to M28/M30/M34 controls: clean 14-feature service-excluded E1 vs raw M24 E1, and 14-feature clean V-sweep vs M34 custom 4-dim. Do not mix numbers across artifacts."}
+      },
+      "required_comparison": "Like-for-like clean humidity contrasts within ExpA: STRICT_Vsweep - STRICT_E1 (+.008190); AUG_Vsweep - AUG_E1 (+.037633); AUG_ALL_Vsweep - AUG_ALL_E1 (+.019104). Report directions/dates; do not use STRICT mean as a V-sweep gain claim.",
+      "validity_correction": {
+        "status": "CONFIRMED",
+        "value": "Earlier ExpA run (artifacts/team4_expA_BUG_identical) had E1 and Vsweep predictions identical in all 54 paired runs — a real bug; it is superseded/negative-control only. Final artifacts/team4_expA differs from BUG run in 52/108 prediction files (1366 differing predictions); final E1 vs Vsweep differs in 16/18 STRICT, 18/18 AUG, 18/18 AUG_ALL runs. Clean CSVs are M18 14-feature and both hashes match summary."
+      },
+      "observed_results": {
+        "status": "RESEARCH_ONLY_STRICT_AND_NON_STRICT_SEPARATE",
+        "note": "Recomputed by validator-4 (iteration4_audit.md §1); summary comparisons exact.",
+        "strict": {"E1_clean": 0.298278, "Vsweep_clean": 0.306468, "delta": 0.008190, "A_to_B": {"E1": 0.3168, "Vsweep": 0.3607}, "B_to_A": {"E1": 0.2798, "Vsweep": 0.2523}},
+        "aug_non_strict": {"E1_clean": 0.605965, "Vsweep_clean": 0.643598, "delta": 0.037633},
+        "aug_all_non_strict": {"E1_clean": 0.634974, "Vsweep_clean": 0.654078, "delta": 0.019104},
+        "robustness": "STRICT V-sweep mean gain +.0082 is not robust: wins A->B (+.0439) but loses B->A (-.0275); dates 10-19 -.0444, 10-20 +.0418, 10-21 +.0271. AUG/AUG_ALL gains positive in both directions (+.0167/+.0586 and +.0063/+.0318).",
+        "per_class_strict": "STRICT is near-collapsed: STRICT_E1_clean A1/A2 recall 0.0000; STRICT_Vsweep_clean A1 0.0000/A2 0.0135; A5 <=.0509.",
+        "headline_rule": "STRICT is zero-shot-compatible; AUG/AUG_ALL are NON-STRICT. Never report AUG/AUG_ALL as zero-shot or calibration. STRICT V-sweep is not a robust gain."
+      }
+    },
+    "M37": {
+      "title": "Iteration-5 clean V-sweep core (M37) + PSNORM/SBAL factorial (M37b) — IN PROGRESS at audit snapshot",
+      "owner": "ml-engineer5 / transfer5 (Team 5)",
+      "lifecycle_status": "IN PROGRESS at snapshot 2026-12-29 ~09:35 MSK: scripts/team5_m37_common.py, team5_m37_runner.py, team5_m37_finalize.py, team5_m37b_factorial.py present; artifacts/team5_m37 has partial predictions (29 at 09:34:31: STRICT_E1_clean 21, STRICT_Vsweep_clean 8), artifacts/team5_m37b has partial predictions (5: VS_AUG_BASE 4, VS_AUG_SBAL 1); no finalizer outputs/summary yet; cannot audit or cite final numbers",
+      "script": "scripts/team5_m37_runner.py (+ team5_m37_common.py, team5_m37_finalize.py); scripts/team5_m37b_factorial.py",
+      "fields": {
+        "delivery_status": {"status": "BLOCKED", "value": "M37/M37b runs incomplete at snapshot (partial predictions only, no summary/finalizer outputs). Do not cite partial aggregates; re-audit after completion."},
+        "predeclared_core": {"status": "PROPOSAL", "value": "M37 runner: STRICT_E1_clean, STRICT_Vsweep_clean, AUG_E1_clean, AUG_Vsweep_clean, AUG_ALL_E1_clean, AUG_ALL_Vsweep_clean on P1-P3 PT-005 clean M18 14-feature E1 vs V-sweep, M22, fixed-30, seeds 42/43/44, M24 date LODO, both directions; defaults = STRICT and AUG_ALL for both humidity tables. AUG_* optional non-default."},
+        "predeclared_factorial": {"status": "PROPOSAL", "value": "M37b (transfer5): 2x2 PSNORM off/on x SBAL off/on both-sensor arms VS_AUG_BASE/PSNORM/SBAL/ALL on P1-P3, clean 14-feature V-sweep, shared folds/cohorts/seeds/fixed-30; 54 runs/arm, 216 total; all four arms NON-STRICT; M35 E1 both-sensor (team4_m35) read-only control; P4 covered by ExpA."},
+        "target_access": {"status": "BLOCKED", "value": "M37/M37b scripts declare Source-only, no Target flags; not independently verified complete at snapshot (no final artifacts)."},
+        "q40_status": {"status": "BLOCKED", "value": "Q40_UNVERIFIED; not competition-eligible regardless."},
+        "expected_protocol_class": {"status": "PROPOSAL", "value": "M37: STRICT vs AUG/AUG_ALL labelled per arm; M37b: all four arms NON-STRICT."},
+        "comparability": {"status": "BLOCKED", "value": "Compare only within same clean-14-feature schema and same cohort/folds; M37b M35 E1 both-sensor control is read-only; do not mix with M34 custom 4-dim or M35 clean-E1 numbers unless humidity input is identical."}
+      },
+      "required_comparison": "None yet — runs incomplete at snapshot. Do not cite any M37/M37b number until delivered and independently audited."
+    },
+    "M38": {
+      "title": "Iteration-5 strict temperature-band (M38) + compact regime/dynamic feature representation (M38b) — IN PROGRESS at audit snapshot",
+      "owner": "mlres5 / feature5 (Team 5)",
+      "lifecycle_status": "IN PROGRESS at snapshot 2026-12-29 ~09:35 MSK: scripts/team5_m38_temperature_band.py + team5_m38_finalize.py and scripts/team5_m38b_compact_features.py present; artifacts/team5_m38 has partial predictions (16 at 09:34:31: P2 control 12, P4 control 4; band arm not started), artifacts/team5_m38b has PREREGISTRATION.md only (0 predictions); no finalizer outputs/summary yet; cannot audit or cite final numbers",
+      "script": "scripts/team5_m38_temperature_band.py (+ team5_m38_finalize.py); scripts/team5_m38b_compact_features.py",
+      "fields": {
+        "delivery_status": {"status": "BLOCKED", "value": "M38/M38b runs incomplete at snapshot (partial control predictions; M38b prereg only). Do not cite partial aggregates; re-audit after completion."},
+        "predeclared_m38": {"status": "PROPOSAL", "value": "M38 (mlres5): single predeclared hypothesis — strict single-sensor M22 fixed-30 clean-E1 on a focused mid temperature band [210, 360] C (65/100 grid points) vs identical full 100-point control; Pack_2 and Pack_4; features/mask zeroed outside band only; model/loss/normalizer/folds/seeds/fixed-30/humidity unchanged; per variant Pack_2 12 runs (2 dates x 2 directions x 3 seeds) + Pack_4 18 runs (3 dates x 2 directions x 3 seeds). Band choice is a team hypothesis, not a Q40 rule."},
+        "caveat_boundary": {"status": "BLOCKED", "value": "M38 [210,360] C truncation excludes below-210 C rows and >360 C; organizer Q40 says the entire V-sweep range including below 200 C is admissible and no 200 C cutoff. M38 is research-only feature engineering; its band must not be described as Q40-compliant or used to assert a 200 C cutoff."},
+        "predeclared_m38b": {"status": "PROPOSAL", "value": "M38b (feature5): compact deterministic representations C0 CHANNEL_STATS (102d), C1 REGIME_STATS (204d), C2 REGIME_DYNAMIC (446d) of the frozen PT-005 [36,100] tensor on Pack_4 634, M24 date LODO, seeds 42/43/44, fixed-30; STRICT_C* fitted source-only with whole-phase E1 humidity; AUG_ALL_C* non-strict both-sensor with clean 14-feature V-sweep humidity; shrinkage-LDA controls LDA_C0/C1/C2/C2_H. PREREGISTRATION.md written before any result (file mtime 09:33:59; only prereg present at snapshot)."},
+        "caveat_m38b_humidity": {"status": "BLOCKED", "value": "M38b STRICT_C* uses whole-phase E1 while AUG_ALL_C* uses clean 14-feature V-sweep humidity -> strict vs AUG_ALL differ in humidity definition as well as protocol; compare like-for-like only (STRICT_C* vs .3120 whole-phase control; AUG_ALL_C* vs .6541 clean V-sweep control). Controls are historical artifacts, not refit."},
+        "target_access": {"status": "BLOCKED", "value": "M38/M38b scripts declare Source-only, no Target; not independently verified complete at snapshot."},
+        "q40_status": {"status": "BLOCKED", "value": "PT-005 Q40_UNVERIFIED; competition_eligible=false regardless."},
+        "expected_protocol_class": {"status": "PROPOSAL", "value": "M38 control/band = STRICT single-sensor; M38b STRICT_C* = STRICT; AUG_ALL_C* = NON-STRICT; LDA_* = STRICT. Never merge STRICT with AUG_ALL."}
+      },
+      "required_comparison": "None yet — runs incomplete at snapshot. Do not cite any M38/M38b number until delivered and independently audited."
+    }
+  },
+  "organizer_dependencies": [
+    {"id": "Q43/Q55/Q57", "status": "BLOCKED", "value": "Official scoring mode, BA1/BA2 split and information regime, calibration budget and score aggregation."},
+    {"id": "Q58", "status": "BLOCKED", "value": "Physical experiment -> sensor A/B mapping and p1/p2/p3 crosswalk; Pack-local analyte semantics only until provided."},
+    {"id": "Q40/Q61", "status": "BLOCKED", "value": "Exact V-sweep event/timestamp boundaries and below-200 C eligibility confirmation; executable real event mask and independent review evidence."},
+    {"id": "official_eval_input", "status": "BLOCKED", "value": "Exact calibration count/content, whether all three options are scored separately, and whether any cross-Pack precomputed information is permitted (W0075)."},
+    {"id": "target_evaluation", "status": "BLOCKED", "value": "Independent authorized Target evaluation path and permission to access Target data."},
+    {"id": "submission_format", "status": "BLOCKED", "value": "Exact submission link/format/confirmation and whether additional chips are delivered."},
+    {"id": "Q47/Q20", "status": "BLOCKED", "value": "Numerical calibration-pair limit and score exclusion remain unconfirmed."}
+  ],
+  "prohibited_claims_and_practices": [
+    "Do not call both-sensor augmentation strict zero-shot or calibration.",
+    "Do not report Source cross-sensor BACC as official BA2, BA1, T, or WASS; do not compute T without official split/aggregation.",
+    "Do not call any PT-004/PT-005 or clean-E1/V-sweep model Q40-compliant or competition-eligible.",
+    "Do not use Target data/labels/statistics/calibration/adaptation/inference without separate written owner authorization.",
+    "Do not select hyperparameters, epoch policy, tau, ensemble or variant on outer TEST metrics; report all predeclared cells; freeze ONE epoch policy before any Target evaluation.",
+    "Do not pool Pack-local analyte suffixes or compare across Packs without Pack-local scope.",
+    "Do not use whole-phase humidity containing service zones in any target/final/Q40-compliant claim; clean-E1/V-sweep are still team heuristics and Q40_UNVERIFIED.",
+    "Do not cite M30/M31 M22 V-sweep results (withheld), describe M34's custom 4-dim V-sweep adapter as M18-schema, or treat M36's inherited custom 4-dim humidity as M18-schema.",
+    "Do not compare M35 clean-E1 numbers to M28/M30 whole-phase numbers, or M36 baseline to expA AUG_ALL numbers; cross-artifact mixing is invalid.",
+    "Do not report M36 as an improvement (mean BACC null) or the STRICT ExpA V-sweep +.0082 as a robust gain.",
+    "Do not cite M37/M38 numbers: artifacts absent at snapshot.",
+    "Do not overwrite existing artifacts; new runs must write new directories and record hashes."
+  ],
+  "preregistration_freeze_blockers": [
+    "Owner authorization/scope and W0036 gate disposition for formal Source-only protocol.",
+    "Frozen ID-level cohort/fold manifest (Pack_3 1024 vs 1025; Pack_4 485 vs 634 vs 635; P2 fallback).",
+    "Frozen feature contract (PT-005 vs a real Q40-validated builder; clean E1/V-sweep 14-feature heuristics).",
+    "Frozen metric/uncertainty/GO-STOP/failure policy, single epoch policy and compute cap.",
+    "Real Q40 evidence and independent Target evaluation path.",
+    "M35 finalizer outputs (summary/metrics/confusions) and any independent M35 audit; portability fixes (hardcoded cache path, missing M35 finalizer/audit scripts).",
+    "M37/M38 delivery (absent at snapshot)."
+  ],
+  "notes": "This is a consolidation of predeclared iteration-3/4/5 protocols and validity corrections for owner review; it is not frozen, not an official scoring specification, and not an authorization to touch Target data. Iteration-5 contributions (M35, M36, ExpA) are audited from team4_validation recomputation and direct artifact inspection; M35 finalizer and M37/M38 were absent at the audit snapshot."
+}

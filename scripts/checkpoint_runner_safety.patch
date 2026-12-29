@@ -1,0 +1,24 @@
+diff --git a/scripts/run_7class_transfer_eval.py b/scripts/run_7class_transfer_eval.py
+--- a/scripts/run_7class_transfer_eval.py
++++ b/scripts/run_7class_transfer_eval.py
+@@ -286,9 +286,15 @@
+     checkpoint_dir: Path | None = None
+     if args.save_checkpoints:
+         checkpoint_dir = Path(args.save_checkpoints)
+-        if (checkpoint_dir / "checkpoint_manifest.json").exists():
+-            raise FileExistsError(
+-                f"Refusing to overwrite existing checkpoint manifest: {checkpoint_dir}"
+-            )
+-        checkpoint_dir.mkdir(parents=True, exist_ok=True)
++        if checkpoint_dir.exists():
++            if not checkpoint_dir.is_dir():
++                raise FileExistsError(
++                    f"Checkpoint output path exists and is not a directory: {checkpoint_dir}"
++                )
++            if any(checkpoint_dir.iterdir()):
++                raise FileExistsError(
++                    f"Checkpoint output directory must be new or empty: {checkpoint_dir}"
++                )
++        else:
++            checkpoint_dir.mkdir(parents=True, exist_ok=False)
+     pack_index = {pack: index for index, pack in enumerate(PACKS)}
