@@ -1,0 +1,30 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "source_pipeline_preregistration_w0086.schema.json",
+  "title": "W0086 Source pipeline preregistration template",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "status", "owner_authorization", "scope", "pack_local_labels", "cohort", "outer_folds", "directions", "seeds", "candidate_control_parity", "normalization", "metrics", "source_go_stop", "failure_policy", "compute_budget", "checkpoint_provenance", "target_evaluation", "q40_evidence", "physical_mapping", "run_plan"],
+  "properties": {
+    "schema_version": {"const": 1},
+    "status": {"enum": ["TEMPLATE_NOT_FROZEN", "FROZEN", "BLOCKED"]},
+    "owner_authorization": {"type": "object", "required": ["status", "evidence"], "properties": {"status": {"enum": ["BLOCKED", "AUTHORIZED"]}, "evidence": {"type": "string"}}},
+    "scope": {"type": "object"},
+    "pack_local_labels": {"type": "object", "required": ["status"], "properties": {"status": {"type": "string"}}},
+    "cohort": {"type": "object"},
+    "outer_folds": {"type": "object"},
+    "directions": {"type": "object"},
+    "seeds": {"type": "object"},
+    "candidate_control_parity": {"type": "object"},
+    "normalization": {"type": "object"},
+    "metrics": {"type": "object"},
+    "source_go_stop": {"type": "object"},
+    "failure_policy": {"type": "object"},
+    "compute_budget": {"type": "object"},
+    "checkpoint_provenance": {"type": "object"},
+    "target_evaluation": {"type": "object"},
+    "q40_evidence": {"type": "object"},
+    "physical_mapping": {"type": "object"},
+    "run_plan": {"type": "object"}
+  }
+}

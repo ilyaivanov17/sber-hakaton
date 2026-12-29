@@ -1,0 +1,303 @@
+{
+  "schema_version": 1,
+  "status": "BLOCKED",
+  "owner_authorization": {
+    "status": "BLOCKED",
+    "evidence": "W0036 remains ACTIVE / NOT PASSED; this W0099 file freezes only the decision protocol, not execution authorization."
+  },
+  "scope": {
+    "experiment": "W0099_M22_FSEL_SOURCE_DG",
+    "protocol_version": "w0099-v1",
+    "candidate_mode": "Source-DG: labels only from the labeled source sensor; the unlabeled opposite Source sensor is used only for the FSEL shift term.",
+    "baseline_mode": "Matched strict-single-source M22 control without FSEL; no labeled or unlabeled opposite-sensor data.",
+    "target_usage": "NONE",
+    "target_calibration_adaptation": "FORBIDDEN_UNTIL_SEPARATE_AUTHORIZATION",
+    "target_labels": "FORBIDDEN",
+    "target_features_statistics": "FORBIDDEN",
+    "real_cache_build": "FORBIDDEN_UNTIL_SEPARATE_AUTHORIZATION",
+    "production_changes": "FORBIDDEN",
+    "preprocessing_feature_builder_changes": "FORBIDDEN",
+    "competition_eligible": false,
+    "q40_status": "Q40_UNVERIFIED",
+    "fallback_hypothesis": "If M22-FSEL is NO-GO, keep the M22-family architecture and move to the separate non-strict both-Source M34/M40 track (per-sensor train normalization + sensor-balanced batching + both-Source augmentation), only if official rules permit that mode; never report it as strict zero-shot.",
+    "note": "The candidate is Source-DG, not strict single-sensor zero-shot. Both arms are reported separately; the candidate must not be presented as a strict zero-shot or Target result."
+  },
+  "pack_local_labels": {
+    "status": "CONFIRMED",
+    "class_order": ["air", "Analyte_1", "Analyte_2", "Analyte_3", "Analyte_4", "Analyte_5", "Analyte_6"],
+    "pack_scoping": "Pack::air, Pack::Analyte_1 ... Pack::Analyte_6; no suffix pooling across Packs",
+    "evidence": "src/torch_native/contracts.py::pack_class_order; docs/W0095_OFFICIAL_SCORING_AND_REPORTING_CONTRACT_2026-12-29.md"
+  },
+  "cohort": {
+    "status": "BLOCKED",
+    "feature_source": "Existing legacy PT-005 Source cache tensors plus clean V-sweep-only 14-feature humidity; no cache rebuild authorized.",
+    "local_research_template": {
+      "Pack_1": {"A_to_B": 793, "B_to_A": 793},
+      "Pack_2": {"A_to_B": 411, "B_to_A": 411},
+      "Pack_3": {"A_to_B": 1025, "B_to_A": 1025},
+      "Pack_4": {"A_to_B": 634, "B_to_A": 634}
+    },
+    "total_template_pairs": 2863,
+    "q40_status": "Q40_UNVERIFIED; real timestamp-bounded annotations/reviews/adjudication/governance are absent.",
+    "freeze_status": "Exact sample IDs, date manifests, feature/mask hashes, cohort hash and final Q40-valid support are NOT frozen. No data manifest was opened in W0099.",
+    "notes": [
+      "Pack_3 local 1,025 IDs are the owner-confirmed local working cohort, not the official 1,024-pair core.",
+      "Final cohort must use the same IDs, direction order, dates and class supports for candidate and control.",
+      "The historical M41/M42 feature paths are legacy research representations, not a Q40-validated competition pipeline."
+    ]
+  },
+  "outer_folds": {
+    "status": "PROJECT_PROPOSAL",
+    "type": "Pack-local leave-one-Source-date-out (date-LODO), same 12-date template as M24/EXP-025",
+    "dates_by_pack": {
+      "Pack_1": ["2026-10-06", "2026-10-07", "2026-10-08"],
+      "Pack_2": ["2026-10-12", "2026-10-13"],
+      "Pack_3": ["2026-10-16", "2026-10-17", "2026-10-18", "2026-10-19"],
+      "Pack_4": ["2026-10-19", "2026-10-20", "2026-10-21"]
+    },
+    "outer_test_excluded_from": ["FSEL score", "k selection", "normalizer fit", "model fit", "checkpoint/seed selection"],
+    "inner_selection": "P1/P3/P4: leave-one-inner-date-out inside each outer train; seed 42 only for k selection.",
+    "p2_fallback": {
+      "status": "PREDECLARED",
+      "reason": "Pack_2 has only two dates; after one outer date is held out, only one inner date remains, so inner LODO selection is invalid.",
+      "fixed_k": 680,
+      "qualification": "P2 is a fixed-k fallback, not nested-selected; no inner performance claim is allowed for P2."
+    }
+  },
+  "directions": {
+    "status": "CONFIRMED",
+    "values": ["A_to_B", "B_to_A"],
+    "aggregation": "SEPARATE; both direction results and all 8 Pack x direction contexts must be reported; no official BA1/BA2/T claim."
+  },
+  "seeds": {
+    "outer_evaluation": [42, 43, 44],
+    "inner_k_selection": [42],
+    "bootstrap_rng_seed": 20261229,
+    "status": "PROJECT_PROPOSAL",
+    "no_seed_addition_after_results": true
+  },
+  "candidate_control_parity": {
+    "status": "PROJECT_PROPOSAL",
+    "candidate": "M22-family fixed-30 + clean V-sweep 14-feature humidity + FSEL-selected signal mask",
+    "control": "M22-family fixed-30 + clean V-sweep 14-feature humidity, no FSEL (full support mask)",
+    "model": {
+      "family": "M22 / ResidualHumidityGateMLP",
+      "mox_input": "masked 3,600-value raw grid plus 3,400-value support mask, 7,000 dense input",
+      "architecture": "7000 -> 128 -> 64 GELU dropout 0.2; humidity 14 -> 32 -> 16 GELU; gate -> residual; head 64 -> 7",
+      "objective": "sqrt Pack-by-class balanced cross-entropy, M22_ALPHA=0.5",
+      "optimizer": "AdamW",
+      "lr": 0.001,
+      "weight_decay": 0.0001,
+      "batch_size": 128,
+      "dropout": 0.2,
+      "epochs": 30,
+      "epoch_policy": "FIXED-30, no early stopping, no outer/inner performance-driven epoch selection",
+      "class_order": "seven Pack-local classes"
+    },
+    "humidity": {
+      "representation": "clean V-sweep-only 14-feature M18-order humidity",
+      "retained_in_both_arms": true,
+      "fsel_scope": "The 14 humidity features, mask rows 17 and 35, and the 3,400-value support mask are NOT candidate FSEL columns; they remain part of the M22 contract."
+    },
+    "feature_selection": {
+      "scope": "3,400 MOX signal cells = cooling rows 0-16 and heating rows 18-34 (17 channels each) x 100 grid positions.",
+      "universe_size": 3400,
+      "k_grid": [340, 680, 1360],
+      "k_grid_justification": "10%, 20%, 40% of 3,400, transferred from M42's exploratory 50/100/200 of 460 compact features (about 11%, 22%, 43%); this is a declared design choice, not tuned on outer outcomes.",
+      "p2_fixed_k": 680,
+      "score": "M42-style F-ratio divided by (1 + sensor-shift^2), evaluated on outer-train (or inner-train for k selection) only.",
+      "f_ratio": "For each candidate cell and each of the seven classes, use valid labeled source-train rows: n_c, mean_c, var_c. Let N=sum(n_c), mean_all=sum(n_c*mean_c)/N, between=sum(n_c*(mean_c-mean_all)^2), within=sum((n_c-1)*var_c). F = between / max(within/(N-7), 1e-8).",
+      "sensor_shift": "abs(mean_source - mean_opposite) / sqrt((var_source + var_opposite)/2 + 1e-8), using valid rows of the labeled source sensor and unlabeled opposite source sensor in the same outer/inner train.",
+      "eligibility": "A feature is eligible only if every one of the seven classes has at least 2 valid labeled source-train rows, both sensors have at least 10 valid rows, and pooled within-class variance is finite and greater than 1e-8. Missing values are not imputed.",
+      "tie_break": "Score descending, then feature index ascending. If fewer than k features are eligible, the fold is INVALID and stops; no fallback imputation or re-ranking.",
+      "selection_mask": "Fold-local binary mask over the 3,400 signal cells; selected cells keep original values/support, unselected cells are removed from the M22 signal support mask before the existing mask-aware normalizer. No preprocessing cache or feature builder change.",
+      "no_snorm": "No per-sensor SNORM is used; prior M42 SNORM-alone evidence was negative.",
+      "leakage_guards": [
+        "Only outer-train rows for outer FSEL and outer fit; only inner-train rows for inner FSEL and inner fit.",
+        "Outer test dates are never passed to feature ranking, k selection, normalizer fit, epoch selection or checkpoint selection.",
+        "Candidate selection uses only labeled source-sensor train labels plus unlabeled opposite Source-train rows; no Target labels/features/statistics and no opposite-sensor train labels."
+      ]
+    },
+    "candidate_selection": {
+      "p1_p3_p4": "For each outer Pack x direction x outer date, choose k in {340, 680, 1360} by mean inner date-LODO BACC of the candidate arm at seed 42; evaluate outer test only after k is fixed. Inner performance is used only for k, never for outer scoring.",
+      "p2": "No inner selection; fixed k=680; report as predeclared fallback.",
+      "ties": "Higher mean inner BACC; if within 1e-6, choose smaller k.",
+      "no_outer_tuning": "No post-hoc k, threshold, Pack, direction, seed, epoch or model change after outer results."
+    }
+  },
+  "normalization": {
+    "status": "CONFIRMED",
+    "fit_scope": "SOURCE_TRAIN_ONLY via the existing M22 mask-aware normalizer",
+    "candidate_scope": "Fit on outer-train rows under the selected signal support mask; inner selection uses inner-train only.",
+    "control_scope": "Fit on the same outer-train rows under the original full support mask.",
+    "target_statistics": "NONE"
+  },
+  "metrics": {
+    "status": "PROJECT_PROPOSAL",
+    "evaluation_set": "Outer held-out Source date, seven Pack-local classes; all seven true classes and their support must be present.",
+    "primary": "Equal-weight mean over 8 Pack x direction contexts of paired candidate-minus-control BACC; each context is first averaged over its outer dates and seeds 42/43/44.",
+    "secondary": [
+      "per-Pack, per-direction and per-date BACC",
+      "macro-F1",
+      "per-class support, precision, recall and F1",
+      "7x7 confusion matrices",
+      "minimum class recall and air recall",
+      "seed dispersion and date dispersion"
+    ],
+    "uncertainty": {
+      "unit": "Pack x date cluster (12 units); seeds and both directions are retained within a date and are not treated as independent.",
+      "method": "Paired date-cluster bootstrap with replacement within Pack, 10,000 resamples, RNG seed 20261229; recompute all context means and the equal-weight primary; report percentile 95% CI and seed SD.",
+      "limitation": "Only 2-4 dates per Pack; CIs are wide/approximate and are not a substitute for an independent Target evaluation."
+    },
+    "invalidity": "Missing any of the seven true classes, any train/test ID overlap, non-disjoint date, changed cohort, missing candidate/control parity or failed provenance produces INVALID status and no numeric BACC."
+  },
+  "source_go_stop": {
+    "status": "FROZEN_DECISION_RULES",
+    "go_to_next_stage": [
+      "All cohort, fold, support-mask, parity and leakage checks pass; gate 4/5 and owner authorization are satisfied.",
+      "Primary equal-weight 8-context mean paired BACC gain >= +0.03 absolute over matched no-FSEL control.",
+      "At least 6 of 8 Pack x direction contexts have positive paired gain.",
+      "Both mean A->B and mean B->A paired gains are > 0.",
+      "No Pack x direction context loses more than 0.03 BACC.",
+      "At least 3 of 4 Packs have positive Pack-level paired gain.",
+      "Lower bound of the predeclared paired date-cluster bootstrap 95% CI is > 0.",
+      "No Pack-local class with positive control recall becomes zero-recall; no class recall drops more than 0.10 absolute in any context; air recall drops no more than 0.05 absolute in any context.",
+      "Source-DG candidate and matched control are both reported as Source-only research results; success advances only to the next preregistered validation, not to an official/Target claim."
+    ],
+    "no_go": [
+      "Primary gain < +0.03, fewer than 6/8 positive contexts, one direction non-positive, at least 3/4 Packs not positive, CI lower bound <= 0, or any class/air guardrail fails.",
+      "A NO-GO closes the M22-FSEL direction for this protocol version; do not lower thresholds, add seeds, add k values, drop Packs or tune epochs after seeing outcomes."
+    ],
+    "dispersion_reporting": [
+      "Report mean and SD across seeds 42/43/44 for every Pack x direction context.",
+      "Report date-fold range and the paired date-cluster 95% CI for the primary and each context.",
+      "Show worst-case Pack, direction, date and class, not only the mean.",
+      "Do not average same-sensor controls into transfer results; preserve same-sensor diagnostics separately if ever run."
+    ],
+    "no_silent_retries": "If an implementation/provenance defect invalidates a run, record it as INVALID; a corrected rerun requires a new protocol version and complete disclosure."
+  },
+  "failure_policy": {
+    "status": "FROZEN",
+    "invalid_triggers": [
+      "Target access or any Target-derived information",
+      "Outer-test rows used in FSEL, k selection, normalization, fit or early stopping",
+      "Opposite-sensor train labels used by the candidate or any opposite labels in the control",
+      "Missing true class support, train/test ID overlap, non-disjoint dates, cohort mismatch or candidate/control mismatch",
+      "Preprocessing, cache or feature-builder modification",
+      "Missing manifests/hashes or overwrite of historical outputs"
+    ],
+    "invalid_action": "STOP immediately; mark the run INVALID; do not compute/report a numeric primary; preserve logs for diagnosis; no partial Pack/direction reporting.",
+    "resource_action": "STOP and checkpoint/resume on cap breach; do not launch additional seeds/k values to compensate.",
+    "no_go_action": "Close the M22-FSEL hypothesis for this protocol version; retain the matched no-FSEL M22 control and report the failure honestly."
+  },
+  "compute_budget": {
+    "status": "PROTOCOL_PLAN_COMPLETE_EXECUTION_NOT_AUTHORIZED",
+    "expected_fits": {
+      "outer_control": 72,
+      "outer_candidate": 72,
+      "inner_candidate_k_selection_seed42": 144,
+      "total": 288,
+      "fsel_ranking_contexts": 72,
+      "explanation": "12 outer Pack x date folds x 2 directions x 3 seeds = 72 outer fits per arm. Inner selection: P1 3x2x2x3k=36, P3 4x3x2x3k=72, P4 3x2x2x3k=36, P2 fallback 0; total 144."
+    },
+    "measured_baselines": {
+      "source": "Existing M37b M22-family run logs; no new timing run was performed.",
+      "per_fit_elapsed_seconds": {"min": 10.0, "median": 14.4, "max": 33.1},
+      "full_18_run_variant_seconds": 247.0,
+      "full_24_run_variant_seconds": 392.7,
+      "example_logs": [
+        "artifacts/team5_m37b/logs/manual2_Pack_1_VS_AUG_ALL.log",
+        "artifacts/team5_m37b/logs/manual2_Pack_3_VS_AUG_ALL.log"
+      ],
+      "note": "These are historical measured M22-family runs, not a measurement of the unbuilt W0099 FSEL-on-M22 head; the cap is conservative and a bounded smoke must precede full execution."
+    },
+    "estimate_seconds": "288 fits x 14.4 s median = about 4,147 s; x 33.1 s worst observed = about 9,533 s, plus 72 cheap FSEL rankings and I/O. Hard total cap: 10,800 s (3 h) on CPU, 8 threads.",
+    "cap_seconds": 10800,
+    "smoke_preflight": {
+      "status": "PLANNED_NOT_EXECUTED",
+      "scope": "Pack_1 outer date 2026-10-06, A->B, seed 42 only: inner k selection on the other two Pack_1 dates (2 inner folds x 3 k = 6 candidate fits), then one candidate and one control outer fit = 8 fits.",
+      "cap_seconds": 900,
+      "checks": ["cohort/mask identity", "no outer-test use in selection", "class support all seven", "runtime per fit", "FSEL rank time", "prediction and metric parity", "no Target flags"],
+      "gate_to_full": "Smoke must PASS all checks and remain <=900 s; otherwise STOP and report, no full run."
+    },
+    "stop_conditions": [
+      "Any INVALID/leakage/provenance/class-support condition",
+      "One M22 fit exceeds 120 s, one FSEL ranking exceeds 60 s, peak RSS exceeds 8 GiB, or total exceeds 10,800 s",
+      "Smoke exceeds 900 s or fails any check",
+      "Any unplanned config, seed, k or cohort change is requested"
+    ],
+    "cache_reuse": "Reuse verified legacy PT-005 Source cache and clean V-sweep humidity files; record fingerprints; no cache rebuild.",
+    "resume": "Checkpoint after each Pack/direction/outer-date/arm/seed unit in a new versioned output directory; resume only after hash/cohort/class-support validation. Never rerun existing historical output paths in place."
+  },
+  "checkpoint_provenance": {
+    "status": "PLANNED_NOT_IMPLEMENTED",
+    "required_fields": [
+      "protocol version and preregistration config SHA-256",
+      "candidate/control arm, Pack, direction, outer date, seed, selected k",
+      "cohort/fold manifest hashes, feature and support-mask fingerprints",
+      "M22 module/model/architecture/optimizer/epoch config hashes",
+      "environment versions and command",
+      "FSEL score/mask hashes, inner selection results",
+      "target_used=false, target_data_used=false, q40_status=Q40_UNVERIFIED"
+    ],
+    "existing_code": "M22 model/training in src/torch_native/m22_pack_class_balanced_loss.py; W0099 implementation adds src/torch_native/m22_fsel.py (mask-aware FSEL), scripts/team6_w0099_m22_fsel.py (nested runner + fail-closed authorization guard), and tests/torch_native/test_m22_fsel.py. The real path remains disabled until gates 4/5 and owner authorization pass."
+  },
+  "target_evaluation": {
+    "status": "BLOCKED",
+    "independent_path": "UNKNOWN",
+    "reused_local_holdout": "FORBIDDEN_FOR_NEW_SELECTION",
+    "note": "No Target evaluation is part of this Source-only study; H2 remains open."
+  },
+  "q40_evidence": {
+    "status": "BLOCKED",
+    "real_annotations_reviews_governance": "ABSENT",
+    "legacy_feature_status": "Q40_UNVERIFIED",
+    "note": "No timestamp-bounded real annotation/review/adjudication/governance package or cross-Pack x A/B validation was found; W0099 does not claim Q40 validity."
+  },
+  "physical_mapping": {
+    "status": "UNKNOWN",
+    "sensor_A_B": null,
+    "p1_p2_p3": null,
+    "cross_pack_chemical_crosswalk": null,
+    "source": "docs/W0094_Q40_HARDWARE_IDENTITY_R1_RECONCILIATION_2026-12-29.md; docs/W0099_W0036_GATE_REVIEW_AND_M22_FSEL_PREREGISTRATION_2026-12-29.md"
+  },
+  "run_plan": {
+    "status": "PREPARED_NOT_EXECUTED",
+    "run_id": null,
+    "implementation_status": "IMPLEMENTED_SYNTHETIC_ONLY_REAL_RUN_BLOCKED",
+    "implementation_files": [
+      "src/torch_native/m22_fsel.py",
+      "scripts/team6_w0099_m22_fsel.py",
+      "tests/torch_native/test_m22_fsel.py"
+    ],
+    "implementation_verification": "Focused synthetic tests PASS; --synthetic-smoke PASS; --real refuses to run without a complete external authorization manifest; no real data touched.",
+    "w0036_primary_source": "docs/RESEARCH_STRATEGY_RESET_2026-12-27.md",
+    "w0036_gate_status": {
+      "1_decision_question": {"status": "PASS", "scope": "W0099 protocol only"},
+      "2_mechanism": {"status": "PASS", "scope": "W0099 protocol only"},
+      "3_evidence_novelty": {"status": "PASS", "scope": "W0099 protocol only"},
+      "4_protocol_eligibility": {"status": "NOT PASSED", "reason": "H1/Q40 real evidence and R2 physical mapping remain open; legacy features Q40_UNVERIFIED"},
+      "5_validation_path": {"status": "PARTIAL", "reason": "Source folds/guardrails defined; H2 genuinely independent final evaluation source absent"},
+      "6_preregistered_decision_gates": {"status": "PASS", "reason": "GO/NO-GO, dispersion and failure/stop rules fixed in this version; full H3 cohort/manifest freeze still open"},
+      "7_resource_budget": {"status": "PASS", "reason": "Measured M22 baseline runtimes, expected 288 fits, 10,800 s hard cap, smoke and resume plan supplied; H4 owner approval still absent"},
+      "8_expected_kpi_relevance": {"status": "PASS", "reason": "Falsifiable Source-to-Target screening rationale stated; empirical Target link not established"}
+    },
+    "w0036_overall": "ACTIVE / NOT PASSED",
+    "required_before_execution": [
+      "H1/Q40 real timestamp-bounded annotation/review/adjudication/governance evidence and accepted real event masks",
+      "H2 independent authorized Target evaluation path (separate; not used by this Source-only run)",
+      "H3 full preregistration freeze: exact cohort IDs, fold manifest, support mask, hashes, uncertainty implementation",
+      "H4 owner-approved compute cap",
+      "Gate 4 protocol eligibility and gate 5 independent validation path resolved for the approved execution",
+      "Explicit owner authorization for this exact bounded Source-only run"
+    ],
+    "expected_outputs_after_authorization": [
+      "artifact metrics per Pack x direction x date x seed",
+      "per-class support/precision/recall and confusion matrices",
+      "predictions with paired arm identity",
+      "selection.csv with per-fold selected cells, k and inner scores",
+      "fold/cohort parity audit with zero overlap",
+      "run manifest with all hashes and target flags false"
+    ]
+  }
+}

@@ -1,0 +1,75 @@
+{
+  "schema_version": 1,
+  "status": "TEMPLATE_NOT_FROZEN",
+  "owner_authorization": {
+    "status": "BLOCKED",
+    "evidence": "W0036 hold remains active; no real Source-only training is authorized."
+  },
+  "scope": {
+    "mode": "source_only_research_candidate",
+    "target_usage": "NONE",
+    "target_calibration_adaptation": "FORBIDDEN_UNTIL_SEPARATE_AUTHORIZATION",
+    "target_labels": "FORBIDDEN",
+    "real_cache_build": "FORBIDDEN_UNTIL_SEPARATE_AUTHORIZATION",
+    "production_changes": "FORBIDDEN"
+  },
+  "pack_local_labels": {
+    "status": "CONFIRMED",
+    "evidence": "src/torch_native/source_plan.py enforces Pack:: labels and exact seven classes."
+  },
+  "cohort": {
+    "status": "BLOCKED",
+    "official_core_count": "UNKNOWN",
+    "local_research_template": {
+      "Pack_1": {"A_to_B": 793, "B_to_A": 793},
+      "Pack_2": {"A_to_B": 415, "B_to_A": 411},
+      "Pack_3": {"A_to_B": 1025, "B_to_A": 1025},
+      "Pack_4": {"A_to_B": 635, "B_to_A": 634}
+    },
+    "note": "Local 1,025 Pack_3 IDs are the owner-confirmed working cohort, not the official 1,024 core; exact omitted ID unknown."
+  },
+  "outer_folds": {
+    "status": "PROJECT_PROPOSAL",
+    "research_template": {"Pack_1": 3, "Pack_2": 2, "Pack_3": 4, "Pack_4": 3},
+    "grouping": "Pack_1..4 x date LODO as in EXP-025/026 template; not frozen for a new candidate.",
+    "independence": "Outer TEST must never be used for normalizer, early stopping or selection."
+  },
+  "directions": {"status": "CONFIRMED", "values": ["A_to_B", "B_to_A"], "aggregation": "SEPARATE_NO_SINGLE_SCORE_UNTIL_OFFICIAL_RULE"},
+  "seeds": {"status": "PROJECT_PROPOSAL", "values": [42, 43, 44]},
+  "candidate_control_parity": {"status": "CONFIRMED", "fields": ["cohort", "folds", "seeds", "masks", "metrics", "normalization"]},
+  "normalization": {"status": "CONFIRMED", "fit_scope": "SOURCE_TRAIN_ONLY"},
+  "metrics": {
+    "status": "PROJECT_PROPOSAL",
+    "primary": "balanced_accuracy",
+    "secondary": ["macro_f1", "per_class_recall", "confusion_matrix", "pack_direction_breakdown"],
+    "uncertainty_estimator": {"status": "UNKNOWN", "value": null}
+  },
+  "source_go_stop": {
+    "status": "PROJECT_PROPOSAL",
+    "thresholds": null,
+    "note": "W0052 draft thresholds are project proposals, not organizer rules or a frozen gate."
+  },
+  "failure_policy": {"status": "UNKNOWN", "value": null},
+  "compute_budget": {"status": "UNKNOWN", "value": null},
+  "checkpoint_provenance": {
+    "status": "IMPLEMENTED_SYNTHETIC",
+    "evidence": "W0083 phase_residual_provenance_pipeline.py sidecar + Q40-aware builder; no production checkpoint."
+  },
+  "target_evaluation": {
+    "status": "BLOCKED",
+    "independent_path": "UNKNOWN",
+    "reused_local_holdout": "FORBIDDEN_FOR_NEW_SELECTION"
+  },
+  "q40_evidence": {
+    "status": "BLOCKED",
+    "real_annotations_reviews_governance": "ABSENT",
+    "grid_mapping": "PROJECT_PROPOSAL_EXACT_POLICY_SYNTHETIC_ONLY"
+  },
+  "physical_mapping": {"status": "UNKNOWN", "sensor_A_B": null, "p1_p2_p3": null, "cross_pack_chemical_crosswalk": null},
+  "organizer_dependencies": ["Q43", "Q55", "Q57", "Q58", "official one-Pack evaluation mode", "official score aggregation", "official calibration budget", "deadline/submission format"],
+  "run_plan": {
+    "status": "PREPARED_NOT_EXECUTED",
+    "expected_fits": "72 per variant under the research template",
+    "execution": "FORBIDDEN until all blockers are closed and owner authorizes."
+  }
+}

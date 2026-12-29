@@ -334,6 +334,8 @@ class _SweepCurve:
     values: torch.Tensor
     temperature_mask: torch.Tensor
     feature_mask: torch.Tensor
+    source_start_timestamp_ms: float = 0.0
+    source_stop_timestamp_ms: float = 0.0
 
 
 class _CurveFailure(Exception):
@@ -594,6 +596,8 @@ def _build_phase_curve(
         values=output,
         temperature_mask=temperature_mask,
         feature_mask=feature_mask,
+        source_start_timestamp_ms=float(groups[0].numeric.timestamp_ms),
+        source_stop_timestamp_ms=float(groups[-1].numeric.timestamp_ms),
     )
 
 

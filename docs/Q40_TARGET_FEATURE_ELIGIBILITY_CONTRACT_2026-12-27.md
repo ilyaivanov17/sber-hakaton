@@ -115,3 +115,49 @@ Added `src/torch_native/q40_protocol.py` and `tests/torch_native/test_q40_protoc
 - This is a pure synthetic protocol helper, not yet wired into the raw-data builder, feature cache, training or inference.
 - It does not prove that the provided service masks or extrema came from organizer-approved annotations. Q40 end-to-end validation and W0036/W0045 remain OPEN.
 
+
+
+## W0077 addendum — static audit of the existing executable protocol (28.12.2026)
+
+See `docs/W0077_Q40_EXECUTABLE_PROTOCOL_STATIC_AUDIT_2026-12-28.md`.
+
+W0074's `q40_protocol.py` already implements segment-local inclusive peak→minimum→next-peak masks for purge/analyte/air, applies caller-supplied service masks across modalities, separates channel validity from temperature eligibility, and provides a three-segment residual helper. This is a useful executable primitive, but it does not detect/authenticate extrema or service intervals, bind masks to raw-file/Timestamp/review provenance, or emit a three-phase aggregate attestation/digest. It has not been validated against real annotated Packs.
+
+**Phase-reference reconciliation:** W0043/W0047 map `purge` to the pre-air reference and `air` to the post-air reference. Therefore W0074's `analyte - mean(purge, air)` is consistent with W0073's mean of the two air-segment V-sweeps. Keep this averaged-air feature distinct from the W0047 three-block Phase-Residual representation `[purge, analyte−purge, air−purge]`. The remaining implementation requirement is exact timestamp/grid alignment and provenance binding for both reference sweeps; do not infer physical p1/p2/p3 aliases from semantic phase names.
+
+W0048/W0049 provide per-phase timestamp mapping, dual-review comparison and adjudication. A future aggregate gate must require all three semantic phases for the same file identity, reviewed+complete source annotations, full coverage/no overlaps, resolved adjudication when needed, final complete annotation, external reviewer authority, and canonical per-channel/per-phase mask digests. Preserve `Q40_UNVERIFIED` until this end-to-end gate is validated.
+
+W0077 is documentation-only. No tests, real data, annotations, caches, training, inference, Source OOF, Target access, calibration, BACC or compute pilot were performed. W0036 remains active; Q40/H1 remains OPEN / NOT PROVEN.
+
+## W0078 addendum — aggregate attestation implementation (28.12.2026)
+
+See `docs/W0078_Q40_AGGREGATE_ATTESTATION_IMPLEMENTATION_2026-12-28.md`.
+
+- Added `src/torch_native/q40_attestation.py`: single fail-closed three-phase aggregate built from W0048/W0049 review/adjudication and W0074 V-sweep/service/channel masks.
+- `Q40FileIdentity` binds Pack/measurement/sensor/raw relative path/raw SHA-256/combined Timestamp-axis digest/versions. Exactly `purge`, `analyte`, `air` are required; review/adjudication and identity are bound to the same file.
+- Per phase: two independent reviewers (`reviewed=true`, `complete=true`, full coverage, no overlaps, distinct IDs) or resolved third-party adjudication with exact source hashes; external `Q40GovernanceEvidence` reference is required for reviewer/adjudicator authorization (structural only; not authentication).
+- V-sweep uses existing `build_v_sweep_mask`; peak→minimum→next-peak, below-200 °C inclusion, strict service/annotation binding, same service exclusion for all modalities, independent channel validity/ADC censoring, common declared temperature grid (no silent interpolation), and W0048 leg validation for cooling/heating.
+- Deterministic canonical aggregate digest covers identity, per-phase annotation/review/adjudication/mask/channel/grid proofs, policy/validator/schema/feature-contract versions and governance digest. `target_feature_eligible` is always False; `Q40_POLICY_VALIDATED` is never emitted.
+- Opt-in Phase-Residual boundary: `build_q40_eligible_phase_residual_sample(...)` accepts only a verified aggregate + matching builder output; legacy `phase_residual_builder` remains `Q40_UNVERIFIED` and was not modified.
+- Tests: `tests/torch_native/test_q40_attestation.py` — 28 synthetic tests passed; Q40 focused suite 96 passed. No real data, annotations, Target, training/inference or BACC.
+- **H1/Q40 remains OPEN / NOT PROVEN.** Real timestamp-bounded annotations, real independent review/adjudication, real governance evidence and cross-Pack/both-sensor validation are still absent. Synthetic PASS is not real-data Q40 validity. W0036 remains active; no owner override is implied.
+
+## W0079 addendum — provenance binding Q40 ↔ Phase-Residual (28.12.2026)
+
+See `docs/W0079_Q40_PHASE_RESIDUAL_PROVENANCE_BINDING_2026-12-28.md`.
+
+- Added `src/torch_native/phase_residual_provenance.py`: binds raw-file SHA-256, combined Timestamp-axis SHA-256, Q40 aggregate digest, feature-build config digest, selected sweep bounds, source Q40 mask digests, grid-mapped mask digests and all builder tensor digests into a canonical provenance digest.
+- `PhaseResidualBuildResult.selected_sweep_bounds` records the six selected raw sweep bounds; legacy results without them are rejected as `LEGACY_PHASE_RESIDUAL_RESULT_UNPROVENANCED`.
+- The binder deterministically rebuilds from raw/config and compares submitted tensors/masks/config/bounds; substitution with the same `source_path` fails. Selected raw sweeps must be Q40 temperature-eligible; builder temperature/channel masks must be subsets of Q40-selected temperature/channel envelopes; Q40 MOX R1–R17 coverage required.
+- Grid mapping is a conservative envelope policy (`q40_selected_sweep_temperature_envelope_v1`); exact interpolation-weight-to-grid Q40 exclusion is **not** proven by the legacy PT-005 builder and remains a documented limitation for a future Q40-aware builder.
+- `target_feature_eligible` remains False; tests: `tests/torch_native/test_phase_residual_provenance.py` — 14 adversarial synthetic tests passed. No real data/Target/training/inference/BACC; W0036 active.
+- **H1/Q40 remains OPEN.** Real Q40 annotations/governance, Q40-aware builder/grid mapping, trainer/inference provenance enforcement, independent Target path and owner authorization remain required.
+
+## W0082–W0090 addendum — Q40-aware pipeline (28.12.2026)
+
+See `docs/W0090_FINAL_TECHNICAL_READINESS_AUDIT_2026-12-28.md` and `docs/W0082_W0090_TECHNICAL_COMPLETION_2026-12-28.md`.
+
+- `q40_grid_mapping.py`: exact grid mapping with raw global Timestamp indices, timestamps, exact not-a-knot spline weights, channel masks, service/ADC/Q40 validity applied before filtering/interpolation; digest; fail-closed on service/duplicate/grid/empty support. `q40_exact_grid_mapping_v1` is a **PROJECT PROPOSAL**, not an organizer rule; legacy W0079 envelope policy remains only for legacy PT-005 binding.
+- `q40_phase_residual_builder.py`: unified Q40-aware builder producing `[purge, analyte−purge, air−purge]` + matched averaged-air control and `Q40ProvenanceBoundPhaseResidualSample`; no legacy PT-005 bypass; `target_feature_eligible=False`.
+- `phase_residual_provenance_pipeline.py`: protected dataset/trainer/checkpoint sidecar/inference boundary; rejects naked tensors and legacy/W0079 provenance; checkpoint sidecar binds checkpoint SHA-256 + dataset provenance digest + identity; legacy research APIs remain separate.
+- Tests: `tests/torch_native/test_q40_pipeline_e2e.py`; results in W0090. No real data/Target/training/OOF/BACC; H1/Q40 real evidence remains OPEN; W0036 active.

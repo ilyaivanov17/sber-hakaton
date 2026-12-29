@@ -70,3 +70,5 @@ Thumbs.db
 
 # M18/M19 sample-level prediction outputs (keep local)
 /artifacts/m18_optional_humidity_transfer_20261223/evaluation/m18_missing_humidity_predictions.csv
+
+.venv_w0085/
